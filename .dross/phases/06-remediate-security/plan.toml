@@ -1,4 +1,4 @@
-task_seq = 29
+task_seq = 30
 [phase]
 id = "06-remediate-security"
 
@@ -465,9 +465,20 @@ status = "done"
 depends_on = ["t-28"]
 
 [[task]]
+id = "t-30"
+wave = 7
+title = "macOS x64 slice: Rosetta control budget and diagnosable timeouts"
+files = ["e2e/packaged/launch-packaged.ts", "e2e/packaged/smoke.packaged.ts"]
+description = "PR #16 CI (run 44912345064): on macOS the packaged smoke 'x64 slice' got its listening line, its control pid dir appeared, but 'pid' got no reply within the shared 30s CONTROL_REPLY_MS window that spawnX64 starts at the listening line (test took 2.5 min; passes locally in 43s). Cold Rosetta translation on a fresh runner is the likely cause; the report carried no app output. spawnX64 gets its own X64_CONTROL_MS budget (120s); a control-reply timeout says whether the request file was consumed (app not polling vs answered nothing) and awaitControl's timeouts carry the tail of the app's output. User-approved 2026-11-21."
+covers = ["c-22"]
+test_contract = ["PR CI 'test (macos)' green including the packaged smoke 'x64 slice', observed", "a control timeout's message names whether req-<n>.json was consumed and includes the app's output tail", "the smoke 'x64 slice' test timeout covers X64_LAUNCH_TIMEOUT_MS + X64_CONTROL_MS plus slack, so the harness's diagnostic error, not Playwright's timeout, reports a stall (user-approved scope add 2026-11-21)"]
+status = "in_progress"
+depends_on = ["t-29"]
+
+[[task]]
 id            = "t-25"
 wave          = 7
-depends_on    = ["t-1", "t-2", "t-3", "t-4", "t-5", "t-6", "t-7", "t-8", "t-9", "t-10", "t-11", "t-12", "t-13", "t-14", "t-15", "t-16", "t-17", "t-18", "t-19", "t-20", "t-21", "t-22", "t-23", "t-24", "t-26", "t-27", "t-28", "t-29"]
+depends_on    = ["t-1", "t-2", "t-3", "t-4", "t-5", "t-6", "t-7", "t-8", "t-9", "t-10", "t-11", "t-12", "t-13", "t-14", "t-15", "t-16", "t-17", "t-18", "t-19", "t-20", "t-21", "t-22", "t-23", "t-24", "t-26", "t-27", "t-28", "t-29", "t-30"]
 title         = "Re-audit and close SEC-01..17"
 files         = [".dross/security/state.toml"]
 description   = '''
