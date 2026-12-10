@@ -24,6 +24,7 @@ import { execFile, spawn } from 'node:child_process';
 import {
 	existsSync,
 	mkdirSync,
+	mkdtempSync,
 	readdirSync,
 	readFileSync,
 	realpathSync,
@@ -31,6 +32,7 @@ import {
 	statSync,
 	writeFileSync
 } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -38,6 +40,8 @@ import { expect, test } from '@playwright/test';
 import { WRAPPED_PREFIX } from '../../src/desktop/alerts-key.ts';
 import { insertWatches, KEY_FILE_NAME, rawRequest } from '../desktop/launch.ts';
 import {
+	awaitControl,
+	controlClient,
 	createPackagedRun,
 	launchPackaged,
 	linuxTreeListenPorts,
@@ -45,7 +49,9 @@ import {
 	spawnX64,
 	updaterCheckNow,
 	updaterStatus,
+	X64_CONTROL_MS,
 	X64_LAUNCH_TIMEOUT_MS,
+	X64_REQUEST_MS,
 	type ControlClient,
 	type LaunchPackagedOptions,
 	type PackagedApp,
@@ -78,13 +84,19 @@ const LAUNCHER = join(dirname(fileURLToPath(import.meta.url)), 'launch-packaged.
 /**
  * The session gate on a running app (c-3): without the cookie, the page and the
  * alerts data are refused; main's appGet, which carries it, gets the seeded watch.
+ * Each of the three requests may take `timeoutMs` (default: the harness's own waits).
  */
-async function expectSessionGate(port: number, control: ControlClient, output: () => string) {
+async function expectSessionGate(
+	port: number,
+	control: ControlClient,
+	output: () => string,
+	timeoutMs?: number
+) {
 	for (const path of ['/', '/account/alerts/__data.json']) {
-		const refused = await rawRequest(port, { path });
+		const refused = await rawRequest(port, { path, timeoutMs });
 		expect(refused.status, `GET ${path} without the session cookie`).toBe(403);
 	}
-	const served = await control.appGet('/');
+	const served = await control.appGet('/', timeoutMs);
 	expect(served.status, output()).toBe(200);
 	expect(served.body).toContain(WATCH.title);
 }
@@ -296,14 +308,65 @@ test.describe.serial('packaged app', () => {
 
 	test('x64 slice', async () => {
 		test.skip(run.platform !== 'darwin', 'the universal app is macOS only');
-		// A cold Rosetta start, then the requests and a graceful exit.
-		test.setTimeout(X64_LAUNCH_TIMEOUT_MS + 60_000);
+		// A cold Rosetta start (listening line, then the control reply), then the gate's
+		// three requests and a graceful exit: longer than the harness's own waits, so a
+		// stall is reported by its diagnostic error, not cut off by Playwright's timeout.
+		test.setTimeout(X64_LAUNCH_TIMEOUT_MS + X64_CONTROL_MS + 3 * X64_REQUEST_MS + 60_000);
 		const x64 = await spawnX64(run);
 		try {
-			await expectSessionGate(x64.port, x64.control, x64.output);
+			await expectSessionGate(x64.port, x64.control, x64.output, X64_REQUEST_MS);
 		} finally {
 			await x64.kill();
 		}
+	});
+});
+
+// The harness's own report when main never answers; no app is launched.
+test.describe('control timeout', () => {
+	const PID = 4321;
+	const OUTPUT_TAIL = 'the last line the app printed';
+	let dir: string;
+
+	test.beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), 'price-check-control-'));
+	});
+	test.afterEach(() => {
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	/** Consumes request 1 as main does, by removing it, and never writes a reply. */
+	function consumeFirstRequest(): () => void {
+		const request = join(dir, String(PID), 'req-1.json');
+		const timer = setInterval(() => rmSync(request, { force: true }), 5);
+		return () => clearInterval(timer);
+	}
+
+	test('says a request main never took up was not consumed', async () => {
+		await expect(controlClient(dir, PID).send({ cmd: 'pid' }, 300)).rejects.toThrow(
+			/^control pid: no reply from pid 4321 within 300ms .*req-1\.json was not consumed/
+		);
+	});
+
+	test('says a request main read but left unanswered was consumed', async () => {
+		const stop = consumeFirstRequest();
+		try {
+			await expect(controlClient(dir, PID).send({ cmd: 'pid' }, 1_000)).rejects.toThrow(
+				/^control pid: no reply from pid 4321 within 1000ms .*req-1\.json was consumed/
+			);
+		} finally {
+			stop();
+		}
+	});
+
+	test("carries the app's output when a launch gets no reply", async () => {
+		mkdirSync(join(dir, String(PID)));
+		const started = { output: () => `booting\n${OUTPUT_TAIL}\n`, ended: () => null };
+		const failure = await awaitControl(started, dir, Date.now() + 300).then(
+			() => null,
+			(error: unknown) => error as Error
+		);
+		expect(failure?.message).toContain('req-1.json was not consumed');
+		expect(failure?.message).toContain(OUTPUT_TAIL);
 	});
 });
 

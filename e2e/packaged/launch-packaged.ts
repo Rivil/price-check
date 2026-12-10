@@ -120,6 +120,15 @@ const LAUNCH_TIMEOUT_MS = 60_000;
  * CI runner's case).
  */
 export const X64_LAUNCH_TIMEOUT_MS = 240_000;
+/**
+ * How long spawnX64 waits, from the listening line, for main's reply to 'pid'. Rosetta
+ * may still be translating code main first runs after the server is up: on a fresh CI
+ * runner the shared CONTROL_REPLY_MS window ran out there while the same build answered
+ * at once locally.
+ */
+export const X64_CONTROL_MS = 120_000;
+/** How long each later request to the x86_64 slice may take: its first render is cold too. */
+export const X64_REQUEST_MS = 60_000;
 const QUIT_TIMEOUT_MS = 15_000;
 
 /** The packaged executable from PRICE_CHECK_PACKAGED_EXE; throws when unset or missing. */
@@ -270,14 +279,20 @@ export function controlClient(dir: string, pid: number): ControlClient {
 		const n = sent;
 		mkdirSync(own, { recursive: true });
 		const temp = join(own, `.req-${n}.json.tmp`);
+		const requestFile = join(own, `req-${n}.json`);
 		writeFileSync(temp, JSON.stringify(request));
-		renameSync(temp, join(own, `req-${n}.json`));
+		renameSync(temp, requestFile);
 		const reply = join(own, `res-${n}.json`);
 		const deadline = Date.now() + timeoutMs;
 		while (!existsSync(reply)) {
 			if (Date.now() >= deadline) {
+				// Main removes a request as it reads it, and answers one at a time: a request
+				// still there was never taken up, a consumed one was taken up and not answered.
+				const state = existsSync(requestFile)
+					? `req-${n}.json was not consumed: main is stalled or busy with an earlier request`
+					: `req-${n}.json was consumed: main read it and wrote no reply`;
 				throw new Error(
-					`control ${request.cmd}: no reply from pid ${pid} within ${timeoutMs}ms (${own})`
+					`control ${request.cmd}: no reply from pid ${pid} within ${timeoutMs}ms (${own}); ${state}`
 				);
 			}
 			await sleep(LAUNCH_POLL_MS);
@@ -410,7 +425,7 @@ function registeredLoginItem(run: PackagedRun): boolean {
 }
 
 /** A spawned app process, watched for a failed start or an early exit. */
-type Started = {
+export type Started = {
 	output(): string;
 	/** Why waiting on the process is pointless (it failed to start, or exited); else null. */
 	ended(): Error | null;
@@ -457,9 +472,10 @@ async function untilStarted<T>(
 
 /**
  * The control channel of the app started with the fresh control dir `dir`: the one
- * <pid> dir its main creates, once main has answered 'pid' with that pid.
+ * <pid> dir its main creates, once main has answered 'pid' with that pid. A failure
+ * to answer carries the tail of the app's output, as untilStarted's timeout does.
  */
-async function awaitControl(
+export async function awaitControl(
 	started: Started,
 	dir: string,
 	deadline: number
@@ -475,7 +491,12 @@ async function awaitControl(
 		}
 	);
 	const control = controlClient(dir, pid);
-	const reply = await control.send({ cmd: 'pid' }, Math.max(deadline - Date.now(), 1));
+	const reply = await control
+		.send({ cmd: 'pid' }, Math.max(deadline - Date.now(), 1))
+		.catch((error: unknown) => {
+			const message = error instanceof Error ? error.message : String(error);
+			throw new Error(`${message}:\n${tail(started.output())}`, { cause: error });
+		});
 	if (reply !== pid) throw new Error(`control: pid dir ${pid} answered pid ${String(reply)}`);
 	return control;
 }
@@ -628,8 +649,9 @@ export type SpawnedApp = {
 /**
  * darwin: starts the universal app's x86_64 slice under Rosetta with
  * `/usr/bin/arch -x86_64 <exe>`, with main's control channel and no window
- * connection, and waits for main.ts's listening line and main's reply to 'pid'. The
- * run must already own its userData; the app runs in its own process group.
+ * connection, and waits for main.ts's listening line (X64_LAUNCH_TIMEOUT_MS) and then
+ * main's reply to 'pid' (X64_CONTROL_MS). The run must already own its userData; the
+ * app runs in its own process group.
  */
 export async function spawnX64(run: PackagedRun): Promise<SpawnedApp> {
 	if (run.platform !== 'darwin') throw new Error('spawnX64: darwin only');
@@ -672,7 +694,7 @@ export async function spawnX64(run: PackagedRun): Promise<SpawnedApp> {
 			Date.now() + X64_LAUNCH_TIMEOUT_MS,
 			() => LISTENING.exec(output())
 		);
-		const control = await awaitControl(started, controlDir, Date.now() + CONTROL_REPLY_MS);
+		const control = await awaitControl(started, controlDir, Date.now() + X64_CONTROL_MS);
 		return { child, control, origin: listening[1], port: Number(listening[2]), output, kill };
 	} catch (error) {
 		// A process that never started has no group to signal and no exit to wait for.
