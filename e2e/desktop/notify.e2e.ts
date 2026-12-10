@@ -28,11 +28,15 @@ const HAS_WM = process.platform !== 'linux';
 
 type WindowState = { visible: boolean; minimized: boolean; url: string };
 
-/** Every live app window as the main process sees it. */
+/**
+ * Every live app window as the main process sees it. A closing window's webContents is
+ * destroyed before the window itself, and reading its URL then throws, so it counts as
+ * gone (as in background.e2e.ts).
+ */
 const windowStates = (app: ElectronApplication): Promise<WindowState[]> =>
 	app.evaluate(({ BrowserWindow }) =>
 		BrowserWindow.getAllWindows()
-			.filter((window) => !window.isDestroyed())
+			.filter((window) => !window.isDestroyed() && !window.webContents.isDestroyed())
 			.map((window) => ({
 				visible: window.isVisible(),
 				minimized: window.isMinimized(),
