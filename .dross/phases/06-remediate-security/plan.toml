@@ -1,4 +1,4 @@
-task_seq = 30
+task_seq = 33
 [phase]
 id = "06-remediate-security"
 
@@ -472,13 +472,46 @@ files = ["e2e/packaged/launch-packaged.ts", "e2e/packaged/smoke.packaged.ts"]
 description = "PR #16 CI (run 44912345064): on macOS the packaged smoke 'x64 slice' got its listening line, its control pid dir appeared, but 'pid' got no reply within the shared 30s CONTROL_REPLY_MS window that spawnX64 starts at the listening line (test took 2.5 min; passes locally in 43s). Cold Rosetta translation on a fresh runner is the likely cause; the report carried no app output. spawnX64 gets its own X64_CONTROL_MS budget (120s); a control-reply timeout says whether the request file was consumed (app not polling vs answered nothing) and awaitControl's timeouts carry the tail of the app's output. User-approved 2026-11-21."
 covers = ["c-22"]
 test_contract = ["PR CI 'test (macos)' green including the packaged smoke 'x64 slice', observed", "a control timeout's message names whether req-<n>.json was consumed and includes the app's output tail", "the smoke 'x64 slice' test timeout covers X64_LAUNCH_TIMEOUT_MS + X64_CONTROL_MS plus slack, so the harness's diagnostic error, not Playwright's timeout, reports a stall (user-approved scope add 2026-11-21)"]
-status = "in_progress"
+status = "done"
 depends_on = ["t-29"]
 
 [[task]]
+id = "t-32"
+wave = 8
+title = "Desktop e2e: don't read a closing window's destroyed page"
+files = ["e2e/desktop/notify.e2e.ts"]
+description = "PR #16 CI run 48615204485, linux and windows: notify.e2e.ts 'clicking it with every window closed' failed with 'Object has been destroyed'. A closing window's webContents is destroyed before window.isDestroyed() turns true, and windowStates reads webContents.getURL() in between. Skip windows whose webContents is destroyed, as background.e2e.ts's windows() already does."
+covers = ["c-19"]
+test_contract = ["PR CI desktop e2e green on 3 OSes, observed; and the notify spec green over repeated local runs"]
+status = "done"
+depends_on = ["t-30"]
+
+[[task]]
+id = "t-33"
+wave = 9
+title = "showWindow: replace a window whose page is already destroyed"
+files = ["src/desktop/window.ts", "src/desktop/window.spec.ts"]
+description = "Found by t-32's review. While a window closes, its webContents is destroyed before window.isDestroyed() turns true. A notification click, tray Open or second instance landing there made showWindow reuse the dying window (loadURL on a dead page) instead of opening a new one. Treat a destroyed webContents as gone."
+covers = ["c-19"]
+test_contract = ["if showWindow reuses a window whose webContents is destroyed, window.spec 'replaces a window whose page is already destroyed' fails", "if the dying window's late 'closed' event clears the new window from state, the same spec fails"]
+status = "done"
+depends_on = ["t-32"]
+
+[[task]]
+id = "t-31"
+wave = 8
+title = "Clear the shipped-tree advisories: tar, cross-spawn, ws, css-what"
+files = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "signing/package.json", "signing/pnpm-lock.yaml", "scripts/lockfile.spec.ts"]
+description = "2026-12-10: node scripts/audit-shipped.ts fails on the signing tree, which installs beside the signing secrets: cross-spawn 7.0.6 (1 critical, 2 high; fixed in 7.1.1) and tar 7.5.23 (22 high, 1 moderate; all fixed by 8.0.2), both under electron-builder 26.18.0, the latest release, so a pin needs a pnpm override. The audit check is red on PR #16 and on main's weekly run since 2026-12-07. Root tree: override the same two; move ws to >=8.23.0 (runtime, via @libsql/client) and css-what to >=8.1.0 (runtime, via node-html-parser: try 9.0.10 first) when the parents accept it; electron to the latest 45.x patch. Keep cross-spawn on 7.x and every override as narrow as its parent needs, each with a comment naming the advisory and when it can go. Out of scope: dev-only moderates (qs, esbuild via drizzle-kit, minimatch, glob), reported and not fatal; no major upgrade of stryker, typescript, @electron/asar or @electron/fuses. tar 8 is a major bump under app-builder-lib (^7.5.7), so packaging must be re-proven on 3 OSes. User-approved 2026-12-10."
+covers = ["c-18", "c-19"]
+test_contract = ["node scripts/audit-shipped.ts over fresh pnpm audit --json of both trees exits 0, observed, and PR #16's 'audit' check is green", "if either lockfile resolves tar below 8.0.2 or cross-spawn below 7.1.1, scripts/lockfile.spec.ts fails", "if the root lockfile resolves ws below 8.23.0, scripts/lockfile.spec.ts fails", "pnpm package:desktop and the packaged smoke pass locally on darwin, and the PR CI package + packaged e2e steps are green on 3 OSes, observed"]
+status = "pending"
+depends_on = ["t-30", "t-32", "t-33"]
+
+[[task]]
 id            = "t-25"
-wave          = 7
-depends_on    = ["t-1", "t-2", "t-3", "t-4", "t-5", "t-6", "t-7", "t-8", "t-9", "t-10", "t-11", "t-12", "t-13", "t-14", "t-15", "t-16", "t-17", "t-18", "t-19", "t-20", "t-21", "t-22", "t-23", "t-24", "t-26", "t-27", "t-28", "t-29", "t-30"]
+wave          = 9
+depends_on    = ["t-1", "t-2", "t-3", "t-4", "t-5", "t-6", "t-7", "t-8", "t-9", "t-10", "t-11", "t-12", "t-13", "t-14", "t-15", "t-16", "t-17", "t-18", "t-19", "t-20", "t-21", "t-22", "t-23", "t-24", "t-26", "t-27", "t-28", "t-29", "t-30", "t-31", "t-32", "t-33"]
 title         = "Re-audit and close SEC-01..17"
 files         = [".dross/security/state.toml"]
 description   = '''

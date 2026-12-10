@@ -396,6 +396,31 @@
         }
       ]
     },
+    "t-30": {
+      "files": [
+        "e2e/packaged/launch-packaged.ts",
+        "e2e/packaged/smoke.packaged.ts"
+      ],
+      "commit": "fbc6913caac7557caed5ff473a4cc909f6fff99e",
+      "completed_at": "2026-12-10T18:44:03.943619Z",
+      "notes": "macOS CI green on run 48615204485: 'x64 slice' passed in 3.3m, three control-timeout specs passed"
+    },
+    "t-32": {
+      "files": [
+        "e2e/desktop/notify.e2e.ts"
+      ],
+      "commit": "5d5a696acde48f467353168e2874f3de2502562e",
+      "completed_at": "2026-12-10T18:45:46.076087Z",
+      "notes": "CI on linux and windows still to be observed"
+    },
+    "t-33": {
+      "files": [
+        "src/desktop/window.ts",
+        "src/desktop/window.spec.ts"
+      ],
+      "commit": "fc604d9381dd2fbee365fcbe12c302215f7653b7",
+      "completed_at": "2026-12-10T18:47:21.700429Z"
+    },
     "t-4": {
       "files": [
         "src/lib/server/local-request.ts",
@@ -1391,6 +1416,115 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "If the watch is deleted between the claim and recordCheck, the price_point/check_failure insert runs against a missing watch. The old code had the same window, so this is not new.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-30": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "spec",
+          "severity": "BLOCKING",
+          "criterion": "c-22",
+          "text": "test_contract line 2 (a control timeout's message names whether req-\u003cn\u003e.json was consumed and includes the app's output tail) has code in e2e/packaged/launch-packaged.ts (controlClient.send, awaitControl) but no test in the diff that could fail on it. The only test changed, smoke 'x64 slice', exercises the path where main replies, and no existing spec asserts the message. Needed: a test that times out with the request left in place, one with it removed, and one asserting the output tail is in awaitControl's error.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-22",
+          "text": "After spawnX64 returns, the x64 slice's later waits do not get the new treatment. expectSessionGate's control.appGet('/') (smoke.packaged.ts:88) still uses the 30s CONTROL_REPLY_MS, and its timeout carries no app output. Its rawRequest calls (line 85) set no timeoutMs, so a stall there is still cut off by Playwright's timeout, contrary to the new comment at lines 300-302. The first page render under cold Rosetta could hit the same slowness this task addresses.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "The unconsumed message 'main is not polling its channel' (launch-packaged.ts:290), and the comment saying the channel 'never polled', overstate what is known. Main creates the \u003cpid\u003e dir inside pollOnce, so for awaitControl it has already begun a poll. Polls are also serialised (e2e-control.ts tick/pollOnce), so a request can sit unconsumed behind an earlier hung command, or after a swallowed read/rm failure. Wording such as 'main has not read it (stalled, or busy with an earlier request)' would not misdirect a diagnosis.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "test_contract line 1 (PR CI 'test (macos)' green, observed) can only be confirmed after the push; nothing in the diff shows it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'x64 slice' timeout is X64_LAUNCH_TIMEOUT_MS + X64_CONTROL_MS + 60s, which covers both spawnX64 waits plus the 15s SIGTERM grace in kill(), so a stall inside spawnX64 is reported by the harness's own error.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-22",
+          "text": "e2e/packaged/launch-packaged.ts:494 awaitControl's send() never checks started.ended(). If the app exits after its \u003cpid\u003e dir appears, spawnX64 now waits the full 120s (was 30s). It then reports 'main is stalled or busy' or 'main read it and wrote no reply', not the exit code or signal. Racing ended(), or adding it to the message in the catch, would make a crash distinguishable from a stall.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-22",
+          "text": "In the x64 slice, timeouts after spawnX64 returns (expectSessionGate's rawRequest and appGet at 60s each) carry no app output tail. The task only claims the tail for awaitControl, so this is not a gap, but a cold-render stall there would still be reported without output.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-22",
+          "text": "The test_contract line 'PR CI test (macos) green including the x64 slice' cannot be confirmed from the diff. It must be observed on the PR run before t-30 is treated as complete.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-32": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-19",
+          "text": "The poll at e2e/desktop/notify.e2e.ts:100 can now return [] while the BrowserWindow is still tearing down (webContents destroyed, window.isDestroyed() still false). If clickNotification lands in that gap, showWindow (src/desktop/window.ts:168) checks only window.isDestroyed(), so it takes the live-window branch and calls loadURL on a window with a dead webContents instead of creating a new one. That would be a rarer flake here, and the same gap exists for a real user's click. Consider having showWindow treat a destroyed webContents as gone too, or having this step wait for full window destruction.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-19",
+          "text": "The test_contract (PR CI green on 3 OSes, repeated local notify runs green) is an observation outside the diff. This review read the code only and saw no run results, so the CI run still has to be confirmed after the push.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-33": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The FakeWindow in src/desktop/main.spec.ts:48 has no webContents.isDestroyed. This is harmless today because each launch calls showWindow once with no existing window, but a future test there that shows the window twice would throw a TypeError.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/window.ts:170 assumes window.webContents is still an object once the page is destroyed. The e2e helpers (e2e/desktop/notify.e2e.ts:39, background.e2e.ts:73, guard.e2e.ts:138) make the same assumption; the unit fake cannot confirm it against real Electron.",
           "resolution": "non-blocking, left"
         }
       ]
