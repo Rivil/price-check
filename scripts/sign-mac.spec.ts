@@ -14,6 +14,7 @@ import {
 	type SignCliDeps,
 	type SigningBuilder
 } from './sign-mac.ts';
+import { value } from './workflow-reader.ts';
 
 const SIGN_MAC = join(ROOT, 'scripts', 'sign-mac.ts');
 const APP = 'dist-packaged/mac-universal/Price Check.app';
@@ -56,6 +57,32 @@ function fakeDeps(overrides: Partial<SignCliDeps> = {}) {
 	return { deps, build, loadBuilder, MacPackager, out, err };
 }
 
+/** Every field signing/package.json may hold: a new one fails until it is reviewed here. */
+const SIGNING_FIELDS = [
+	'name',
+	'private',
+	'description',
+	'packageManager',
+	'dependencies',
+	'//resolutions',
+	'resolutions'
+];
+
+const unknownFields = (manifest: Record<string, unknown>) =>
+	Object.keys(manifest).filter((field) => !SIGNING_FIELDS.includes(field));
+
+/**
+ * The resolutions whose value is not one plain x.y.z, ^x.y.z or ~x.y.z range. Matching
+ * the allowed shape leaves no room for npm:, a URL, git, file:, link:, workspace: or a tag.
+ */
+const unplainRanges = (resolutions: Record<string, unknown>) =>
+	Object.entries(resolutions)
+		.filter(([, range]) => typeof range !== 'string' || !/^[~^]?\d+\.\d+\.\d+$/.test(range))
+		.map(([selector]) => selector);
+
+/** pnpm-workspace.yaml's overrides map; undefined when the key is missing. */
+const workspaceOverrides = (text: string) => value(text.split(/\r?\n/), 'overrides', 0);
+
 describe('signing toolchain', () => {
 	const signing = JSON.parse(readFileSync(join(SIGNING_DIR, 'package.json'), 'utf8')) as Record<
 		string,
@@ -81,6 +108,67 @@ describe('signing toolchain', () => {
 		]) {
 			expect(signing, field).not.toHaveProperty(field);
 		}
+	});
+
+	it('holds no field outside the allowlist', () => {
+		expect(unknownFields(signing)).toEqual([]);
+	});
+
+	it.each(['overrides', 'pnpm', 'scripts', 'optionalDependencies', 'bundleDependencies'])(
+		'reports an added %s field',
+		(field) => {
+			expect(unknownFields({ ...signing, [field]: {} })).toEqual([field]);
+		}
+	);
+
+	// resolutions decides what installs beside the signing secrets, so it may hold only
+	// the security pins the root tree has too.
+	describe('resolutions', () => {
+		const resolutions = signing.resolutions as Record<string, string>;
+		const workspace = readFileSync(join(ROOT, 'pnpm-workspace.yaml'), 'utf8');
+
+		it("equal pnpm-workspace.yaml's overrides", () => {
+			const overrides = workspaceOverrides(workspace);
+			expect(overrides).toBeDefined();
+			expect(resolutions).toEqual(overrides);
+		});
+
+		it('differ once either side gains, loses or changes an entry', () => {
+			const [first, ...rest] = Object.entries(resolutions);
+			for (const drifted of [
+				{ ...resolutions, 'electron-builder>semver': '7.7.4' },
+				Object.fromEntries(rest),
+				{ ...resolutions, [first[0]]: '7.5.22' }
+			]) {
+				expect(drifted).not.toEqual(workspaceOverrides(workspace));
+			}
+			const added = workspace.replace(/^overrides:\r?\n/m, '$&  semver: 7.7.4\n');
+			expect(workspaceOverrides(added)).toEqual({ ...resolutions, semver: '7.7.4' });
+			expect(workspaceOverrides(workspace.replace(/^overrides:/m, 'other:'))).toBeUndefined();
+		});
+
+		it('are all plain semver ranges', () => {
+			expect(unplainRanges(resolutions)).toEqual([]);
+		});
+
+		it.each([
+			'npm:evil@8.0.5',
+			'https://example.com/tar.tgz',
+			'git+ssh://git@example.com/a/tar.git',
+			'github:a/tar',
+			'a/tar',
+			'file:../tar',
+			'link:../tar',
+			'workspace:*',
+			'latest',
+			'*',
+			'-',
+			''
+		])('reports %j as not a plain range', (range) => {
+			expect(unplainRanges({ ...resolutions, 'app-builder-lib>tar': range })).toEqual([
+				'app-builder-lib>tar'
+			]);
+		});
 	});
 
 	it('has its own lockfile whose only importer is electron-builder', () => {
