@@ -405,6 +405,20 @@
       "completed_at": "2026-12-10T18:44:03.943619Z",
       "notes": "macOS CI green on run 48615204485: 'x64 slice' passed in 3.3m, three control-timeout specs passed"
     },
+    "t-31": {
+      "files": [
+        "package.json",
+        "pnpm-workspace.yaml",
+        "pnpm-lock.yaml",
+        "signing/package.json",
+        "signing/pnpm-lock.yaml",
+        "scripts/lockfile.spec.ts",
+        "scripts/sign-mac.spec.ts"
+      ],
+      "commit": "14403f26dad91412d2fae1d4033920922113b8d6",
+      "completed_at": "2026-12-10T19:33:55.30735Z",
+      "notes": "CI run 48622864164 green on linux, windows and macos (macos on attempt 2: no runner was free on attempt 1); audit check green"
+    },
     "t-32": {
       "files": [
         "e2e/desktop/notify.e2e.ts"
@@ -1483,6 +1497,65 @@
           "severity": "NOTE",
           "criterion": "c-22",
           "text": "The test_contract line 'PR CI test (macos) green including the x64 slice' cannot be confirmed from the diff. It must be observed on the PR run before t-30 is treated as complete.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-31": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "spec",
+          "severity": "BLOCKING",
+          "criterion": "c-18",
+          "text": "The task title claims the css-what advisory is cleared, and the description says to move css-what to \u003e=8.1.0 (runtime, via node-html-parser: try 9.0.10 first). The diff has no code for it: /Users/rivil/Development/price-check-app/package.json:79 still pins node-html-parser 9.0.5, and /Users/rivil/Development/price-check-app/pnpm-lock.yaml:5042-5047 still resolves css-what 6.2.2 through css-select 5.2.2, under a production dependency. There is no bump, no override, and no comment saying a parent refuses the fixed version. The description's out-of-scope list covers only dev-only moderates, so this runtime one is in scope. Either bump or override it, or amend the task record with the reason it cannot move.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-18",
+          "text": "/Users/rivil/Development/price-check-app/scripts/lockfile.spec.ts FLOORS has no css-what row, so nothing in the specs shows that the fourth advisory named in the title is still open. Add a row with floor 8.1.0 once it moves.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The root lockfile gains a second graceful-fs copy (4.2.12, used only by fs-extra@7.0.1) beside 4.2.11. None of the overrides or bumps in this task explain it. The signing lockfile already resolves 4.2.12 throughout, so it looks like re-resolution churn.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-19",
+          "text": "The test_contract lines marked 'observed' (audit-shipped exit 0 on fresh audits of both trees, local darwin package and packaged smoke, green PR CI on 3 OSes) cannot be confirmed from the diff. They need recording separately, especially the packaging runs, since tar 8 is outside app-builder-lib's ^7.5.7 range.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-19",
+          "text": "The test_contract lines marked 'observed' (audit-shipped.ts exits 0 on fresh audits of both trees, PR #16 audit green, pnpm package:desktop plus packaged smoke on darwin, package and packaged e2e green on 3 OSes) leave no evidence in the diff and were not verified by this review. Record them before the task is marked done, above all the Linux and Windows packaging runs, since tar 8 is outside app-builder-lib's declared ^7.5.7 range.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "pnpm-lock.yaml gains a second graceful-fs, 4.2.12, used only by fs-extra@7.0.1, while every other parent stays on 4.2.11. Neither the task nor the overrides mention it. It looks like re-resolution drift: signing/pnpm-lock.yaml already used 4.2.12 before this diff.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "ws has no override, so its \u003e=8.23.0 floor is held only by the lockfile and the new floor test in scripts/lockfile.spec.ts. That matches the task, which asks to move ws rather than override it.",
           "resolution": "non-blocking, left"
         }
       ]
