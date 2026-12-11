@@ -718,7 +718,7 @@ test_contract = [
   '''if a short link that resolves and is then blocked arrives without its shop and ASIN, report-sources.spec fails''',
   '''if a key of either envelope header line is outside t-13's lists, report-sources.spec fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-34"

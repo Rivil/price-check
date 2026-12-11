@@ -452,6 +452,21 @@
         }
       ]
     },
+    "t-33": {
+      "files": [
+        "src/desktop/report-sources.spec.ts"
+      ],
+      "commit": "bbb676c",
+      "completed_at": "2026-12-11T20:31:12.890293Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "nothing without consent",
+          "loc": "src/desktop/report-sources.spec.ts:660",
+          "what": "integration proof that only consent sends and no private detail leaves"
+        }
+      ]
+    },
     "t-39": {
       "files": [
         "src/desktop/rejection-observer.ts",
@@ -1230,6 +1245,36 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The 'never settles' bridge leaves one pending promise per call inside guarded(); harmless here since nothing awaits it, but a real bridge that hangs would keep one closure alive per check.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-33": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "The main and updater sources call reporter.reportError directly, not through main's handlers. The task description says main is not wired yet and that t-34/t-35 cover the Electron-only part, so this is within scope.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "The 'missing' consent state writes a 'yes' file and then deletes it, which on disk is the same as 'unset'. It is still a fair model of a file lost after an earlier launch.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-14",
+          "text": "Every socket connect is recorded through a Socket.prototype.connect spy, and afterEach checks that record, so the zero-connection checks cover any destination, not only the fake server's accept count.",
           "resolution": "non-blocking, left"
         }
       ]
