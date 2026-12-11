@@ -274,6 +274,10 @@
   name = "wp-unanchored-operand"
   reason = "Refuses more, never less: without the anchor a format holding a dash, dollar, tilde or brace anywhere is also refused. 36,483-workflow differential run: no refused workflow passed."
 
+[[category]]
+  name = "wp-empty-program"
+  reason = "Takes an allowed command off the list, so more is refused. It also admits a command whose name is the empty string, which bash cannot run. Checked by running what each mutant alone accepts in bash 5.2 with stub programs: nothing ran and no variable changed."
+
 [[accepted]]
   key = "6d1a8890f4b5d82a"
   file = "scripts/workflow-policy.ts"
@@ -4478,51 +4482,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "ea788af461cae522"
-  file = "scripts/workflow-policy.ts"
-  op = "StringLiteral"
-  text = "'rm',"
-  line = 265
-  category = "wp-stricter"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "060d2bf58230e859"
-  file = "scripts/workflow-policy.ts"
-  op = "StringLiteral"
-  text = "'[',"
-  line = 267
-  category = "wp-stricter"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "fff04f530a39c44b"
-  file = "scripts/workflow-policy.ts"
-  op = "StringLiteral"
-  text = "'true',"
-  line = 268
-  category = "wp-stricter"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "2f9bd7103d1c46e6"
-  file = "scripts/workflow-policy.ts"
-  op = "StringLiteral"
-  text = "'false',"
-  line = 269
-  category = "wp-stricter"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "a263e4f2aa8ae68d"
-  file = "scripts/workflow-policy.ts"
-  op = "StringLiteral"
-  text = "'exit'"
-  line = 270
-  category = "wp-stricter"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "43f8685f7966797e"
   file = "scripts/audit-shipped.ts"
   op = "StringLiteral"
@@ -6734,4 +6693,49 @@
   text = "return /^[-$~{]|[*?[]/.test(operand) ? null : names;"
   line = 410
   category = "wp-unanchored-operand"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ea788af461cae522"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "'rm',"
+  line = 265
+  category = "wp-empty-program"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "060d2bf58230e859"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "'[',"
+  line = 267
+  category = "wp-empty-program"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "fff04f530a39c44b"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "'true',"
+  line = 268
+  category = "wp-empty-program"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2f9bd7103d1c46e6"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "'false',"
+  line = 269
+  category = "wp-empty-program"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a263e4f2aa8ae68d"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "'exit'"
+  line = 270
+  category = "wp-empty-program"
   accepted_in = "06-remediate-security"
