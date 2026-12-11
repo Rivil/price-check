@@ -5,6 +5,7 @@ import { channelKinds } from '#lib/server/alerts/channels.ts';
 import type { DesktopDeps } from '#lib/server/alerts/desktop.ts';
 import { notifyChannel, watch } from '#lib/server/db/schema.ts';
 import { publishNotifier, type DesktopNotifier } from '#lib/server/notify-bridge.ts';
+import { publishReportBridge, type ReportBridge } from '#lib/server/report-bridge.ts';
 import { createTestDb, type TestDb } from '#lib/server/testing/test-db.ts';
 import hooksSource from './hooks.server.ts?raw';
 
@@ -16,6 +17,7 @@ const VALID_KEY = Buffer.alloc(32, 7).toString('base64');
 
 const RUNTIME_KEY = Symbol.for('price-check.runtime');
 const NOTIFIER_KEY = Symbol.for('price-check.notifier');
+const REPORTS_KEY = Symbol.for('price-check.reports');
 
 const mocks = vi.hoisted(() => ({
 	db: { name: 'the app db', $client: { close: vi.fn() } },
@@ -498,5 +500,62 @@ describe('handleError', () => {
 		const { calls } = await run({ kind: 'unknown', error });
 
 		expect(calls).toEqual([['[server] error on route /watches/[id]: TypeError']]);
+	});
+
+	describe('reports', () => {
+		afterEach(() => {
+			delete (globalThis as { [REPORTS_KEY]?: unknown })[REPORTS_KEY];
+		});
+
+		/** Publishes a fake bridge, as main does before it loads the server. */
+		function publishFake(reportError: ReportBridge['reportError'] = () => {}) {
+			const bridge = {
+				status: vi.fn(() => ({ available: true, answer: 'yes' as const })),
+				setAnswer: vi.fn(async () => true),
+				reportError: vi.fn(reportError),
+				checkSettled: vi.fn(),
+				diagnostics: vi.fn(() => '{}')
+			} satisfies ReportBridge;
+			publishReportBridge(bridge);
+			return bridge;
+		}
+
+		it('an unexpected error is reported once, as a server error', async () => {
+			const bridge = publishFake();
+			const error = new TypeError('boom');
+
+			const { result, calls } = await run({ kind: 'unknown', error });
+
+			expect(bridge.reportError.mock.calls).toEqual([['server', error]]);
+			// The error itself, not a copy: main reads its type, code and frames.
+			expect(bridge.reportError.mock.calls[0][1]).toBe(error);
+			expect(bridge.checkSettled).not.toHaveBeenCalled();
+			// The log line and the response are the ones from before reports existed.
+			expect(calls).toEqual([
+				[expect.stringMatching(/^\[server\] error on route \/watches\/\[id\]: TypeError\n {4}at /)]
+			]);
+			expect(result).toBeUndefined();
+		});
+
+		it('expected errors are not reported', async () => {
+			const bridge = publishFake();
+
+			for (const kind of ['app', 'framework', 'validation']) {
+				await run({ kind, error: { status: 404, message: 'Not Found' } });
+				expect(bridge.reportError, kind).not.toHaveBeenCalled();
+			}
+		});
+
+		it('a bridge that throws changes neither the log nor the response', async () => {
+			const bridge = publishFake(() => {
+				throw new Error('bridge broke');
+			});
+
+			const { result, calls } = await run({ kind: 'unknown', error: new Error('boom') });
+
+			expect(bridge.reportError).toHaveBeenCalledOnce();
+			expect(calls).toEqual([[expect.stringMatching(/^\[server\] error on route .+: Error\n/)]]);
+			expect(result).toBeUndefined();
+		});
 	});
 });

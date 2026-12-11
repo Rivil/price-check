@@ -5,6 +5,7 @@ import { checkIntervalFromEnv, checkWatch, dueWatches, type DueWatch } from './c
 import { liveAfterFailure, liveAfterSuccess } from './alerts/live.ts';
 import type { Db } from './db/client.ts';
 import { formatError } from './error-log.ts';
+import { reportError } from './report-bridge.ts';
 import type { CheckResult } from './shops/types.ts';
 
 export const TICK_MS = 5 * 60 * 1000;
@@ -19,6 +20,8 @@ export type SchedulerDeps = {
 	checkOne(watch: DueWatch): Promise<unknown>;
 	now?: () => Date;
 	log?: (message: string) => void;
+	/** Given each error the scheduler logs: a check that threw or a pass that failed. A throw from it is dropped. */
+	onError?: (error: unknown) => void;
 };
 
 /** What the running app may do with its scheduler: the desktop main process drives these. */
@@ -50,12 +53,21 @@ export function createScheduler(deps: SchedulerDeps, tickMs = TICK_MS): Schedule
 	let stopped = false;
 	let interval: ReturnType<typeof setInterval> | null = null;
 
+	function failed(message: string, error: unknown) {
+		log(`${message}: ${formatError(error)}`);
+		try {
+			deps.onError?.(error);
+		} catch {
+			// Dropped on purpose: the error itself is logged, and the pass must go on.
+		}
+	}
+
 	async function pass() {
 		for (const watch of await deps.due(now())) {
 			try {
 				await deps.checkOne(watch);
 			} catch (error) {
-				log(`check of watch ${watch.id} failed: ${formatError(error)}`);
+				failed(`check of watch ${watch.id} failed`, error);
 			}
 		}
 	}
@@ -64,7 +76,7 @@ export function createScheduler(deps: SchedulerDeps, tickMs = TICK_MS): Schedule
 		// A slow pass (the client spaces requests by seconds) must not overlap the next.
 		if (stopped || running !== null) return null;
 		const current = pass()
-			.catch((error) => log(`pass failed: ${formatError(error)}`))
+			.catch((error) => failed('pass failed', error))
 			.finally(() => {
 				running = null;
 				if (followUp) {
@@ -134,7 +146,8 @@ export function startScheduler({
 				check,
 				afterSuccess: liveAfterSuccess(db),
 				afterFailure: liveAfterFailure(db)
-			})
+			}),
+		onError: (error) => reportError('scheduler', error)
 	});
 	scheduler.start();
 	return { requestPass: scheduler.requestPass, stop: scheduler.stop };

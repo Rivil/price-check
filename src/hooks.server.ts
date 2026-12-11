@@ -8,6 +8,7 @@ import { migrateDb } from '#lib/server/db/migrate.ts';
 import { formatError } from '#lib/server/error-log.ts';
 import { createLocalRequestHandle } from '#lib/server/local-request.ts';
 import { readNotifier } from '#lib/server/notify-bridge.ts';
+import { reportError } from '#lib/server/report-bridge.ts';
 import { closeOnce, publishRuntime } from '#lib/server/runtime-bridge.ts';
 import { startScheduler, type SchedulerControls } from '#lib/server/scheduler.ts';
 import { checkUrl } from '#lib/server/shops/index.ts';
@@ -76,11 +77,13 @@ export const handle: Handle = createLocalRequestHandle();
 /**
  * Replaces Kit's default, which prints each error's message and its cause chain:
  * either can carry an ntfy topic or token (decision error_log_content). The route
- * id, not the URL, names where it happened. Expected errors such as 404s log
- * nothing. Returns nothing, so the client still gets Kit's 'Internal Error'. Must
- * never throw: Kit would then print the raw error.
+ * id, not the URL, names where it happened. The error then goes to the report
+ * bridge, where main decides whether anything is sent and what. Expected errors such
+ * as 404s log and report nothing. Returns nothing, so the client still gets Kit's
+ * 'Internal Error'. Must never throw: Kit would then print the raw error.
  */
 export const handleError: HandleServerError = ({ kind, error, event }) => {
 	if (kind !== 'unknown') return;
 	console.error(`[server] error on route ${event.route.id}: ${formatError(error)}`);
+	reportError('server', error);
 };
