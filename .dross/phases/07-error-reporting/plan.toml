@@ -351,9 +351,9 @@ depends_on    = ["t-5", "t-12"]
 title         = "Keep recent events for the diagnostics"
 files         = ["src/desktop/report-log.ts", "src/desktop/report-log.spec.ts"]
 description   = '''
-createReportLog({ file, appVersion, os, arch, now, fs? }) with add(event), text(): string and flush(). It keeps the last 50 events, all built by report-event.ts, whatever the consent or the address, so the saved file has the same fields as a report by construction.
+createReportLog({ file, appVersion, os, arch, fs? }) with add(event), text(): string and flush(). It keeps the last 50 events, all built by report-event.ts, whatever the consent or the address, so the saved file has the same fields as a report by construction.
 It is kept in reportLogFile so errors from a session that crashed can still be saved: read once at start, written behind (temp file and rename), one write at a time, latest state wins. add never throws, never waits for the disk and works from memory when the disk fails. On reading, each stored entry is rebuilt through a key and value check against REPORT_KEYS; an entry that does not fit is dropped, so an edited or damaged file cannot put anything else into the diagnostics. Missing or corrupt means empty.
-text() is indented JSON: { app version, os, arch, errors: [...] }, newest last, with event_id removed. It works with zero events. It makes no request.
+text() is indented JSON: { appVersion, os, arch, errors: [...] }, newest last, with event_id removed. It works with zero events. It makes no request.
 '''
 covers        = ["c-11"]
 test_contract = [
@@ -362,7 +362,7 @@ test_contract = [
   '''if the 51st event does not push out the oldest, or events do not survive flush() and re-opening, report-log.spec fails''',
   '''if add throws or text() lacks the event when every write fails, report-log.spec fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-18"
@@ -739,19 +739,7 @@ Sources: process.on('uncaughtExceptionMonitor') reports 'main'. Never add an 'un
 Startup failures: onStartupFailure and the late rejection handler call recordOnly, and both dialogs go through showStartupError with the log's text. The raw startup error's message can hold the alerts key, so it goes to recordOnly only (which never keeps a message) and is not logged here. The writeFile and diagnostics functions main passes to showStartupError log a safe error code before rethrowing, because the dialog only tells the user that saving failed. defaultPath is the Documents folder joined with DIAGNOSTICS_FILE_NAME. When the app quits, reporter.stop() is called without waiting for any report. An answer still being written is waited for, at most 1 second, so quitting right after "Don't send" cannot leave an older 'yes' on disk: main keeps the last promise from the consent store's set(). Otherwise the existing shutdown order does not change. Update the header comment. main.spec mocks electron, so it runs locally; also push and observe the existing desktop and packaged suites in PR CI: they have no address, so nothing in them may change.
 '''
 covers        = ["c-1", "c-3", "c-4", "c-10", "c-11", "c-13"]
-test_contract = [
-  '''if main registers an 'uncaughtException' listener, main.spec 'keeps Electron's error dialog' fails''',
-  '''if an uncaught exception, an unhandled rejection, an updater error and a failed request do not each reach the fake report server exactly once with consent, and zero times without, main.spec fails''',
-  '''if one updater error that is both emitted and rejected sends two reports, main.spec fails''',
-  '''if main registers an 'unhandledRejection' listener other than observeRejections, main.spec fails; the kept warning and exit code are proved in t-39 and t-36''',
-  '''if a packaged app with the override variable set opens a connection to it, or the variable is still in process.env or the server's env, main.spec fails''',
-  '''if an unreadable store, or a report server that hangs, changes the startup call order or delays quit, main.spec fails''',
-  '''if quitting while a 'no' is being written does not wait for it, or a write that never ends delays quit by more than about 1 second, main.spec 'quit keeps the last answer' fails''',
-  '''if a late startup failure is not in the diagnostics offered by its dialog, or is sent, main.spec fails''',
-  '''if any non-spec module under src, outside src/desktop/testing itself, imports src/desktop/testing, boundary.spec 'test helpers never ship' fails (red-proved with a planted import)''',
-  '''if the existing desktop and packaged suites are not observed green in PR CI on all three systems, the task is not done''',
-  '''if a page error posted after startup reaches the fake report server without an _app/... frame, main.spec 'page origin is read live' fails''',
-]
+test_contract = ["if main registers an 'uncaughtException' listener, main.spec 'keeps Electron's error dialog' fails", "if an uncaught exception, an unhandled rejection, an updater error and a failed request do not each reach the fake report server exactly once with consent, and zero times without, main.spec fails", "if one updater error that is both emitted and rejected sends two reports, main.spec fails", "if main registers an 'unhandledRejection' listener other than observeRejections, main.spec fails; the kept warning and exit code are proved in t-39 and t-36", "if a packaged app with the override variable set opens a connection to it, or the variable is still in process.env or the server's env, main.spec fails", "if an unreadable store, or a report server that hangs, changes the startup call order or delays quit, main.spec fails", "if quitting while a 'no' is being written does not wait for it, or a write that never ends delays quit by more than about 1 second, main.spec 'quit keeps the last answer' fails", "if a late startup failure is not in the diagnostics offered by its dialog, or is sent, main.spec fails", "if any non-spec module under src, outside src/desktop/testing itself, imports src/desktop/testing, boundary.spec 'test helpers never ship' fails (red-proved with a planted import)", "if the existing desktop and packaged suites are not observed green in PR CI on all three systems, the task is not done", "if a page error posted after startup reaches the fake report server without an _app/... frame, main.spec 'page origin is read live' fails", "if a report log flush() that never settles holds up quitting for more than 1 second in total with the consent write, or a normal quit does not wait for it at all, main.spec fails (flush has no time limit of its own)"]
 status        = "pending"
 
 [[task]]

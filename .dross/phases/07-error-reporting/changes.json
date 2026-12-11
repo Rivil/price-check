@@ -144,6 +144,22 @@
         }
       ]
     },
+    "t-17": {
+      "files": [
+        "src/desktop/report-log.ts",
+        "src/desktop/report-log.spec.ts"
+      ],
+      "commit": "1f87147",
+      "completed_at": "2026-12-11T12:26:39.751211Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "createReportLog",
+          "loc": "src/desktop/report-log.ts:238",
+          "what": "keeps the last 50 report events for the diagnostics file and rebuilds each one through the report builders"
+        }
+      ]
+    },
     "t-20": {
       "files": [
         "src/desktop/server.ts",
@@ -611,6 +627,34 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "src/lib/server/shops/amazon/adapter.ts now imports a runtime value from ../registry.ts. There is no cycle today because registry.ts imports only types.ts, but one would appear if registry.ts ever imported an adapter.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-17": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-11",
+          "text": "text() leaves out appVersion, os or arch when the value would not pass an event's own check (for example a system other than darwin, win32 or linux, or a version suffix other than -rc.N). The description lists all three without qualification. The omission is documented on ReportLog.text and tested, so code that reads the header must treat each field as optional.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "A stored file with invalid entries stays on disk until the next add(), because saved starts equal to the filtered list and flush() then writes nothing. The diagnostics are unaffected, but the same warning is logged at every launch until a new error is recorded.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Temp files left by a crash during a write are never removed. The header comment accepts this as clutter, and they are never read back.",
           "resolution": "non-blocking, left"
         }
       ]
