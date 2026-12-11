@@ -28,7 +28,15 @@ export type ShopRegistry = {
 	check(input: string, deps: CheckDeps): Promise<CheckResult>;
 };
 
-export const unsupported = (): CheckFailure => failure('unsupported', 'unsupported URL');
+export const unsupported = (): CheckFailure => failure('unsupported', 'unsupported URL', 'url');
+
+/**
+ * The failure for an adapter that threw. Its message may hold raw error text. An
+ * adapter uses it too, when it has to catch its own crash to say which product it was.
+ */
+export function crashed(error: unknown): CheckFailure {
+	return failure('fetch_failed', clipMessage(`check failed: ${describe(error)}`), 'adapter');
+}
 
 function parse(input: string): URL | null {
 	try {
@@ -60,13 +68,13 @@ export function createShopRegistry(adapters: readonly ShopAdapter[]): ShopRegist
 		try {
 			resolution = resolve(input);
 		} catch (error) {
-			return failure('fetch_failed', clipMessage(`check failed: ${describe(error)}`));
+			return crashed(error);
 		}
 		if (resolution.kind === 'unsupported') return unsupported();
 		try {
 			return await resolution.adapter.check(resolution.url, deps);
 		} catch (error) {
-			return failure('fetch_failed', clipMessage(`check failed: ${describe(error)}`));
+			return crashed(error);
 		}
 	}
 

@@ -65,11 +65,11 @@ describe('amazonAdapter', () => {
 			'https://www.amazon.co.uk/s?k=tv',
 			'garbage'
 		]) {
-			// No adapter claims these: the registry answers, and its own spec pins the stage.
-			expect(await checkUrl(input, { client }), input).toMatchObject({
+			expect(await checkUrl(input, { client }), input).toStrictEqual({
 				ok: false,
 				reason: 'unsupported',
-				message: 'unsupported URL'
+				message: 'unsupported URL',
+				stage: 'url'
 			});
 		}
 		expect(request).toHaveBeenCalledTimes(0);
@@ -408,6 +408,46 @@ describe('amazonAdapter', () => {
 				expect(await checkUrl(PLAIN_URL, { client })).toStrictEqual({ ok: false, ...expected });
 			}
 		);
+
+		/** Answers the product page with a response whose final URL cannot be read. */
+		function crashingClient(): ShopClient {
+			const { client } = fakeClient({ [SHORT]: resolves, [PLAIN_FETCH]: plainPage() });
+			return {
+				async request(url, options) {
+					const response = await client.request(url, options);
+					if (url !== PLAIN_FETCH) return response;
+					return Object.defineProperty(response, 'url', {
+						get() {
+							throw new Error('page blew up');
+						}
+					});
+				}
+			};
+		}
+		/** What the registry makes of an adapter that throws. */
+		const crash = {
+			ok: false,
+			reason: 'fetch_failed',
+			message: 'check failed: page blew up',
+			stage: 'adapter'
+		};
+
+		it('a resolved short link keeps its product: crash', async () => {
+			expect(await checkUrl(SHORT, { client: crashingClient() })).toStrictEqual({
+				...crash,
+				product: { shop: 'amazon-uk', productId: PLAIN_ASIN }
+			});
+		});
+
+		it('a product URL has no product key: crash', async () => {
+			const client = crashingClient();
+
+			// The adapter lets it through; the registry turns it into the failure.
+			await expect(amazonAdapter.check(new URL(PLAIN_URL), { client })).rejects.toThrow(
+				'page blew up'
+			);
+			expect(await checkUrl(PLAIN_URL, { client })).toStrictEqual(crash);
+		});
 
 		it.each<[string, Reply, { reason: string; message: string; stage: string }]>([
 			[

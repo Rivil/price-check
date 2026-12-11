@@ -2,6 +2,7 @@
 // under Node type stripping: no $app/* or $env/* imports, explicit .ts
 // extensions, erasable syntax only.
 import { fileURLToPath } from 'node:url';
+import { crashed } from '../registry.ts';
 import {
 	clientErrorKind,
 	failure,
@@ -168,8 +169,14 @@ export function createAmazonAdapter(jar: CookieJar = createCookieJar()): ShopAda
 
 			const resolved = await resolveShortLink(target.url, client);
 			if (!resolved.ok) return resolved;
-			const result = await checkProduct(resolved.asin, resolved.canonicalUrl, client, jar);
-			// The short link does not name the product, so a failure from here on says which it was.
+			// The short link does not name the product, so a failure from here on says which it
+			// was. A crash too: left to the registry, it would lose the product.
+			let result: CheckResult;
+			try {
+				result = await checkProduct(resolved.asin, resolved.canonicalUrl, client, jar);
+			} catch (error) {
+				result = crashed(error);
+			}
 			return result.ok
 				? result
 				: { ...result, product: { shop: AMAZON_UK, productId: resolved.asin } };
