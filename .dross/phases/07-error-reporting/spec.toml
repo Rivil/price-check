@@ -170,3 +170,8 @@ new = ["report-consent.json", "report-limits.json", "report-log.json", "report-f
 [[deferred]]
   text = "Unit tests that time out on a slow or busy machine: on GitHub's Linux (run 48853017359, first attempt) 5 server specs hit 5 s (alerts.spec alertAfterSuccess, migrate.spec 0009->0010, alerts page.server.spec smtp card); on a loaded Mac 22 chromium component specs hit 15 s. All passed on rerun or with one worker"
   why = "found during 07 execution; a red CI run that a rerun turns green hides real failures"
+
+[[deferred]]
+  text = "Dependency alerts before the v0.2 release: main has 28 open Dependabot alerts. On this branch SvelteKit, ws and cross-spawn are already at fixed versions; build and test tools are still behind: esbuild 0.18.20 (fixed 0.25.0), minimatch 9.0.9 and 10.2.6 (fixed 11.0.8), qs 6.15.1 (fixed 6.16.1). Check again after v0.2 reaches main"
+  why = "v0.2 success criterion: no new medium or higher findings; all alerts on this branch are development dependencies"
+  target = "10-release-v0-2"

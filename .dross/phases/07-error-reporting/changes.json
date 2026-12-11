@@ -467,6 +467,23 @@
         }
       ]
     },
+    "t-34": {
+      "files": [
+        "src/desktop/main.ts",
+        "src/desktop/main.spec.ts",
+        "src/desktop/boundary.spec.ts"
+      ],
+      "commit": "d987b1e",
+      "completed_at": "2026-12-11T20:53:22.141775Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "reporter",
+          "loc": "src/desktop/main.ts:382",
+          "what": "the one reporter main builds and wires to every error source"
+        }
+      ]
+    },
     "t-39": {
       "files": [
         "src/desktop/rejection-observer.ts",
@@ -1275,6 +1292,44 @@
           "severity": "NOTE",
           "criterion": "c-14",
           "text": "Every socket connect is recorded through a Socket.prototype.connect spy, and afterEach checks that record, so the zero-connection checks cover any destination, not only the fake server's accept count.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-34": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-13",
+          "text": "test_contract line 'existing desktop and packaged suites observed green in PR CI on all three systems' cannot be checked from the diff; it must be confirmed in CI before the task counts as done",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "finishReporting (src/desktop/main.ts) lets quitting go on after REPORT_FILES_WAIT_MS and logs nothing to say the consent or log write may not have finished. It is documented, but a one-line warning would make a lost 'no' easier to diagnose",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-11",
+          "text": "diagnosticsDefaultPath falls back to a bare DIAGNOSTICS_FILE_NAME when app.getPath('documents') throws, and logs nothing. The doc comment explains the fallback, so it is acceptable",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "received(server, 0) calls settled() right after the errors are triggered, and the report server's own header says settled() cannot see a connection not yet opened. Each zero-count case relies on a paired consented run seeing its connections in time; the pairing makes this sound but timing-dependent",
           "resolution": "non-blocking, left"
         }
       ]
