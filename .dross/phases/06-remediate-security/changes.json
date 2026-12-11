@@ -435,6 +435,13 @@
       "commit": "fc604d9381dd2fbee365fcbe12c302215f7653b7",
       "completed_at": "2026-12-10T18:47:21.700429Z"
     },
+    "t-34": {
+      "files": [
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "0d2bad77ef00dc304aeca62ec063798814fb4f38",
+      "completed_at": "2026-12-11T07:13:53.868912Z"
+    },
     "t-4": {
       "files": [
         "src/lib/server/local-request.ts",
@@ -1598,6 +1605,89 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "src/desktop/window.ts:170 assumes window.webContents is still an object once the page is destroyed. The e2e helpers (e2e/desktop/notify.e2e.ts:39, background.e2e.ts:73, guard.e2e.ts:138) make the same assumption; the unit fake cannot confirm it against real Electron.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-34": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "spec",
+          "severity": "BLOCKING",
+          "criterion": "c-26",
+          "text": "test_contract line 1 is unmet for scripts/workflow-policy.ts:368 (listed range 350-378), the dangling-redirection-before-a-separator guard `if (target \u0026\u0026 word === null) return null`. No case puts a separator after a redirection in a secret-bearing job. With the guard removed, `echo hi \u003e ; pnpm` goes from 'cannot classify' to accepted, because pnpm is swallowed as the redirection target, and no test fails. Loosening it to `if (target)` also passes, since `echo hi \u003eout.log; pnpm build` is untested.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "spec",
+          "severity": "BLOCKING",
+          "criterion": "c-26",
+          "text": "test_contract line 1 is unmet for scripts/workflow-policy.ts:374 (listed range 350-378), the `if (target) return null` guard for a redirection with no target before the next operator. No case has two operators separated by a space. With the guard removed, `echo hi \u003e \u003e out.log` goes from 'cannot classify' to accepted and no test fails.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "spec",
+          "severity": "BLOCKING",
+          "criterion": "c-26",
+          "text": "test_contract line 1 is unmet for scripts/workflow-policy.ts:363 (listed range 350-378), the tab half of `c === ' ' || c === '\\t'`. No case separates shell words with a tab in a secret-bearing job; the only tab cases are YAML indentation and a tab inside quotes in a job with no secrets. Removing the tab branch fails no test, though `pnpm\u003cTAB\u003ebuild` would then be read as one word.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "spec",
+          "severity": "BLOCKING",
+          "criterion": "c-26",
+          "text": "test_contract line 1 is unmet for scripts/workflow-policy.ts:354 (listed range 350-378), the rule that a backslash inside double quotes escapes only $ ` \" and backslash. The only double-quoted escape case uses \\\", so loosening the rule to drop any backslash fails no test. `\"pn\\pm\" build` would then be read as `pnpm build`, and `\"no\\de\" scripts/sign-mac.ts` would be accepted as node although bash runs a program named no\\de.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-26",
+          "text": "scripts/workflow-policy.ts:511 is only pinned for lines after the jobs block. No case has a signing secret on a job's last line followed by another job or top-level key, so changing `line \u003c= j.last` to `line \u003c j.last` fails no test. That change would add a false 'outside a job' violation.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-26",
+          "text": "scripts/workflow-policy.ts:474: no case has a deeper list item between a step's dash and its uses: key (for example with: before uses: holding a nested list), so dropping the `path.length === depth` check fails no test. That change would wrongly report a valid download as having no path.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The review context holds no ranged Stryker result, so the second test_contract line (none of the 64 survive, or the remaining one is proved equivalent with a concrete input) could not be confirmed here.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The new cases assert exact line and message pairs, and the diff touches only the declared spec file, leaving the checker unchanged as the task requires.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-26",
+          "text": "scripts/workflow-policy.ts:430, `(!withDir || notFlag(rest[1]))`, has no failing case: every -C in the spec is followed by a plain dir, so replacing the clause with true would pass all tests. The line is not in the task's list, but it belongs to the same tar argument allowlist. A FORBIDDEN entry such as 'tar -xf a.tar -C --to-command=node' would cover it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The second test_contract line (ranged Stryker reports none of the 64 as Survived, or the remaining one is proved equivalent) is the result of a run, not something the diff can show. This review traced the listed branches by hand and did not confirm the Stryker result.",
           "resolution": "non-blocking, left"
         }
       ]

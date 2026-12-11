@@ -529,7 +529,7 @@ files = ["scripts/workflow-policy.spec.ts"]
 description = "Spec only. Verify (2026-12-11) left 64 real test gaps in scripts/workflow-policy.ts: shell words (254, 350-378, 402), run: blocks (282, 293, 297, 308, 309, 316), argument allowlists (428, 435, 439, 461), download paths (250, 474, 481), secret detection (209), lines after the jobs block (500, 511), later traps (661). The checker already refuses these inputs; no test says so. Exact mutants: the BLOCKING workflow-policy.ts findings in verify.toml, with replacements in tests.json. If a case shows the checker really accepts something it must refuse, stop and report it; don't change the checker in this task."
 covers = ["c-15", "c-26"]
 test_contract = ["if a listed workflow-policy.ts branch is removed or its pattern loosened, a named table case in workflow-policy.spec fails", "ranged Stryker over the lines listed reports none of the 64 as Survived, or the report proves the remaining one equivalent with a concrete input argument"]
-status = "pending"
+status = "done"
 depends_on = ["t-25"]
 
 [[task]]
@@ -540,5 +540,5 @@ files = ["scripts/audit-shipped.spec.ts", "scripts/repo-settings.spec.ts", "scri
 description = "Spec only. Verify (2026-12-11) left 50 real test gaps: the entry code of audit-shipped.ts, repo-settings.ts and sign-mac.ts (24; no test starts them as a process), repo-settings.ts 31, 82-83, 248, 277 (16), audit-shipped.ts 69, 93, 101 (4), alerts-key.ts 195, 288 (4), e2e-control.ts 145 and sign-mac.ts 140 (2). Spawned scripts must fail before any network call, signing call or registry request, with no credentials in their env. Exact mutants: the BLOCKING findings in verify.toml, with replacements in tests.json. Size exception (5 files): one kind of edit, spec cases only. If a case shows a real defect, stop and report it."
 covers = ["c-9", "c-10", "c-11", "c-24", "c-25", "c-26", "c-27"]
 test_contract = ["if a script's entry block does nothing, its spawn spec (bad input exits 1) fails", "if repo-settings.ts accepts a ruleset with a partial bypass-actor match, an exclude or enabled: false, or prints the token, repo-settings.spec fails", "if a new alerts key is stored wrapped without a matching round trip, or a wrapped file is rewrapped on load, alerts-key.spec fails", "ranged Stryker over the lines listed reports none of the 50 as Survived, or the report proves the remaining one equivalent or killed outside Stryker's view by a hand-spliced run"]
-status = "pending"
+status = "in_progress"
 depends_on = ["t-25"]
