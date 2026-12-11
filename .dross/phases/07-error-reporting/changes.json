@@ -441,6 +441,23 @@
         }
       ]
     },
+    "t-42": {
+      "files": [
+        "src/desktop/report-client.ts",
+        "src/desktop/report-client.spec.ts",
+        "src/desktop/reporter.spec.ts"
+      ],
+      "commit": "6fe6eca",
+      "completed_at": "2026-12-11T14:02:16.838759Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "post",
+          "loc": "src/desktop/report-client.ts:81",
+          "what": "sends one report over one connection that closes with it and never opens another"
+        }
+      ]
+    },
     "t-5": {
       "files": [
         "src/desktop/report-consent.ts",
@@ -1196,6 +1213,67 @@
           "severity": "NOTE",
           "criterion": "c-12",
           "text": "scripts/gitleaks-config.spec.ts only rejects '.*' and '.+' as regexes, so it would not catch a later loosening of this entry to a pattern such as [0-9a-f]{32}. This limit was there before the diff and applies to every generic-api-key entry; the value added here is an exact literal.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-42": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "criterion": "c-10",
+          "text": "Uncommented swallowed errors in the new 'over TLS' test: src/desktop/report-client.spec.ts:542 `socket.on('error', () =\u003e {})` and src/desktop/report-client.spec.ts:548 `server.on('tlsClientError', () =\u003e {})` discard every server-side socket and handshake error with no stated reason. The equivalent handler in accepting() (line 104) has a comment. Add the reason next to each, or remove the handler if it is not needed.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "src/desktop/report-client.ts:108-110 says neither the timer nor the socket may hold up a quit, but unref() only releases the handle. From my knowledge of libuv (not run here), a pending getaddrinfo, TCP connect or unfinished write is an active request that keeps the event loop alive regardless. A send stuck in lookup, in connecting to an unresponsive host, or in a blocked body write could therefore keep a plain Node process alive until timeoutMs or the lookup returns. The child-process test covers only the TLS handshake, waiting for an answer, and during the answer. The app is not affected in practice, because lifecycle.ts ends with app.exit(0) and reporter.stop() aborts the send. Narrow the comment, or cover the body stage.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-10",
+          "text": "src/desktop/reporter.spec.ts 'does not keep the process alive once stopped' no longer shows that stop() ends the send: the client now unrefs its socket, so the child would exit without the abort too. The edited comment drops that claim, but the test title still suggests it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "The test_contract says the spec fails if a pending send keeps a child process alive. The child-process test in src/desktop/report-client.spec.ts:759 covers only the TLS handshake, the wait for an answer and the answer. The comment at src/desktop/report-client.ts:108-110 admits that a name lookup, a connect or an unfinished write can still keep a plain Node process alive, for up to the 10 s timeout, and no test shows this. It does not delay the real app, because quitting ends in app.exit(0) (src/desktop/lifecycle.ts:432). The contract wording and the tested stages should still be reconciled.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "post() listens for 'socket', 'error' and 'response' but not for 'close' or 'upgrade'. From my knowledge of Node's HTTP client (not run here), a 101 answer that carries Connection: Upgrade and Upgrade headers, with no 'upgrade' listener, makes Node destroy the request and emit only 'close'. The send would then stay pending until the timeout instead of being dropped at once, as the doc comment at src/desktop/report-client.ts:77-78 promises. The spec's '101 Switching Protocols' row sends no Upgrade header, so it does not exercise this path. Adding request.on('close', drop) would cover it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "No test times out during the TCP connect itself; the around-the-connect test only aborts. Timeout and abort share the same drop() path, and the timeout test covers the lookup and the TLS handshake on either side of the connect, so the risk is small.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "With autoSelectFamily: false only the first resolved address is tried, so a report is dropped when a host's first address is unreachable, for example broken IPv6. This follows from the one-connection requirement and is pinned by the 'for a host with several addresses' test.",
           "resolution": "non-blocking, left"
         }
       ]
