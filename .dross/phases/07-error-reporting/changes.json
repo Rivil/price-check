@@ -353,6 +353,24 @@
         }
       ]
     },
+    "t-40": {
+      "files": [
+        "src/lib/page-errors.ts",
+        "src/lib/page-errors.svelte.spec.ts",
+        "src/hooks.client.ts",
+        "src/hooks.client.svelte.spec.ts"
+      ],
+      "commit": "9fc1e45",
+      "completed_at": "2026-12-11T13:18:47.030901Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "scriptLocation",
+          "loc": "src/lib/page-errors.ts:163",
+          "what": "rebuilds a page error's frame as the location in a loaded script so no message text can be posted"
+        }
+      ]
+    },
     "t-41": {
       "files": [
         ".gitleaks.toml"
@@ -970,6 +988,65 @@
           "severity": "NOTE",
           "criterion": "c-8",
           "text": "On Windows the app root is compared case-insensitively, but the first segment inside it is not (APP_FOLDERS.has(inside[0])). A frame under '...\\app.asar\\BUILD\\x.js' would be dropped. That loses a frame and leaks nothing, and is unlikely because V8 keeps the case used at import.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-40": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "spec",
+          "severity": "BLOCKING",
+          "criterion": "c-7",
+          "text": "test_contract: a frame-shaped message line in the posted body, or a message changed after the error was made leading to anything but an empty stack, must fail page-errors.svelte.spec. Neither the code nor the tests meet this when the message is cut back to just before frame-shaped lines. Example: new Error('a\\n    at MARKER (\u003corigin\u003e/_app/x.js:1:2)'); error.stack; error.message = 'a'. In src/lib/page-errors.ts frames(), the header 'Error: a\\n' matches, the planted line passes FRAME_LINE and isOwnFrame, and MARKER is posted. src/desktop/report-frames.ts then treats the headerless stack as certain and keeps MARKER as a function name. The code comment admits the case as 'Out of reach', but the 'is not certain, so no stack' table omits it and only covers neighbours (a non-frame line after the cut, a \\r at a line end), so no test shows the gap.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "src/lib/page-errors.svelte.spec.ts 'never lets a message through that changed before the stack was first read' only asserts that the marker is absent. The contract asks for an empty stack after any message change. If V8 writes the header on first read, as the code comment says some versions do, this case sends a non-empty stack. That looks harmless, but it departs from the contract and the test does not state it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "`throw null` and `throw undefined` are not reported from the 'error' listener, because event.error is null or undefined there. The code comment mentions only `throw null`. A rejection with no reason is still posted.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-4",
+          "text": "Two cases in src/lib/page-errors.svelte.spec.ts appear to assume opposite V8 behaviour; not run here. 'a class with its own name' sets this.name after super('a') and expects frames, so the stack header must be written when the stack is first read. 'never lets a message through that changed before the stack was first read' expects an empty stack, so the header must be fixed at construction. Confirm both pass in the same Chromium. If the header is fixed at construction, every class that assigns this.name in its constructor, and Svelte's own errors (svelte/src/internal/client/errors.js sets error.name after creation), is reported without frames. That is safe and within the record, but the reports would be less useful.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-4",
+          "text": "loadedScripts() in src/lib/page-errors.ts depends on how Chromium lists real build chunks: initiatorType 'script' or 'other', responseStatus 200, contentType 'text/javascript'. The specs only plant entries copied from a Vite dev import with fields overridden, so no test in this diff shows that a chunk Kit really preloads or serves from cache passes the filter. If one does not, its frames are silently dropped. A check against a built app would settle it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "`throw null` and `throw undefined` are not reported from the 'error' listener because they look the same as browser notices. The code comment says so.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The test for the resource buffer only checks that setResourceTimingBufferSize was called with 10000, not that frames are still found after more than 250 files have loaded.",
           "resolution": "non-blocking, left"
         }
       ]
