@@ -3,10 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	checkWorkflow,
 	P8_TRAP,
+	REPORT_ADDRESS_JOBS,
 	runPolicyCli,
 	SIGNING_SECRETS,
 	WRITE_SCOPE_ALLOWLIST
@@ -1496,6 +1497,211 @@ describe('secret-bearing jobs', () => {
 			const text = job(signSteps('', untrapped));
 			expect(report(text)).toEqual([[lineOf(text, 'base64 --decode'), NEEDS]]);
 		});
+	});
+});
+
+// 07-error-reporting c-12 (decision address_injection). The cases edit the shipped
+// workflows' own text, so what they refuse is one edit away from what ships.
+describe('report address confinement', () => {
+	const NAME = 'PRICE_CHECK_REPORT_ADDRESS';
+	const ENTRY = `${NAME}: \${{ secrets.${NAME} }}`;
+	const RUN = '        run: pnpm build:desktop --require-address\n';
+	const STEP_ENV = `        env:\n          ${ENTRY}\n`;
+	const STEP = `      - name: build desktop\n${RUN}${STEP_ENV}`;
+	const BUILD_JOBS = ['build-macos', 'build-windows', 'build-linux'];
+	const MISPLACED = `${NAME} may appear only in release.yml's build-macos, build-windows, build-linux, in a step that is exactly REPORT_ADDRESS_STEP`;
+	const OTHER_SECRET = (id: string) => `build job '${id}' may read no secret but ${NAME}`;
+
+	// Read before each test, never at collection, as in release-workflow.spec.
+	let release: string;
+	let ci: string;
+	beforeEach(() => {
+		const shipped = (name: string) =>
+			readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
+		release = shipped('release.yml');
+		ci = shipped('ci.yml');
+	});
+
+	const report = (file: string, text: string) =>
+		checkWorkflow(`.github/workflows/${file}`, text).map((v) => [v.line, v.message]);
+
+	/** `text` with the first `from` in the job (anywhere when null) replaced by `to`. */
+	function edit(text: string, job: string | null, from: string, to: string) {
+		const start = job === null ? 0 : text.indexOf(`\n  ${job}:\n`) + 1;
+		if (job !== null) expect(start, job).toBeGreaterThan(0);
+		const length = job === null ? -1 : text.slice(start + 1).search(/\n {2}[a-z-]+:\n/);
+		const end = length < 0 ? text.length : start + 1 + length + 1;
+		const at = text.slice(start, end).indexOf(from);
+		expect(at, `${from} in ${job}`).toBeGreaterThanOrEqual(0);
+		const index = start + at;
+		return { text: text.slice(0, index) + to + text.slice(index + from.length), index };
+	}
+
+	/** `added`, which holds the address, put after `anchor`: the text and the address's line. */
+	function place(text: string, job: string | null, anchor: string, added: string) {
+		const out = edit(text, job, anchor, anchor + added);
+		const at = out.text.indexOf(NAME, out.index + anchor.length);
+		return { text: out.text, line: out.text.slice(0, at).split('\n').length };
+	}
+
+	const JOB_ENTRY = `      ${ENTRY}\n`;
+	const STEP_ENTRY = `          ${ENTRY}\n`;
+	const INSTALL = '      - run: pnpm install --frozen-lockfile\n';
+	const PACKAGE = '        run: pnpm package:desktop --version "$RELEASE_VERSION"\n';
+	const LAYOUT =
+		'        run: node scripts/verify-packaged.ts layout dist-packaged --version "$RELEASE_VERSION" --mode release\n';
+	const SMOKE_ENV = "          CI: 'true'\n";
+
+	it('names the three build jobs', () => {
+		expect(REPORT_ADDRESS_JOBS).toEqual(BUILD_JOBS);
+	});
+
+	it('accepts the shipped release.yml: one step of each build job, and no other line', () => {
+		expect(release.split(STEP)).toHaveLength(BUILD_JOBS.length + 1);
+		expect(release.split(NAME)).toHaveLength(BUILD_JOBS.length * 2 + 1);
+		expect(report('release.yml', release)).toEqual([]);
+		expect(report('release.yml', release.replace(/\n/g, '\r\n'))).toEqual([]);
+	});
+
+	it.each<[name: string, job: string | null, anchor: string, added: string]>([
+		['the workflow env', null, '  cancel-in-progress: false\n', `\nenv:\n  ${ENTRY}\n`],
+		...BUILD_JOBS.flatMap((id): [string, string, string, string][] => [
+			[`${id}: job env`, id, '    env:\n', JOB_ENTRY],
+			[`${id}: install`, id, INSTALL, STEP_ENV],
+			[`${id}: web build`, id, '          DATABASE_URL: file:build-only.db\n', STEP_ENTRY],
+			[`${id}: package`, id, PACKAGE, STEP_ENV]
+		]),
+		...['build-windows', 'build-linux', 'verify-macos'].flatMap(
+			(id): [string, string, string, string][] => [
+				[`${id}: verify`, id, LAYOUT, STEP_ENV],
+				[`${id}: smoke`, id, SMOKE_ENV, STEP_ENTRY]
+			]
+		),
+		['sign-macos: job env', 'sign-macos', '    env:\n', JOB_ENTRY],
+		[
+			'sign-macos: sign step',
+			'sign-macos',
+			'          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}\n',
+			STEP_ENTRY
+		],
+		['verify-macos: job env', 'verify-macos', '    env:\n', JOB_ENTRY],
+		['verify-macos: the same step', 'verify-macos', INSTALL, STEP],
+		['publish: job env', 'publish', '      contents: write\n', `    env:\n${JOB_ENTRY}`],
+		['publish: step', 'publish', '          GH_TOKEN: ${{ github.token }}\n', STEP_ENTRY],
+		['tag: job env', 'tag', '      contents: read\n', `    env:\n${JOB_ENTRY}`],
+		['tag: step', 'tag', '        run: node scripts/release-tag.ts\n', STEP_ENV]
+	])('refuses it in %s', (_name, job, anchor, added) => {
+		const from = job !== null && BUILD_JOBS.includes(job) ? job : 'build-macos';
+		const without = edit(release, from, STEP_ENV, '').text;
+		// Copied there, then moved there.
+		for (const source of [release, without]) {
+			const { text, line } = place(source, job, anchor, added);
+			expect(report('release.yml', text)).toEqual([[line, MISPLACED]]);
+		}
+	});
+
+	it.each<[name: string, job: string | null, anchor: string, added: string]>([
+		['the workflow env', null, '\nenv:\n', `  ${ENTRY}\n`],
+		['a job env', 'test', '    env:\n', JOB_ENTRY],
+		['a step', 'static', '        run: pnpm lint\n', STEP_ENV],
+		['the step release.yml has', 'test', INSTALL, STEP]
+	])('refuses it in ci.yml: %s', (_name, job, anchor, added) => {
+		expect(report('ci.yml', ci)).toEqual([]);
+		const { text, line } = place(ci, job, anchor, added);
+		expect(report('ci.yml', text)).toEqual([[line, MISPLACED]]);
+	});
+
+	it('refuses the shipped jobs in a workflow of another name', () => {
+		const lines = release.split('\n').flatMap((l, i) => (l.includes(ENTRY) ? [i + 1] : []));
+		const found = report('other.yml', release).filter(([, message]) => message === MISPLACED);
+		expect(found).toEqual(lines.map((line) => [line, MISPLACED]));
+	});
+
+	const run = (script: string) => STEP.replace(RUN, `        run: ${script}\n`);
+	const COMMAND = 'pnpm build:desktop --require-address';
+
+	it.each([
+		['no flag', run('pnpm build:desktop')],
+		['another flag', run(`${COMMAND} --outfile x.js`)],
+		['an entry', run('pnpm build:desktop src/x.ts --require-address')],
+		['a command after it', run(`${COMMAND} && env`)],
+		['a command before it', run(`pnpm build && ${COMMAND}`)],
+		['a variable before it', run(`NODE_OPTIONS=--import=./x.ts ${COMMAND}`)],
+		['a script of two commands', run(`|\n          ${COMMAND}\n          env`)],
+		['a command on a continued line', run(`${COMMAND}\n          && env`)],
+		['a second run', STEP.replace(RUN, `${RUN}        run: env\n`)],
+		['another env entry before it', STEP.replace('env:\n', 'env:\n          NODE_OPTIONS: x\n')],
+		['another env entry after it', `${STEP}          NODE_OPTIONS: x\n`],
+		['a shell', STEP.replace(RUN, `${RUN}        shell: node {0}\n`)],
+		['a shell at its end', `${STEP}        shell: node {0}\n`],
+		['a shell hidden behind a CR', `${STEP}      # note\r        shell: node {0}\n`],
+		['a shell hidden behind a NEL', `${STEP}      # note\u0085        shell: node {0}\n`],
+		['a working directory', STEP.replace(RUN, `${RUN}        working-directory: signing\n`)],
+		['a flow-style env', STEP.replace(STEP_ENV, `        env: { ${ENTRY} }\n`)],
+		['the value under another name', STEP.replace(`${NAME}:`, 'ADDRESS:')],
+		['another value', STEP.replace(`secrets.${NAME}`, 'github.token')],
+		['no run', STEP.replace(RUN, '')]
+	])('refuses a desktop build step with %s', (_name, step) => {
+		for (const id of BUILD_JOBS) {
+			const { text, index } = edit(release, id, STEP, step);
+			const line = text.slice(0, text.indexOf(NAME, index)).split('\n').length;
+			expect(report('release.yml', text)).toEqual([[line, MISPLACED]]);
+		}
+	});
+
+	it.each([
+		['the job', '  build-linux:\n', '  build-linux: &shared\n'],
+		['its steps', '    steps:\n', '    steps: &shared\n']
+	])('refuses the step under an anchor on %s, which an alias could repeat', (_name, from, to) => {
+		const { text, index } = edit(release, 'build-linux', from, to);
+		const line = text.slice(0, text.indexOf(ENTRY, index)).split('\n').length;
+		expect(report('release.yml', text)).toEqual([[line, MISPLACED]]);
+	});
+
+	it('refuses it in any case, and inside a run script, a comment there included', () => {
+		for (const script of [
+			`echo "\${{ secrets.${NAME.toLowerCase()} }}"`,
+			`|\n          # \${{ secrets.${NAME} }}\n          true`
+		]) {
+			const { text, index } = edit(
+				release,
+				'verify-macos',
+				'        run: pnpm test:e2e:packaged\n',
+				`        run: ${script}\n`
+			);
+			const at = index + text.slice(index).search(new RegExp(NAME, 'i'));
+			const line = text.slice(0, at).split('\n').length;
+			expect(report('release.yml', text)).toEqual([[line, MISPLACED]]);
+		}
+	});
+
+	it('lets a comment name it, between the lines of its step too', () => {
+		const note = `        # ${NAME} is a repository secret.\n`;
+		const step = STEP.replace(RUN, `${RUN}${note}\n`);
+		const { text } = edit(`# ${NAME}\n${release}`, 'build-macos', STEP, step);
+		expect(report('release.yml', text)).toEqual([]);
+	});
+
+	it.each(BUILD_JOBS)('refuses any other secret in %s', (id) => {
+		for (const ref of ['secrets.OTHER', 'SECRETS.OTHER', 'secrets.GITHUB_TOKEN']) {
+			const added = `        env:\n          K: \${{ ${ref} }}\n`;
+			const { text, index } = edit(release, id, PACKAGE, PACKAGE + added);
+			const line = text.slice(0, text.indexOf(ref, index)).split('\n').length;
+			expect(report('release.yml', text)).toEqual([[line, OTHER_SECRET(id)]]);
+		}
+		// Reads that name no secret also make the job a secret-bearing one.
+		for (const ref of ["secrets['OTHER']", 'toJSON(secrets)']) {
+			const added = `        env:\n          K: \${{ ${ref} }}\n`;
+			const { text, index } = edit(release, id, PACKAGE, PACKAGE + added);
+			const line = text.slice(0, text.indexOf(ref, index)).split('\n').length;
+			expect(report('release.yml', text)).toContainEqual([line, OTHER_SECRET(id)]);
+		}
+	});
+
+	it('leaves other secrets to the other rules outside the build jobs', () => {
+		const added = '        env:\n          K: ${{ secrets.OTHER }}\n';
+		const { text } = edit(release, 'verify-macos', LAYOUT, LAYOUT + added);
+		expect(report('release.yml', text)).toEqual([]);
 	});
 });
 

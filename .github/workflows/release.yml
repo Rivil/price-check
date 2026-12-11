@@ -66,7 +66,7 @@ jobs:
         id: check
         run: node scripts/release-tag.ts
 
-  # No environment and no secrets: the project install and build run here.
+  # No environment and no signing secret: the project install and build run here.
   build-macos:
     name: build (macos)
     needs: [tag]
@@ -89,13 +89,17 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - name: build
-        run: |
-          pnpm build
-          pnpm build:desktop
+        run: pnpm build
         env:
           # The vite build validates src/env.ts, which requires DATABASE_URL. The
           # packaged app sets the real one in userData at launch (server-env.ts).
           DATABASE_URL: file:build-only.db
+      # The one step that gets the report address; it fails without one. `pnpm ci:policy`
+      # refuses the address anywhere else, and anything else in this step.
+      - name: build desktop
+        run: pnpm build:desktop --require-address
+        env:
+          PRICE_CHECK_REPORT_ADDRESS: ${{ secrets.PRICE_CHECK_REPORT_ADDRESS }}
       # Unsigned: sign-macos signs and notarises this exact .app.
       - name: package (unsigned)
         run: pnpm package:desktop --version "$RELEASE_VERSION"
@@ -259,13 +263,17 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - name: build
-        run: |
-          pnpm build
-          pnpm build:desktop
+        run: pnpm build
         env:
           # The vite build validates src/env.ts, which requires DATABASE_URL. The
           # packaged app sets the real one in userData at launch (server-env.ts).
           DATABASE_URL: file:build-only.db
+      # The one step that gets the report address; it fails without one. `pnpm ci:policy`
+      # refuses the address anywhere else, and anything else in this step.
+      - name: build desktop
+        run: pnpm build:desktop --require-address
+        env:
+          PRICE_CHECK_REPORT_ADDRESS: ${{ secrets.PRICE_CHECK_REPORT_ADDRESS }}
       # Never signed: Windows ships unsigned (SmartScreen only).
       - name: package
         run: pnpm package:desktop --version "$RELEASE_VERSION"
@@ -312,13 +320,17 @@ jobs:
           node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - name: build
-        run: |
-          pnpm build
-          pnpm build:desktop
+        run: pnpm build
         env:
           # The vite build validates src/env.ts, which requires DATABASE_URL. The
           # packaged app sets the real one in userData at launch (server-env.ts).
           DATABASE_URL: file:build-only.db
+      # The one step that gets the report address; it fails without one. `pnpm ci:policy`
+      # refuses the address anywhere else, and anything else in this step.
+      - name: build desktop
+        run: pnpm build:desktop --require-address
+        env:
+          PRICE_CHECK_REPORT_ADDRESS: ${{ secrets.PRICE_CHECK_REPORT_ADDRESS }}
       - name: package
         run: pnpm package:desktop --version "$RELEASE_VERSION"
       - name: verify layout

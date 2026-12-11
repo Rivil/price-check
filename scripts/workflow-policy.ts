@@ -32,6 +32,11 @@
 // - Any step that names a .p8 file first sets P8_TRAP, so the decoded key leaves
 //   RUNNER_TEMP when the step exits, passed or failed, and names no .p8 but the one
 //   the trap removes (c-15).
+// - The report address (07-error-reporting c-12, decision address_injection) is named
+//   only in release.yml's three build jobs, each time as the one env entry of a step
+//   that reads exactly REPORT_ADDRESS_STEP: install, package and test steps run
+//   dependency code and never see it. Those jobs read no other secret. It is not one of
+//   SIGNING_SECRETS: a job that names one of those may not run the project install.
 //
 // No YAML library (no new supply-chain dependency): a line-based reader that fails
 // closed. Any `permissions` or `uses` it cannot classify is a violation.
@@ -39,6 +44,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { REPORT_ADDRESS_ENV } from '../src/desktop/report-address.ts';
 
 export type Violation = { file: string; line: number; message: string };
 
@@ -720,6 +726,86 @@ function checkP8Cleanup(file: string, raw: string[], pathed: Pathed[]): Violatio
 	return out;
 }
 
+// ---------------------------------------------------------------- the report address
+
+const REPORT_ADDRESS_FILE = 'release.yml';
+/** The release.yml jobs that build the app, and so may read the report address. */
+export const REPORT_ADDRESS_JOBS: readonly string[] = [
+	'build-macos',
+	'build-windows',
+	'build-linux'
+];
+/** The only step that may hold the address, line for line; comments may sit between. */
+export const REPORT_ADDRESS_STEP: readonly string[] = [
+	'      - name: build desktop',
+	'        run: pnpm build:desktop --require-address',
+	'        env:',
+	`          ${REPORT_ADDRESS_ENV}: \${{ secrets.${REPORT_ADDRESS_ENV} }}`
+];
+// Any case: GitHub reads secret names and the secrets context in any case.
+const REPORT_ADDRESS_NAME = new RegExp(REPORT_ADDRESS_ENV, 'i');
+const ANY_SECRETS = /\bsecrets\b/i;
+/**
+ * A blank or comment line that cannot matter. Not one with a character outside
+ * printable ASCII, which YAML may read as a line break, nor one with an expression,
+ * which GitHub fills in when the comment is part of a run script.
+ */
+const isInert = (text: string) => /^ *(#[ -~]*)?$/.test(text) && !text.includes('${{');
+
+/** The env lines of a job's steps that read exactly REPORT_ADDRESS_STEP. */
+function reportAddressLines(job: ScriptLine[]): number[] {
+	const out: number[] = [];
+	const size = REPORT_ADDRESS_STEP.length;
+	// An anchor on the job or its steps would let an alias repeat the step elsewhere, so
+	// both keys must be bare too.
+	if (!REPORT_ADDRESS_JOBS.some((id) => job[0].text === `  ${id}:`)) return out;
+	let inSteps = false;
+	job.forEach(({ text }, i) => {
+		if (/^ {0,4}[^ ]/.test(text)) inSteps = text === '    steps:';
+		if (!inSteps || !REPORT_ADDRESS_STEP.every((l, n) => job[i + n]?.text === l)) return;
+		// The step must end there: a deeper line is one more env entry or key, and a comment
+		// that is not inert may hide one behind a line break.
+		const next = job[i + size];
+		if (next === undefined || /^ {0,6}(?!#)[!-~]/.test(next.text)) out.push(job[i + size - 1].line);
+	});
+	return out;
+}
+
+/** Violations of the report address's confinement (07-error-reporting c-12). */
+function checkReportAddress(file: string, raw: string[], pathed: Pathed[]): Violation[] {
+	const code = raw
+		.map((text, i): ScriptLine => ({ line: i + 1, text }))
+		.filter((l) => !isInert(l.text));
+	const builds =
+		basename(file) === REPORT_ADDRESS_FILE
+			? jobRanges(pathed, raw.length)
+					.filter((j) => REPORT_ADDRESS_JOBS.includes(j.id))
+					.map((j) => ({
+						id: j.id,
+						lines: code.filter((l) => l.line >= j.first && l.line <= j.last)
+					}))
+			: [];
+	const allowed = new Set(builds.flatMap((j) => reportAddressLines(j.lines)));
+	const out: Violation[] = [];
+	for (const { line, text } of code) {
+		if (allowed.has(line)) continue;
+		const build = builds.find((j) => j.lines.some((l) => l.line === line));
+		if (REPORT_ADDRESS_NAME.test(text))
+			out.push({
+				file,
+				line,
+				message: `${REPORT_ADDRESS_ENV} may appear only in ${REPORT_ADDRESS_FILE}'s ${REPORT_ADDRESS_JOBS.join(', ')}, in a step that is exactly REPORT_ADDRESS_STEP`
+			});
+		else if (build && ANY_SECRETS.test(text))
+			out.push({
+				file,
+				line,
+				message: `build job '${build.id}' may read no secret but ${REPORT_ADDRESS_ENV}`
+			});
+	}
+	return out;
+}
+
 /** Every policy violation in one workflow file. */
 export function checkWorkflow(
 	file: string,
@@ -772,7 +858,11 @@ export function checkWorkflow(
 	if (topPermissions > 1)
 		out.push({ file, line: 1, message: 'more than one workflow-level permissions block' });
 	const raw = text.split(/\r?\n/);
-	out.push(...checkSecretJobs(file, raw, pathed), ...checkP8Cleanup(file, raw, pathed));
+	out.push(
+		...checkSecretJobs(file, raw, pathed),
+		...checkP8Cleanup(file, raw, pathed),
+		...checkReportAddress(file, raw, pathed)
+	);
 	return out.sort((a, b) => a.line - b.line);
 }
 
