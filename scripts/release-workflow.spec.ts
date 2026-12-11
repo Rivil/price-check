@@ -543,6 +543,7 @@ const LOCK_REASON =
 const NOT_REACHING = ['name: release', 'on:', 'permissions:', 'concurrency:', 'jobs:'];
 
 const indentOf = (line: string) => / */.exec(line)![0].length;
+/** Not a comment, nor blank: a line of spaces is blank at any indent. */
 const isCode = (line: string) => !/^ *(#|$)/.test(line);
 
 /**
@@ -578,8 +579,9 @@ function reachesSignJob(source: string): string {
 }
 
 function expectSignJobLocked(source: string): void {
-	// YAML also breaks lines at these, so a comment could hide a step behind one.
-	expect(source.replace(/\r\n/g, '\n'), LOCK_REASON).not.toMatch(/[\r\u0085\u2028\u2029]/);
+	// Printable ASCII and newlines only, anywhere in the file: YAML has other line breaks
+	// and other blank lines (a tab) than wholeBlock does, and a step could hide behind one.
+	expect(source.replace(/\r\n/g, '\n'), LOCK_REASON).not.toMatch(/[^\n\x20-\x7e]/);
 	expect(reachesSignJob(source), LOCK_REASON).toBe(SIGN_JOB_TEXT);
 }
 
@@ -612,10 +614,41 @@ describe('sign-macos text lock', () => {
 		['a job key', '    environment: release', '    container: node'],
 		['a step at the end', LAST, '      - run: pnpm build'],
 		['a comment at the end', LAST, '          # note'],
-		['a step below a shallow comment', LAST, '  # note\n      - run: pnpm build'],
-		['a step behind a lone CR', LAST, '  # note\r      - run: pnpm build']
+		['a step below a shallow comment', LAST, '  # note\n      - run: pnpm build']
 	])('fails when the job gains %s', (_name, after, line) => {
 		refused(insertAfter(after, line));
+	});
+
+	const STEP = '      - run: pnpm build';
+
+	it.each([
+		['tab', '\t'],
+		['vertical tab', '\v'],
+		['form feed', '\f'],
+		['no-break space', '\u00a0'],
+		['byte order mark', '\ufeff']
+	])('fails on a step behind a whitespace-only line holding a %s', (_name, char) => {
+		for (const indent of ['', '  ', '      '])
+			refused(insertAfter(LAST, `${indent}${char}\n${STEP}`));
+	});
+
+	it.each([
+		['lone CR', '\r'],
+		['NEL', '\u0085'],
+		['line separator', '\u2028'],
+		['paragraph separator', '\u2029']
+	])('fails on a step a comment hides behind a %s', (_name, char) => {
+		refused(insertAfter(LAST, `  # note${char}${STEP}`));
+	});
+
+	it('fails on a tab-indented line', () => {
+		refused(insertAfter(LAST, '\t- run: pnpm build'));
+		refused(insertAfter(LAST, '  \t- run: pnpm build'));
+		refused(insertAfter(LAST, `\t# note\n${STEP}`));
+	});
+
+	it('fails on a step behind a line of spaces, at any indent', () => {
+		for (let n = 0; n <= 12; n++) refused(insertAfter(LAST, `${' '.repeat(n)}\n${STEP}`));
 	});
 
 	it('fails when any one of its lines is removed or changed', () => {
