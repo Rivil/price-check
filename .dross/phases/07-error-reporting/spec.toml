@@ -166,3 +166,7 @@ new = ["report-consent.json", "report-limits.json", "report-log.json", "report-f
 [[deferred]]
   text = "A product's page scrolls sideways in a 320 px window at 200% text size (about 429 px wide), and the footer's Source link is 18 px high, under the 24 px minimum"
   why = "found by t-30; both are older than this phase and neither touches error reports"
+
+[[deferred]]
+  text = "Unit tests that time out on a slow or busy machine: on GitHub's Linux (run 48853017359, first attempt) 5 server specs hit 5 s (alerts.spec alertAfterSuccess, migrate.spec 0009->0010, alerts page.server.spec smtp card); on a loaded Mac 22 chromium component specs hit 15 s. All passed on rerun or with one worker"
+  why = "found during 07 execution; a red CI run that a rerun turns green hides real failures"

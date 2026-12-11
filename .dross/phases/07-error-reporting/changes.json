@@ -433,6 +433,25 @@
         }
       ]
     },
+    "t-32": {
+      "files": [
+        "src/lib/server/checks.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/watches.ts",
+        "src/lib/server/watches.spec.ts",
+        "src/lib/server/scheduler.spec.ts"
+      ],
+      "commit": "e0632cd",
+      "completed_at": "2026-12-11T20:06:21.946824Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "checkWatch",
+          "loc": "src/lib/server/checks.ts:124",
+          "what": "hands each settled check to the report bridge without waiting on it"
+        }
+      ]
+    },
     "t-39": {
       "files": [
         "src/desktop/rejection-observer.ts",
@@ -1184,6 +1203,33 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The REPORT_FAKE_HOLD_YES rename hold drives the real 'yes overtaken during rename' path in report-consent.ts rather than a mocked one",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-32": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'scheduled check' test drives dueWatches + checkWatch directly rather than the scheduler; this matches what scheduler.ts:142-145 does, so it covers the scheduled path.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In a product race, the add that loses the insert reports nothing (insert returns already()); this is intentional and tested, because the winner's add reports that product under the kept watch id.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'never settles' bridge leaves one pending promise per call inside guarded(); harmless here since nothing awaits it, but a real bridge that hangs would keep one closure alive per check.",
           "resolution": "non-blocking, left"
         }
       ]

@@ -677,7 +677,7 @@ id            = "t-32"
 wave          = 6
 depends_on    = ["t-9", "t-24"]
 title         = "Report settled checks and failed adds"
-files         = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts", "src/lib/server/watches.ts", "src/lib/server/watches.spec.ts"]
+files         = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts", "src/lib/server/watches.ts", "src/lib/server/watches.spec.ts", "src/lib/server/scheduler.spec.ts"]
 description   = '''
 DueWatch gains shop and productId; dueWatches and checkNow's returning() select them. checkWatch calls reportCheckSettled after recordCheck and before the alert hooks, so every caller (scheduler, check now) is covered without changing: { ok: true, watchId } or { ok: false, watchId, shop, productId, reason, stage }. It is never awaited, and the message is never passed: build the object field by field, because a spread CheckFailure compiles with its message included. A test with a marker in the failure's message checks what the bridge received.
 addWatch: a first check that succeeds reports nothing. A failed one that is kept is reported once after the insert, with the new watch's id, so the scheduler failing the same way later is the same streak. A failed one that is refused is passed with watchId null. Its shop and productId come from the URL when that named the product, else from result.product, which the adapter sets for a short link that resolved and then failed (t-11). Only a link that never led to a product is passed without them. The add itself is still refused as today, and product goes nowhere else. The reporter drops the four other kinds. A check that throws is the scheduler's or the server's error, as today.
@@ -692,7 +692,7 @@ test_contract = [
   '''if a short link that resolves and is then blocked, fetch_failed or parse_failed is not reported once with watchId null and the resolved shop and product id, watches.spec 'resolved, then failed' fails''',
   '''if a short link that never resolved is reported with a shop or product id, or not reported once, watches.spec fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-33"
