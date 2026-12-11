@@ -34,6 +34,22 @@
           "what": "closed list of the stages a check can fail in and an optional product on a failure"
         }
       ]
+    },
+    "t-4": {
+      "files": [
+        "src/desktop/report-frames.ts",
+        "src/desktop/report-frames.spec.ts"
+      ],
+      "commit": "c1b8b12",
+      "completed_at": "2026-12-11T10:03:24.421781Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "reportFrames",
+          "loc": "src/desktop/report-frames.ts:177",
+          "what": "turns a stack into at most 30 app-relative frames and drops whatever it can't place inside the app"
+        }
+      ]
     }
   },
   "reviews": {
@@ -60,6 +76,58 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "/Users/rivil/Development/price-check-app/src/lib/server/shops/index.ts re-exports the contract types (CheckFailure, FailureReason and others) but not AdapterStage, ADAPTER_STAGES or FailedProduct. Nothing needs them from there yet, and existing callers also import types.ts directly.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-4": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "src/desktop/report-frames.ts parseFrame/appFile: when the header cut is uncertain, a message line such as '    at /opt/app/src/secretMarker.ts:1:2' or '    at x (src/some secret words:1:2)' resolves inside the app, so its path text is returned in `file` (FILE allows spaces, and relative paths resolve against serverCwd). The task description permits keeping in-app lines here, but the spec leaves this case out without saying so: 'when the message no longer matches the stack' uses FAKES.slice(0, 3), which skips the one fake with the marker in its path. Consider a tighter rule in uncertain mode (for example no spaces, or a required code file extension), or a comment and test that record the residual.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "APP_FOLDERS.has(inside[0]) is case-sensitive on Windows too, so a frame under '...\\\\app.asar\\\\Build\\\\x.js' is dropped while the root itself matches in any case. It fails closed, and real builds use the lower-case names.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The FILE pattern accepts only ASCII word characters and a short punctuation list, so an in-app file with a non-ASCII name, or a plain path with a ?query, loses its frame. This also fails closed.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "Known residual, pinned by a test: when the message no longer matches the stack, a message line shaped like an in-app code file (for example '    at /opt/app/src/secretMarker.ts:1:2') is returned, so message text can reach 'file'. This follows the task's stated rule for an uncertain cut (keep lines that resolve inside the app), but c-7 says no planted message marker is ever sent. The task that assembles the report should pass the original message where it can, and c-7's end-to-end test should take this case into account.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "A message shortened on a line boundary after the stack was made still counts as certain, so a frame-shaped line from the removed part can keep its function name if its path is in the app. The frameLines comment documents this, and error-log.ts has the same limit.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-8",
+          "text": "On Windows the app root is compared case-insensitively, but the first segment inside it is not (APP_FOLDERS.has(inside[0])). A frame under '...\\app.asar\\BUILD\\x.js' would be dropped. That loses a frame and leaks nothing, and is unlikely because V8 keeps the case used at import.",
           "resolution": "non-blocking, left"
         }
       ]

@@ -83,8 +83,8 @@ depends_on    = ["t-1"]
 title         = "Rebuild stack frames as app-relative"
 files         = ["src/desktop/report-frames.ts", "src/desktop/report-frames.spec.ts"]
 description   = '''
-Pure module, no electron and no fs. reportFrames(stack: unknown, roots: { appRoot: string; serverCwd: string; pageOrigin?: string | null }) returns at most 30 frames { file, function?, line, column } and never throws.
-It parses V8 "at fn (file:line:col)" and "at file:line:col" lines and builds each frame from the parsed pieces; a raw line is never copied. Message text is never read as a frame: a message may span lines and contain " at x (y:1:2)", so cut the header the way error-log.ts frames() does. If the cut is uncertain, keep only lines that resolve inside the app.
+Pure module, no electron and no fs. reportFrames(stack: unknown, roots: { appRoot: string; serverCwd: string; pageOrigin?: string | null }, message: unknown) returns at most 30 frames { file, function?, line, column } and never throws. message is the error's own message: it is used only to find where the header ends, and no part of it is ever returned.
+It parses V8 "at fn (file:line:col)" and "at file:line:col" lines and builds each frame from the parsed pieces; a raw line is never copied. Message text is never read as a frame: a message may span lines and contain " at x (y:1:2)", so cut the header the way error-log.ts frames() does. If the cut is uncertain (the message no longer matches the stack), keep only lines that resolve inside the app, and leave out their function names.
 file is relative to appRoot with forward slashes, and is kept only when its first segment is dist-desktop, build, src, .svelte-kit or node_modules. Accept plain paths, file:// URLs (percent-decoded: the mac app's path has a space) and both separators; compare Windows drive paths case-insensitively. appRoot may be app.asar or its app.asar.unpacked sibling. 
 Before handleError runs, Kit's production fix_stack_trace (@sveltejs/kit/src/runtime/server/sourcemaps.js) rewrites server frames relative to the cwd at load, some with a trailing " [path]". Packaged, that cwd is app.asar.unpacked (serverCwdFor in app-paths.ts), while the code and maps are in app.asar, so a frame's path starts with two dots, then app.asar, then for example src/lib/server/checks.ts, with backslashes on Windows. So: drop the suffix, resolve every relative path against serverCwd FIRST, and only then apply the app-root rule to the absolute result. No ".." is left to judge after that, and a path that resolves outside is dropped like any other.
  With a pageOrigin, frames at <pageOrigin>/_app/... are kept as _app/..., without query or hash. Everything else is dropped: node:, paths outside the app, other origins, eval and wasm.
@@ -102,7 +102,7 @@ test_contract = [
   '''if a real Kit rewrite is lost: report-frames.spec 'Kit's own rewriting, packaged layout' builds a temp app.asar folder holding a module and its source map next to app.asar.unpacked, runs Kit's sourcemaps.js in a child process with app.asar.unpacked as cwd, and fails unless the rewritten stack gives the src/... frame; it also fails if Kit's rewrite stops producing a path through ../app.asar, so a Kit change is noticed''',
   '''if a page frame is kept without a pageOrigin or from another port, or dropped when the origin matches, report-frames.spec fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-5"
@@ -262,7 +262,7 @@ description   = '''
 Pure builder (locked allowlisted_events). Every event is a new object written field by field; no input object is spread, copied or scrubbed.
 errorEvent(source, error, context) and checkEvent(failure, context), with context { appVersion, os, arch, roots, eventId, now }, where roots are report-frames.ts's and pageOrigin is set only for source 'page'.
 Fields: exception type (the error's name if it matches a strict identifier pattern, else 'Error'; for source 'page' only a standard JavaScript error name, else 'Error'); a safe error code (a string of the form ERR_X, SQLITE_X or EXXX, else left out); frames from report-frames.ts; and tags for source, kind, stage, shop, asin, code, os and arch. os is the platform name only. shop must match a short slug pattern, asin ten capital letters or digits, kind and stage their closed lists; a value that does not match is left out. A check whose link never led to a product has no shop or asin.
-Protocol fields are part of the pinned allowlist: event_id (random for every event), timestamp, platform 'node', level, release, fingerprint (built only from fields above) and sdk { name, settings: { infer_ip: 'never' } }. There is no message, value, user, request, server_name, breadcrumbs, extra, modules, device or session key. Errors' cause, message and other own properties are never read. A getter or Proxy that throws must not make the builder throw.
+Protocol fields are part of the pinned allowlist: event_id (random for every event), timestamp, platform 'node', level, release, fingerprint (built only from fields above) and sdk { name, settings: { infer_ip: 'never' } }. There is no message, value, user, request, server_name, breadcrumbs, extra, modules, device or session key. Errors' cause and other own properties are never read. The message is read once, as reportFrames' message argument, which only uses it to find where the stack's header ends; no part of it enters the event. A getter or Proxy that throws must not make the builder throw.
 REPORT_KEYS lists every allowed key path, and allKeyPaths(event) walks an event, so later specs assert the same list. Importing the stage and reason lists from #lib/server/shops/types.ts is allowed by boundary.spec.
 '''
 covers        = ["c-5", "c-7", "c-8", "c-14"]
