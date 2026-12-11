@@ -71,6 +71,22 @@
         }
       ]
     },
+    "t-13": {
+      "files": [
+        "src/desktop/report-client.ts",
+        "src/desktop/report-client.spec.ts"
+      ],
+      "commit": "e5e922d",
+      "completed_at": "2026-12-11T11:21:10.433022Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "createReportClient",
+          "loc": "src/desktop/report-client.ts:39",
+          "what": "sends one event in one request and drops it on any failure"
+        }
+      ]
+    },
     "t-25": {
       "files": [
         "src/desktop/startup-error.ts",
@@ -336,6 +352,33 @@
           "severity": "NOTE",
           "criterion": "c-7",
           "text": "ERROR_NAME and PREFIXED_CODE still let through names built from personal data, such as JaneError or ERR_JANE. The code comment records this as a known residual, and it fits the pattern-based rule in the task description.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-13": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The VERSION pattern in src/desktop/report-client.ts duplicates the unexported one in src/desktop/report-event.ts:138 (which also caps the length at 21). A comment links them, but no test would notice if they drift; exporting one would remove the risk.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "send settles on timeout or abort only because fetch honours the signal. This holds for Node's fetch and is tested with it, but an injected fetch that ignores the signal would leave send pending past timeoutMs.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'does not keep the process alive' test starts a child Node process with a 4 s limit, so a very slow CI machine could fail it without a real defect.",
           "resolution": "non-blocking, left"
         }
       ]

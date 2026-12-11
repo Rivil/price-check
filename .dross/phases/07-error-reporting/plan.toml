@@ -296,7 +296,7 @@ test_contract = [
   '''if the envelope's item length is not the event's UTF-8 byte length, or the posted event is not deep-equal to the one given, report-client.spec fails''',
   '''if the envelope header's keys are not exactly event_id and sent_at, or the item header's not exactly type and length, or there is a fourth line or second item, report-client.spec 'envelope headers are allowlisted' fails (c-7 at every level)''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-14"
