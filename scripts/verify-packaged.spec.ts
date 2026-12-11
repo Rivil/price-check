@@ -552,6 +552,12 @@ describe('parseFuseWires', () => {
 			Buffer.concat([Buffer.from(SENTINEL), Buffer.from([1, 9, OFF, OFF, OFF])]),
 			/truncated/
 		],
+		[
+			// Index 8 is a fuse c-8 leaves alone, so only the length can fail this.
+			'a wire one byte short with every required fuse present',
+			Buffer.concat([Buffer.from(SENTINEL), Buffer.from(v1().slice(0, -1))]),
+			/truncated/
+		],
 		['an unknown version', binaryWith([2, 9, ...GOOD_STATES]), /unknown version 2/]
 	])('fails closed on %s, through verifyFuses', async (_case, bytes, reason) => {
 		expect(() => parseFuseWires(bytes)).toThrow(reason);

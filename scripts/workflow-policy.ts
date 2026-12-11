@@ -18,7 +18,7 @@
 //   `node scripts/sign-mac.ts …`. Anything else, including a command substitution, a
 //   heredoc, a folded run or a command it cannot split, is a violation. So is setting a
 //   LOADER_VARIABLES name (NODE_OPTIONS, PATH, PERL5OPT, DYLD_*…) by a NAME=x word,
-//   export, printf -v or an env: key there or at workflow level, and any mention of
+//   export, any printf -v or an env: key there or at workflow level, and any mention of
 //   $GITHUB_ENV or $GITHUB_PATH in its runs: each would make an allowed command load
 //   other code. A signing secret named outside any job is a violation too: it cannot
 //   be confined to a job.
@@ -392,10 +392,29 @@ function shellCommands(line: string): string[][] | null {
 const notFlag = (arg: string | undefined) => arg !== undefined && !arg.startsWith('-');
 
 /**
- * The variable names a simple command assigns: its leading NAME=x words, `export`'s
- * NAME[=x] arguments and `printf -v NAME`.
+ * The name of every `-v NAME` / `-vNAME` of a printf: bash takes the option repeatedly
+ * and assigns the last. Null when it cannot tell: a target that is not a plain name
+ * (PATH[0] sets PATH), another option, or a first operand the shell may expand to an
+ * option or, under nullglob, to nothing.
  */
-function assignedNames(words: string[]): string[] {
+function printfTargets(args: string[]): string[] | null {
+	const names: string[] = [];
+	let i = 0;
+	for (; args[i]?.startsWith('-v'); i++) {
+		const name = args[i] === '-v' ? args[++i] : args[i].slice(2);
+		if (name === undefined || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) return null;
+		names.push(name);
+	}
+	const operand = args[i];
+	if (operand === undefined || operand === '--') return names;
+	return /^[-$~{]|[*?[]/.test(operand) ? null : names;
+}
+
+/**
+ * The variable names a simple command assigns: its leading NAME=x words, `export`'s
+ * NAME[=x] arguments and every `printf -v NAME`. Null when a printf cannot be read.
+ */
+function assignedNames(words: string[]): string[] | null {
 	const at = words.findIndex((w) => !ASSIGNMENT.test(w));
 	const leading = (at < 0 ? words : words.slice(0, at)).map((w) => ASSIGNMENT.exec(w)![1]);
 	if (at < 0) return leading;
@@ -403,9 +422,8 @@ function assignedNames(words: string[]): string[] {
 	if (program === 'export')
 		return [...leading, ...args.filter(notFlag).map((a) => a.split(/\+?=/)[0])];
 	if (program === 'printf') {
-		const v = args.findIndex((a) => a.startsWith('-v'));
-		const name = v < 0 ? undefined : args[v] === '-v' ? args[v + 1] : args[v].slice(2);
-		if (name !== undefined) return [...leading, name];
+		const targets = printfTargets(args);
+		return targets && [...leading, ...targets];
 	}
 	return leading;
 }
@@ -630,7 +648,9 @@ function checkSecretRun(file: string, where: string, runLine: number, script: Sc
 			continue;
 		}
 		for (const words of commands) {
-			for (const name of assignedNames(words).filter(isLoaderVariable))
+			const names = assignedNames(words);
+			if (names === null) out.push(at(line, `${where}: cannot classify '${words.join(' ')}'`));
+			for (const name of (names ?? []).filter(isLoaderVariable))
 				out.push(at(line, `${where} ${setsLoader(name)}`));
 			if (!allowedInSecretJob(words))
 				out.push(at(line, `${where} may not run '${words.join(' ')}'`));

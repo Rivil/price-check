@@ -151,19 +151,35 @@ describe('runAudit', () => {
 		).toBe(true);
 	});
 
+	const ERROR = { code: 'ERR_PNPM_AUDIT_BAD_RESPONSE' };
+	const ERRORED = 'pnpm audit reported an error';
+	const NO_METADATA = 'audit output has no metadata';
 	it.each([
-		['empty', ''],
-		['whitespace', '  \n'],
-		['not JSON', 'ERR_PNPM_AUDIT_BAD_RESPONSE The audit endpoint responded with 503'],
-		['truncated', CLEAN.slice(0, CLEAN.length / 2)],
-		['an error object', JSON.stringify({ error: { code: 'ERR_PNPM_AUDIT_BAD_RESPONSE' } })],
-		['an array', '[]'],
-		['no advisories map', JSON.stringify({ actions: [], metadata: REAL_METADATA })],
-		['no metadata', JSON.stringify({ actions: [], advisories: {} })],
-		['null metadata', JSON.stringify({ actions: [], advisories: {}, metadata: null })]
-	])('fails closed on %s output', (_what, text) => {
-		expect(run(text).code, 'root').toBe(1);
-		expect(run(CLEAN, text).code, 'signing').toBe(1);
+		['empty', '', 'empty audit output'],
+		['whitespace', '  \n', 'empty audit output'],
+		[
+			'not JSON',
+			'ERR_PNPM_AUDIT_BAD_RESPONSE The audit endpoint responded with 503',
+			'audit output is not JSON'
+		],
+		['truncated', CLEAN.slice(0, CLEAN.length / 2), 'audit output is not JSON'],
+		['an error object', JSON.stringify({ error: ERROR }), ERRORED],
+		['an error beside valid data', JSON.stringify({ ...JSON.parse(CLEAN), error: ERROR }), ERRORED],
+		['an array', '[]', 'audit output is not a report object'],
+		[
+			'no advisories map',
+			JSON.stringify({ actions: [], metadata: REAL_METADATA }),
+			'audit output has no advisories map'
+		],
+		['no metadata', JSON.stringify({ actions: [], advisories: {} }), NO_METADATA],
+		['null metadata', JSON.stringify({ actions: [], advisories: {}, metadata: null }), NO_METADATA]
+	])('fails closed on %s output', (_what, text, message) => {
+		const root = run(text);
+		expect(root.code, 'root').toBe(1);
+		expect(root.lines).toContain(`audit-shipped: FAIL root: ${message}`);
+		const signing = run(CLEAN, text);
+		expect(signing.code, 'signing').toBe(1);
+		expect(signing.lines).toContain(`audit-shipped: FAIL signing: ${message}`);
 	});
 });
 

@@ -327,6 +327,17 @@ describe('collect and the CLI', () => {
 		expect(code).toBe(1);
 	});
 
+	it('fails on a 200 whose body is not the expected shape', async () => {
+		const { fetch } = fakeFetch({ '/rulesets?per_page=100': { status: 200, body: null } });
+		expect(await cli({ GH_TOKEN: TOKEN }, fetch)).toEqual({
+			code: 1,
+			lines: [
+				'repo-settings: the settings check failed unexpectedly',
+				`repo-settings: ${REPO}: 1 violation(s)`
+			]
+		});
+	});
+
 	it('never prints the token', async () => {
 		const runs = [
 			await cli({ GH_TOKEN: TOKEN }, fakeFetch().fetch),

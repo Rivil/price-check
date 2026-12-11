@@ -696,7 +696,8 @@ describe('secret-bearing jobs', () => {
 		checkWorkflow('release.yml', text).map((v) => [v.line, v.message]);
 	const lineOf = (text: string, needle: string) =>
 		text.split('\n').findIndex((l) => l.includes(needle)) + 1;
-	const REFUSED = /^secret-bearing job 'sign'(?: may not run |: cannot classify )'/;
+	const REFUSED =
+		/^secret-bearing job 'sign'(?: may not run '|: cannot classify '| may not set PATH: )/;
 
 	it('names the five signing secrets', () => {
 		expect(SIGNING_SECRETS).toEqual([
@@ -773,6 +774,8 @@ describe('secret-bearing jobs', () => {
 			'if true; then pnpm build; fi',
 			'"pnpm" build',
 			'$PNPM build',
+			// bash assigns a printf's last -v, not its first.
+			'printf -v A -v PATH x',
 			'cat <<EOF',
 			'echo "unclosed'
 		];
@@ -1128,6 +1131,14 @@ describe('secret-bearing jobs', () => {
 			['DYLD_INSERT_LIBRARIES=./x.dylib node scripts/sign-mac.ts', 'DYLD_INSERT_LIBRARIES'],
 			["printf -v PATH '%s' ./bin", 'PATH'],
 			["printf -vNODE_OPTIONS '%s' x", 'NODE_OPTIONS'],
+			['printf -v A -v PATH x', 'PATH'],
+			['printf -vA -vPATH x', 'PATH'],
+			['printf -v A -vPATH x', 'PATH'],
+			['printf -vA -v PATH x', 'PATH'],
+			['printf -v A -v B -v PATH -- x', 'PATH'],
+			['printf -v PATH -v A x', 'PATH'],
+			['FOO=1 printf -v A -v PATH x', 'PATH'],
+			['PATH=./bin printf -v A x', 'PATH'],
 			['PERL5OPT=-Mx shasum -a 256 -c -', 'PERL5OPT'],
 			['export PERL5LIB=./lib', 'PERL5LIB'],
 			['PERLLIB=./lib shasum -a 256 -c -', 'PERLLIB'],
@@ -1136,6 +1147,27 @@ describe('secret-bearing jobs', () => {
 			const text = job(signSteps(`      - run: ${cmd}\n`));
 			const line = text.split('\n').indexOf(`      - run: ${cmd}`) + 1;
 			expect(report(text)).toEqual([[line, SETS(name)]]);
+		});
+
+		it.each([
+			['an array element', 'printf -v PATH[0] x'],
+			['an expanded target', 'printf -v $NAME x'],
+			['an expanded joined target', 'printf -v$NAME x'],
+			['a brace list', 'printf -v {A,-vPATH} x'],
+			['-v as a target', 'printf -v -v PATH x'],
+			['-v with no target', 'printf -v'],
+			['another option', 'printf -x -v PATH x'],
+			['another option after a good -v', 'printf -v A -x -v PATH x'],
+			['an expanded format', 'printf $ARGS PATH x'],
+			['a brace list as the format', 'printf {-v,PATH} x'],
+			['a tilde as the format', 'printf ~ x'],
+			['a format nullglob may drop', 'printf x* -v PATH x'],
+			['a ? glob as the format', 'printf ?vPATH x'],
+			['a bracket glob as the format', 'printf [-]vPATH x']
+		])('cannot classify a printf with %s', (_name, cmd) => {
+			const text = job(signSteps(`      - run: ${cmd}\n`));
+			const line = text.split('\n').indexOf(`      - run: ${cmd}`) + 1;
+			expect(report(text)).toEqual([[line, `secret-bearing job 'sign': cannot classify '${cmd}'`]]);
 		});
 
 		it.each([
@@ -1189,7 +1221,11 @@ describe('secret-bearing jobs', () => {
 				`      - uses: ${PINNED('actions/upload-artifact')}\n        with:\n          path: x.tar\n`
 			],
 			['a name that only contains PATH', '      - run: MY_PATH=x\n'],
-			['an export of another name', '      - run: export APPLE_API_KEY_FILE="$RUNNER_TEMP/k"\n']
+			['an export of another name', '      - run: export APPLE_API_KEY_FILE="$RUNNER_TEMP/k"\n'],
+			['a printf -v of other names', "      - run: printf -v A -vMY_PATH '%s' x\n"],
+			['a -v after the printf format', "      - run: printf '%s' -v PATH\n"],
+			['a -v after --', '      - run: printf -- -v PATH\n'],
+			['a bare printf', '      - run: printf\n']
 		])('allows %s', (_name, step) => {
 			expect(report(job(signSteps(step)))).toEqual([]);
 		});
