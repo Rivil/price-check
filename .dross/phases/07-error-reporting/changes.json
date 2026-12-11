@@ -305,6 +305,27 @@
         }
       ]
     },
+    "t-28": {
+      "files": [
+        "src/routes/settings/+page.server.ts",
+        "src/routes/settings/+page.svelte",
+        "src/routes/settings/page.server.spec.ts",
+        "src/routes/settings/page.svelte.spec.ts",
+        "e2e/action-endpoints.ts",
+        "src/lib/report-copy.ts",
+        "src/lib/report-copy.spec.ts"
+      ],
+      "commit": "8d83b47",
+      "completed_at": "2026-12-11T13:30:43.815543Z",
+      "landmarks": [
+        {
+          "feature": "Settings",
+          "symbol": "reports",
+          "loc": "src/routes/settings/+page.server.ts:29",
+          "what": "saves the answer about error reports and tells a failed save from an overtaken one"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -894,6 +915,34 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The layout tests change the viewport with page.viewport and afterEach does not restore it. This is harmless while that describe block is last in the file, but tests added after it would inherit the last size.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-28": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "src/routes/settings/+page.server.ts treats only a 'yes' as overtakable. The task text says only that the answer became 'no' in between, which a failed 'no' would also satisfy. The narrower check is right, because report-consent.ts applies a 'no' in memory before its write can fail, and the spec covers yes-\u003eno and unset-\u003eno for a failed 'no'.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In src/routes/settings/+page.svelte the failure message is hidden by comparing failure.answer with data.answer, not cleared. If the answer changes elsewhere and later returns to the same value while the page stays open, the old alert would show again. This is rare and the page's own posts clear it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The CSRF e2e suites pick up /settings?/reports from ACTION_ENDPOINTS, but their shared forged bodies carry no 'answer' field. They prove the 403 for this action; their state snapshots would not show a changed report answer.",
           "resolution": "non-blocking, left"
         }
       ]
