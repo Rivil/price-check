@@ -323,6 +323,22 @@
         }
       ]
     },
+    "t-27": {
+      "files": [
+        "src/desktop/reporter.ts",
+        "src/desktop/reporter.spec.ts"
+      ],
+      "commit": "b34b3c4",
+      "completed_at": "2026-12-11T13:44:08.808433Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "createReporter",
+          "loc": "src/desktop/reporter.ts:70",
+          "what": "decides what is logged and sent and is the only place that sends a report"
+        }
+      ]
+    },
     "t-28": {
       "files": [
         "src/routes/settings/+page.server.ts",
@@ -955,6 +971,28 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The layout tests change the viewport with page.viewport and afterEach does not restore it. This is harmless while that describe block is last in the file, but tests added after it would inherit the last size.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-27": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "reporter.ts eventContext() reads pageOrigin() for every event and puts it in the roots of non-page events too; only errorEvent in report-event.ts limits it to source 'page'. The result is correct, and the 'page frames use the live origin' test covers a 'main' error with a page frame.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-10",
+          "text": "The spec 'does not keep the process alive once stopped' depends on real time: the child must load and connect within 3 s and exit within its 4 s spawn timeout. A very slow CI runner could fail it without a real fault.",
           "resolution": "non-blocking, left"
         }
       ]

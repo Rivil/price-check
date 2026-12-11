@@ -1,4 +1,4 @@
-task_seq = 41
+task_seq = 42
 [phase]
 id = "07-error-reporting"
 
@@ -603,7 +603,18 @@ test_contract = [
   '''if a page error reported after pageOrigin() starts returning an origin has no _app/... frame, because the value was read once at creation, reporter.spec 'page frames use the live origin' fails''',
   '''if a server error with ../app.asar/src/... frames gives an event without frames, reporter.spec fails''',
 ]
-status        = "pending"
+status        = "done"
+
+[[task]]
+id = "t-42"
+wave = 6
+title = "Send a report over one connection only"
+files = ["src/desktop/report-client.ts", "src/desktop/report-client.spec.ts", "src/desktop/reporter.spec.ts"]
+description = "Node's fetch opens a second, empty connection shortly after an abort or a timeout, so a no given during a send is followed by a new connection, and the server sees the IP address again (measured in t-27: about 10 ms later, in 120 of 120 runs). Replace fetch in report-client.ts with node:https, and node:http for the loopback test server, with agent: false: one call opens at most one connection, closed when the call ends, and none after an abort or a timeout. The interface stays: send(event, signal) gives 'sent' or 'dropped', never rejects, retries, follows a redirect or logs. The request on the wire stays as it is apart from headers only fetch adds. TLS certificates are checked as before. A report under way never holds up a quit. reporter.spec's withdrawal test drops its allowance for an empty connection."
+covers = ["c-3", "c-10", "c-14"]
+test_contract = ["if an abort or a timeout, at any point of a send (before connecting, while connecting, during the TLS handshake, after the headers, after the body, during the answer), is followed by another connection within 1 second, report-client.spec 'one connection only' fails; it must fail on the fetch version", "if a 2xx, 3xx, 421, 429, 5xx, a reset or a cut-off answer leads to a second connection or request, report-client.spec fails", "if the raw request holds a header outside the exact expected list, or the body differs from the envelope, report-client.spec fails", "if a server whose certificate is not trusted, or is for another name, is sent any request bytes, report-client.spec fails", "if send rejects, or an error event of the request or response is unhandled in any of these cases, or a pending send keeps a child process alive, report-client.spec fails", "if reporter.spec's withdrawal test sees any second connection, with or without bytes, it fails"]
+status = "pending"
+depends_on = ["t-13", "t-27"]
 
 [[task]]
 id            = "t-28"
@@ -729,7 +740,7 @@ status        = "pending"
 [[task]]
 id            = "t-34"
 wave          = 8
-depends_on    = ["t-2", "t-14", "t-20", "t-21", "t-22", "t-25", "t-27", "t-30", "t-31", "t-32", "t-33", "t-39", "t-40"]
+depends_on    = ["t-2", "t-14", "t-20", "t-21", "t-22", "t-25", "t-27", "t-30", "t-31", "t-32", "t-33", "t-39", "t-40", "t-42"]
 title         = "Wire the reporter into main"
 files         = ["src/desktop/main.ts", "src/desktop/main.spec.ts", "src/desktop/boundary.spec.ts"]
 description   = '''
