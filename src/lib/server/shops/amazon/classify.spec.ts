@@ -63,14 +63,19 @@ describe('classifyProductPage', () => {
 			const result = classifyProductPage(page(name));
 			expect(result.ok, name).toBe(false);
 			expect('pricePence' in result, name).toBe(false);
-			expect(Object.keys(result), name).toEqual(['ok', 'reason', 'message']);
+			expect(Object.keys(result), name).toEqual(['ok', 'reason', 'message', 'stage']);
 		}
 	});
 
 	it('no buy-box', () => {
 		const result = classifyProductPage(page('synthetic-no-buy-box'));
 
-		expect(result).toStrictEqual({ ok: false, reason: 'unavailable', message: 'no buy-box offer' });
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'unavailable',
+			message: 'no buy-box offer',
+			stage: 'offer'
+		});
 		expect(JSON.stringify(result)).not.toContain('offer-listing');
 	});
 
@@ -80,7 +85,8 @@ describe('classifyProductPage', () => {
 		expect(result).toStrictEqual({
 			ok: false,
 			reason: 'variant_required',
-			message: VARIANT_MESSAGE
+			message: VARIANT_MESSAGE,
+			stage: 'offer'
 		});
 		expect(VARIANT_MESSAGE).toMatch(/size/);
 		expect(VARIANT_MESSAGE).toMatch(/colour/);
@@ -108,7 +114,8 @@ describe('classifyProductPage', () => {
 		expect(classifyProductPage(inject('synthetic-unavailable', SELECTED_TWISTER))).toStrictEqual({
 			ok: false,
 			reason: 'unavailable',
-			message: 'currently unavailable'
+			message: 'currently unavailable',
+			stage: 'offer'
 		});
 
 		// A chosen variant leaves an in-stock page ok.
@@ -136,7 +143,12 @@ describe('classifyProductPage', () => {
 		'<div id="corePrice_feature_div"><span class="a-price priceToPay"><span class="a-offscreen">£5.00</span></span></div>';
 	const twister = (inner: string) => `<form id="twister">${inner}</form>`;
 	const OK = { ok: true, title: 'Thing', pricePence: 500, imageUrl: null };
-	const VARIANT = { ok: false, reason: 'variant_required', message: VARIANT_MESSAGE };
+	const VARIANT = {
+		ok: false,
+		reason: 'variant_required',
+		message: VARIANT_MESSAGE,
+		stage: 'offer'
+	};
 
 	it('swatch variants', () => {
 		const unpicked = twister(
@@ -163,7 +175,12 @@ describe('classifyProductPage', () => {
 	});
 
 	it('unavailable signals', () => {
-		const outOfStock = { ok: false, reason: 'unavailable', message: 'currently unavailable' };
+		const outOfStock = {
+			ok: false,
+			reason: 'unavailable',
+			message: 'currently unavailable',
+			stage: 'offer'
+		};
 		expect(classifyProductPage(TITLE + PRICE + '<div id="outOfStock">Gone</div>')).toStrictEqual(
 			outOfStock
 		);
@@ -173,7 +190,12 @@ describe('classifyProductPage', () => {
 			)
 		).toStrictEqual(outOfStock);
 
-		const noOffer = { ok: false, reason: 'unavailable', message: 'no buy-box offer' };
+		const noOffer = {
+			ok: false,
+			reason: 'unavailable',
+			message: 'no buy-box offer',
+			stage: 'offer'
+		};
 		expect(
 			classifyProductPage(TITLE + '<div id="buybox-see-all-buying-choices"><a>Other</a></div>')
 		).toStrictEqual(noOffer);
@@ -197,7 +219,19 @@ describe('classifyProductPage', () => {
 			expect(classifyProductPage(html), html).toStrictEqual({
 				ok: false,
 				reason: 'parse_failed',
-				message
+				message,
+				stage: 'parse'
+			});
+		}
+	});
+
+	it('robot check', () => {
+		for (const name of ['synthetic-captcha', 'recorded-captcha-continue']) {
+			expect(classifyProductPage(page(name)), name).toStrictEqual({
+				ok: false,
+				reason: 'blocked',
+				message: 'Amazon served a robot-check (captcha) page',
+				stage: 'wall'
 			});
 		}
 	});

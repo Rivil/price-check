@@ -94,13 +94,15 @@ function offersOnlyBuyingOptions(page: HTMLElement): boolean {
 export function classifyProductPage(html: string): PageOutcome {
 	const page = root(html);
 
-	if (isBotWallPage(page)) return failure('blocked', 'Amazon served a robot-check (captcha) page');
-	if (needsVariant(page)) return failure('variant_required', VARIANT_MESSAGE);
-	if (isOutOfStock(page)) return failure('unavailable', 'currently unavailable');
+	if (isBotWallPage(page)) {
+		return failure('blocked', 'Amazon served a robot-check (captcha) page', 'wall');
+	}
+	if (needsVariant(page)) return failure('variant_required', VARIANT_MESSAGE, 'offer');
+	if (isOutOfStock(page)) return failure('unavailable', 'currently unavailable', 'offer');
 
 	const pricePence = extractBuyBoxPrice(page);
 	if (pricePence === null && offersOnlyBuyingOptions(page)) {
-		return failure('unavailable', 'no buy-box offer');
+		return failure('unavailable', 'no buy-box offer', 'offer');
 	}
 
 	const title = extractTitle(page);
@@ -109,10 +111,11 @@ export function classifyProductPage(html: string): PageOutcome {
 	}
 
 	if (title === null && pricePence === null) {
-		return failure('parse_failed', 'no product title or buy-box price found');
+		return failure('parse_failed', 'no product title or buy-box price found', 'parse');
 	}
 	return failure(
 		'parse_failed',
-		title === null ? 'no product title found' : 'no buy-box price found'
+		title === null ? 'no product title found' : 'no buy-box price found',
+		'parse'
 	);
 }

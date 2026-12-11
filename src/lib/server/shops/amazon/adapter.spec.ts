@@ -65,7 +65,8 @@ describe('amazonAdapter', () => {
 			'https://www.amazon.co.uk/s?k=tv',
 			'garbage'
 		]) {
-			expect(await checkUrl(input, { client }), input).toStrictEqual({
+			// No adapter claims these: the registry answers, and its own spec pins the stage.
+			expect(await checkUrl(input, { client }), input).toMatchObject({
 				ok: false,
 				reason: 'unsupported',
 				message: 'unsupported URL'
@@ -183,11 +184,13 @@ describe('amazonAdapter', () => {
 			[PLAIN_FETCH]: plainPage()
 		});
 
-		expect(await checkUrl('https://amzn.eu/d/abc', { client })).toMatchObject({
+		const result = await checkUrl('https://amzn.eu/d/abc', { client });
+		expect(result).toMatchObject({
 			ok: true,
 			productId: PLAIN_ASIN,
 			canonicalUrl: PLAIN_URL
 		});
+		expect(result).not.toHaveProperty('product');
 		expect(urls()).toEqual(['https://amzn.eu/d/abc', PLAIN_FETCH]);
 		expect(request.mock.calls[0][1]).toMatchObject({ redirect: 'manual', readBody: false });
 		expect(request.mock.calls[1][1]?.method).toBe('GET');
@@ -198,7 +201,8 @@ describe('amazonAdapter', () => {
 		expect(await checkUrl('https://amzn.eu/d/off', { client: offSite.client })).toStrictEqual({
 			ok: false,
 			reason: 'unsupported',
-			message: 'unsupported URL'
+			message: 'unsupported URL',
+			stage: 'url'
 		});
 		expect(offSite.urls()).toEqual(['https://amzn.eu/d/off']);
 	});
@@ -208,41 +212,57 @@ describe('amazonAdapter', () => {
 			const { client } = fakeClient({
 				[PLAIN_FETCH]: { status, body: fixtures['synthetic-captcha'] }
 			});
-			expect(await checkUrl(PLAIN_URL, { client }), String(status)).toMatchObject({
+			expect(await checkUrl(PLAIN_URL, { client }), String(status)).toStrictEqual({
 				ok: false,
-				reason: 'blocked'
+				reason: 'blocked',
+				message: 'Amazon served a robot-check (captcha) page',
+				stage: 'wall'
 			});
 		}
 
 		const { client } = fakeClient({ [PLAIN_FETCH]: { status: 503, body: 'Service Unavailable' } });
-		expect(await checkUrl(PLAIN_URL, { client })).toMatchObject({
+		expect(await checkUrl(PLAIN_URL, { client })).toStrictEqual({
 			ok: false,
 			reason: 'fetch_failed',
-			message: expect.stringContaining('503')
+			message: 'product page returned HTTP 503',
+			stage: 'request'
 		});
 	});
 
 	it('status mapping', async () => {
 		const cases: [Reply, string, string][] = [
-			[{ status: 404, body: 'Not Found' }, 'not_found', '404'],
-			[{ status: 403, body: 'Forbidden' }, 'fetch_failed', '403'],
-			[{ status: 500, body: 'oops' }, 'fetch_failed', '500'],
+			[{ status: 404, body: 'Not Found' }, 'not_found', 'product not found (HTTP 404)'],
+			[{ status: 403, body: 'Forbidden' }, 'fetch_failed', 'product page returned HTTP 403'],
+			[{ status: 500, body: 'oops' }, 'fetch_failed', 'product page returned HTTP 500'],
 			// A non-2xx must never be classified, even when its body is a priced page.
-			[{ status: 403, body: fixtures['synthetic-plain'] }, 'fetch_failed', '403'],
-			[{ status: 500, body: fixtures['synthetic-plain'] }, 'fetch_failed', '500'],
+			[
+				{ status: 403, body: fixtures['synthetic-plain'] },
+				'fetch_failed',
+				'product page returned HTTP 403'
+			],
+			[
+				{ status: 500, body: fixtures['synthetic-plain'] },
+				'fetch_failed',
+				'product page returned HTTP 500'
+			],
 			// 300 is the first status past the 2xx range.
-			[{ status: 300, body: fixtures['synthetic-plain'] }, 'fetch_failed', '300'],
-			[clientError('timeout'), 'fetch_failed', 'timed out'],
-			[clientError('network'), 'fetch_failed', 'network']
+			[
+				{ status: 300, body: fixtures['synthetic-plain'] },
+				'fetch_failed',
+				'product page returned HTTP 300'
+			],
+			[clientError('timeout'), 'fetch_failed', 'product page request timed out'],
+			[clientError('network'), 'fetch_failed', 'product page request failed (network error)']
 		];
-		for (const [reply, reason, text] of cases) {
+		for (const [reply, reason, message] of cases) {
 			const { client } = fakeClient({ [PLAIN_FETCH]: reply });
 			const result = await checkUrl(PLAIN_URL, { client });
 
-			expect(result, `${reason} ${text}`).toMatchObject({
+			expect(result, `${reason} ${message}`).toStrictEqual({
 				ok: false,
 				reason,
-				message: expect.stringContaining(text)
+				message,
+				stage: 'request'
 			});
 			expect('pricePence' in result).toBe(false);
 		}
@@ -273,7 +293,8 @@ describe('amazonAdapter', () => {
 			expect(await landedAt(finalUrl), finalUrl).toStrictEqual({
 				ok: false,
 				reason: 'fetch_failed',
-				message: 'product page redirected off amazon.co.uk'
+				message: 'product page redirected off amazon.co.uk',
+				stage: 'landing'
 			});
 		}
 		for (const finalUrl of [
@@ -296,7 +317,8 @@ describe('amazonAdapter', () => {
 			expect(await landedAt(finalUrl), finalUrl).toStrictEqual({
 				ok: false,
 				reason: 'fetch_failed',
-				message: 'product page redirected to a different page'
+				message: 'product page redirected to a different page',
+				stage: 'landing'
 			});
 		}
 		expect(
@@ -305,16 +327,16 @@ describe('amazonAdapter', () => {
 	});
 
 	it('failure passthrough', async () => {
-		for (const name of [
-			'synthetic-unavailable',
-			'synthetic-variant-parent',
-			'synthetic-no-price'
+		for (const [name, stage] of [
+			['synthetic-unavailable', 'offer'],
+			['synthetic-variant-parent', 'offer'],
+			['synthetic-no-price', 'parse']
 		]) {
 			const body = fixtures[name];
 			const { client } = fakeClient({ [PLAIN_FETCH]: { status: 200, body } });
 			const expected = classifyProductPage(body);
 
-			expect(expected.ok, name).toBe(false);
+			expect(expected, name).toMatchObject({ ok: false, stage });
 			expect(await checkUrl(PLAIN_URL, { client }), name).toStrictEqual(expected);
 		}
 	});
@@ -324,8 +346,95 @@ describe('amazonAdapter', () => {
 
 		expect(
 			await amazonAdapter.check(new URL(`https://www.amazon.com/dp/${PLAIN_ASIN}`), { client })
-		).toStrictEqual({ ok: false, reason: 'unsupported', message: 'unsupported URL' });
+		).toStrictEqual({ ok: false, reason: 'unsupported', message: 'unsupported URL', stage: 'url' });
 		expect(request).toHaveBeenCalledTimes(0);
+	});
+
+	describe('product on a failure', () => {
+		const SHORT = 'https://amzn.eu/d/abc';
+		const resolves: Reply = { status: 301, location: `${PLAIN_URL}?ref=cm_sw_r` };
+		/** What the product page answers, and the failure it gives. */
+		const pageFailures: [string, Reply, { reason: string; message: string; stage: string }][] = [
+			[
+				'robot check',
+				{ status: 200, body: fixtures['synthetic-captcha'] },
+				{
+					reason: 'blocked',
+					message: 'Amazon served a robot-check (captcha) page',
+					stage: 'wall'
+				}
+			],
+			[
+				'HTTP 500',
+				{ status: 500, body: 'oops' },
+				{ reason: 'fetch_failed', message: 'product page returned HTTP 500', stage: 'request' }
+			],
+			[
+				'timeout',
+				clientError('timeout'),
+				{ reason: 'fetch_failed', message: 'product page request timed out', stage: 'request' }
+			],
+			[
+				'unreadable page',
+				{ status: 200, body: '<p>nothing here</p>' },
+				{
+					reason: 'parse_failed',
+					message: 'no product title or buy-box price found',
+					stage: 'parse'
+				}
+			]
+		];
+
+		it.each(pageFailures)(
+			'a resolved short link keeps its product: %s',
+			async (_name, reply, expected) => {
+				const { client, urls } = fakeClient({ [SHORT]: resolves, [PLAIN_FETCH]: reply });
+
+				expect(await checkUrl(SHORT, { client })).toStrictEqual({
+					ok: false,
+					...expected,
+					product: { shop: 'amazon-uk', productId: PLAIN_ASIN }
+				});
+				expect(urls()).toEqual([SHORT, PLAIN_FETCH]);
+			}
+		);
+
+		it.each(pageFailures)(
+			'a product URL has no product key: %s',
+			async (_name, reply, expected) => {
+				const { client } = fakeClient({ [PLAIN_FETCH]: reply });
+
+				// Strict: an extra key, even an undefined one, fails.
+				expect(await checkUrl(PLAIN_URL, { client })).toStrictEqual({ ok: false, ...expected });
+			}
+		);
+
+		it.each<[string, Reply, { reason: string; message: string; stage: string }]>([
+			[
+				'times out',
+				clientError('timeout'),
+				{ reason: 'fetch_failed', message: 'short link request timed out', stage: 'short_link' }
+			],
+			[
+				'does not redirect',
+				{ status: 200 },
+				{
+					reason: 'fetch_failed',
+					message: 'short link did not redirect (HTTP 200)',
+					stage: 'short_link'
+				}
+			],
+			[
+				'leads off-site',
+				{ status: 301, location: `https://www.amazon.com/dp/${PLAIN_ASIN}` },
+				{ reason: 'unsupported', message: 'unsupported URL', stage: 'url' }
+			]
+		])('an unresolved short link has no product key: %s', async (_name, reply, expected) => {
+			const { client, urls } = fakeClient({ [SHORT]: reply });
+
+			expect(await checkUrl(SHORT, { client })).toStrictEqual({ ok: false, ...expected });
+			expect(urls()).toEqual([SHORT]);
+		});
 	});
 
 	it('headers', async () => {
@@ -491,7 +600,8 @@ describe('click-through wall', () => {
 		expect(await check(createAmazonAdapter(), client)).toStrictEqual({
 			ok: false,
 			reason: 'fetch_failed',
-			message: 'product page request timed out'
+			message: 'product page request timed out',
+			stage: 'request'
 		});
 	});
 });
