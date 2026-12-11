@@ -35,6 +35,24 @@
         }
       ]
     },
+    "t-25": {
+      "files": [
+        "src/desktop/startup-error.ts",
+        "src/desktop/startup-error.spec.ts",
+        "src/desktop/lifecycle.ts",
+        "src/desktop/lifecycle.spec.ts"
+      ],
+      "commit": "5399dbc",
+      "completed_at": "2026-12-11T10:44:24.252914Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "showStartupError",
+          "loc": "src/desktop/startup-error.ts:90",
+          "what": "offers saving the diagnostics from the error shown when the app cannot start"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -183,6 +201,28 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The REPORT_SETTINGS keys unset/yes/no cover every value of ReportAnswer in src/desktop/report-consent.ts:33, plus the unavailable and saveFailed texts.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-25": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-11",
+          "text": "src/desktop/startup-error.ts saveDiagnostics: both bare catch blocks (diagnostics() throwing, writeFile throwing) tell the user through the notice in the re-shown box, so they are not silent, but the error itself is dropped. ENOSPC, EACCES and a bug in building the diagnostics cannot be told apart afterwards, and 'Try another folder' is misleading advice for some write failures. Consider a console.error, as the outer catch does.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-11",
+          "text": "onStartupFailure receives the raw error, whose message can hold the alerts key. The LifecycleDeps doc comment says so; the implementation wired in by t-34 must not put that message in the diagnostics.",
           "resolution": "non-blocking, left"
         }
       ]
