@@ -787,7 +787,7 @@ README: a short "Error reports" section: off until you say yes, what a report co
 '''
 covers        = ["c-1", "c-8", "c-11", "c-12", "c-13"]
 test_contract = ["if a packaged PR build shows the card or an available state with the override set, smoke.packaged fails", "if the fake server records a connection, or a consent file holding any answer exists after the smoke, smoke.packaged fails", "if the app's output contains an address-shaped string, smoke.packaged fails without printing it", "if the README gains an address-shaped string, repo-hygiene.spec fails", "observed: the packaged steps of test (linux), (macos) and (windows) green in PR CI", "if the packaged app's diagnostics hold the server error without a src/ or build/ frame, or with app.asar, '..' or an absolute path in one, smoke.packaged 'packaged server frames' fails", "if ARCHITECTURE.md still says the header has Watchlist and Alerts only, or does not mention Settings, the consent card and the report path in main, the diff review rejects it (no private host name in it)"]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-38"

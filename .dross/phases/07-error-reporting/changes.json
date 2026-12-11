@@ -501,6 +501,24 @@
         }
       ]
     },
+    "t-37": {
+      "files": [
+        "e2e/packaged/launch-packaged.ts",
+        "e2e/packaged/smoke.packaged.ts",
+        "README.md",
+        "ARCHITECTURE.md"
+      ],
+      "commit": "fd3407c",
+      "completed_at": "2026-12-11T22:02:36.253385Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "report state",
+          "loc": "e2e/packaged/smoke.packaged.ts:349",
+          "what": "packaged smoke accepts only no address or an unanswered card, never consents"
+        }
+      ]
+    },
     "t-39": {
       "files": [
         "src/desktop/rejection-observer.ts",
@@ -1375,6 +1393,92 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "assertNoRealReportAddress reads and regex-scans the whole of dist-desktop/main.js on every launchDesktop call. That is cheap enough, but it is repeated work across the suite.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-37": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "text": "Uncommented swallowed error: e2e/packaged/launch-packaged.ts:622 discards a reports.close() failure with .catch(() =\u003e undefined) in the spawn-failure catch of launchPackaged, with no comment giving the reason (unlike the commented discard at :721-725).",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "text": "Uncommented swallowed error: e2e/packaged/launch-packaged.ts:695 discards a reports.close() failure in the quit() rejection handler; the comment at :689-690 covers only the success branch, where a close failure fails the quit, and gives no reason for dropping it here.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "text": "Uncommented swallowed error: e2e/packaged/launch-packaged.ts:771 discards a reports.close() failure in spawnX64's spawn-failure catch, with no comment.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "text": "Uncommented swallowed error: e2e/packaged/launch-packaged.ts:822 discards a reports.close() failure in spawnX64's outer catch; the adjacent comment explains the missing process group, not why the close error is dropped.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "spawnX64's failure path (launch-packaged.ts:821) awaits kill(), which now awaits reports.close() without a catch; if close rejects, that error replaces the original launch error being rethrown.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "If 'packaged server frames' fails before quitCleanly, afterAll quits that launch without expectNothingReported, and the serial final test is skipped, so that launch's fake-server connections and printed output go unchecked on a run that is already failing.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "README contract row is met by the existing scripts/repo-hygiene.spec.ts 'no report address tracked', which scans every tracked file including README.md with REPORT_ADDRESS_SHAPE.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "ARCHITECTURE.md symbol line references (report-address.ts:88, reporter.ts:70, main.ts:382, launch-packaged.ts:412/592, smoke.packaged.ts:349/442, etc.) all match the working tree.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "printedReportAddress() is only checked in quitCleanly and after the x64 kill; a launch whose test fails before quitting is torn down in afterAll without that check (the test has already failed, so nothing is missed in practice)",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "'no report sent, no answer stored' sums connections across every launch's server, so it relies on the earlier serial tests having run; on its own its reportServers.length \u003e 0 guard is weak",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-13",
+          "text": "'report state' counts the consent card once without waiting, relying on the card being server-rendered with the page; the exact-state assertion still fails loudly if that ever changes",
           "resolution": "non-blocking, left"
         }
       ]
