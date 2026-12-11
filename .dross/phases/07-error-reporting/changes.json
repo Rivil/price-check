@@ -87,6 +87,22 @@
         }
       ]
     },
+    "t-14": {
+      "files": [
+        "scripts/build-desktop.ts",
+        "scripts/build-desktop.spec.ts"
+      ],
+      "commit": "3dc84e4",
+      "completed_at": "2026-12-11T11:28:48.273209Z",
+      "landmarks": [
+        {
+          "feature": "Desktop build",
+          "symbol": "runCli",
+          "loc": "scripts/build-desktop.ts:137",
+          "what": "bakes the report address into the main bundle from the environment without ever printing it"
+        }
+      ]
+    },
     "t-25": {
       "files": [
         "src/desktop/startup-error.ts",
@@ -379,6 +395,42 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The 'does not keep the process alive' test starts a child Node process with a 4 s limit, so a very slow CI machine could fail it without a real defect.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-14": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-12",
+          "text": "scripts/build-desktop.spec.ts:504 'takes the variable out of the environment before esbuild starts' only drives runCli(['--nope']), which returns at the usage error and never starts esbuild. It proves the delete happens, not that it happens before the build: moving the delete to just after argument parsing would fail it, but a delete on the usage path plus a late one on the build path would not. A plugin or stub that observes env at build time would test what the name says.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "scripts/build-desktop.ts:114 recognises an address in argv only by '://'. A scheme-less address or a bare key given as the single positional is taken as the entry path, and esbuild's could-not-resolve error would then repeat it. It is never used as the address, so this only affects a misuse of the CLI.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/build-desktop.ts:185-188 drops the first pass's error because esbuild prints its own at this log level. That holds for build diagnostics, but a failure to start esbuild itself (for example a missing platform binary) is thrown by the JS API and may not be printed, leaving exit 1 with no message. The previous code behaved the same way.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/build-desktop.ts:191 discards the second pass's result, so a warning that only the real address provokes is not shown. With an address, outfile write errors also surface only as the generic withheld message, because the first pass has write: false.",
           "resolution": "non-blocking, left"
         }
       ]

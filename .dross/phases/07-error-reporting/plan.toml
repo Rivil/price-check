@@ -316,7 +316,7 @@ test_contract = [
   '''if a build without the variable contains the variable's define name or an address instead of '', build-desktop.spec fails''',
   '''if the address is accepted as an argument, build-desktop.spec fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-15"
