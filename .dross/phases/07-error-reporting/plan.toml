@@ -250,7 +250,7 @@ test_contract = [
   '''if a short link that resolves and then gets a robot check, an HTTP 500, a timeout or an unreadable page does not return product { shop, productId } with the resolved ASIN, adapter.spec 'a resolved short link keeps its product' fails for each''',
   '''if a short link that times out, does not redirect or leads off-site, or a failing /dp/ URL, has a product key, adapter.spec fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-12"
@@ -343,16 +343,10 @@ id            = "t-16"
 wave          = 3
 depends_on    = ["t-3"]
 title         = "Set stages in the shop registry"
-files         = ["src/lib/server/shops/registry.ts", "src/lib/server/shops/registry.spec.ts", "src/lib/server/shops/registry-extensibility.spec.ts"]
-description   = '''
-unsupported() passes stage 'url'; the two catch blocks in check() pass 'adapter'. Messages do not change: the 'adapter' message may hold raw error text, which stays local and is one reason a report never carries the message. A failure returned by an adapter passes through untouched, its own stage included.
-'''
+files         = ["src/lib/server/shops/registry.ts", "src/lib/server/shops/registry.spec.ts", "src/lib/server/shops/registry-extensibility.spec.ts", "src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops/amazon/adapter.spec.ts"]
+description   = "unsupported() passes stage 'url'; the two catch blocks in check() pass 'adapter'. Messages do not change: the 'adapter' message may hold raw error text, which stays local and is one reason a report never carries the message. A failure returned by an adapter passes through untouched, its own stage and product included.\nCrash after a short link resolved (c-5): when checkProduct throws in the Amazon adapter's short-link branch, the adapter returns the same failure the registry would build (fetch_failed, stage 'adapter', the same message), plus product with the resolved ASIN. Export the registry's way of building that failure and reuse it rather than writing a second one, if that makes no import cycle; otherwise say where it went. A throw for a URL that names its product still goes to the registry as before."
 covers        = ["c-6"]
-test_contract = [
-  '''if an adapter whose check() throws, or whose claims() throws, does not give { reason: 'fetch_failed', stage: 'adapter' }, registry.spec fails''',
-  '''if an unsupported URL does not give stage 'url', registry.spec and registry-extensibility.spec fail on toStrictEqual''',
-  '''if an adapter's own stage or product is changed or lost on the way through, registry.spec fails''',
-]
+test_contract = ["if an adapter whose check() throws, or whose claims() throws, does not give { reason: 'fetch_failed', stage: 'adapter' }, registry.spec fails", "if an unsupported URL does not give stage 'url', registry.spec and registry-extensibility.spec fail on toStrictEqual", "if an adapter's own stage or product is changed or lost on the way through, registry.spec fails", "if adapter.spec 'unsupported' still uses toMatchObject instead of toStrictEqual with stage 'url' (t-11 loosened it because the registry had no stage yet), the task is not done", "if checkProduct throwing after a short link resolved does not give { reason: 'fetch_failed', stage: 'adapter', product: { shop, productId } } with the message the registry would use, adapter.spec 'a resolved short link keeps its product' fails"]
 status        = "pending"
 
 [[task]]

@@ -35,6 +35,26 @@
         }
       ]
     },
+    "t-11": {
+      "files": [
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts",
+        "src/lib/server/shops/amazon/classify.ts",
+        "src/lib/server/shops/amazon/classify.spec.ts",
+        "src/lib/server/shops/amazon/short-link.ts",
+        "src/lib/server/shops/amazon/short-link.spec.ts"
+      ],
+      "commit": "ba2b8f9",
+      "completed_at": "2026-12-11T10:56:20.89957Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "createAmazonAdapter",
+          "loc": "src/lib/server/shops/amazon/adapter.ts:175",
+          "what": "every Amazon failure names its stage and a resolved short link keeps its product"
+        }
+      ]
+    },
     "t-25": {
       "files": [
         "src/desktop/startup-error.ts",
@@ -217,6 +237,28 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The REPORT_SETTINGS keys unset/yes/no cover every value of ReportAnswer in src/desktop/report-consent.ts:33, plus the unavailable and saveFailed texts.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-11": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-6",
+          "text": "src/lib/server/shops/amazon/adapter.spec.ts:68 loosens the 'unsupported' test from toStrictEqual to toMatchObject, with a comment saying the registry's 'own spec pins the stage'. That is not true in the current tree: registry.ts:31 unsupported() passes no stage, and registry.spec.ts:172 asserts strictly that there is none. Until the registry sets 'url', nothing pins a stage for URLs no adapter claims, so the comment is misleading.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "If checkProduct throws after a short link has resolved, for example from an unexpected parser error, the exception skips the product spread in adapter.ts check(). registry.ts:69 then turns it into a fetch_failed with no product. The task only claims returned failures, so this is outside its scope, but such a report would lack the resolved ASIN.",
           "resolution": "non-blocking, left"
         }
       ]
