@@ -636,18 +636,14 @@ id            = "t-29"
 wave          = 5
 depends_on    = ["t-26", "t-28"]
 title         = "Show the consent card in the layout"
-files         = ["src/routes/+layout.server.ts", "src/routes/layout.server.spec.ts", "src/routes/+layout.svelte"]
+files         = ["src/routes/+layout.server.ts", "src/routes/layout.server.spec.ts", "src/routes/+layout.svelte", "src/lib/components/ReportConsent.svelte", "src/lib/components/ReportConsent.svelte.spec.ts", "src/routes/settings/page.svelte.spec.ts"]
 description   = '''
-A new root layout load returns askForReports: true only when a bridge exists, its status is available and the answer is 'unset'. It reads the bridge only: no database, no await on anything slow, and a throwing bridge counts as false, so it can never break or delay a page. It must rerun after the card's post (the card calls refreshAll(), since Kit 3.2 deprecates invalidateAll). The card brings its own column and top padding.
+A new root layout load returns askForReports: true only when a bridge exists, its status is available and the answer is 'unset'. It reads the bridge only: no database, no await on anything slow, and a throwing bridge counts as false, so it can never break or delay a page. It must rerun after the card's post (the card calls refreshAll(), since Kit 3.2 deprecates invalidateAll). The card brings its own column and top padding. On an address without a route (a 404) Kit's refreshAll() does nothing, so the card also calls an optional onanswered prop once an answer is saved, whether or not the reload worked, and the layout hides the card until the next page load. While it asks, the layout sends cache-control: no-store, or Back would show the stored page with the card after an answer.
 +layout.svelte renders ReportConsent between the header and the page when askForReports is true, on every page including errors. Not a native dialog (locked consent_prompt). A launch at login has no window, so no page loads and the answer stays unset with no extra code. Without a bridge (web, dev) and in a build without an address the markup is exactly as before.
 '''
 covers        = ["c-2", "c-13"]
-test_contract = [
-  '''if askForReports is true for answer yes or no, for available false, or without a bridge, layout.server.spec fails; only available and unset gives true''',
-  '''if a status() that throws makes load throw, layout.server.spec fails''',
-  '''if the card shows on the shared web e2e server, which has no bridge, the existing headless header, layout and focus e2e fail''',
-]
-status        = "pending"
+test_contract = ["if askForReports is true for answer yes or no, for available false, or without a bridge, layout.server.spec fails; only available and unset gives true", "if a status() that throws makes load throw, layout.server.spec fails", "if the card does not call onanswered exactly once after a saved answer, also when refreshAll rejects, or calls it after any failure, ReportConsent.svelte.spec fails", "if cache-control: no-store is missing while the layout asks, or is sent when it does not, layout.server.spec fails"]
+status        = "done"
 
 [[task]]
 id            = "t-30"
@@ -659,11 +655,7 @@ description   = '''
 NavHref and ITEMS gain Settings (/settings), after Alerts. nav.spec's "and nothing else" case is updated to the three items. /settings joins PAGES in header.e2e and focus.e2e, the layout.e2e page list (no horizontal scroll at 320 px with the third item) and contrast.e2e in both colour schemes. These run headless and locally against the shared web server, which has no bridge, so they cover the not-available state; t-31 covers the others. Size exception (6 files): one nav item and the page lists that pin it.
 '''
 covers        = ["c-3"]
-test_contract = [
-  '''if Settings is missing, misplaced or not aria-current on /settings, nav.spec and header.e2e fail''',
-  '''if /settings has a tab stop without a visible focus outline, or text or a control border below the repo's contrast floor in light or dark, focus.e2e or contrast.e2e fails''',
-  '''if the header or the page scrolls sideways at 320 px, layout.e2e fails''',
-]
+test_contract = ["if Settings is missing, misplaced or not aria-current on /settings, nav.spec and header.e2e fail", "if /settings has a tab stop without a visible focus outline, or text or a control border below the repo's contrast floor in light or dark, focus.e2e or contrast.e2e fails", "if the header or the page scrolls sideways at 320 px, layout.e2e fails", "if the consent card is on any page of the shared web e2e server, which has no bridge, layout.e2e fails (header, layout and focus e2e were shown not to notice it)"]
 status        = "pending"
 
 [[task]]
@@ -677,16 +669,7 @@ Headless and local, no Electron. report-bridge-entry.ts publishes a fake ReportB
 report-consent.e2e.ts covers the card and Settings in all states, with the a11y helpers in e2e/a11y.ts: axe, tabWalk, text and control-border contrast in both schemes, target size, 320 px.
 '''
 covers        = ["c-2", "c-3", "c-4", "c-13"]
-test_contract = [
-  '''if the card is missing on /, /account/alerts, /settings or a 404 page while unset, or comes back after either answer, a reload or a server restart on the kept answer, report-consent.e2e 'asks until answered' fails''',
-  '''if the two buttons differ in size or computed style, or the card or Settings fails axe, contrast, focus outline or 24 px target size in light or dark, report-consent.e2e fails''',
-  '''if focus is on the body after answering by keyboard, report-consent.e2e fails''',
-  '''if changing the choice in Settings does not reach the fake bridge, or the page shows another state than the bridge, without a restart, report-consent.e2e fails''',
-  '''if the card works only with JavaScript, the case with JavaScript off fails''',
-  '''if an error thrown in the page does not reach the fake bridge exactly once as 'page', report-consent.e2e fails''',
-  '''if available false shows the card or any choice, report-consent.e2e fails; the diagnostics link must still download the fake's text''',
-  '''if a client error Kit catches (a load that throws while navigating) is missing from the browser console, or is logged twice, report-consent.e2e fails''',
-]
+test_contract = ["if the card is missing on /, /account/alerts, /settings or a 404 page while unset, or comes back after either answer, a reload or a server restart on the kept answer, report-consent.e2e 'asks until answered' fails", "if the two buttons differ in size or computed style, or the card or Settings fails axe, contrast, focus outline or 24 px target size in light or dark, report-consent.e2e fails", "if focus is on the body after answering by keyboard, report-consent.e2e fails", "if changing the choice in Settings does not reach the fake bridge, or the page shows another state than the bridge, without a restart, report-consent.e2e fails", "if the card works only with JavaScript, the case with JavaScript off fails", "if an error thrown in the page does not reach the fake bridge exactly once as 'page', report-consent.e2e fails", "if available false shows the card or any choice, report-consent.e2e fails; the diagnostics link must still download the fake's text", "if a client error Kit catches (a load that throws while navigating) is missing from the browser console, or is logged twice, report-consent.e2e fails", "if the card stays or comes back after either answer on an address without a route (404), a 404 from a matched route, a page whose load fails (500) or after going Back, or focus is not on the h1 then, report-consent.e2e fails"]
 status        = "pending"
 
 [[task]]

@@ -360,6 +360,26 @@
         }
       ]
     },
+    "t-29": {
+      "files": [
+        "src/routes/+layout.server.ts",
+        "src/routes/layout.server.spec.ts",
+        "src/routes/+layout.svelte",
+        "src/lib/components/ReportConsent.svelte",
+        "src/lib/components/ReportConsent.svelte.spec.ts",
+        "src/routes/settings/page.svelte.spec.ts"
+      ],
+      "commit": "185ead0",
+      "completed_at": "2026-12-11T14:27:40.92749Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "load",
+          "loc": "src/routes/+layout.server.ts:8",
+          "what": "decides for every page whether to show the card that asks for consent"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -1038,6 +1058,34 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The CSRF e2e suites pick up /settings?/reports from ACTION_ENDPOINTS, but their shared forged bodies carry no 'answer' field. They prove the 403 for this action; their state snapshots would not show a changed report answer.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-29": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-2",
+          "text": "No test in the diff covers the wiring in src/routes/+layout.svelte:41-43. Removing the ReportConsent block, dropping the onanswered handler, or ignoring data.askForReports would fail no spec: layout.server.spec only tests load, ReportConsent.svelte.spec only tests the card alone, and the existing base.spec.ts only checks the layout's CSS imports. The test_contract does not claim this, so it is not a spec finding, but a small layout component spec (card shown when true, absent when false, gone after onanswered) would cover it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Adding a root layout server load changes Kit's client-side error path. With app.server_loads[0] === 0, load_root_error_page first fetches the layout data and falls back to a native navigation if that fails. A client navigation while the server is unreachable therefore ends in the browser's own error page instead of the app's error page. This matters little when the server runs inside the app.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The catch around setHeaders in src/routes/+layout.server.ts would also hide a clash with a different cache-control value set earlier in the same request. No page load or action under src/routes sets that header today, so the comment's explanation holds.",
           "resolution": "non-blocking, left"
         }
       ]
