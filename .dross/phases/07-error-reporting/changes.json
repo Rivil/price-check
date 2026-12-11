@@ -194,6 +194,23 @@
         }
       ]
     },
+    "t-23": {
+      "files": [
+        "src/routes/reports/diagnostics/+server.ts",
+        "src/routes/reports/diagnostics/diagnostics.server.spec.ts",
+        "e2e/security-headers.e2e.ts"
+      ],
+      "commit": "4565e51",
+      "completed_at": "2026-12-11T12:01:11.596558Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "GET",
+          "loc": "src/routes/reports/diagnostics/+server.ts:10",
+          "what": "lets the user save the diagnostics as a file whatever they answered about reports"
+        }
+      ]
+    },
     "t-25": {
       "files": [
         "src/desktop/startup-error.ts",
@@ -627,6 +644,26 @@
           "severity": "NOTE",
           "criterion": "c-7",
           "text": "FRAME_LINE in src/routes/reports/page-error/+server.ts accepts any text after '    at ', so a crafted line can still carry free text to main. This matches the task record, which leaves the real filtering to the main-side builder; report-frames.ts parses each frame and drops what it cannot place in the app.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-23": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/routes/reports/diagnostics/diagnostics.server.spec.ts:77-78 embeds invisible characters literally (a BOM, and irregular separators or spaces in the non-ASCII case). An editor or formatter that strips them would weaken these byte-for-byte cases while they still pass; \\uFEFF-style escapes would be sturdier and readable in review.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In diagnostics.server.spec.ts, afterEach runs its assertions before vi.restoreAllMocks(). If one fails, the fetch and console spies are not restored and later tests may fail in cascade. It only affects how clear a failure is, not whether one is detected.",
           "resolution": "non-blocking, left"
         }
       ]

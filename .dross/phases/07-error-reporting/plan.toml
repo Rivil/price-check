@@ -480,7 +480,7 @@ test_contract = [
   '''if any of answer 'yes', 'no', 'unset' or available false changes the result, diagnostics.server.spec 'whatever the consent' fails''',
   '''if a missing bridge gives anything but 404, diagnostics.server.spec and the headless security-headers.e2e fail''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-40"
@@ -617,13 +617,7 @@ One named action, reports: answer must be exactly yes or no, else fail 400; it a
 The page: one h1 "Settings"; a section "Error reports" with the current state in words. Available and unset: "You haven't answered yet." (the card from t-29 asks). Answered: the state, what a report contains (the same body text), and the two buttons as a labelled group, with the current choice shown by text and aria-pressed, not by colour alone. Unavailable: only "Error reports aren't available in this build." and no buttons. A section "Diagnostics" with a plain download link "Save diagnostics to a file" to /reports/diagnostics, saying that nothing is sent; it shows in every state where a bridge exists. A change is announced in a role="status" element. The page is reachable but not linked until t-30. Run the Svelte autofixer.
 '''
 covers        = ["c-3", "c-11", "c-13"]
-test_contract = [
-  '''if an answer of '', 'YES', 'maybe' or a missing one reaches setAnswer, page.server.spec fails''',
-  '''if a false from setAnswer is shown as saved, page.server.spec and page.svelte.spec fail''',
-  '''if the page offers a choice or omits the not-available text when available is false, or hides the diagnostics link in that state, page.svelte.spec fails''',
-  '''if the shown state does not follow load's answer for yes, no and unset, page.svelte.spec fails''',
-  '''if the action is missing from ACTION_ENDPOINTS, action-endpoints.spec fails''',
-]
+test_contract = ["if an answer of '', 'YES', 'maybe' or a missing one reaches setAnswer, page.server.spec fails", "if a false from setAnswer is shown as saved, page.server.spec and page.svelte.spec fail", "if the page offers a choice or omits the not-available text when available is false, or hides the diagnostics link in that state, page.svelte.spec fails", "if the shown state does not follow load's answer for yes, no and unset, page.svelte.spec fails", "if the action is missing from ACTION_ENDPOINTS, action-endpoints.spec fails", "if the diagnostics link has a target attribute, page.svelte.spec fails: the window-open handler in window.ts would load the attachment as a page instead of saving it"]
 status        = "pending"
 
 [[task]]
