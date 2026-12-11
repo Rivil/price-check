@@ -178,6 +178,22 @@
         }
       ]
     },
+    "t-22": {
+      "files": [
+        "src/routes/reports/page-error/+server.ts",
+        "src/routes/reports/page-error/page-error.server.spec.ts"
+      ],
+      "commit": "0f6a39a",
+      "completed_at": "2026-12-11T11:56:34.304053Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "POST",
+          "loc": "src/routes/reports/page-error/+server.ts:15",
+          "what": "takes the page's errors as a name and frame lines only and hands them to the report bridge"
+        }
+      ]
+    },
     "t-25": {
       "files": [
         "src/desktop/startup-error.ts",
@@ -597,6 +613,20 @@
           "severity": "NOTE",
           "criterion": "c-4",
           "text": "The catch in scheduler.ts failed() only covers a synchronous throw from onError. An onError that returned a rejecting promise would escape it as an unhandled rejection. The only production caller passes reportError, which handles rejections itself and returns void, so nothing is affected today.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-22": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "FRAME_LINE in src/routes/reports/page-error/+server.ts accepts any text after '    at ', so a crafted line can still carry free text to main. This matches the task record, which leaves the real filtering to the main-side builder; report-frames.ts parses each frame and drops what it cannot place in the app.",
           "resolution": "non-blocking, left"
         }
       ]
