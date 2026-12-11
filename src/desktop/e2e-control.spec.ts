@@ -233,6 +233,8 @@ describe('startE2eControl', () => {
 			{ cmd: 'eval', code: 'process.exit(1)' },
 			{ cmd: 'eval' },
 			{ cmd: 'nope' },
+			{ cmd: 'nope', path: '/x' },
+			{ cmd: 'sessionSecret', path: '/x' },
 			{ cmd: 'pid', extra: 1 },
 			{ cmd: 'info', path: '/' },
 			{ cmd: 'appGet' },

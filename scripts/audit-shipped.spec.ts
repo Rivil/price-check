@@ -1,6 +1,13 @@
-import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { removeTempDir } from '#lib/server/testing/temp-dir.ts';
 import { SHIPPED_DEV, runAudit } from './audit-shipped.ts';
+
+const SCRIPT = fileURLToPath(new URL('./audit-shipped.ts', import.meta.url));
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const packageJson = JSON.parse(read('package.json')) as {
@@ -48,7 +55,11 @@ function advisory(module: string, severity: string, paths: string[], id = 900001
 	};
 }
 
-function report(...advisories: ReturnType<typeof advisory>[]): string {
+type Fixture = Omit<ReturnType<typeof advisory>, 'findings'> & {
+	findings?: { version: string; paths?: string[] }[];
+};
+
+function report(...advisories: Fixture[]): string {
 	return JSON.stringify({
 		actions: [],
 		advisories: Object.fromEntries(advisories.map((a) => [String(a.id), a])),
@@ -96,7 +107,12 @@ describe('runAudit', () => {
 			advisory('esbuild', 'high', ['.>drizzle-kit>esbuild', '.>@sveltejs/kit>vite>esbuild'])
 		],
 		['an unknown severity', advisory('devalue', 'severe', ['.>@sveltejs/kit>devalue'])],
-		['no paths at all', advisory('mystery', 'high', [])]
+		['no paths at all', advisory('mystery', 'high', [])],
+		[
+			'a finding without a paths key',
+			{ ...advisory('mystery', 'high', []), findings: [{ version: '1.0.0' }] }
+		],
+		['no findings key', { ...advisory('mystery', 'high', []), findings: undefined }]
 	])('fails on a shipped high advisory: %s', (_what, shipped) => {
 		const { code, lines } = run(report(shipped));
 		expect(code).toBe(1);
@@ -123,7 +139,8 @@ describe('runAudit', () => {
 		['vitest', advisory('vite', 'critical', ['.>vitest>vite'])],
 		['Stryker', advisory('qs', 'high', ['.>@stryker-mutator/core>typed-rest-client>qs'])],
 		['a moderate on kit', advisory('cookie', 'moderate', ['.>@sveltejs/kit>cookie'])],
-		['a low on electron', advisory('got', 'low', ['.>electron>@electron/get>got'])]
+		['a low on electron', advisory('got', 'low', ['.>electron>@electron/get>got'])],
+		['an info on svelte', advisory('acorn', 'info', ['.>svelte>acorn'])]
 	])('reports but passes: %s', (_what, devOnly) => {
 		const { code, lines } = run(report(devOnly));
 		expect(code).toBe(0);
@@ -142,10 +159,78 @@ describe('runAudit', () => {
 		['an error object', JSON.stringify({ error: { code: 'ERR_PNPM_AUDIT_BAD_RESPONSE' } })],
 		['an array', '[]'],
 		['no advisories map', JSON.stringify({ actions: [], metadata: REAL_METADATA })],
-		['no metadata', JSON.stringify({ actions: [], advisories: {} })]
+		['no metadata', JSON.stringify({ actions: [], advisories: {} })],
+		['null metadata', JSON.stringify({ actions: [], advisories: {}, metadata: null })]
 	])('fails closed on %s output', (_what, text) => {
 		expect(run(text).code, 'root').toBe(1);
 		expect(run(CLEAN, text).code, 'signing').toBe(1);
+	});
+});
+
+describe('as a process', () => {
+	let dir: string;
+	let clean: string;
+	let signingHigh: string;
+
+	beforeAll(() => {
+		dir = mkdtempSync(join(tmpdir(), 'audit-shipped-'));
+		clean = join(dir, 'clean.json');
+		writeFileSync(clean, CLEAN);
+		signingHigh = join(dir, 'signing-high.json');
+		writeFileSync(
+			signingHigh,
+			report(advisory('minimatch', 'high', ['.>electron-builder>app-builder-lib>minimatch']))
+		);
+	});
+
+	afterAll(() => removeTempDir(dir));
+
+	/** Runs the script as audit.yml does, with an empty env. */
+	function spawnAudit(...files: string[]) {
+		const proc = spawnSync(process.execPath, [SCRIPT, ...files], { encoding: 'utf8', env: {} });
+		return { status: proc.status, lines: proc.stdout.trimEnd().split('\n') };
+	}
+
+	it('exits 1 without its two files, or when they do not exist', () => {
+		const refused = {
+			status: 1,
+			lines: [
+				'audit-shipped: FAIL root: empty audit output',
+				'audit-shipped: FAIL signing: empty audit output',
+				'audit-shipped: failed'
+			]
+		};
+		expect(spawnAudit()).toEqual(refused);
+		expect(spawnAudit(join(dir, 'missing-a.json'), join(dir, 'missing-b.json'))).toEqual(refused);
+	});
+
+	it('exits 0 on two clean reports, each read as its own tree', () => {
+		const { status, lines } = spawnAudit(clean, clean);
+		expect(lines).toEqual([
+			expect.stringMatching(/^audit-shipped: note root: moderate esbuild /),
+			expect.stringMatching(/^audit-shipped: note signing: moderate esbuild /),
+			'audit-shipped: nothing shipped has a high or critical advisory'
+		]);
+		expect(status).toBe(0);
+	});
+
+	it('exits 1 on a high advisory in the second file, the signing tree', () => {
+		const { status, lines } = spawnAudit(clean, signingHigh);
+		expect(lines).toContainEqual(
+			expect.stringMatching(/^audit-shipped: FAIL signing: high minimatch /)
+		);
+		expect(status).toBe(1);
+	});
+
+	it('runs nothing when imported', async () => {
+		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+		try {
+			vi.resetModules();
+			await import('./audit-shipped.ts');
+			expect(log).not.toHaveBeenCalled();
+		} finally {
+			log.mockRestore();
+		}
 	});
 });
 

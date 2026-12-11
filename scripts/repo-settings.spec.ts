@@ -1,5 +1,7 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	collect,
 	evaluate,
@@ -10,6 +12,7 @@ import {
 } from './repo-settings.ts';
 import { checkWorkflow } from './workflow-policy.ts';
 
+const SCRIPT = fileURLToPath(new URL('./repo-settings.ts', import.meta.url));
 const expected = readExpectedEnvironment();
 const TOKEN = 'SENTINEL_gh_token_0123456789';
 const REPO = 'Rivil/price-check';
@@ -169,6 +172,31 @@ describe('evaluate', () => {
 		).toBe(true);
 	});
 
+	// Each shares one half of the admin role, so a check of the other half alone passes it.
+	it.each([
+		['the admin id on another actor type', 'Integration', 5],
+		['another role', 'RepositoryRole', 2]
+	])('a lone bypass actor matching only in part is a violation: %s', (_what, type, id) => {
+		const snapshot = good();
+		tag(snapshot).bypass_actors = [{ actor_type: type, actor_id: id, bypass_mode: 'always' }];
+		expect(evaluate(snapshot, expected)).toEqual([
+			`tag ruleset 'release tags' bypass actors must be exactly RepositoryRole:5 (admin), got ${type}:${id}`
+		]);
+	});
+
+	it.each(['refs/tags/v*', 'refs/tags/*', 'refs/tags/**', '~ALL'])(
+		'an exclude of %s is a violation',
+		(pattern) => {
+			const snapshot = good();
+			tag(snapshot).conditions = {
+				ref_name: { include: ['refs/tags/v*'], exclude: ['refs/tags/nightly', pattern] }
+			};
+			expect(evaluate(snapshot, expected)).toEqual([
+				`tag ruleset 'release tags' excludes ${pattern}, which covers v* tags`
+			]);
+		}
+	);
+
 	it('a second, compliant tag ruleset is enough', () => {
 		const snapshot = good();
 		snapshot.rulesets.unshift({ ...tag(snapshot), name: 'draft', enforcement: 'evaluate' });
@@ -215,9 +243,9 @@ function fakeFetch(overrides: Record<string, Route> = {}) {
 	return { fetch, seen };
 }
 
-async function cli(env: NodeJS.ProcessEnv, fetch: FetchLike) {
+async function cli(env: NodeJS.ProcessEnv, fetch: FetchLike, argv = ['--repo', REPO]) {
 	const lines: string[] = [];
-	const code = await runCli(['--repo', REPO], { env, fetch, expected, log: (l) => lines.push(l) });
+	const code = await runCli(argv, { env, fetch, expected, log: (l) => lines.push(l) });
 	return { code, lines };
 }
 
@@ -241,6 +269,15 @@ describe('collect and the CLI', () => {
 			'immutable releases are off',
 			'Dependabot vulnerability alerts are off'
 		]);
+	});
+
+	it.each([
+		['enabled: false', { enabled: false, enforced_by_owner: false }],
+		['no enabled field', {}],
+		['a truthy non-boolean', { enabled: 'false' }]
+	])('reads an immutable-releases 200 with %s as "off"', async (_what, body) => {
+		const { fetch } = fakeFetch({ '/immutable-releases': { status: 200, body } });
+		expect(await collect(REPO, TOKEN, fetch, expected)).toEqual(['immutable releases are off']);
 	});
 
 	it('fails closed', async () => {
@@ -309,6 +346,75 @@ describe('collect and the CLI', () => {
 		expect(bad).toBe(1);
 		for (const { lines } of runs) {
 			for (const line of lines) expect(line).not.toContain(TOKEN);
+		}
+	});
+
+	it('redacts a token passed where the repo or an option belongs', async () => {
+		const env = { GH_TOKEN: TOKEN };
+		const asRepo = await cli(env, fakeFetch().fetch, ['--repo', TOKEN]);
+		expect(asRepo).toEqual({
+			code: 1,
+			lines: [
+				"repo-settings: --repo must be owner/name, got '[token]'",
+				'repo-settings: [token]: 1 violation(s)'
+			]
+		});
+
+		const positional = await cli(env, fakeFetch().fetch, [TOKEN]);
+		expect(positional.code).toBe(1);
+		expect(positional.lines).toHaveLength(1);
+		expect(positional.lines[0]).toContain('[token]');
+		expect(positional.lines[0]).not.toContain(TOKEN);
+	});
+
+	it.each([
+		['empty', { GH_TOKEN: '' }],
+		['unset', {}]
+	])('prints its lines whole when the token is %s', async (_what, env) => {
+		expect(await cli(env, fakeFetch().fetch)).toEqual({
+			code: 1,
+			lines: [
+				'repo-settings: GH_TOKEN is not set: cannot read the repository settings',
+				`repo-settings: ${REPO}: 1 violation(s)`
+			]
+		});
+	});
+});
+
+describe('as a process', () => {
+	/** Runs the script with an empty env: without GH_TOKEN it makes no request. */
+	function spawnSettings(...args: string[]) {
+		const proc = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', env: {} });
+		return { status: proc.status, lines: proc.stdout.trimEnd().split('\n') };
+	}
+
+	it('exits 1 without a token, naming the repo it was given', () => {
+		expect(spawnSettings('--repo', REPO)).toEqual({
+			status: 1,
+			lines: [
+				'repo-settings: GH_TOKEN is not set: cannot read the repository settings',
+				`repo-settings: ${REPO}: 1 violation(s)`
+			]
+		});
+	});
+
+	it('exits 1 on an unknown option', () => {
+		const { status, lines } = spawnSettings('--nope');
+		expect(lines).toEqual([expect.stringMatching(/^repo-settings: Unknown option '--nope'/)]);
+		expect(status).toBe(1);
+	});
+
+	it('runs nothing when imported', async () => {
+		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+		// Were the entry block to run here, it must still make no request.
+		vi.stubEnv('GH_TOKEN', undefined);
+		try {
+			vi.resetModules();
+			await import('./repo-settings.ts');
+			expect(log).not.toHaveBeenCalled();
+		} finally {
+			vi.unstubAllEnvs();
+			log.mockRestore();
 		}
 	});
 });

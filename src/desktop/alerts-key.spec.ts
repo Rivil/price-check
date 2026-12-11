@@ -262,6 +262,18 @@ function fakeStorage(over: Partial<SafeStorage> = {}): FakeStorage {
 	return fake;
 }
 
+/** A fakeStorage whose ciphertext differs on every call, so a rewrap changes the file. */
+function saltedStorage(): FakeStorage {
+	const SALT_BYTES = 8;
+	const inner = fakeStorage();
+	return {
+		...inner,
+		encryptString: (plainText) =>
+			inner.encryptString(randomBytes(SALT_BYTES).toString('hex') + plainText),
+		decryptString: (encrypted) => inner.decryptString(encrypted).slice(SALT_BYTES * 2)
+	};
+}
+
 /** The key a wrapped file holds, decrypted with `storage`. */
 function unwrapped(storage: SafeStorage, text: string): Buffer {
 	const payload = Buffer.from(text.slice(WRAPPED_PREFIX.length), 'base64');
@@ -519,6 +531,42 @@ describe('loadOrCreateAlertsKey with safeStorage (c-24, c-25)', () => {
 		});
 		expect(relaunched.equals(key)).toBe(true);
 		expect(unwrapped(storage, readFileSync(keyFile, 'utf8')).equals(key)).toBe(true);
+	});
+
+	it('a new key whose wrapped form decrypts to another key is stored raw', async () => {
+		const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+		const other = randomBytes(32).toString('base64');
+		const storage = fakeStorage({ decryptString: () => other });
+
+		const key = await loadOrCreateAlertsKey(keyFile, { safeStorage: storage, platform: 'darwin' });
+
+		const text = readFileSync(keyFile, 'utf8');
+		expect(isRawKey(text)).toBe(true);
+		expect(parseAlertsKey(text).equals(key)).toBe(true);
+		expect(sha256(key.toString('base64')) === sha256(other)).toBe(false);
+		expect(warn).toHaveBeenCalledTimes(1);
+	});
+
+	it.each([
+		['as written', (text: string) => text],
+		['with whitespace around it', (text: string) => `\n ${text}\n`]
+	])('a wrapped file (%s) is never rewrapped on load', async (_, edit) => {
+		const storage = saltedStorage();
+		const key = await loadOrCreateAlertsKey(keyFile, { safeStorage: storage, platform: 'darwin' });
+		const text = readFileSync(keyFile, 'utf8');
+		expect(text.startsWith(WRAPPED_PREFIX)).toBe(true);
+		writeFileSync(keyFile, edit(text));
+		const before = fileHash(keyFile);
+		storage.seen.length = 0;
+
+		const relaunched = await loadOrCreateAlertsKey(keyFile, {
+			safeStorage: storage,
+			platform: 'darwin'
+		});
+
+		expect(relaunched.equals(key)).toBe(true);
+		expect(fileHash(keyFile)).toBe(before);
+		expect(storage.seen.length, 'encryptString ran again').toBe(0);
 	});
 
 	const unreadable: [string, SafeStorage | undefined][] = [

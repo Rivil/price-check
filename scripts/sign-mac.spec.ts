@@ -1,10 +1,14 @@
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { removeTempDir } from '#lib/server/testing/temp-dir.ts';
 import { ROOT, SIGNING_VARIABLES, builderConfig } from './package-desktop.ts';
 import {
 	SIGNING_DIR,
+	loadBuilderFrom,
 	parseSignArgs,
 	runSignCli,
 	signMac,
@@ -306,6 +310,15 @@ describe('signMac', () => {
 		}
 	});
 
+	it('refuses an existing directory not named .app', async () => {
+		const { deps, build, loadBuilder, err } = fakeDeps({ isDirectory: () => true });
+		const app = 'dist-packaged/mac-universal';
+		expect(await runSignCli(['--version', '0.2.1', '--app', app], deps)).toBe(1);
+		expect(err).toEqual([`sign:mac: --app must be an existing .app directory, got '${app}'`]);
+		expect(loadBuilder).not.toHaveBeenCalled();
+		expect(build).not.toHaveBeenCalled();
+	});
+
 	it('takes exactly --version and --app', () => {
 		expect(parseSignArgs(['--version', '0.2.1', '--app', APP])).toEqual({
 			version: '0.2.1',
@@ -328,6 +341,102 @@ describe('signMac', () => {
 		});
 		expect(await runSignCli(['--version', '0.2.1', '--app', APP], deps)).toBe(1);
 		expect(err).toEqual(['sign:mac: notarisation rejected']);
+	});
+});
+
+describe('loadBuilderFrom', () => {
+	let dir: string;
+
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), 'sign-mac-builder-'));
+	});
+
+	afterEach(() => removeTempDir(dir));
+
+	it("loads the given directory's own electron-builder, not its parent's", () => {
+		const signing = join(dir, 'signing');
+		for (const [root, owner] of [
+			[dir, 'project'],
+			[signing, 'signing']
+		]) {
+			const pkg = join(root, 'node_modules', 'electron-builder');
+			mkdirSync(pkg, { recursive: true });
+			writeFileSync(join(pkg, 'index.js'), `module.exports = { owner: '${owner}' };\n`);
+		}
+		expect(loadBuilderFrom(signing)).toEqual({ owner: 'signing' });
+	});
+});
+
+describe('as a process', () => {
+	let dir: string;
+
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), 'sign-mac-'));
+	});
+
+	afterEach(() => removeTempDir(dir));
+
+	/** Runs the script with `env` alone: no variable of this process reaches it. */
+	function spawnSign(args: string[], env: NodeJS.ProcessEnv = {}) {
+		const proc = spawnSync(process.execPath, [SIGN_MAC, ...args], { encoding: 'utf8', env });
+		return { status: proc.status, stdout: proc.stdout, stderr: proc.stderr };
+	}
+
+	/** Every signing variable set to a placeholder, to get past the missing-variable check. */
+	function placeholders(): NodeJS.ProcessEnv {
+		const key = join(dir, 'placeholder.p8');
+		writeFileSync(key, 'not a key');
+		return {
+			...Object.fromEntries(SIGNING_VARIABLES.map((name) => [name, 'placeholder'])),
+			APPLE_API_KEY: key
+		};
+	}
+
+	it('exits 1 without the signing variables, naming them', () => {
+		const { status, stdout, stderr } = spawnSign(['--version', '0.2.1', '--app', APP]);
+		expect(stderr).toContain(
+			`sign:mac: signing needs ${SIGNING_VARIABLES.join(', ')}; nothing was built`
+		);
+		expect(stdout).toBe('');
+		expect(status).toBe(1);
+	});
+
+	it('exits 1 on an unknown option', () => {
+		const { status, stderr } = spawnSign(['--nope']);
+		expect(stderr).toMatch(/^sign:mac: Unknown option '--nope'/m);
+		expect(status).toBe(1);
+	});
+
+	// Both pass a version builderConfig refuses. It is checked after --app and before
+	// build(), so whichever check fails, neither run can reach a signing call.
+	it('exits 1 on an --app that does not exist', () => {
+		const app = join(dir, 'Missing.app');
+		const { status, stderr } = spawnSign(['--version', 'bad', '--app', app], placeholders());
+		expect(stderr).toContain(`sign:mac: --app must be an existing .app directory, got '${app}'`);
+		expect(status).toBe(1);
+	}, 30_000);
+
+	it('takes an existing .app directory, then exits 1 on a bad version', () => {
+		const app = join(dir, 'Price Check.app');
+		mkdirSync(app);
+		const { status, stdout, stderr } = spawnSign(
+			['--version', 'bad', '--app', app],
+			placeholders()
+		);
+		expect(stderr).toMatch(/^sign:mac: version must be MAJOR\.MINOR\.PATCH .*, got 'bad'/m);
+		expect(stdout).toBe('');
+		expect(status).toBe(1);
+	}, 30_000);
+
+	it('runs nothing when imported', async () => {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			vi.resetModules();
+			await import('./sign-mac.ts');
+			expect(error).not.toHaveBeenCalled();
+		} finally {
+			error.mockRestore();
+		}
 	});
 });
 
