@@ -45,7 +45,7 @@ test_contract = [
   '''if the PR targets anything but milestone/v0.2 or main, no workflow starts and `gh pr checks` lists nothing: the task is not done''',
   '''if any of the five checks is not observed green on the baseline commit, the task stays open and the failure is fixed or reported before a windowed task cites CI''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-3"
@@ -57,7 +57,7 @@ description   = '''
 Additive contract change, so nothing else needs editing yet. types.ts exports ADAPTER_STAGES (as const) and type AdapterStage:
 - url: the URL is not one the shop supports
 - short_link: following a short link
-- fetch: the product request, its timeout, or its HTTP status
+- request: the product request, its timeout, or its HTTP status (not named fetch: no-direct-fetch.spec scans these files for that word, rule r-01)
 - wall: the shop served a robot check
 - landing: the request ended on another site or page
 - offer: the page was read, but has no buyable offer or needs a variant
@@ -74,7 +74,7 @@ test_contract = [
   '''if ADAPTER_STAGES is not exactly the eight names in order, types.spec 'stages are a closed list' fails''',
   '''if failure() itself ever returns a product key, or CheckFailure accepts a price or any other extra key (@ts-expect-error cases), types.spec or `pnpm check` fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-4"
@@ -238,14 +238,14 @@ depends_on    = ["t-3"]
 title         = "Set stages in the Amazon adapter"
 files         = ["src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops/amazon/adapter.spec.ts", "src/lib/server/shops/amazon/classify.ts", "src/lib/server/shops/amazon/classify.spec.ts", "src/lib/server/shops/amazon/short-link.ts", "src/lib/server/shops/amazon/short-link.spec.ts"]
 description   = '''
-Pass a stage at every failure() call under shops/amazon. adapter.ts: request rejected or timed out, 404 and other non-2xx are 'fetch'; robot check is 'wall'; redirected off-site or to another page is 'landing'; unsupported URL is 'url'. classify.ts: robot check 'wall'; variant and unavailable 'offer'; title or price missing 'parse'. short-link.ts: every request, status, redirect and hop failure is 'short_link', 404 included; unsupported input or target is 'url'.
+Pass a stage at every failure() call under shops/amazon. adapter.ts: request rejected or timed out, 404 and other non-2xx are 'request'; robot check is 'wall'; redirected off-site or to another page is 'landing'; unsupported URL is 'url'. classify.ts: robot check 'wall'; variant and unavailable 'offer'; title or price missing 'parse'. short-link.ts: every request, status, redirect and hop failure is 'short_link', 404 included; unsupported input or target is 'url'.
 Product identity (c-5), in adapter.ts check() only: after resolveShortLink gives an ASIN, a failed checkProduct result is returned with product: { shop: AMAZON_UK, productId: asin }. A failure for a URL that already named its product, and a short link that never resolved, carry no product key. Reasons and messages do not change. Fixtures only, never a live shop (r-01). Size exception (6 files): the adapter's exact-match specs go through classify and short-link, so setting stages in one file reddens another's spec.
 '''
 covers        = ["c-5", "c-6"]
 test_contract = [
   '''if any failure() call under shops/amazon has no stage, the table-driven case for it in adapter.spec, classify.spec or short-link.spec fails on toStrictEqual''',
   '''if the robot check on a 200 and on a 503 do not both give stage 'wall', adapter.spec fails''',
-  '''if an off-site and an other-page redirect do not give 'landing', or a timeout and an HTTP 500 do not give 'fetch', adapter.spec fails''',
+  '''if an off-site and an other-page redirect do not give 'landing', or a timeout and an HTTP 500 do not give 'request', adapter.spec fails''',
   '''if any reason or message differs from before, the existing assertions in the three specs fail''',
   '''if a short link that resolves and then gets a robot check, an HTTP 500, a timeout or an unreadable page does not return product { shop, productId } with the resolved ASIN, adapter.spec 'a resolved short link keeps its product' fails for each''',
   '''if a short link that times out, does not redirect or leads off-site, or a failing /dp/ URL, has a product key, adapter.spec fails''',
@@ -404,7 +404,7 @@ depends_on    = ["t-11", "t-16"]
 title         = "Make the failure stage required"
 files         = ["src/lib/server/shops/types.ts", "src/lib/server/shops/types.spec.ts", "src/lib/server/shops/registry.spec.ts", "src/lib/server/shops/check-command.spec.ts", "src/lib/server/alerts/alerts.spec.ts", "src/lib/server/alerts/desktop.spec.ts", "src/lib/server/alerts/live.spec.ts", "src/lib/server/checks.spec.ts", "src/lib/server/scheduler.spec.ts", "src/lib/server/watches.spec.ts", "src/routes/page.server.spec.ts", "src/routes/watches/[id]/page.server.spec.ts"]
 description   = '''
-failure(reason, message, stage) and CheckFailure.stage become required, (product stays optional), so a failure without a stage no longer compiles: that is what holds c-6 for shops added in v0.3. Only types.ts changes behaviour; every other file is a spec whose fake failures get a fitting stage (blocked/wall, fetch_failed/fetch, parse_failed/parse, unavailable and variant_required/offer, unsupported/url). No assertion is weakened and no production file other than types.ts is edited: if svelte-check names one, t-11 or t-16 missed a site, so fix it there with `dross task edit` first. Size exception (12 files): one type change, the rest mechanical, and any split leaves `pnpm check` red between commits. Run pnpm check for the real list; a trial on a scratch copy found these files.
+failure(reason, message, stage) and CheckFailure.stage become required, (product stays optional), so a failure without a stage no longer compiles: that is what holds c-6 for shops added in v0.3. Only types.ts changes behaviour; every other file is a spec whose fake failures get a fitting stage (blocked/wall, fetch_failed/request, parse_failed/parse, unavailable and variant_required/offer, unsupported/url). No assertion is weakened and no production file other than types.ts is edited: if svelte-check names one, t-11 or t-16 missed a site, so fix it there with `dross task edit` first. Size exception (12 files): one type change, the rest mechanical, and any split leaves `pnpm check` red between commits. Run pnpm check for the real list; a trial on a scratch copy found these files.
 '''
 covers        = ["c-6"]
 test_contract = [
@@ -846,7 +846,7 @@ MANUAL, with Michal present: it opens an app window on their Mac and takes focus
 1. Michal puts the address in a file outside the repo, readable only by them. I (Claude) never read, print or copy it. First `pnpm build`, without it. Then `pnpm build:desktop --require-address`, with PRICE_CHECK_REPORT_ADDRESS set for that one command from the file by the shell. Never in argv, never with shell tracing, never echoed. Check only the exit code.
 2. Start the unpackaged app with a fresh temporary PRICE_CHECK_USER_DATA, no override and SCHEDULER_DISABLED=1, through Playwright's _electron.launch in a throwaway script outside the repo (not e2e/desktop/launch.ts, which refuses such a build). Before the window is used, the script wraps globalThis.fetch in main so that every request to an Amazon host is answered locally with an HTTP 503 page without a product: no request reaches the shop (r-01). Everything else passes through. Michal clicks "Send reports" in the card.
 3. Error: the script makes the app's own main code fail once, the way t-36 does, with a made-up marker in the message. Expect one report with frames.
-4. Failed check: add a watch for a made-up ASIN in a /dp/ URL in the window. Expect one report with kind fetch_failed, stage fetch, the shop and that ASIN.
+4. Failed check: add a watch for a made-up ASIN in a /dp/ URL in the window. Expect one report with kind fetch_failed, stage request, the shop and that ASIN.
 5. Michal opens both stored events and compares them with REPORT_KEYS: only those fields, no marker text, no IP address, no location, no user. Anything else fails c-15: fix it, then repeat from 1. I read the events only if Michal asks for that.
 6. Quit, delete dist-desktop, the temporary folder and the go-ahead marker, and confirm `git status` is clean and the t-7 hygiene case passes. Record the date and result in the phase's verify notes, without the address, host or event links.
 '''

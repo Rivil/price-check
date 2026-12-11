@@ -18,6 +18,22 @@
           "what": "the 07 phase's tests.json path joins the survivor-id allowlist"
         }
       ]
+    },
+    "t-3": {
+      "files": [
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/types.spec.ts"
+      ],
+      "commit": "485d057",
+      "completed_at": "2026-12-11T09:47:14.542032Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "ADAPTER_STAGES",
+          "loc": "src/lib/server/shops/types.ts:60",
+          "what": "closed list of the stages a check can fail in and an optional product on a failure"
+        }
+      ]
     }
   },
   "reviews": {
@@ -31,6 +47,19 @@
           "severity": "NOTE",
           "criterion": "c-12",
           "text": "The second test_contract line (package.json version equals the first three parts of `dross state get version`) is a manual pre-commit observation. .dross/state.json is untracked and outside this review, so only the package.json half (0.2.2) is confirmed here; the 0.2.2.0 state value is not.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-3": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "/Users/rivil/Development/price-check-app/src/lib/server/shops/index.ts re-exports the contract types (CheckFailure, FailureReason and others) but not AdapterStage, ADAPTER_STAGES or FailedProduct. Nothing needs them from there yet, and existing callers also import types.ts directly.",
           "resolution": "non-blocking, left"
         }
       ]
