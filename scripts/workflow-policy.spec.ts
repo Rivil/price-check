@@ -724,6 +724,8 @@ describe('secret-bearing jobs', () => {
 			'pnpm install --dir signing --frozen-lockfile --ignore-scripts electron',
 			'pnpm install --dir signing --frozen-lockfile --ignore-scripts --dir .',
 			'pnpm --dir signing install --frozen-lockfile --ignore-scripts',
+			'pnpm install --filter signing --frozen-lockfile --ignore-scripts',
+			'pnpm rebuild --dir signing --frozen-lockfile --ignore-scripts',
 			// Build, package and test.
 			'pnpm build',
 			'pnpm run build',
@@ -755,6 +757,9 @@ describe('secret-bearing jobs', () => {
 			"trap 'pnpm build' EXIT",
 			'tar -xf a.tar --to-command=node',
 			'tar -xf a.tar -C d --use-compress-program=node',
+			'tar -xf --to-command=node a.tar',
+			'tar --use-compress-program=node a.tar',
+			'tar -tf a.tar',
 			// shopt for globbing only, shasum in check mode only.
 			'shopt -s extdebug',
 			'shopt -s nullglob extdebug',
@@ -764,6 +769,7 @@ describe('secret-bearing jobs', () => {
 			'shasum -c -',
 			'shasum -a 1 -c -',
 			'shasum -a 256 -c --tag -',
+			'./shasum -a 256 -c sums.txt',
 			'if true; then pnpm build; fi',
 			'"pnpm" build',
 			'$PNPM build',
@@ -811,6 +817,69 @@ describe('secret-bearing jobs', () => {
 			]);
 		});
 
+		// In a block, so YAML's own quoting and comments leave the line to the shell reader.
+		it.each([
+			['a double-quoted program', '"pnpm" build', 'pnpm build'],
+			['escaped letters', 'pn\\pm \\build', 'pnpm build'],
+			['a backslash kept inside double quotes', '"pn\\pm" build', 'pn\\pm build'],
+			['words split by a tab', 'pnpm\tbuild', 'pnpm build'],
+			['a command after a finished redirection', 'echo hi >out.log; pnpm build', 'pnpm build'],
+			['a command between escaped quotes', "echo \\'; pnpm build; echo \\'", 'pnpm build'],
+			['a command after a # inside a word', 'echo a#; pnpm build', 'pnpm build'],
+			['a program path holding an =', './a=b', './a=b'],
+			['a program right before a redirection', 'npm>out.log', 'npm'],
+			['a program ending in a digit before a redirection', './x2>out.log', './x2'],
+			['a program starting with a digit before a redirection', '7z>out.log', '7z'],
+			['a two-digit fd before a redirection', 'pnpm build 10>out.log', 'pnpm build'],
+			['a two-digit fd after >&', 'pnpm build >&10', 'pnpm build']
+		])('reads %s as the shell does', (_name, cmd, refused) => {
+			const text = job(signSteps(`      - run: |\n${block([cmd])}`));
+			expect(report(text)).toEqual([
+				[lineOf(text, `          ${cmd}`), `secret-bearing job 'sign' may not run '${refused}'`]
+			]);
+		});
+
+		it.each([
+			['a backslash on the last line', 'pnpm build \\'],
+			['a >& to a file name', 'echo hi >&out1'],
+			['a redirection with no target before a separator', 'echo hi > ; pnpm'],
+			['a redirection with no target before another', 'echo hi > > out.log']
+		])('cannot classify %s', (_name, cmd) => {
+			const text = job(signSteps(`      - run: |\n${block([cmd])}`));
+			expect(report(text)).toEqual([
+				[lineOf(text, `          ${cmd}`), `secret-bearing job 'sign': cannot classify '${cmd}'`]
+			]);
+		});
+
+		it.each([
+			['an escaped separator', 'echo a\\; pnpm build'],
+			['a trailing shell comment', 'echo hi # ; pnpm build']
+		])('allows %s in a block run', (_name, cmd) => {
+			expect(report(job(signSteps(`      - run: |\n${block([cmd])}`)))).toEqual([]);
+		});
+
+		it.each([
+			['an empty line', `${block(['echo a'])}\n${block(['pnpm build'])}`, 'pnpm build'],
+			['a whitespace-only line', `${block(['echo a'])}  \n${block(['pnpm build'])}`, 'pnpm build'],
+			['an escaped trailing backslash', block(['echo a \\\\', 'pnpm build']), 'pnpm build'],
+			['a continuation into a separator', block(['echo a \\', '; pnpm build']), 'echo a']
+		])('reads a block run past %s', (_name, body, at) => {
+			const text = job(signSteps(`      - run: |\n${body}`));
+			expect(report(text)).toEqual([
+				[lineOf(text, `          ${at}`), "secret-bearing job 'sign' may not run 'pnpm build'"]
+			]);
+		});
+
+		it.each([
+			['after extra spaces past the dash', '      -   run: node -e 1\n'],
+			['as a later key of the step', '      - name: x\n        run: node -e 1\n']
+		])('reads a run: %s', (_name, step) => {
+			const text = job(signSteps(step));
+			expect(report(text)).toEqual([
+				[lineOf(text, 'node -e 1'), "secret-bearing job 'sign' may not run 'node -e 1'"]
+			]);
+		});
+
 		it('reports every refused command on a line', () => {
 			const text = job(signSteps('      - run: pnpm build; npm ci\n'));
 			expect(report(text)).toEqual([
@@ -855,7 +924,10 @@ describe('secret-bearing jobs', () => {
 			['an environment', '    environment: release\n', ''],
 			['an environment map', '    environment:\n      name: release\n', ''],
 			['secrets[…]', '', "        env:\n          K: ${{ secrets['CSC' + '_LINK'] }}\n"],
-			['toJSON(secrets)', '', '        env:\n          K: ${{ toJSON(secrets) }}\n']
+			['secrets […]', '', "        env:\n          K: ${{ secrets ['CSC' + '_LINK'] }}\n"],
+			['toJSON(secrets)', '', '        env:\n          K: ${{ toJSON(secrets) }}\n'],
+			['toJSON( secrets)', '', '        env:\n          K: ${{ toJSON( secrets) }}\n'],
+			['toJSON(secrets )', '', '        env:\n          K: ${{ toJSON(secrets ) }}\n']
 		])('treats a job with %s as secret-bearing', (_name, extra, env) => {
 			const text = job(`      - run: pnpm build\n${env}`, extra);
 			expect(report(text)).toEqual([
@@ -882,6 +954,22 @@ describe('secret-bearing jobs', () => {
 		});
 
 		it.each([
+			['another job', '  verify:\n    runs-on: macos-15\n    steps:\n      - run: pnpm build\n'],
+			['a top-level key', 'env:\n  FOO: bar\n']
+		])("keeps a signing secret on a job's last line inside it, before %s", (_name, next) => {
+			const steps =
+				'      - run: echo hi\n        env:\n          CSC_LINK: ${{ secrets.CSC_LINK }}\n';
+			expect(report(`${job(steps)}${next}`)).toEqual([]);
+		});
+
+		it('refuses a signing secret in an env: after the jobs block', () => {
+			const text = `${job('      - run: pnpm build\n')}env:\n  CSC_LINK: \${{ secrets.CSC_LINK }}\n`;
+			expect(report(text)).toEqual([
+				[lineOf(text, 'CSC_LINK'), 'a signing secret outside a job cannot be confined to one job']
+			]);
+		});
+
+		it.each([
 			['a local action', './.github/actions/x'],
 			['an unlisted action', PINNED('actions/github-script')]
 		])('refuses %s', (_name, ref) => {
@@ -902,12 +990,15 @@ describe('secret-bearing jobs', () => {
 			]);
 		});
 
-		it('refuses a reusable workflow call', () => {
-			const text = `on: push\n${TOP}jobs:\n  sign:\n    uses: ${PINNED('o/r/.github/workflows/x.yml')}\n    secrets: inherit\n`;
-			expect(report(text)).toEqual([
-				[lineOf(text, 'uses:'), "secret-bearing job 'sign' may not call a reusable workflow"]
-			]);
-		});
+		it.each(['secrets: inherit', 'secrets : inherit', 'secrets:  inherit'])(
+			'refuses a reusable workflow call with %s',
+			(secrets) => {
+				const text = `on: push\n${TOP}jobs:\n  sign:\n    uses: ${PINNED('o/r/.github/workflows/x.yml')}\n    ${secrets}\n`;
+				expect(report(text)).toEqual([
+					[lineOf(text, 'uses:'), "secret-bearing job 'sign' may not call a reusable workflow"]
+				]);
+			}
+		);
 
 		it.each([
 			['a step shell', '      - run: echo hi\n        shell: node {0}\n', '', 'shell: node'],
@@ -958,6 +1049,12 @@ describe('secret-bearing jobs', () => {
 				'a folded run',
 				'      - run: >\n          echo a\n          pnpm build\n',
 				'run: >',
+				'a folded run (>) cannot be classified'
+			],
+			[
+				'a folded run with a chomping indicator',
+				'      - run: >-\n          echo a\n          pnpm build\n',
+				'run: >-',
 				'a folded run (>) cannot be classified'
 			],
 			[
@@ -1021,6 +1118,7 @@ describe('secret-bearing jobs', () => {
 			['PATH=./bin:$PATH node scripts/sign-mac.ts', 'PATH'],
 			['PATH+=:./bin', 'PATH'],
 			['export PATH="./bin:$PATH"', 'PATH'],
+			['FOO=1 export PATH=./bin', 'PATH'],
 			['export -n FOO BASH_ENV=./x.sh', 'BASH_ENV'],
 			['ENV=./x.sh', 'ENV'],
 			['NODE_PATH=./lib node scripts/sign-mac.ts', 'NODE_PATH'],
@@ -1141,6 +1239,7 @@ describe('secret-bearing jobs', () => {
 			['a . segment', '${{ runner.temp }}/.'],
 			['another context', '${{ github.workspace }}/x'],
 			['an expression in the dir name', '${{ runner.temp }}/${{ github.head_ref }}'],
+			['a workspace dir named before runner.temp', './${{ runner.temp }}/x'],
 			['an absolute path', '/tmp/x'],
 			['a block scalar', '|']
 		])('reports a path in %s', (_name, path) => {
@@ -1168,6 +1267,35 @@ describe('secret-bearing jobs', () => {
 			expect(report(job(signSteps('', SIGN_LINES, step('${{ runner.temp }}/x'))))).toEqual([]);
 			const text = job(signSteps('', SIGN_LINES, step('out')));
 			expect(report(text)).toEqual([[lineOf(text, 'path: out'), NOT_UNDER('out')]]);
+		});
+
+		it('reads the path past an earlier step key that holds a dash', () => {
+			const step = `      - id: fetch\n        name: fetch - unsigned\n        uses: ${PINNED('actions/download-artifact')}\n        with:\n          path: \${{ runner.temp }}/x\n`;
+			expect(report(job(signSteps('', SIGN_LINES, step)))).toEqual([]);
+		});
+
+		it('reads the path of a with: before uses: that holds a nested list', () => {
+			const step = (path: string) =>
+				`      - with:\n          path: ${path}\n          extras:\n            - a\n        uses: ${PINNED('actions/download-artifact')}\n`;
+			expect(report(job(signSteps('', SIGN_LINES, step('${{ runner.temp }}/x'))))).toEqual([]);
+			const text = job(signSteps('', SIGN_LINES, step('out')));
+			expect(report(text)).toEqual([[lineOf(text, 'path: out'), NOT_UNDER('out')]]);
+		});
+
+		it("does not take the previous step's path for a download under a bare dash", () => {
+			const previous = `      - uses: ${PINNED('actions/upload-artifact')}\n        with:\n          path: \${{ runner.temp }}/x\n`;
+			const step = `      -\n        uses: ${PINNED('actions/download-artifact')}\n`;
+			const text = job(signSteps('', SIGN_LINES, previous + step));
+			expect(report(text)).toEqual([[lineOf(text, 'download-artifact@'), NO_PATH]]);
+		});
+
+		it.each([
+			['nested deeper in with:', 'with:\n          opts:\n            path:'],
+			['in env:, not with:', 'env:\n          path:']
+		])('does not count a path %s', (_name, keys) => {
+			const step = `      - uses: ${PINNED('actions/download-artifact')}\n        ${keys} \${{ runner.temp }}/x\n`;
+			const text = job(signSteps('', SIGN_LINES, step));
+			expect(report(text)).toEqual([[lineOf(text, 'download-artifact@'), NO_PATH]]);
 		});
 
 		it('holds every download in the job to it', () => {
@@ -1232,11 +1360,18 @@ describe('secret-bearing jobs', () => {
 			expect(report(text)).toEqual([[lineOf(text, 'key.p8'), ONLY('key.p8')]]);
 		});
 
-		it('reports a later trap that replaces the cleanup', () => {
-			const text = plain(step([P8_TRAP, WRITE, 'trap - EXIT']));
-			expect(report(text)).toEqual([
-				[lineOf(text, 'trap - EXIT'), 'a later trap replaces the .p8 cleanup']
-			]);
+		it.each(['trap - EXIT', 'true;trap - EXIT', 'true && trap - EXIT'])(
+			'reports %s as a later trap that replaces the cleanup',
+			(line) => {
+				const text = plain(step([P8_TRAP, WRITE, line]));
+				expect(report(text)).toEqual([
+					[lineOf(text, line), 'a later trap replaces the .p8 cleanup']
+				]);
+			}
+		);
+
+		it('does not take the word trap in an argument for a later trap', () => {
+			expect(report(plain(step([P8_TRAP, WRITE, 'echo the trap is set'])))).toEqual([]);
 		});
 
 		it('ignores a step that names no .p8 file', () => {
