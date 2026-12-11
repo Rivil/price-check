@@ -144,6 +144,22 @@
         }
       ]
     },
+    "t-20": {
+      "files": [
+        "src/desktop/server.ts",
+        "src/desktop/server.spec.ts"
+      ],
+      "commit": "74ea927",
+      "completed_at": "2026-12-11T11:41:48.23085Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "loadAdapterHandler",
+          "loc": "src/desktop/server.ts:201",
+          "what": "publishes the report bridge before the server is imported so startup errors can be recorded"
+        }
+      ]
+    },
     "t-25": {
       "files": [
         "src/desktop/startup-error.ts",
@@ -513,6 +529,27 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "src/lib/server/shops/amazon/adapter.ts now imports a runtime value from ../registry.ts. There is no cycle today because registry.ts imports only types.ts, but one would appear if registry.ts ever imported an adapter.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-20": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "adapter-node's ssr wrapper (node_modules/@sveltejs/adapter-node/src/handler.js:53-67) catches, logs and answers errors that escape Kit, so onError only sees failures outside that wrapper. The doc comment on DesktopServerOptions.onError says this correctly; the sibling tasks wiring c-4's server errors must rely on handleError, not on onError alone.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'reports bridge is published first' test deletes globalThis.__reportsSeenAtImport only on its success path, so a failing assertion leaves it set. It is harmless because the test also clears it at the start and nothing else in the diff reads it.",
           "resolution": "non-blocking, left"
         }
       ]
