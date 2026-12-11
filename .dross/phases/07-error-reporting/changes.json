@@ -229,6 +229,22 @@
         }
       ]
     },
+    "t-26": {
+      "files": [
+        "src/lib/components/ReportConsent.svelte",
+        "src/lib/components/ReportConsent.svelte.spec.ts"
+      ],
+      "commit": "397b211",
+      "completed_at": "2026-12-11T12:16:27.018331Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "send",
+          "loc": "src/lib/components/ReportConsent.svelte:40",
+          "what": "the card that asks for consent posts one answer and then reloads or shows the failure"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -686,6 +702,35 @@
           "severity": "NOTE",
           "criterion": "c-11",
           "text": "onStartupFailure receives the raw error, whose message can hold the alerts key. The LifecycleDeps doc comment says so; the implementation wired in by t-34 must not put that message in the diagnostics.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-26": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "The 'a lost connection' case in ReportConsent.svelte.spec.ts throws HandledHttpError, imported from the untyped @sveltejs/kit/internal entry, instead of a plain fetch rejection. The comment explains why, but a Kit upgrade could break the import, and the path through the app's real error hook is not exercised here.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "refreshAll is mocked and no /settings route or layout wiring exists in the tree yet, so this spec cannot show that the real layout reload removes the card. The task that mounts the card needs to cover that end to end.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The layout tests change the viewport with page.viewport and afterEach does not restore it. This is harmless while that describe block is last in the file, but tests added after it would inherit the last size.",
           "resolution": "non-blocking, left"
         }
       ]

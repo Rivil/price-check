@@ -573,7 +573,7 @@ test_contract = [
   '''if either button has focus after mounting, or a close control exists, ReportConsent.svelte.spec fails''',
   '''if a button does not submit answer=yes or answer=no to /settings?/reports, or a failed post hides the card or shows no alert, ReportConsent.svelte.spec fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-27"
@@ -617,7 +617,7 @@ One named action, reports: answer must be exactly yes or no, else fail 400; it a
 The page: one h1 "Settings"; a section "Error reports" with the current state in words. Available and unset: "You haven't answered yet." (the card from t-29 asks). Answered: the state, what a report contains (the same body text), and the two buttons as a labelled group, with the current choice shown by text and aria-pressed, not by colour alone. Unavailable: only "Error reports aren't available in this build." and no buttons. A section "Diagnostics" with a plain download link "Save diagnostics to a file" to /reports/diagnostics, saying that nothing is sent; it shows in every state where a bridge exists. A change is announced in a role="status" element. The page is reachable but not linked until t-30. Run the Svelte autofixer.
 '''
 covers        = ["c-3", "c-11", "c-13"]
-test_contract = ["if an answer of '', 'YES', 'maybe' or a missing one reaches setAnswer, page.server.spec fails", "if a false from setAnswer is shown as saved, page.server.spec and page.svelte.spec fail", "if the page offers a choice or omits the not-available text when available is false, or hides the diagnostics link in that state, page.svelte.spec fails", "if the shown state does not follow load's answer for yes, no and unset, page.svelte.spec fails", "if the action is missing from ACTION_ENDPOINTS, action-endpoints.spec fails", "if the diagnostics link has a target attribute, page.svelte.spec fails: the window-open handler in window.ts would load the attachment as a page instead of saving it"]
+test_contract = ["if an answer of '', 'YES', 'maybe' or a missing one reaches setAnswer, page.server.spec fails", "if a false from setAnswer is shown as saved, page.server.spec and page.svelte.spec fail", "if the page offers a choice or omits the not-available text when available is false, or hides the diagnostics link in that state, page.svelte.spec fails", "if the shown state does not follow load's answer for yes, no and unset, page.svelte.spec fails", "if the action is missing from ACTION_ENDPOINTS, action-endpoints.spec fails", "if the diagnostics link has a target attribute, page.svelte.spec fails: the window-open handler in window.ts would load the attachment as a page instead of saving it", "if the page relies on its form prop for an answer given on the card, a card answer leaves it stale: the card skips enhance's update(), so the shown state must come from load, and page.svelte.spec covers a load change without a form"]
 status        = "pending"
 
 [[task]]
@@ -627,7 +627,7 @@ depends_on    = ["t-26", "t-28"]
 title         = "Show the consent card in the layout"
 files         = ["src/routes/+layout.server.ts", "src/routes/layout.server.spec.ts", "src/routes/+layout.svelte"]
 description   = '''
-A new root layout load returns askForReports: true only when a bridge exists, its status is available and the answer is 'unset'. It reads the bridge only: no database, no await on anything slow, and a throwing bridge counts as false, so it can never break or delay a page. It must rerun after the card's post (invalidateAll).
+A new root layout load returns askForReports: true only when a bridge exists, its status is available and the answer is 'unset'. It reads the bridge only: no database, no await on anything slow, and a throwing bridge counts as false, so it can never break or delay a page. It must rerun after the card's post (the card calls refreshAll(), since Kit 3.2 deprecates invalidateAll). The card brings its own column and top padding.
 +layout.svelte renders ReportConsent between the header and the page when askForReports is true, on every page including errors. Not a native dialog (locked consent_prompt). A launch at login has no window, so no page loads and the answer stays unset with no extra code. Without a bridge (web, dev) and in a build without an address the markup is exactly as before.
 '''
 covers        = ["c-2", "c-13"]
