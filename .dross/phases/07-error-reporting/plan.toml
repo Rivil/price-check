@@ -124,7 +124,7 @@ test_contract = [
   '''if set('yes') then set('no') without awaiting between them ends as 'yes' in memory or in a re-opened store, report-consent.spec 'last answer wins' fails''',
   '''if an answer does not survive re-opening the store (restart, newer app version), report-consent.spec fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-6"
@@ -752,7 +752,7 @@ description   = '''
 The first commit in which the app can send, so it comes after everything that asks, limits, filters and proves it.
 Early in main.ts, with the other read-and-delete variables and before serverEnv: address = resolveReportAddress({ baked: the define constant, guarded by typeof for tests, isPackaged: app.isPackaged, env: process.env }). Then the consent, limits and log stores from desktopPaths and one createReporter, client null without an address. All of it is synchronous and cannot throw: a broken store must not stop the app. The reporter is built before the server has a port, so its context gets pageOrigin: () => serverOrigin, the variable main already sets once the server is up, and serverCwd: SERVER_CWD.
 Sources: process.on('uncaughtExceptionMonitor') reports 'main'. Never add an 'uncaughtException' listener: it would suppress Electron's own error dialog. observeRejections(process, ...) from t-39 reports 'main' and keeps Electron's own warning and exit code; add no other 'unhandledRejection' listener. The updater's log.error callback reports 'updater' when it has an error (the reporter drops the second sighting of one object). startDesktopServer's onError reports 'server'. loadAdapterHandler gets reports: the reporter.
-Startup failures: onStartupFailure and the late rejection handler call recordOnly, and both dialogs go through showStartupError with the log's text. When the app quits, reporter.stop() is called without waiting; the existing shutdown order does not change. Update the header comment. main.spec mocks electron, so it runs locally; also push and observe the existing desktop and packaged suites in PR CI: they have no address, so nothing in them may change.
+Startup failures: onStartupFailure and the late rejection handler call recordOnly, and both dialogs go through showStartupError with the log's text. When the app quits, reporter.stop() is called without waiting for any report. An answer still being written is waited for, at most 1 second, so quitting right after "Don't send" cannot leave an older 'yes' on disk: main keeps the last promise from the consent store's set(). Otherwise the existing shutdown order does not change. Update the header comment. main.spec mocks electron, so it runs locally; also push and observe the existing desktop and packaged suites in PR CI: they have no address, so nothing in them may change.
 '''
 covers        = ["c-1", "c-3", "c-4", "c-10", "c-11", "c-13"]
 test_contract = [
@@ -762,6 +762,7 @@ test_contract = [
   '''if main registers an 'unhandledRejection' listener other than observeRejections, main.spec fails; the kept warning and exit code are proved in t-39 and t-36''',
   '''if a packaged app with the override variable set opens a connection to it, or the variable is still in process.env or the server's env, main.spec fails''',
   '''if an unreadable store, or a report server that hangs, changes the startup call order or delays quit, main.spec fails''',
+  '''if quitting while a 'no' is being written does not wait for it, or a write that never ends delays quit by more than about 1 second, main.spec 'quit keeps the last answer' fails''',
   '''if a late startup failure is not in the diagnostics offered by its dialog, or is sent, main.spec fails''',
   '''if the existing desktop and packaged suites are not observed green in PR CI on all three systems, the task is not done''',
   '''if a page error posted after startup reaches the fake report server without an _app/... frame, main.spec 'page origin is read live' fails''',

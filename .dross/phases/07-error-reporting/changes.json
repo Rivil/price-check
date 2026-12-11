@@ -50,6 +50,24 @@
           "what": "turns a stack into at most 30 app-relative frames and drops whatever it can't place inside the app"
         }
       ]
+    },
+    "t-5": {
+      "files": [
+        "src/desktop/report-consent.ts",
+        "src/desktop/report-consent.spec.ts",
+        "src/desktop/app-paths.ts",
+        "src/desktop/app-paths.spec.ts"
+      ],
+      "commit": "dbec5fb",
+      "completed_at": "2026-12-11T10:13:01.089158Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "createReportConsent",
+          "loc": "src/desktop/report-consent.ts:171",
+          "what": "stores the user's answer in userData and treats anything unreadable as not given"
+        }
+      ]
     }
   },
   "reviews": {
@@ -128,6 +146,50 @@
           "severity": "NOTE",
           "criterion": "c-8",
           "text": "On Windows the app root is compared case-insensitively, but the first segment inside it is not (APP_FOLDERS.has(inside[0])). A frame under '...\\app.asar\\BUILD\\x.js' would be dropped. That loses a frame and leaks nothing, and is unlikely because V8 keeps the case used at import.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-5": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "criterion": "c-1",
+          "text": "Swallowed error / quiet fallback at src/desktop/report-consent.ts:80-82: readAnswer's `catch { return 'unset'; }` discards every read and parse error (EACCES, EIO, EISDIR, truncated JSON) with nothing logged and no adjacent comment giving the reason. The only comment in the function (line 74) covers the destructuring, and the rationale is only in the file header. A stored answer that cannot be read is therefore indistinguishable from a first launch. Returning 'unset' is correct per the task; log safeCode(error) for anything but ENOENT (the task allows logging an error code), or add a comment at the catch saying why it is silent.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "storeNo calls discardFile after any failed write, even when the file already holds a valid 'no'. Repeating 'no' on a full disk therefore deletes the stored decline, and the next launch asks again. This follows the task's wording and is safe for consent.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "safeCode only accepts /^E[A-Z]+$/, so Node codes with underscores such as ERR_FS_EISDIR (rm on a directory at the path) are logged as 'unknown'.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "src/desktop/report-consent.ts storeNo: if 'no' is set again when the file already holds 'no' and the write fails, discardFile deletes that valid 'no', so the next launch reads 'unset' and asks again. This follows the task description and is safe for consent, but it loses a stored refusal.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/report-consent.spec.ts timeToOvertake uses a fixed 30 ms sleep to give a wrongly unserialized 'no' time to overtake. On a slow machine these tests could miss such a regression, but they would not fail falsely.",
           "resolution": "non-blocking, left"
         }
       ]
