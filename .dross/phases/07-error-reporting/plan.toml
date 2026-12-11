@@ -229,7 +229,7 @@ test_contract = [
   '''if spec.toml exists and its consent_wording differs from the module's text, report-copy.spec 'matches the spec' fails''',
   '''if the body lacks "where in the app's code", "processor type" or "the shop and the product ID" (the first version had none of them), report-copy.spec 'second version' fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-11"

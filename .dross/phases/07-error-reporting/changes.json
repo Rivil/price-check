@@ -19,6 +19,22 @@
         }
       ]
     },
+    "t-10": {
+      "files": [
+        "src/lib/report-copy.ts",
+        "src/lib/report-copy.spec.ts"
+      ],
+      "commit": "33d4ae4",
+      "completed_at": "2026-12-11T10:40:23.036378Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "CONSENT_BODY",
+          "loc": "src/lib/report-copy.ts:10",
+          "what": "the locked consent wording and the Settings texts in one client-safe module"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -146,6 +162,27 @@
           "severity": "NOTE",
           "criterion": "c-12",
           "text": "The second test_contract line (package.json version equals the first three parts of `dross state get version`) is a manual pre-commit observation. .dross/state.json is untracked and outside this review, so only the package.json half (0.2.2) is confirmed here; the 0.2.2.0 state value is not.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-10": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "src/lib/report-copy.spec.ts lockedChoice() needs `choice` on the line directly after `key` in spec.toml, as a one-line basic string. A reordered or multi-line entry throws, so the test fails loudly rather than passing silently.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The REPORT_SETTINGS keys unset/yes/no cover every value of ReportAnswer in src/desktop/report-consent.ts:33, plus the unavailable and saveFailed texts.",
           "resolution": "non-blocking, left"
         }
       ]
