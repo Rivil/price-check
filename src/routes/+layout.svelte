@@ -4,11 +4,15 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
+	import ReportConsent from '#lib/components/ReportConsent.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import { navItems } from '#lib/nav.ts';
 	import type { LayoutProps } from './$types';
 
-	let { children }: LayoutProps = $props();
+	let { children, data }: LayoutProps = $props();
+
+	// Until the next page load, which reads the answer anew.
+	let answered = $state(false);
 
 	// Server-rendered from the request URL, so aria-current is right before hydration.
 	const items = $derived(navItems({ pathname: page.url.pathname }));
@@ -33,6 +37,10 @@
 		</nav>
 	</div>
 </header>
+
+{#if data.askForReports && !answered}
+	<ReportConsent onanswered={() => (answered = true)} />
+{/if}
 
 {@render children()}
 

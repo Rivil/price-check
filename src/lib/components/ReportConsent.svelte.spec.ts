@@ -1,5 +1,5 @@
 import { cdp, page, userEvent } from 'vitest/browser';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 // @ts-expect-error Kit ships this entry without types.
 import { HandledHttpError } from '@sveltejs/kit/internal';
@@ -75,6 +75,22 @@ const settle = async () => {
 	for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
 	await new Promise((done) => setTimeout(done));
 };
+
+/**
+ * Catches what the page leaves unhandled, for the rest of the test. It is kept from the
+ * runner too, which fails on any.
+ */
+function catchUnhandled() {
+	const reasons: unknown[] = [];
+	const take = (event: PromiseRejectionEvent) => {
+		event.preventDefault();
+		event.stopImmediatePropagation();
+		reasons.push(event.reason);
+	};
+	window.addEventListener('unhandledrejection', take, true);
+	onTestFinished(() => window.removeEventListener('unhandledrejection', take, true));
+	return reasons;
+}
 
 beforeEach(() => {
 	fetchMock.mockReset().mockImplementation(async () => saved());
@@ -376,6 +392,84 @@ describe('ReportConsent', () => {
 
 			expect(document.activeElement).toBe(field);
 		});
+
+		describe('onanswered', () => {
+			it.each(ANSWERS)('is called once for %s, after the reload', async (answer) => {
+				const main = addPage('<h1>Page</h1>');
+				const unhandled = catchUnhandled();
+				const reload = Promise.withResolvers<void>();
+				refreshAll.mockImplementation(() => reload.promise);
+				// On a 404 the reload does nothing, and only this takes the card away.
+				const onanswered = vi.fn(() => void unmount());
+				const { unmount } = render(ReportConsent, { onanswered });
+
+				button(answer).click();
+				await expect.poll(() => refreshAll.mock.calls.length).toBe(1);
+				await settle();
+				expect(onanswered).not.toHaveBeenCalled();
+
+				reload.resolve();
+				await expect.poll(() => document.activeElement).toBe(main.querySelector('h1'));
+				await settle();
+				expect(onanswered.mock.calls).toStrictEqual([[]]);
+				expect(document.querySelector('section')).toBeNull();
+				expect(unhandled).toStrictEqual([]);
+			});
+
+			it('is called once if the reload has already taken the card away', async () => {
+				const main = addPage('<h1>Page</h1>');
+				const unhandled = catchUnhandled();
+				const consoles = (['warn', 'error'] as const).map((name) => vi.spyOn(console, name));
+				const onanswered = vi.fn();
+				const { unmount } = render(ReportConsent, { onanswered });
+				refreshAll.mockImplementation(async () => unmount());
+
+				button('yes').click();
+
+				await expect.poll(() => document.activeElement).toBe(main.querySelector('h1'));
+				await settle();
+				expect(onanswered).toHaveBeenCalledTimes(1);
+				expect(unhandled).toStrictEqual([]);
+				for (const spy of consoles) expect(spy).not.toHaveBeenCalled();
+			});
+
+			it.each(ANSWERS)('is called once for %s if the reload fails', async (answer) => {
+				const main = addPage('<h1>Page</h1>');
+				const unhandled = catchUnhandled();
+				const error = new Error('reload');
+				refreshAll.mockRejectedValue(error);
+				const onanswered = vi.fn(() => void unmount());
+				const { unmount } = render(ReportConsent, { onanswered });
+
+				button(answer).click();
+
+				await expect.poll(() => document.activeElement).toBe(main.querySelector('h1'));
+				await settle();
+				expect(onanswered).toHaveBeenCalledTimes(1);
+				expect(document.querySelector('section')).toBeNull();
+				// Saved, so nothing asks for another try.
+				expect(alerts()).toHaveLength(0);
+				// The error itself goes on to the page's own error handling, once.
+				expect(unhandled).toStrictEqual([error]);
+			});
+
+			it.each([
+				['works', async () => {}, 0],
+				['fails', () => Promise.reject(new Error('reload')), 1]
+			] as const)('can be left out when the reload %s', async (_, reload, errors) => {
+				const main = addPage('<h1>Page</h1>');
+				const unhandled = catchUnhandled();
+				refreshAll.mockImplementation(reload);
+				render(ReportConsent);
+
+				button('yes').click();
+
+				await expect.poll(() => document.activeElement).toBe(main.querySelector('h1'));
+				await settle();
+				expect(disabled()).toStrictEqual([false, false]);
+				expect(unhandled.map(String)).toStrictEqual(Array(errors).fill('Error: reload'));
+			});
+		});
 	});
 
 	describe('when it is not saved', () => {
@@ -421,6 +515,23 @@ describe('ReportConsent', () => {
 			await page.getByRole('button', { name: CONSENT_BUTTONS.no }).click();
 			await expect.poll(() => refreshAll.mock.calls.length).toBe(1);
 			expect(alerts()).toHaveLength(0);
+		});
+
+		it.each(failures)('%s does not call onanswered', async (_, fail) => {
+			const unhandled = catchUnhandled();
+			fetchMock.mockImplementationOnce(fail);
+			const onanswered = vi.fn();
+			render(ReportConsent, { onanswered });
+
+			button('no').click();
+			await expect.poll(() => alerts().length).toBe(1);
+			await settle();
+			expect(onanswered).not.toHaveBeenCalled();
+			expect(unhandled).toStrictEqual([]);
+
+			// The same card still calls it, once the answer is saved.
+			button('no').click();
+			await expect.poll(() => onanswered.mock.calls.length).toBe(1);
 		});
 
 		it('announces a second failure: the alert goes, and a new one comes', async () => {

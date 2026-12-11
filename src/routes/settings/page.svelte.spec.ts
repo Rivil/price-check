@@ -25,9 +25,24 @@ vi.mock('$app/navigation', () => ({
 
 const ANSWERS = ['yes', 'no'] as const;
 type Answer = (typeof ANSWERS)[number];
-type Data = { available: boolean; answer: 'unset' | Answer; diagnostics: boolean };
-const answered = (answer: Data['answer']): Data => ({ available: true, answer, diagnostics: true });
-const NOT_IN_BUILD: Data = { available: false, answer: 'unset', diagnostics: true };
+type Data = {
+	available: boolean;
+	answer: 'unset' | Answer;
+	diagnostics: boolean;
+	askForReports: boolean;
+};
+const answered = (answer: Data['answer']): Data => ({
+	available: true,
+	answer,
+	diagnostics: true,
+	askForReports: answer === 'unset'
+});
+const NOT_IN_BUILD: Data = {
+	available: false,
+	answer: 'unset',
+	diagnostics: true,
+	askForReports: false
+};
 const NO_BRIDGE: Data = { ...NOT_IN_BUILD, diagnostics: false };
 
 type Props = NonNullable<Parameters<typeof render<typeof Page>>[1]>;

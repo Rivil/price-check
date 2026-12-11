@@ -17,6 +17,15 @@
 
 	const ANSWERS = ['yes', 'no'] as const;
 
+	type Props = {
+		/**
+		 * An answer was saved, whether or not the reload after it worked. On an address without
+		 * a route (a 404) refreshAll() does nothing, so only this can take the card away there.
+		 */
+		onanswered?: () => void;
+	};
+	let { onanswered }: Props = $props();
+
 	const questionId = $props.id();
 
 	let pending = $state(false);
@@ -35,6 +44,13 @@
 		heading?.focus();
 	}
 
+	function moveFocus(form: HTMLFormElement, saved: boolean, submitter: HTMLElement | null) {
+		if (!focusIsOurs(form)) return;
+		if (saved) focusHeading();
+		// Disabling the button took its focus away.
+		else submitter?.focus();
+	}
+
 	// enhance has read the answer by the time this runs, so disabling the buttons can't
 	// drop the pressed one from the post.
 	const send: SubmitFunction = ({ cancel, submitter }) => {
@@ -50,19 +66,20 @@
 		// Not enhance's own update(): that would go to the Settings page, where the form posts.
 		return async ({ result, formElement }) => {
 			const saved = result.type === 'success';
+			// Read now: nothing should be read from the card once the reload has taken it away.
+			const answered = onanswered;
 			try {
 				// The layout's new data takes this card away.
 				if (saved) await refreshAll();
 				else failed = true;
 			} finally {
+				// Not caught: an error from the reload goes on to the page's error handling, like
+				// any other. The answer is saved all the same.
 				pending = false;
+				if (saved) answered?.();
+				await tick();
+				moveFocus(formElement, saved, submitter);
 			}
-			await tick();
-
-			if (!focusIsOurs(formElement)) return;
-			if (saved) focusHeading();
-			// Disabling the button took its focus away.
-			else submitter?.focus();
 		};
 	};
 </script>
