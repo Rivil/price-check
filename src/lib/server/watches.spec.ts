@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { checkFailure, notifyChannel, pricePoint, priceDropDelivery, watch } from './db/schema.ts';
+import { publishReportBridge, type ReportBridge } from './report-bridge.ts';
 import { amazonAdapter } from './shops/amazon/adapter.ts';
 import { createShopRegistry } from './shops/registry.ts';
 import {
@@ -610,6 +611,221 @@ describe('addWatch', () => {
 			expect(check).not.toHaveBeenCalled();
 		}
 		expect(await rows()).toEqual([]);
+	});
+});
+
+describe('addWatch reports', () => {
+	const REPORTS_KEY = Symbol.for('price-check.reports');
+	/** Planted where a report must never look: the URL, the title, the image and the failure's message. */
+	const MARKER = 'MARKER-7f3a';
+	const MARKED_URL = `https://www.amazon.co.uk/${MARKER}/dp/${ASIN}?tag=${MARKER}`;
+	const RESOLVED = 'B0RESOLVED';
+
+	afterEach(() => {
+		delete (globalThis as { [REPORTS_KEY]?: unknown })[REPORTS_KEY];
+	});
+
+	/** Publishes a fake bridge, as main does before it loads the server. */
+	function publishFake() {
+		const bridge = {
+			status: vi.fn(() => ({ available: true, answer: 'yes' as const })),
+			setAnswer: vi.fn(async () => true),
+			reportError: vi.fn(),
+			checkSettled: vi.fn<ReportBridge['checkSettled']>(),
+			diagnostics: vi.fn(() => '{}')
+		} satisfies ReportBridge;
+		publishReportBridge(bridge);
+		return bridge;
+	}
+
+	const marked = (reason: FailureReason, stage = STAGES[reason]) =>
+		failure(reason, `${MARKER} ${reason}`, stage);
+
+	it('a blocked first check that is kept is reported once, with the stored watch id', async () => {
+		const bridge = publishFake();
+
+		const added = await addWatch(
+			h.db,
+			{ url: MARKED_URL, target: '' },
+			deps(marked('blocked', 'landing')).deps
+		);
+
+		const [stored] = await rows();
+		expect(added).toMatchObject({ ok: true, watch: { id: stored.id } });
+		expect(bridge.checkSettled.mock.calls).toEqual([
+			[
+				{
+					ok: false,
+					watchId: stored.id,
+					shop: 'amazon-uk',
+					productId: ASIN,
+					reason: 'blocked',
+					stage: 'landing'
+				}
+			]
+		]);
+		expect(JSON.stringify(bridge.checkSettled.mock.calls)).not.toContain(MARKER);
+	});
+
+	it('every kept kind is reported under its new watch', async () => {
+		const bridge = publishFake();
+		const kept: FailureReason[] = ['blocked', 'unavailable', 'parse_failed', 'fetch_failed'];
+
+		for (const [i, reason] of kept.entries()) {
+			await addWatch(
+				h.db,
+				{ url: `https://www.amazon.co.uk/dp/B0KEPT000${i}`, target: '' },
+				deps(marked(reason)).deps
+			);
+		}
+
+		expect(bridge.checkSettled.mock.calls).toEqual(
+			kept.map((reason, i) => [
+				{
+					ok: false,
+					watchId: `w${i + 1}`,
+					shop: 'amazon-uk',
+					productId: `B0KEPT000${i}`,
+					reason,
+					stage: STAGES[reason]
+				}
+			])
+		);
+		expect((await rows()).map((r) => r.id).sort()).toEqual(['w1', 'w2', 'w3', 'w4']);
+	});
+
+	it('a refused failure is reported with no watch id and the product the URL named', async () => {
+		const bridge = publishFake();
+		const refused: FailureReason[] = ['unsupported', 'not_found', 'variant_required'];
+
+		for (const reason of refused) {
+			await addWatch(h.db, { url: MARKED_URL, target: '' }, deps(marked(reason)).deps);
+		}
+
+		expect(bridge.checkSettled.mock.calls).toEqual(
+			refused.map((reason) => [
+				{
+					ok: false,
+					watchId: null,
+					shop: 'amazon-uk',
+					productId: ASIN,
+					reason,
+					stage: STAGES[reason]
+				}
+			])
+		);
+		expect(JSON.stringify(bridge.checkSettled.mock.calls)).not.toContain(MARKER);
+		expect(await rows()).toEqual([]);
+	});
+
+	it('resolved, then failed', async () => {
+		const bridge = publishFake();
+		const reasons: FailureReason[] = ['blocked', 'fetch_failed', 'parse_failed'];
+
+		for (const reason of reasons) {
+			const result = { ...marked(reason), product: { shop: 'amazon-uk', productId: RESOLVED } };
+
+			const added = await addWatch(h.db, { url: SHORT, target: '' }, deps(result).deps);
+
+			// Still refused as before: a failed short link names no product to keep.
+			expect(added, reason).toEqual({ ok: false, field: 'url', message: `${MARKER} ${reason}` });
+		}
+
+		expect(bridge.checkSettled.mock.calls).toEqual(
+			reasons.map((reason) => [
+				{
+					ok: false,
+					watchId: null,
+					shop: 'amazon-uk',
+					productId: RESOLVED,
+					reason,
+					stage: STAGES[reason]
+				}
+			])
+		);
+		expect(JSON.stringify(bridge.checkSettled.mock.calls)).not.toContain(MARKER);
+		expect(await rows()).toEqual([]);
+	});
+
+	it('a short link that never resolved is reported without a shop or product id', async () => {
+		const bridge = publishFake();
+		const reasons: FailureReason[] = ['fetch_failed', 'not_found', 'blocked'];
+
+		for (const reason of reasons) {
+			await addWatch(h.db, { url: SHORT, target: '' }, deps(marked(reason, 'short_link')).deps);
+		}
+
+		expect(bridge.checkSettled).toHaveBeenCalledTimes(reasons.length);
+		for (const [i, reason] of reasons.entries()) {
+			const [settled] = bridge.checkSettled.mock.calls[i];
+			// Strict: a key present as undefined is still a key.
+			expect(settled, reason).toStrictEqual({
+				ok: false,
+				watchId: null,
+				reason,
+				stage: 'short_link'
+			});
+			expect(settled, reason).not.toHaveProperty('shop');
+			expect(settled, reason).not.toHaveProperty('productId');
+		}
+		expect(JSON.stringify(bridge.checkSettled.mock.calls)).not.toContain(MARKER);
+	});
+
+	it('a first check that succeeds, or no check at all, reports nothing', async () => {
+		const bridge = publishFake();
+		const success = ok(ASIN, {
+			title: `${MARKER} title`,
+			imageUrl: `https://img.example/${MARKER}.jpg`,
+			canonicalUrl: `https://www.amazon.co.uk/dp/${ASIN}?${MARKER}`
+		});
+
+		expect(await addWatch(h.db, { url: MARKED_URL, target: '' }, deps(success).deps)).toMatchObject(
+			{ ok: true }
+		);
+		// A short link that turns out to be watched already.
+		await addWatch(h.db, { url: SHORT, target: '' }, deps(success).deps);
+		// Already watched, unsupported, an empty URL and a bad target: no check made.
+		await addWatch(h.db, { url: URL_, target: '' }, deps().deps);
+		await addWatch(h.db, { url: 'https://www.amazon.com/dp/B0ABC12345', target: '' }, deps().deps);
+		await addWatch(h.db, { url: ' ', target: '' }, deps().deps);
+		await addWatch(h.db, { url: URL_, target: 'abc' }, deps().deps);
+
+		expect(bridge.checkSettled).not.toHaveBeenCalled();
+	});
+
+	it('two adds racing to keep one failure report it once, under the kept watch', async () => {
+		const bridge = publishFake();
+		let started = 0;
+		let release!: () => void;
+		const bothChecking = new Promise<void>((resolve) => (release = resolve));
+		const racing = () => {
+			const { deps: d } = deps();
+			d.check = async () => {
+				if (++started === 2) release();
+				await bothChecking;
+				return failure('blocked', 'captcha', 'wall');
+			};
+			return d;
+		};
+
+		await Promise.all([
+			addWatch(h.db, { url: URL_, target: '' }, racing()),
+			addWatch(h.db, { url: URL_, target: '' }, racing())
+		]);
+
+		const [stored] = await rows();
+		expect(bridge.checkSettled.mock.calls).toEqual([
+			[
+				{
+					ok: false,
+					watchId: stored.id,
+					shop: 'amazon-uk',
+					productId: ASIN,
+					reason: 'blocked',
+					stage: 'wall'
+				}
+			]
+		]);
 	});
 });
 

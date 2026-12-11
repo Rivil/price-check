@@ -4,6 +4,7 @@
 import { and, asc, desc, eq, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Db } from './db/client.ts';
 import { checkFailure, pricePoint, watch } from './db/schema.ts';
+import { reportCheckSettled, type SettledCheck } from './report-bridge.ts';
 import type { CheckFailure, CheckResult } from './shops/types.ts';
 import { getWatch, runAfterSuccess } from './watches.ts';
 
@@ -92,7 +93,15 @@ export async function recordCheck(
 	});
 }
 
-export type DueWatch = { id: string; canonicalUrl: string };
+/** A watch to check. Shop and product id are there for its error report. */
+export type DueWatch = { id: string; shop: string; productId: string; canonicalUrl: string };
+
+const DUE_COLUMNS = {
+	id: watch.id,
+	shop: watch.shop,
+	productId: watch.productId,
+	canonicalUrl: watch.canonicalUrl
+};
 
 /**
  * Every watch whose last check is at least intervalMs old, whatever that check's
@@ -101,19 +110,40 @@ export type DueWatch = { id: string; canonicalUrl: string };
 export function dueWatches(db: Db, now: Date, intervalMs: number): Promise<DueWatch[]> {
 	const cutoff = new Date(now.getTime() - intervalMs);
 	return db
-		.select({ id: watch.id, canonicalUrl: watch.canonicalUrl })
+		.select(DUE_COLUMNS)
 		.from(watch)
 		.where(or(isNull(watch.lastCheckedAt), lte(watch.lastCheckedAt, cutoff)))
 		.orderBy(sql`${watch.lastCheckedAt} IS NOT NULL`, asc(watch.lastCheckedAt), asc(watch.id));
 }
 
-/** One check of one watch, recorded like any other. */
+/**
+ * One check of one watch, recorded like any other, then handed to error reports
+ * before the alert hooks run. The report is never awaited: whatever the bridge
+ * does, the check, its rows and its alerts are the same.
+ */
 export async function checkWatch(db: Db, due: DueWatch, deps: CheckDeps): Promise<CheckResult> {
 	const result = await deps.check(due.canonicalUrl);
 	await recordCheck(db, due.id, result, (deps.now ?? (() => new Date()))(), deps.newId);
+	reportCheckSettled(settledCheck(due, result));
 	if (result.ok) await runAfterSuccess(deps.afterSuccess, due.id);
 	else await runAfterFailure(deps.afterFailure, due.id, result);
 	return result;
+}
+
+/**
+ * What a report learns of a check. Built field by field: a spread CheckFailure
+ * would carry its message, and the watch's title, URL and image stay out too.
+ */
+function settledCheck(due: DueWatch, result: CheckResult): SettledCheck {
+	if (result.ok) return { ok: true, watchId: due.id };
+	return {
+		ok: false,
+		watchId: due.id,
+		shop: due.shop,
+		productId: due.productId,
+		reason: result.reason,
+		stage: result.stage
+	};
 }
 
 /** Runs an afterFailure hook; whatever it does, the check's own result stands. */
@@ -156,7 +186,7 @@ export async function checkNow(db: Db, watchId: string, deps: CheckDeps): Promis
 		.update(watch)
 		.set({ lastCheckedAt: now })
 		.where(and(eq(watch.id, watchId), claimable))
-		.returning({ id: watch.id, canonicalUrl: watch.canonicalUrl });
+		.returning(DUE_COLUMNS);
 	if (claimed === undefined) {
 		if ((await getWatch(db, watchId)) === null) return { kind: 'not_found' };
 		return { kind: 'cooldown', message: COOLDOWN_MESSAGE };

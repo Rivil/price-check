@@ -12,7 +12,12 @@ import { STOP_DRAIN_MS, TICK_MS, createScheduler, startScheduler } from './sched
 import type { CheckResult } from './shops/types.ts';
 import { createTestDb, type TestDb } from './testing/test-db.ts';
 
-const w = (id: string): DueWatch => ({ id, canonicalUrl: `https://www.amazon.co.uk/dp/${id}` });
+const w = (id: string): DueWatch => ({
+	id,
+	shop: 'amazon-uk',
+	productId: `B0${id.toUpperCase()}`.padEnd(10, '0'),
+	canonicalUrl: `https://www.amazon.co.uk/dp/${id}`
+});
 
 /** A promise plus the function that settles it. */
 function deferred() {

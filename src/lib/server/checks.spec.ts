@@ -14,6 +14,7 @@ import {
 	type CheckDeps
 } from './checks.ts';
 import { checkFailure, pricePoint, watch } from './db/schema.ts';
+import { publishReportBridge, type ReportBridge } from './report-bridge.ts';
 import { failure, type AdapterStage, type CheckResult, type FailureReason } from './shops/types.ts';
 import { createTestDb, type TestDb } from './testing/test-db.ts';
 
@@ -49,11 +50,22 @@ function ok(pricePence = 1999, extra: Partial<CheckResult> = {}): CheckResult {
 	} as CheckResult;
 }
 
+/** The product id addWatchRow gives a watch. */
+const productIdOf = (id: string) => `B0${id.padEnd(8, '0')}`.slice(0, 10);
+
+/** The due-watch view of a row from addWatchRow, as dueWatches selects it. */
+const dueOf = (id: string) => ({
+	id,
+	shop: 'amazon-uk',
+	productId: productIdOf(id),
+	canonicalUrl: `https://www.amazon.co.uk/dp/${id}`
+});
+
 async function addWatchRow(id: string, fields: Partial<typeof watch.$inferInsert> = {}) {
 	await h.db.insert(watch).values({
 		id,
 		shop: 'amazon-uk',
-		productId: `B0${id.padEnd(8, '0')}`.slice(0, 10),
+		productId: productIdOf(id),
 		canonicalUrl: `https://www.amazon.co.uk/dp/${id}`,
 		title: 'Old Title',
 		imageUrl: 'https://img.example/old.jpg',
@@ -248,7 +260,7 @@ describe('dueWatches', () => {
 		const due = await dueWatches(h.db, NOW, 6 * HOUR);
 
 		expect(due.map((w) => w.id)).toEqual(['never1', 'never2', 'older', 'old', 'edge']);
-		expect(due[0]).toEqual({ id: 'never1', canonicalUrl: 'https://www.amazon.co.uk/dp/never1' });
+		expect(due[0]).toEqual(dueOf('never1'));
 		// A longer interval excludes the edge watch.
 		expect((await dueWatches(h.db, NOW, 7 * HOUR)).map((w) => w.id)).not.toContain('edge');
 	});
@@ -273,11 +285,7 @@ describe('checkWatch', () => {
 		await addWatchRow('w1');
 		const check = vi.fn<CheckDeps['check']>(async () => ok(1500));
 
-		const result = await checkWatch(
-			h.db,
-			{ id: 'w1', canonicalUrl: 'https://www.amazon.co.uk/dp/w1' },
-			{ check, now: () => NOW, newId }
-		);
+		const result = await checkWatch(h.db, dueOf('w1'), { check, now: () => NOW, newId });
 
 		expect(result).toEqual(ok(1500));
 		expect(check).toHaveBeenCalledExactlyOnceWith('https://www.amazon.co.uk/dp/w1');
@@ -289,7 +297,7 @@ describe('checkWatch', () => {
 		await addWatchRow('w1');
 		await addWatchRow('w2');
 		const afterSuccess = vi.fn(async () => {});
-		const due = (id: string) => ({ id, canonicalUrl: `https://www.amazon.co.uk/dp/${id}` });
+		const due = dueOf;
 
 		await checkWatch(h.db, due('w1'), {
 			check: async () => ok(),
@@ -342,7 +350,7 @@ describe('checkWatch', () => {
 		await addWatchRow('w2');
 		const blocked = failure('blocked', 'captcha', 'wall');
 		const afterFailure = vi.fn(async () => {});
-		const due = (id: string) => ({ id, canonicalUrl: `https://www.amazon.co.uk/dp/${id}` });
+		const due = dueOf;
 
 		// Called once the failure is on record.
 		afterFailure.mockImplementationOnce(async () => {
@@ -393,11 +401,7 @@ describe('checkWatch', () => {
 		await addWatchRow('w1');
 		const before = Date.now();
 
-		await checkWatch(
-			h.db,
-			{ id: 'w1', canonicalUrl: 'https://www.amazon.co.uk/dp/w1' },
-			{ check: async () => ok() }
-		);
+		await checkWatch(h.db, dueOf('w1'), { check: async () => ok() });
 
 		const [point] = await points('w1');
 		expect(point.id).toMatch(
@@ -558,6 +562,217 @@ describe('checkNow', () => {
 
 		release(ok());
 		expect(await pending).toMatchObject({ kind: 'checked' });
+	});
+});
+
+describe('reports', () => {
+	const REPORTS_KEY = Symbol.for('price-check.reports');
+	/** Planted where a report must never look: the watch's title, URL and image, and the failure's message. */
+	const MARKER = 'MARKER-7f3a';
+	const marked = {
+		title: `${MARKER} title`,
+		imageUrl: `https://img.example/${MARKER}.jpg`
+	};
+
+	afterEach(() => {
+		delete (globalThis as { [REPORTS_KEY]?: unknown })[REPORTS_KEY];
+	});
+
+	/** Publishes a fake bridge, as main does before it loads the server. */
+	function publishFake(checkSettled: ReportBridge['checkSettled'] = () => {}) {
+		const bridge = {
+			status: vi.fn(() => ({ available: true, answer: 'yes' as const })),
+			setAnswer: vi.fn(async () => true),
+			reportError: vi.fn(),
+			checkSettled: vi.fn(checkSettled),
+			diagnostics: vi.fn(() => '{}')
+		} satisfies ReportBridge;
+		publishReportBridge(bridge);
+		return bridge;
+	}
+
+	/** A watch whose title, URL and image all carry the marker. */
+	async function addMarkedRow(id: string, fields: Partial<typeof watch.$inferInsert> = {}) {
+		await addWatchRow(id, {
+			...marked,
+			canonicalUrl: `https://www.amazon.co.uk/dp/${id}?${MARKER}`,
+			...fields
+		});
+	}
+
+	it('a scheduled check reports the watch, kind and stage once', async () => {
+		const reasons = Object.keys(STAGES) as FailureReason[];
+		for (const reason of reasons) await addMarkedRow(reason);
+		const bridge = publishFake();
+
+		for (const due of await dueWatches(h.db, NOW, 6 * HOUR)) {
+			const reason = due.id as FailureReason;
+			await checkWatch(h.db, due, {
+				check: async () => failure(reason, `${MARKER} ${reason}`, STAGES[reason]),
+				now: () => NOW,
+				newId
+			});
+		}
+
+		// Every kind reaches the bridge: dropping the four unreported ones is main's job.
+		expect(bridge.checkSettled.mock.calls).toEqual(
+			[...reasons].sort().map((reason) => [
+				{
+					ok: false,
+					watchId: reason,
+					shop: 'amazon-uk',
+					productId: productIdOf(reason),
+					reason,
+					stage: STAGES[reason]
+				}
+			])
+		);
+		expect(JSON.stringify(bridge.checkSettled.mock.calls)).not.toContain(MARKER);
+		expect(bridge.reportError).not.toHaveBeenCalled();
+	});
+
+	it('check now reports the watch, kind and stage once', async () => {
+		await addMarkedRow('w1', { shop: 'other-shop', productId: 'B0OWNPID01' });
+		const bridge = publishFake();
+
+		await checkNow(h.db, 'w1', {
+			check: async () => failure('parse_failed', `${MARKER} no price`, 'adapter'),
+			now: () => NOW,
+			newId
+		});
+
+		// The watch's own shop and id, and the stage the check gave, not the kind's usual one.
+		expect(bridge.checkSettled.mock.calls).toEqual([
+			[
+				{
+					ok: false,
+					watchId: 'w1',
+					shop: 'other-shop',
+					productId: 'B0OWNPID01',
+					reason: 'parse_failed',
+					stage: 'adapter'
+				}
+			]
+		]);
+		expect(JSON.stringify(bridge.checkSettled.mock.calls)).not.toContain(MARKER);
+
+		// A refusal is no check, and reports nothing.
+		await checkNow(h.db, 'w1', { check: async () => ok(), now: () => NOW, newId });
+		expect(bridge.checkSettled).toHaveBeenCalledOnce();
+	});
+
+	it('a success arrives as ok with the watch id only', async () => {
+		await addMarkedRow('w1');
+		await addMarkedRow('w2');
+		const bridge = publishFake();
+		const fresh = ok(1500, {
+			title: `${MARKER} fresh`,
+			imageUrl: `https://img.example/${MARKER}-fresh.jpg`,
+			canonicalUrl: `https://www.amazon.co.uk/dp/B0ABC12345?${MARKER}`
+		});
+
+		await checkWatch(h.db, dueOf('w1'), { check: async () => fresh, now: () => NOW, newId });
+		await checkNow(h.db, 'w2', { check: async () => fresh, now: () => NOW, newId });
+
+		expect(bridge.checkSettled.mock.calls).toEqual([
+			[{ ok: true, watchId: 'w1' }],
+			[{ ok: true, watchId: 'w2' }]
+		]);
+		expect(JSON.stringify(bridge.checkSettled.mock.calls)).not.toContain(MARKER);
+	});
+
+	it('reported once the check is on record, before the alert hooks', async () => {
+		await addWatchRow('w1');
+		await addWatchRow('w2');
+		const order: string[] = [];
+		publishFake(() => order.push('report'));
+		const hooks = {
+			afterSuccess: async () => void order.push('after success'),
+			afterFailure: async () => void order.push('after failure')
+		};
+		const check = vi.fn<CheckDeps['check']>(async () => {
+			order.push('check');
+			return failure('blocked', 'captcha', 'wall');
+		});
+
+		await checkWatch(h.db, dueOf('w1'), { check, ...hooks, now: () => NOW, newId });
+		check.mockImplementationOnce(async () => {
+			order.push('check');
+			return ok();
+		});
+		await checkWatch(h.db, dueOf('w2'), { check, ...hooks, now: () => NOW, newId });
+
+		expect(order).toEqual(['check', 'report', 'after failure', 'check', 'report', 'after success']);
+
+		// A check whose recording fails (p1 is already the first failure's id) reports nothing.
+		const reported = order.length;
+		await expect(
+			checkWatch(h.db, dueOf('w1'), { check, ...hooks, now: () => NOW, newId: () => 'p1' })
+		).rejects.toThrow();
+		expect(order.slice(reported)).toEqual(['check']);
+	});
+
+	it('a broken bridge changes nothing about the check', async () => {
+		const bridges: [string, ReportBridge['checkSettled']][] = [
+			[
+				'throws',
+				() => {
+					throw new Error(`bridge broke ${MARKER}`);
+				}
+			],
+			['rejects', () => Promise.reject(new Error('bridge broke'))],
+			['never settles', () => new Promise(() => {})]
+		];
+		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			for (const [i, [name, checkSettled]] of bridges.entries()) {
+				const bridge = publishFake(checkSettled);
+				// Short ids: addWatchRow's product id is the id's first eight characters.
+				const passing = `b${i}ok`;
+				const failing = `b${i}no`;
+				await addWatchRow(passing);
+				await addWatchRow(failing);
+				const afterSuccess = vi.fn(async () => {});
+				const afterFailure = vi.fn(async () => {});
+				const blocked = failure('blocked', 'captcha', 'wall');
+				const deps = (result: CheckResult): CheckDeps => ({
+					check: async () => result,
+					afterSuccess,
+					afterFailure,
+					now: () => NOW,
+					newId
+				});
+
+				expect(await checkWatch(h.db, dueOf(passing), deps(ok(1500))), name).toEqual(ok(1500));
+				expect(await checkNow(h.db, failing, deps(blocked)), name).toEqual({
+					kind: 'checked',
+					result: blocked
+				});
+
+				expect(bridge.checkSettled, name).toHaveBeenCalledTimes(2);
+				expect(await stored(passing), name).toMatchObject({
+					pricePence: 1500,
+					lastCheckedAt: NOW,
+					lastCheckReason: null
+				});
+				expect(await points(passing), name).toMatchObject([{ pricePence: 1500 }]);
+				expect(await stored(failing), name).toMatchObject({
+					pricePence: 2500,
+					lastCheckedAt: NOW,
+					lastCheckReason: 'blocked',
+					lastCheckMessage: 'captcha'
+				});
+				expect(await failures(failing), name).toMatchObject([
+					{ reason: 'blocked', message: 'captcha', stage: 'wall' }
+				]);
+				expect(afterSuccess, name).toHaveBeenCalledExactlyOnceWith(passing);
+				expect(afterFailure, name).toHaveBeenCalledExactlyOnceWith(failing, blocked);
+			}
+			// Nor does it log: a broken bridge would add a line per check.
+			expect(consoleError).not.toHaveBeenCalled();
+		} finally {
+			consoleError.mockRestore();
+		}
 	});
 });
 
