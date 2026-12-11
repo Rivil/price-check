@@ -62,6 +62,166 @@
   name = "update-notice-log-only"
   reason = "Only decides whether a failed or rejected update notification gets logged; the notice is still shown and onReady still runs (updater.spec 'notifies once per version and calls onReady once per version')."
 
+[[category]]
+  name = "rs-equivalent"
+  reason = "Equivalent or fails closed: the dummy default matches no rule, actor, pattern or repo name; release.json has one policy so sorting is moot; missing conditions throw into 'failed unexpectedly', still a violation. No violation became a pass in a 3,000-snapshot differential run."
+
+[[category]]
+  name = "rs-text"
+  reason = "Wording of a repo-settings violation or log line (or an optional chain inside that wording, which can only throw into a violation); whether it passes is unchanged in a 3,000-snapshot differential run."
+
+[[category]]
+  name = "rs-strict-or-refuses"
+  reason = "The mutant only adds a violation or replaces one refusal with another (wrong path, TypeError caught as 'failed unexpectedly'); it never turns a violation into a pass. The HTTP bounds differ only for 1xx and 299, which the GitHub API does not return."
+
+[[category]]
+  name = "entry-argv-fallback"
+  reason = "Entry-guard fallback for Node < 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus && gives the same value."
+
+[[category]]
+  name = "rs-headers"
+  reason = "Informational GitHub API request headers (accept, API version, user agent); a refused request is a violation, and the live run on 2026-12-11 passed with them."
+
+[[category]]
+  name = "cli-positional"
+  reason = "allowPositionals: a stray positional would be ignored instead of refused. The only callers are fixed workflow lines that pass none, and unknown options still throw."
+
+[[category]]
+  name = "static-artefact-06"
+  reason = "Stryker static-mutant artefact, or equivalent: hand-spliced into a git-archive copy of 3588245, the file's own spec fails at load for every mutant here except verify-packaged's unanchored .app regex, which is equivalent (a lazy match from the leftmost position starts at 0 anyway)."
+
+[[category]]
+  name = "vp-still-violates"
+  reason = "verify-packaged: the same input is still a violation (an extra or differently worded one), since a missing, removed or truncated fuse, an unreadable Frameworks dir and a missing app.asar each fail on their own as well."
+
+[[category]]
+  name = "vp-cli-fails-red"
+  reason = "verify-packaged CLI wiring: the mutant makes the command throw or report a violation, so the CI step goes red (or it only loses a printed line). ci.yml ran mac, win, layout and fuses through it on all three OSes in run 48729549728."
+
+[[category]]
+  name = "wp-equivalent-06"
+  reason = "workflow-policy: equivalent at this point (values always match KEY and are trimmed, style is only compared with 'folded', bounds past the end read undefined, jobs entries are always inside a job range). No refused workflow passed in a 6,000-workflow differential run."
+
+[[category]]
+  name = "wp-bash-refuses"
+  reason = "workflow-policy: differs only on a redirection with no target, which bash itself rejects as a syntax error, so the line runs nothing."
+
+[[category]]
+  name = "wp-stricter"
+  reason = "workflow-policy: the mutant refuses more, never less (a dropped allowlist word, tab or redirection handling, printf -v or job-boundary handling). In a 6,000-workflow differential run no refused workflow passed."
+
+[[category]]
+  name = "wp-hang-or-throw"
+  reason = "workflow-policy: on the input that tells it apart the mutant throws or never ends, so ci:policy fails and cannot report a pass; otherwise it is equivalent. 6,000-workflow differential run: throws only, no pass."
+
+[[category]]
+  name = "wp-harmless-args"
+  reason = "workflow-policy: admits only arguments that run nothing new: an extra signal on the pinned cleanup trap, tar's -C value, another shasum option, or defaults.run.working-directory."
+
+[[category]]
+  name = "audit-redundant-pair"
+  reason = "Equivalent: another condition gives the same answer (an unlisted severity is fatal without FATAL; every signing path already counts as shipping, so tree === 'signing' is tested twice). No difference in a 6,000-input differential run."
+
+[[category]]
+  name = "audit-note-text"
+  reason = "Wording of an audit-shipped log line only (label, via list, separators, summary); the exit code is unchanged in a 6,000-input differential run."
+
+[[category]]
+  name = "audit-cli-fails-red"
+  reason = "audit-shipped.ts CLI wiring: each mutant makes the script read nothing, the wrong file or non-JSON, or throw, so the audit step exits non-zero instead of passing (or, for the 'root' label, changes only the printed tree name). The silent-pass mutants of this block are NOT covered by this reason and stay open."
+
+[[category]]
+  name = "audit-still-refused"
+  reason = "parseAudit: with this guard or its text changed, the same input is still refused by a later guard or a TypeError that exits non-zero; only the message changes. Checked by a 6,000-input differential run of each mutant against the original: none turned a refusal into a pass."
+
+[[category]]
+  name = "audit-root-path"
+  reason = "pathRoot: both lockfiles have the single importer '.', so every path pnpm audit prints starts at '.'; the mutants differ only for a path that does not. No difference in a 6,000-input differential run."
+
+[[category]]
+  name = "sign-text"
+  reason = "Wording or presence of a sign:mac log line; the exit code does not depend on it."
+
+[[category]]
+  name = "key-log-code"
+  reason = "The fs error code appended to a warning. Only fs and safeStorage errors reach it; the outcome does not depend on it."
+
+[[category]]
+  name = "key-fallback-raw"
+  reason = "Equivalent outcome: the same call throws or matches nothing further on, is caught, and the key stays raw; only the warning differs."
+
+[[category]]
+  name = "key-platform-e2e"
+  reason = "The fake safeStorage reports a Linux backend on every platform. Hand-spliced and run against the desktop e2e on macOS: 'first launch on an empty userData' and 'v0.1.5 key migrates' fail."
+
+[[category]]
+  name = "key-wrapped-validation"
+  reason = "A damaged or undecryptable wrapped file is still refused with an AlertsKeyError that names the path and leaves the file alone; only which of the two messages changes. The regex that demands one '=' was hand-spliced and 'v0.1.5 key migrates' fails on it."
+
+[[category]]
+  name = "key-hand-edited-ws"
+  reason = "Whitespace around a wrapped file's text: the app never writes any, and a hand-edited file is refused untouched instead of read."
+
+[[category]]
+  name = "key-backend-enum"
+  reason = "Equivalent on Electron's closed set of backend names (basic_text, gnome_libsecret, kwallet, kwallet5, kwallet6, unknown)."
+
+[[category]]
+  name = "ctl-equivalent"
+  reason = "e2e-control: equivalent. A later check returns the same null or the same fixed error, readFile without an encoding gives a Buffer JSON.parse reads alike, and an undefined request number is a read that fails and is skipped."
+
+[[category]]
+  name = "ctl-harness-only"
+  reason = "e2e-control: not observable through the one client. The harness sends one request at a time under exact names into a private mkdtemp dir, main never calls stop(), and the stderr line is diagnostic."
+
+[[category]]
+  name = "ctl-packaged-e2e"
+  reason = "e2e-control: defaults only the packaged harness exercises. Without the pid dir, updaterStatus or the poll reset, awaitControl, 'offline update check' and every later command fail; all green on three OSes in run 48729549728."
+
+[[category]]
+  name = "main-packaged-e2e"
+  reason = "main.ts control handlers and updater wiring run only in a packaged Electron process. smoke.packaged 'empty', 'key wrapped', 'offline update check', 'persists', 'inspector refused' and update.packaged's restart tests assert what they return; green in run 48729549728."
+
+[[category]]
+  name = "main-control-failure-path"
+  reason = "Failure path of the test-only control channel (request error, timeout, no updater or tray yet): the harness reports its own timeout instead of a quicker error. No real launch starts the channel."
+
+[[category]]
+  name = "main-source-text-test"
+  reason = "Killed outside Stryker's view: boundary.spec 'builds the updater with the existing notifier and an onReady…' and main.spec '(?raw)' read main.ts as text. Hand-spliced into a copy they fail; the one exception, tray?. to tray., is a type error."
+
+[[category]]
+  name = "main-updater-log"
+  reason = "Wording or presence of an updater error log line; the updater's state and notices do not depend on it."
+
+[[category]]
+  name = "main-control-unasserted"
+  reason = "Test-only control channel detail: argv (asserted) already shows an inspect switch, loginItemOff is cleanup, the backend name is null off Linux, and a sessionSecret handler returning undefined is a type error."
+
+[[category]]
+  name = "main-loadkey-e2e"
+  reason = "main.spec mocks runDesktop, so loadKey never runs there. Both mutants hand-spliced and run against the desktop e2e: 'first launch on an empty userData' and 'v0.1.5 key migrates' fail."
+
+[[category]]
+  name = "gate-equivalent-06"
+  reason = "Equivalent: node always sets req.url on a server request, the dummy never equals the secret, and a pair without '=' yields a value that is not the secret. Only an undefined url differed in a 6,000-request differential run."
+
+[[category]]
+  name = "gate-cookie-name-e2e"
+  reason = "The unit tests build cookies from the same constant. Hand-spliced and run against the desktop e2e: 'first launch on an empty userData', 'v0.1.5 key migrates' and the guard suite fail."
+
+[[category]]
+  name = "pure-equivalent-06"
+  reason = "Equivalent: charCodeAt(-1) is NaN, exec(null) tests the text 'null', and null never equals an http:// string. No difference in differential runs of 500 and 1,500 inputs."
+
+[[category]]
+  name = "form-default-06"
+  reason = "Equivalent: a missing form field becomes a dummy that fails the same validator with the same message as a blank one. No difference in a 3,000-form differential run."
+
+[[category]]
+  name = "ntfy-equivalent-06"
+  reason = "Equivalent: a saved token implies a previous config, an unparsable origin never equals a parsed one, and JSON.stringify drops an undefined click or priority."
+
 [[accepted]]
   key = "6d1a8890f4b5d82a"
   file = "scripts/workflow-policy.ts"
@@ -513,15 +673,6 @@
   reason = "Equivalent: without the null guard, LOOPBACK_HOST.exec(null) coerces to the string 'null', which never matches, so the function still returns false"
 
 [[accepted]]
-  key = "9cb297f77f7bef3a"
-  file = "src/lib/server/local-request.ts"
-  op = "ObjectLiteral"
-  text = "headers: { 'content-type': 'text/plain; charset=utf-8' }"
-  line = 33
-  accepted_in = "02-single-user"
-  reason = "Equivalent: a Response with a string body defaults to content-type text/plain;charset=UTF-8, the same media type and charset as the explicit header; the 403 status and body are unchanged"
-
-[[accepted]]
   key = "9c54032ecc58cfe3"
   file = "src/lib/server/watches.ts"
   op = "ConditionalExpression"
@@ -909,15 +1060,6 @@
   accepted_in = "03-desktop-shell"
 
 [[accepted]]
-  key = "601eb8d3d40eb855"
-  file = "src/desktop/alerts-key.ts"
-  op = "StringLiteral"
-  text = "await handle.writeFile(key.toString('base64'), 'utf8');"
-  line = 73
-  category = "desk-unobservable-io"
-  accepted_in = "03-desktop-shell"
-
-[[accepted]]
   key = "7adfcf737e75d375"
   file = "src/desktop/alerts-key.ts"
   op = "BlockStatement"
@@ -951,15 +1093,6 @@
   text = "await rm(temp, { force: true });"
   line = 88
   category = "desk-unobservable-io"
-  accepted_in = "03-desktop-shell"
-
-[[accepted]]
-  key = "7bf10e2565d2d61e"
-  file = "src/desktop/alerts-key.ts"
-  op = "ConditionalExpression"
-  text = "if (existing !== null) return decodeKeyFile(keyFile, existing);"
-  line = 100
-  category = "desk-equivalent"
   accepted_in = "03-desktop-shell"
 
 [[accepted]]
@@ -1652,24 +1785,6 @@
   op = "ConditionalExpression"
   text = "if (isEntry) {"
   line = 321
-  category = "release-cli-entry"
-  accepted_in = "05-release"
-
-[[accepted]]
-  key = "9eeebe88a158c336"
-  file = "scripts/package-desktop.ts"
-  op = "MethodExpression"
-  text = "process.exitCode = await runCli(process.argv.slice(2), {"
-  line = 323
-  category = "release-cli-entry"
-  accepted_in = "05-release"
-
-[[accepted]]
-  key = "99bab898fb73bd13"
-  file = "scripts/package-desktop.ts"
-  op = "ObjectLiteral"
-  text = "process.exitCode = await runCli(process.argv.slice(2), {"
-  line = 323
   category = "release-cli-entry"
   accepted_in = "05-release"
 
@@ -3211,3 +3326,3189 @@
   line = 176
   accepted_in = "05-release"
   reason = "Module-level start of the test-only capture. Forced true (or === null) with no capture file: every append throws inside record()'s try/catch and each write still goes through, so a real launch behaves the same. Forced false: only the e2e diagnosis capture is lost."
+
+[[accepted]]
+  key = "feb560ef350f2163"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "const policyKey = (p: BranchPolicy) => `${p.type ?? 'branch'}:${p.name}`;"
+  line = 66
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e2b6fd9a0f6ccb1e"
+  file = "scripts/repo-settings.ts"
+  op = "ArrayDeclaration"
+  text = "const types = new Set((ruleset.rules ?? []).map((rule) => rule.type));"
+  line = 75
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7651e7d2bb2cfe29"
+  file = "scripts/repo-settings.ts"
+  op = "ArrayDeclaration"
+  text = "const bypass = ruleset.bypass_actors ?? [];"
+  line = 79
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7a99ee4468ad703e"
+  file = "scripts/repo-settings.ts"
+  op = "ArrayDeclaration"
+  text = "(r.conditions?.ref_name?.include ?? []).includes(TAG_PATTERN)"
+  line = 97
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "010f0c1ea3ef2872"
+  file = "scripts/repo-settings.ts"
+  op = "ArrayDeclaration"
+  text = "const excluded = (r.conditions?.ref_name?.exclude ?? []).filter((e) => EXCLUDES_V_TAGS.has(e));"
+  line = 100
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5535a6672c738e29"
+  file = "scripts/repo-settings.ts"
+  op = "ArrayDeclaration"
+  text = "(r) => `'${r.name}' on ${(r.conditions?.ref_name?.include ?? []).join(', ') || 'nothing'}`"
+  line = 109
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b04f99f4898e3930"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "(r) => `'${r.name}' on ${(r.conditions?.ref_name?.include ?? []).join(', ') || 'nothing'}`"
+  line = 109
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e72885b1a497705e"
+  file = "scripts/repo-settings.ts"
+  op = "ArrayDeclaration"
+  text = "const reviewers = (snapshot.environment.protection_rules ?? []).filter("
+  line = 142
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a75067557ae23004"
+  file = "scripts/repo-settings.ts"
+  op = "BlockStatement"
+  text = "if (!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(repo)) {"
+  line = 185
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2d111c455c3c4644"
+  file = "scripts/repo-settings.ts"
+  op = "ArrayDeclaration"
+  text = "return [`--repo must be owner/name, got '${repo}'`];"
+  line = 186
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0a04adce70540b84"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "return [`--repo must be owner/name, got '${repo}'`];"
+  line = 186
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "43f461c18bafd092"
+  file = "scripts/repo-settings.ts"
+  op = "ArrayDeclaration"
+  text = "return ['the settings check failed unexpectedly'];"
+  line = 257
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "438257eca0667e8b"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "return ['the settings check failed unexpectedly'];"
+  line = 257
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0a5a939e69310cdd"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "repo = values.repo ?? deps.env.GITHUB_REPOSITORY ?? '';"
+  line = 286
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "fe7077a7eaf3165f"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "deps.log(scrub(`repo-settings: ${repo || '(no repo)'}: ${violations.length} violation(s)`));"
+  line = 293
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "14f37a4d31b0718c"
+  file = "scripts/repo-settings.ts"
+  op = "ConditionalExpression"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 300
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a27813a131d150f7"
+  file = "scripts/repo-settings.ts"
+  op = "LogicalOperator"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 300
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "d2ad8a377edf2ffc"
+  file = "scripts/repo-settings.ts"
+  op = "EqualityOperator"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 300
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "af7ebead7a5147db"
+  file = "scripts/repo-settings.ts"
+  op = "MethodExpression"
+  text = "process.exitCode = await runCli(process.argv.slice(2), {"
+  line = 302
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "88f9b2a20ff88efc"
+  file = "scripts/repo-settings.ts"
+  op = "ArrowFunction"
+  text = "fetch: (url, init) => fetch(url, init),"
+  line = 304
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "9a486f33b3a9d10e"
+  file = "scripts/repo-settings.ts"
+  op = "ArrowFunction"
+  text = "log: (line) => console.log(line)"
+  line = 306
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "481dee86d0dccaf3"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "const label = `tag ruleset '${ruleset.name}'`;"
+  line = 71
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "addea5a90a4de2b1"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "const actors = bypass.map((a) => `${a.actor_type}:${a.actor_id}`).join(', ') || 'none';"
+  line = 85
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "81d69af01b4aba3d"
+  file = "scripts/repo-settings.ts"
+  op = "OptionalChaining"
+  text = "(r.conditions?.ref_name?.include ?? []).includes(TAG_PATTERN)"
+  line = 97
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2fddf398ba554d01"
+  file = "scripts/repo-settings.ts"
+  op = "MethodExpression"
+  text = "const excluded = (r.conditions?.ref_name?.exclude ?? []).filter((e) => EXCLUDES_V_TAGS.has(e));"
+  line = 100
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "769b9a786d66f366"
+  file = "scripts/repo-settings.ts"
+  op = "OptionalChaining"
+  text = "const excluded = (r.conditions?.ref_name?.exclude ?? []).filter((e) => EXCLUDES_V_TAGS.has(e));"
+  line = 100
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2ecbd47c6a57f835"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "`tag ruleset '${r.name}' excludes ${excluded.join(', ')}, which covers v* tags`"
+  line = 103
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2fc4225bb70edf1f"
+  file = "scripts/repo-settings.ts"
+  op = "OptionalChaining"
+  text = "(r) => `'${r.name}' on ${(r.conditions?.ref_name?.include ?? []).join(', ') || 'nothing'}`"
+  line = 109
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "4e55881178bb5c63"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "`no tag ruleset includes ${TAG_PATTERN}${seen.length ? ` (tag rulesets: ${seen.join('; ')})` : ''}`"
+  line = 112
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "c7006463b4238e5b"
+  file = "scripts/repo-settings.ts"
+  op = "MethodExpression"
+  text = "const have = snapshot.branchPolicies.map(policyKey).sort();"
+  line = 135
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b334c528fcf2b962"
+  file = "scripts/repo-settings.ts"
+  op = "MethodExpression"
+  text = "const need = expected.policies.map(policyKey).sort();"
+  line = 136
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "76cf5cc41a5ff8ec"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "`environment '${ENVIRONMENT}' deployment policies are [${have.join(', ')}], want [${need.join(', ')}]`"
+  line = 139
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2c0d0bfc5575e5dd"
+  file = "scripts/repo-settings.ts"
+  op = "ConditionalExpression"
+  text = "(rule) => rule.type === 'required_reviewers'"
+  line = 143
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "71b3531af3d05a71"
+  file = "scripts/repo-settings.ts"
+  op = "MethodExpression"
+  text = "const reviewers = (snapshot.environment.protection_rules ?? []).filter("
+  line = 142
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b7f73808508de9a9"
+  file = "scripts/repo-settings.ts"
+  op = "ConditionalExpression"
+  text = "if (reviewers.length > 0 && expected.reviewers.length === 0) {"
+  line = 145
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "35cfa69d71b13e11"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "super(`${path}: ${reason}`);"
+  line = 166
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "142c405bdeecd383"
+  file = "scripts/repo-settings.ts"
+  op = "Regex"
+  text = "if (!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(repo)) {"
+  line = 185
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "95a2daacdf1d5fc4"
+  file = "scripts/repo-settings.ts"
+  op = "ConditionalExpression"
+  text = "if (!/^[A-Za-z0-9_.-]+\\/[A-Za-z0-9_.-]+$/.test(repo)) {"
+  line = 185
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "66b2b2ef3a8b16bb"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "accept: 'application/vnd.github+json',"
+  line = 189
+  category = "rs-headers"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0e372eb210598b86"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "'x-github-api-version': '2022-11-28',"
+  line = 191
+  category = "rs-headers"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6af7d3c47f8eb25b"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "'user-agent': 'price-check-repo-settings'"
+  line = 192
+  category = "rs-headers"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "81c22945f2af230e"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "throw new FailureAt(path, 'network error');"
+  line = 203
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "d56c9891a7d73630"
+  file = "scripts/repo-settings.ts"
+  op = "ConditionalExpression"
+  text = "if (response.status < 200 || response.status > 299) {"
+  line = 206
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "bf1a265706b4e0cf"
+  file = "scripts/repo-settings.ts"
+  op = "EqualityOperator"
+  text = "if (response.status < 200 || response.status > 299) {"
+  line = 206
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a7f4b2d4d40ec17d"
+  file = "scripts/repo-settings.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 211
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b489860266093f79"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "throw new FailureAt(path, 'unreadable response');"
+  line = 213
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "4bdb15e25cd5a451"
+  file = "scripts/repo-settings.ts"
+  op = "ConditionalExpression"
+  text = "if (status < 200 || status > 299) throw new FailureAt(path, `HTTP ${status}`);"
+  line = 218
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "deca31b4b405892d"
+  file = "scripts/repo-settings.ts"
+  op = "EqualityOperator"
+  text = "if (status < 200 || status > 299) throw new FailureAt(path, `HTTP ${status}`);"
+  line = 218
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "3baf64b882bd94a6"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "if (status < 200 || status > 299) throw new FailureAt(path, `HTTP ${status}`);"
+  line = 218
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "edb1577ba444ceda"
+  file = "scripts/repo-settings.ts"
+  op = "ArrayDeclaration"
+  text = "const rulesets: RulesetDetail[] = [];"
+  line = 224
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "cb9b4b4e030a604e"
+  file = "scripts/repo-settings.ts"
+  op = "ConditionalExpression"
+  text = "if (item.target !== undefined && item.target !== 'tag') continue;"
+  line = 226
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "443f42abd899d021"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "throw new FailureAt('/immutable-releases', `HTTP ${immutable.status}`);"
+  line = 235
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "9e6b295893dd797c"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "throw new FailureAt('/vulnerability-alerts', `HTTP ${alerts.status}`);"
+  line = 239
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0d226f4f57bdeb75"
+  file = "scripts/repo-settings.ts"
+  op = "OptionalChaining"
+  text = "immutable.status === 200 && (immutable.body as { enabled?: unknown })?.enabled === true"
+  line = 248
+  category = "rs-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "fc57be3ab9d87680"
+  file = "scripts/repo-settings.ts"
+  op = "ConditionalExpression"
+  text = "if (error instanceof FailureAt) return [`cannot read ${error.path}: ${error.reason}`];"
+  line = 255
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8410efa293613e94"
+  file = "scripts/repo-settings.ts"
+  op = "BooleanLiteral"
+  text = "allowPositionals: false,"
+  line = 283
+  category = "cli-positional"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "22b69b7ce10d5951"
+  file = "scripts/repo-settings.ts"
+  op = "BlockStatement"
+  text = "} catch (error) {"
+  line = 287
+  category = "rs-strict-or-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "85b69301717917ec"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "deps.log(scrub(`repo-settings: ${error instanceof Error ? error.message : String(error)}`));"
+  line = 288
+  category = "rs-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "db2762c19c238b6c"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));"
+  line = 25
+  category = "static-artefact-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "85ad56cb8eae58e9"
+  file = "scripts/repo-settings.ts"
+  op = "LogicalOperator"
+  text = "import.meta.main ??"
+  line = 299
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e24774cc61a6b175"
+  file = "scripts/repo-settings.ts"
+  op = "StringLiteral"
+  text = "export const RELEASE_ENV_FILE = resolve(ROOT, '.github/environments/release.json');"
+  line = 26
+  category = "static-artefact-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "eea914c82021431b"
+  file = "scripts/verify-packaged.ts"
+  op = "StringLiteral"
+  text = "return `byte ${String(state)}`;"
+  line = 277
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7c77668d899dd029"
+  file = "scripts/verify-packaged.ts"
+  op = "ArrowFunction"
+  text = "listDir: (dir) => readdirSync(dir),"
+  line = 865
+  category = "vp-cli-fails-red"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b135f83583541f07"
+  file = "scripts/verify-packaged.ts"
+  op = "ArrayDeclaration"
+  text = "let helpers: string[] = [];"
+  line = 152
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "273c7010e63b924e"
+  file = "scripts/verify-packaged.ts"
+  op = "ArithmeticOperator"
+  text = "if (start + 2 > bytes.length) throw new Error(`fuse wire ${wires.length + 1} is truncated`);"
+  line = 251
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "69626e8d92539924"
+  file = "scripts/verify-packaged.ts"
+  op = "ArithmeticOperator"
+  text = "throw new Error(`fuse wire ${wires.length + 1} has unknown version ${version}`);"
+  line = 254
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6a51e4ee2fe5411b"
+  file = "scripts/verify-packaged.ts"
+  op = "EqualityOperator"
+  text = "if (start + 2 > bytes.length) throw new Error(`fuse wire ${wires.length + 1} is truncated`);"
+  line = 251
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "500cc5ebc6abed57"
+  file = "scripts/verify-packaged.ts"
+  op = "ArithmeticOperator"
+  text = "throw new Error(`fuse wire ${wires.length + 1} is truncated`);"
+  line = 258
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "89e29cb9216835ea"
+  file = "scripts/verify-packaged.ts"
+  op = "ArithmeticOperator"
+  text = "if (start + 2 + length > bytes.length) {"
+  line = 257
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "82702f23b6947330"
+  file = "scripts/verify-packaged.ts"
+  op = "EqualityOperator"
+  text = "if (start + 2 + length > bytes.length) {"
+  line = 257
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "983cfb9c87bd155a"
+  file = "scripts/verify-packaged.ts"
+  op = "ConditionalExpression"
+  text = "if (state === FuseState.REMOVED) return 'removed';"
+  line = 276
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b0499c6eb13b41fa"
+  file = "scripts/verify-packaged.ts"
+  op = "StringLiteral"
+  text = "const show = (wire: FuseWire) => `v${wire.version} [${wire.states.map(fuseState).join(' ')}]`;"
+  line = 297
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a1af6892d4d2ba17"
+  file = "scripts/verify-packaged.ts"
+  op = "EqualityOperator"
+  text = "if (i > 0 && show(wire) !== show(wires[0])) {"
+  line = 300
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "4259d47a430c2906"
+  file = "scripts/verify-packaged.ts"
+  op = "ConditionalExpression"
+  text = "if (i > 0 && show(wire) !== show(wires[0])) {"
+  line = 300
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "03b3c17bf15b2f3f"
+  file = "scripts/verify-packaged.ts"
+  op = "ArrayDeclaration"
+  text = "if (!hasAsar) return [];"
+  line = 723
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ff2e9de973fa66b6"
+  file = "scripts/verify-packaged.ts"
+  op = "ConditionalExpression"
+  text = "if (!hasAsar) return [];"
+  line = 723
+  category = "vp-still-violates"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "20a7daba39d0aed2"
+  file = "scripts/verify-packaged.ts"
+  op = "BlockStatement"
+  text = "export function helperApps(app: string, names: readonly string[]): string[] {"
+  line = 175
+  category = "static-artefact-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "811673aa51877a9b"
+  file = "scripts/verify-packaged.ts"
+  op = "Regex"
+  text = "const bundle = /^(.*?\\.app)(?:[\\\\/]|$)/.exec(exe)?.[1];"
+  line = 228
+  category = "static-artefact-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "78ca0d439d24a2a3"
+  file = "scripts/verify-packaged.ts"
+  op = "ConditionalExpression"
+  text = "if (bundle === undefined) {"
+  line = 229
+  category = "static-artefact-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "80d76c723777d2c2"
+  file = "scripts/verify-packaged.ts"
+  op = "EqualityOperator"
+  text = "if (bundle === undefined) {"
+  line = 229
+  category = "static-artefact-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "89d64092a895b2a7"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "const value = (KEY.exec(bare)?.[2] ?? '').trim();"
+  line = 283
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "1e3da1ab183df36c"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "if (line[j] === '\\\\' && '$`\"\\\\'.includes(line[j + 1] ?? '')) j++;"
+  line = 354
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "d49e2c4b2d8cb222"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (target && word === null) return null;"
+  line = 368
+  category = "wp-bash-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f311a9b5c8331e45"
+  file = "scripts/workflow-policy.ts"
+  op = "EqualityOperator"
+  text = "if (target && word === null) return null;"
+  line = 368
+  category = "wp-bash-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "1d95813ddc11e451"
+  file = "scripts/workflow-policy.ts"
+  op = "ArrayDeclaration"
+  text = "for (const path of l.text.match(P8_PATHS) ?? [])"
+  line = 657
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "40ea4c9fc9df20bf"
+  file = "scripts/workflow-policy.ts"
+  op = "OptionalChaining"
+  text = "const valueOf = (entry: Entry) => KEY.exec(entry.text.replace(/^-\\s*/, ''))?.[2] ?? '';"
+  line = 277
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "bf96747f5c868eb9"
+  file = "scripts/workflow-policy.ts"
+  op = "Regex"
+  text = "const valueOf = (entry: Entry) => KEY.exec(entry.text.replace(/^-\\s*/, ''))?.[2] ?? '';"
+  line = 277
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e18ea2f03ca6a057"
+  file = "scripts/workflow-policy.ts"
+  op = "MethodExpression"
+  text = "const value = (KEY.exec(bare)?.[2] ?? '').trim();"
+  line = 283
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "9cd2b6e48ab1bc0b"
+  file = "scripts/workflow-policy.ts"
+  op = "OptionalChaining"
+  text = "const value = (KEY.exec(bare)?.[2] ?? '').trim();"
+  line = 283
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8fedf2b44183e99a"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "return { style: 'inline', escaped, lines: [{ line: entry.line, text: unquote(value) }] };"
+  line = 287
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7d4a11224af35f91"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "return { style: value.startsWith('>') ? 'folded' : 'literal', escaped: false, lines };"
+  line = 297
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "244285e79fed1494"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (words.length) commands.push(words);"
+  line = 339
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "22d717b78e41a860"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (end < 0) return null;"
+  line = 346
+  category = "wp-hang-or-throw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "79add28a899eda66"
+  file = "scripts/workflow-policy.ts"
+  op = "EqualityOperator"
+  text = "if (end < 0) return null;"
+  line = 346
+  category = "wp-hang-or-throw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e723a246b90bb1ca"
+  file = "scripts/workflow-policy.ts"
+  op = "EqualityOperator"
+  text = "for (; j < line.length && line[j] !== '\"'; j++) {"
+  line = 352
+  category = "wp-hang-or-throw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "41a67687d175c7db"
+  file = "scripts/workflow-policy.ts"
+  op = "LogicalOperator"
+  text = "if (line[j] === '\\\\' && '$`\"\\\\'.includes(line[j + 1] ?? '')) j++;"
+  line = 354
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "3d0bd49605d5ca28"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "} else if (c === ' ' || c === '\\t') {"
+  line = 363
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0380d34830b8c38c"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "} else if (c === ' ' || c === '\\t') {"
+  line = 363
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "02eb2adcbc2b7f53"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "} else if (c === '<' || c === '>') {"
+  line = 370
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6cfde0530dea2a00"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "} else if (c === '<' || c === '>') {"
+  line = 370
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e341a76790cf40c5"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (target) return null;"
+  line = 374
+  category = "wp-bash-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "dfdd7307dccca7c1"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "while (j < line.length && '<>|'.includes(line[j])) j++;"
+  line = 376
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "9dbedac168ba8a81"
+  file = "scripts/workflow-policy.ts"
+  op = "EqualityOperator"
+  text = "while (j < line.length && '<>|'.includes(line[j])) j++;"
+  line = 376
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "9be2f48ee6d34c19"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (!fd) return null;"
+  line = 379
+  category = "wp-hang-or-throw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ae0bf44c85754d98"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (target && word === null) return null;"
+  line = 387
+  category = "wp-bash-refuses"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e52b86a9ba99554a"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "const notFlag = (arg: string | undefined) => arg !== undefined && !arg.startsWith('-');"
+  line = 392
+  category = "wp-hang-or-throw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "100b19848145610f"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (at < 0) return leading;"
+  line = 401
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "1e6f514d2012966f"
+  file = "scripts/workflow-policy.ts"
+  op = "MethodExpression"
+  text = "return [...leading, ...args.filter(notFlag).map((a) => a.split(/\\+?=/)[0])];"
+  line = 404
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "aaf5e90672457a2c"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (program === 'printf') {"
+  line = 405
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "011d7e47845c4e66"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "const v = args.findIndex((a) => a.startsWith('-v'));"
+  line = 406
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "154ae2db8292a117"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "return args.length === 2 && args[0] === `rm -f \"${P8_FILE}\"` && args[1] === 'EXIT';"
+  line = 421
+  category = "wp-harmless-args"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ee51d8648e816a0f"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "(!withDir || notFlag(rest[1])) &&"
+  line = 430
+  category = "wp-harmless-args"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "577b3ee78040eeca"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (args[0] !== '-a' || args[1] !== '256' || args[2] !== '-c') return false;"
+  line = 462
+  category = "wp-harmless-args"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "11b7e33f1fa857e3"
+  file = "scripts/workflow-policy.ts"
+  op = "EqualityOperator"
+  text = "dash > 0 &&"
+  line = 473
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "d305447a301c8ad6"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "dash > 0 &&"
+  line = 473
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6ef349eb28f307ad"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "!(/^-(\\s|$)/.test(items[dash].entry.text) && items[dash].path.length === depth)"
+  line = 474
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e17ede03e30e5b08"
+  file = "scripts/workflow-policy.ts"
+  op = "EqualityOperator"
+  text = "for (let i = dash + 1; i < items.length && items[i].entry.indent > indent; i++) {"
+  line = 479
+  category = "wp-hang-or-throw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7b6ac59b544abb47"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "for (let i = dash + 1; i < items.length && items[i].entry.indent > indent; i++) {"
+  line = 479
+  category = "wp-hang-or-throw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f371031ffa1e7e89"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (p.key === null || p.path.length !== 1 || p.path[0] !== 'jobs') return;"
+  line = 493
+  category = "wp-hang-or-throw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "197827b7e9630a46"
+  file = "scripts/workflow-policy.ts"
+  op = "EqualityOperator"
+  text = "const inJob = (line: number) => jobs.some((j) => line >= j.first && line <= j.last);"
+  line = 511
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "9d08bcb3ffc8737b"
+  file = "scripts/workflow-policy.ts"
+  op = "MethodExpression"
+  text = "if (valueOf(header.entry).trim() !== '')"
+  line = 530
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e3582c7b0932931b"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (index === 0) return;"
+  line = 533
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6b636b16e45ff635"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "} else if (key === 'run' && last === '-') {"
+  line = 559
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "bbcaa0e43120a9c1"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "} else if (key === 'run' && last === 'defaults' && valueOf(entry).trim() === '') {"
+  line = 561
+  category = "wp-harmless-args"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "1d5ae3d4a43c0e54"
+  file = "scripts/workflow-policy.ts"
+  op = "LogicalOperator"
+  text = "} else if (key === 'run' && last === 'defaults' && valueOf(entry).trim() === '') {"
+  line = 561
+  category = "wp-harmless-args"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f2dbc692adae4092"
+  file = "scripts/workflow-policy.ts"
+  op = "MethodExpression"
+  text = "} else if (key === 'run' && last === 'defaults' && valueOf(entry).trim() === '') {"
+  line = 561
+  category = "wp-harmless-args"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ef48a43371877890"
+  file = "scripts/workflow-policy.ts"
+  op = "LogicalOperator"
+  text = "if (path[0] === 'jobs' || inJob(entry.line)) continue;"
+  line = 573
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7cdbd49809f9ee02"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (path[0] === 'jobs' || inJob(entry.line)) continue;"
+  line = 573
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2bcdebb123e4d2c1"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "if (path[0] === 'jobs' || inJob(entry.line)) continue;"
+  line = 573
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "bd6c4aeb7a294c54"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (key !== 'run' || path[path.length - 1] !== '-') continue;"
+  line = 647
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "3679a72ef6210ce3"
+  file = "scripts/workflow-policy.ts"
+  op = "LogicalOperator"
+  text = "if (key !== 'run' || path[path.length - 1] !== '-') continue;"
+  line = 647
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ea788af461cae522"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "'rm',"
+  line = 265
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "060d2bf58230e859"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "'[',"
+  line = 267
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "fff04f530a39c44b"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "'true',"
+  line = 268
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2f9bd7103d1c46e6"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "'false',"
+  line = 269
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a263e4f2aa8ae68d"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "'exit'"
+  line = 270
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "43f8685f7966797e"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "const severity = advisory.severity ?? 'unknown';"
+  line = 92
+  category = "audit-redundant-pair"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8968a70c02bf73d8"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "const label = `${severity} ${advisory.module_name ?? '?'} (${advisory.url ?? `advisory ${advisory.id ?? key}`})`;"
+  line = 94
+  category = "audit-note-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "23e8c034d47b1461"
+  file = "scripts/audit-shipped.ts"
+  op = "LogicalOperator"
+  text = "const label = `${severity} ${advisory.module_name ?? '?'} (${advisory.url ?? `advisory ${advisory.id ?? key}`})`;"
+  line = 94
+  category = "audit-note-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b806003c27575f4e"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "tree === 'signing' ? paths : paths.filter((path) => shipped.has(pathRoot(path) ?? ''));"
+  line = 96
+  category = "audit-redundant-pair"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "633a76d3885eb5fa"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 139
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "74106fc86eeeef88"
+  file = "scripts/audit-shipped.ts"
+  op = "LogicalOperator"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 139
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a7c32dbc4d2e477c"
+  file = "scripts/audit-shipped.ts"
+  op = "EqualityOperator"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 139
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "45b2d1785648ffad"
+  file = "scripts/audit-shipped.ts"
+  op = "MethodExpression"
+  text = "const [rootFile, signingFile] = process.argv.slice(2);"
+  line = 141
+  category = "audit-cli-fails-red"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b8d4c97173bdd252"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "if (file === undefined) return '';"
+  line = 143
+  category = "audit-cli-fails-red"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "81494d4b2eea7526"
+  file = "scripts/audit-shipped.ts"
+  op = "EqualityOperator"
+  text = "if (file === undefined) return '';"
+  line = 143
+  category = "audit-cli-fails-red"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "45316b5a0a074d61"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "if (file === undefined) return '';"
+  line = 143
+  category = "audit-cli-fails-red"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8e2bac73a335abde"
+  file = "scripts/audit-shipped.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 144
+  category = "audit-cli-fails-red"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "06e8a6fc67e466d5"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "return readFileSync(file, 'utf8');"
+  line = 145
+  category = "audit-cli-fails-red"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0ddc1ee10d3a90f7"
+  file = "scripts/audit-shipped.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 146
+  category = "audit-cli-fails-red"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5080a140ac3f1b02"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "return '';"
+  line = 148
+  category = "audit-cli-fails-red"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ed6563b30abaefc9"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "{ tree: 'root', text: read(rootFile) },"
+  line = 153
+  category = "audit-cli-fails-red"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "16d3a4223b8ba9de"
+  file = "scripts/audit-shipped.ts"
+  op = "ArrowFunction"
+  text = "(line) => console.log(line)"
+  line = 159
+  category = "audit-note-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "1a5d1afc6ee76b42"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "if (text.trim() === '') return 'empty audit output';"
+  line = 52
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "9583cf480e59dc6a"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "if (text.trim() === '') return 'empty audit output';"
+  line = 52
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "4017a05e2c2bcd2e"
+  file = "scripts/audit-shipped.ts"
+  op = "MethodExpression"
+  text = "if (text.trim() === '') return 'empty audit output';"
+  line = 52
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "cad31324018209ec"
+  file = "scripts/audit-shipped.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 56
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "1e50906a1d081635"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "return 'audit output is not JSON';"
+  line = 58
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "dd31854e0e0d377c"
+  file = "scripts/audit-shipped.ts"
+  op = "LogicalOperator"
+  text = "if (typeof value !== 'object' || value === null || Array.isArray(value)) {"
+  line = 60
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8aad37bf5fd77c08"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "if (typeof value !== 'object' || value === null || Array.isArray(value)) {"
+  line = 60
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8b4b936e9f139508"
+  file = "scripts/audit-shipped.ts"
+  op = "BlockStatement"
+  text = "if (typeof value !== 'object' || value === null || Array.isArray(value)) {"
+  line = 60
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5c92214909e34489"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "return 'audit output is not a report object';"
+  line = 61
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "053235f70446117c"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "if ('error' in report) return 'pnpm audit reported an error';"
+  line = 64
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7c99125ad774e46b"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "if ('error' in report) return 'pnpm audit reported an error';"
+  line = 64
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f38e5eb95fea321c"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "if (typeof advisories !== 'object' || advisories === null || Array.isArray(advisories)) {"
+  line = 66
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ddc1392ea7443d06"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "return 'audit output has no advisories map';"
+  line = 67
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "75fcf48b95e3e60e"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "if (typeof metadata !== 'object' || metadata === null) return 'audit output has no metadata';"
+  line = 69
+  category = "audit-still-refused"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6084e1afa5f9a484"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "return parts[0] === '.' && parts[1] ? parts[1] : null;"
+  line = 76
+  category = "audit-root-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "67b2856616e769fa"
+  file = "scripts/audit-shipped.ts"
+  op = "LogicalOperator"
+  text = "return parts[0] === '.' && parts[1] ? parts[1] : null;"
+  line = 76
+  category = "audit-root-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "4d0ee29e2fa76115"
+  file = "scripts/audit-shipped.ts"
+  op = "ArrayDeclaration"
+  text = "const verdict: Verdict = { fatal: [], notes: [] };"
+  line = 90
+  category = "audit-note-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "520f3c9c836b6cc1"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "tree === 'signing' ? paths : paths.filter((path) => shipped.has(pathRoot(path) ?? ''));"
+  line = 96
+  category = "audit-redundant-pair"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "193c57c3f2a16437"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "const ships = tree === 'signing' || paths.length === 0 || shippingPaths.length > 0;"
+  line = 98
+  category = "audit-redundant-pair"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "dbb4132c363e484c"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "const ships = tree === 'signing' || paths.length === 0 || shippingPaths.length > 0;"
+  line = 98
+  category = "audit-redundant-pair"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "330dc1f26d6a09e8"
+  file = "scripts/audit-shipped.ts"
+  op = "MethodExpression"
+  text = "const via = (shippingPaths.length > 0 ? shippingPaths : paths).slice(0, 3).join(', ');"
+  line = 99
+  category = "audit-note-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "4c2429fff24ff52b"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "const via = (shippingPaths.length > 0 ? shippingPaths : paths).slice(0, 3).join(', ');"
+  line = 99
+  category = "audit-note-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5d760619c38d043a"
+  file = "scripts/audit-shipped.ts"
+  op = "EqualityOperator"
+  text = "const via = (shippingPaths.length > 0 ? shippingPaths : paths).slice(0, 3).join(', ');"
+  line = 99
+  category = "audit-note-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "1250eac6f83bedee"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "const via = (shippingPaths.length > 0 ? shippingPaths : paths).slice(0, 3).join(', ');"
+  line = 99
+  category = "audit-note-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "fa178605a641043c"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "const line = `${tree}: ${label}${via ? ` via ${via}` : ''}`;"
+  line = 100
+  category = "audit-note-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2271904389c19790"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "log(`audit-shipped: FAIL ${tree}: ${report}`);"
+  line = 123
+  category = "audit-note-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "3a00b495be38704c"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "log(`audit-shipped: ${failed ? 'failed' : 'nothing shipped has a high or critical advisory'}`);"
+  line = 132
+  category = "audit-note-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "9d0cf8df3d5f8c8c"
+  file = "scripts/audit-shipped.ts"
+  op = "LogicalOperator"
+  text = "import.meta.main ??"
+  line = 138
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0e024dd78648cb6e"
+  file = "scripts/audit-shipped.ts"
+  op = "ArrayDeclaration"
+  text = "export const FATAL = new Set(['high', 'critical']);"
+  line = 34
+  category = "audit-redundant-pair"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0eefcfbe67ce2b2e"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "export const FATAL = new Set(['high', 'critical']);"
+  line = 34
+  category = "audit-redundant-pair"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f9daabf6fc917d49"
+  file = "scripts/sign-mac.ts"
+  op = "StringLiteral"
+  text = "for (const file of artifacts) deps.stdout(`sign:mac: ${file}`);"
+  line = 157
+  category = "sign-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7b79aaae91bb2d93"
+  file = "scripts/sign-mac.ts"
+  op = "ConditionalExpression"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 183
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2d99883e3030b1a9"
+  file = "scripts/sign-mac.ts"
+  op = "LogicalOperator"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 183
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "94290de68366339d"
+  file = "scripts/sign-mac.ts"
+  op = "EqualityOperator"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 183
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "46cfab4702d3bc5b"
+  file = "scripts/sign-mac.ts"
+  op = "ArrowFunction"
+  text = "stdout: (line) => console.log(line),"
+  line = 191
+  category = "sign-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8b1969acf672b388"
+  file = "scripts/sign-mac.ts"
+  op = "ArrowFunction"
+  text = "stderr: (line) => console.error(line)"
+  line = 192
+  category = "sign-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e5ba4523429d2bdd"
+  file = "scripts/sign-mac.ts"
+  op = "BooleanLiteral"
+  text = "allowPositionals: false,"
+  line = 96
+  category = "cli-positional"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5589f205fa082120"
+  file = "scripts/sign-mac.ts"
+  op = "StringLiteral"
+  text = "if (missing.length > 0) throw new Error(`signing needs ${missing.join(', ')}; nothing was built`);"
+  line = 138
+  category = "sign-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5c4442da92ed9252"
+  file = "scripts/sign-mac.ts"
+  op = "LogicalOperator"
+  text = "import.meta.main ??"
+  line = 182
+  category = "entry-argv-fallback"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "31f1199a3fa28cca"
+  file = "src/desktop/alerts-key.ts"
+  op = "ConditionalExpression"
+  text = "return typeof code === 'string' && /^E[A-Z]+$/.test(code) ? `, ${code}` : '';"
+  line = 63
+  category = "key-log-code"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "96d9ff12448f7096"
+  file = "src/desktop/alerts-key.ts"
+  op = "BlockStatement"
+  text = "function safeCode(error: unknown): string {"
+  line = 61
+  category = "key-log-code"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f5c67cc7dc031144"
+  file = "src/desktop/alerts-key.ts"
+  op = "LogicalOperator"
+  text = "return typeof code === 'string' && /^E[A-Z]+$/.test(code) ? `, ${code}` : '';"
+  line = 63
+  category = "key-log-code"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "eb53fdb3c0cfc00b"
+  file = "src/desktop/alerts-key.ts"
+  op = "EqualityOperator"
+  text = "return typeof code === 'string' && /^E[A-Z]+$/.test(code) ? `, ${code}` : '';"
+  line = 63
+  category = "key-log-code"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "004ad92b643ee55a"
+  file = "src/desktop/alerts-key.ts"
+  op = "Regex"
+  text = "return typeof code === 'string' && /^E[A-Z]+$/.test(code) ? `, ${code}` : '';"
+  line = 63
+  category = "key-log-code"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "58c53817e509d4e2"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "return typeof code === 'string' && /^E[A-Z]+$/.test(code) ? `, ${code}` : '';"
+  line = 63
+  category = "key-log-code"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "cbbb6263ed2a5d10"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "const backend = safeStorage.getSelectedStorageBackend?.() ?? '';"
+  line = 79
+  category = "key-fallback-raw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "769305a297354031"
+  file = "src/desktop/alerts-key.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 81
+  category = "key-fallback-raw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "849e9053d8125ca0"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "'[desktop] safeStorage could not report its backend; the alerts key stays unwrapped'"
+  line = 86
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e86ce5e663d40ce1"
+  file = "src/desktop/alerts-key.ts"
+  op = "OptionalChaining"
+  text = "const backend = safeStorage.getSelectedStorageBackend?.() ?? '';"
+  line = 79
+  category = "key-fallback-raw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5e8c1594cdb0c0b5"
+  file = "src/desktop/alerts-key.ts"
+  op = "ConditionalExpression"
+  text = "if (platform !== 'linux') return safeStorage;"
+  line = 78
+  category = "key-platform-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5054f6a16875f92e"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "'it could not be decrypted. It was left untouched, because saved alert channel ' +"
+  line = 104
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "58ab2ccc6599eb16"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "'credentials can only be decrypted with the original key. Unlock or restore the ' +"
+  line = 105
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "315c4d0098911798"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "'their credentials entered again).'"
+  line = 107
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "dba1ac0b62084e28"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "'keychain, or delete the file to start with a new key (alert channels then need ' +"
+  line = 106
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "cce2556534f22713"
+  file = "src/desktop/alerts-key.ts"
+  op = "ConditionalExpression"
+  text = "if (safeStorage === undefined) return null;"
+  line = 75
+  category = "key-fallback-raw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "c00aa1d18e7f5d9b"
+  file = "src/desktop/alerts-key.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 127
+  category = "key-wrapped-validation"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b96c55146818dc54"
+  file = "src/desktop/alerts-key.ts"
+  op = "MethodExpression"
+  text = "const payload = contents.trim().slice(WRAPPED_PREFIX.length);"
+  line = 121
+  category = "key-hand-edited-ws"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "099caede2843f276"
+  file = "src/desktop/alerts-key.ts"
+  op = "ConditionalExpression"
+  text = "if (payload.length % 4 !== 0 || !BASE64.test(payload)) throw damaged(keyFile);"
+  line = 122
+  category = "key-wrapped-validation"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "fc7e6869beb75702"
+  file = "src/desktop/alerts-key.ts"
+  op = "LogicalOperator"
+  text = "if (payload.length % 4 !== 0 || !BASE64.test(payload)) throw damaged(keyFile);"
+  line = 122
+  category = "key-wrapped-validation"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "70b698895d1aa873"
+  file = "src/desktop/alerts-key.ts"
+  op = "ConditionalExpression"
+  text = "if (storage === undefined) throw undecryptable(keyFile);"
+  line = 123
+  category = "key-wrapped-validation"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0c9c0f235aabe020"
+  file = "src/desktop/alerts-key.ts"
+  op = "MethodExpression"
+  text = "if (contents.trim().startsWith(WRAPPED_PREFIX)) return unwrapKey(keyFile, storage, contents);"
+  line = 139
+  category = "key-hand-edited-ws"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7ce16c73311b6564"
+  file = "src/desktop/alerts-key.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 162
+  category = "desk-fsync"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "47d9011bca5f3f02"
+  file = "src/desktop/alerts-key.ts"
+  op = "BlockStatement"
+  text = "} finally {"
+  line = 164
+  category = "desk-fsync"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "70fb267308227d1c"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "console.warn('[desktop] the new alerts key could not be wrapped; it was stored unwrapped');"
+  line = 199
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "bcfe1e522042ce5b"
+  file = "src/desktop/alerts-key.ts"
+  op = "BlockStatement"
+  text = "} finally {"
+  line = 180
+  category = "desk-unobservable-io"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e5f504512806a44a"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "await handle.writeFile(contents, 'utf8');"
+  line = 178
+  category = "desk-unobservable-io"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "46c17eb0abcbae95"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "if (!back.equals(key)) throw new Error('round trip gave another key');"
+  line = 257
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "966be0bacbd58684"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "let stage = 'encrypt';"
+  line = 250
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2931449e95542aad"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "stage = 'verify';"
+  line = 255
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7a77653a378c79a4"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "stage = 'write';"
+  line = 253
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "d9a497a0cbfd19a2"
+  file = "src/desktop/alerts-key.ts"
+  op = "ObjectLiteral"
+  text = "await rm(temp, { force: true });"
+  line = 224
+  category = "desk-unobservable-io"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "694f628eb91716f1"
+  file = "src/desktop/alerts-key.ts"
+  op = "BooleanLiteral"
+  text = "await rm(temp, { force: true });"
+  line = 224
+  category = "desk-unobservable-io"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ee22da5229d33765"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "`[desktop] the alerts key file was not wrapped (${stage}${safeCode(error)}); ` +"
+  line = 262
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0e81430d9dfd8e1e"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "'it was kept unwrapped'"
+  line = 263
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "c00a993cf0e0e2d6"
+  file = "src/desktop/alerts-key.ts"
+  op = "StringLiteral"
+  text = "stage = 'replace';"
+  line = 258
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5e5b5b4933de609e"
+  file = "src/desktop/alerts-key.ts"
+  op = "ConditionalExpression"
+  text = "if (storage !== null) await migrateToWrapped(keyFile, key, storage);"
+  line = 290
+  category = "key-fallback-raw"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2c5dada3b61120e9"
+  file = "src/desktop/alerts-key.ts"
+  op = "Regex"
+  text = "const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;"
+  line = 37
+  category = "key-wrapped-validation"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "d5a48e9e52dd24d2"
+  file = "src/desktop/alerts-key.ts"
+  op = "Regex"
+  text = "const LINUX_KEYRING_BACKEND = /^(gnome_libsecret|kwallet\\d*)$/;"
+  line = 39
+  category = "key-backend-enum"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b114293530d7e5e7"
+  file = "src/desktop/e2e-control.ts"
+  op = "ObjectLiteral"
+  text = "json = JSON.stringify(response) ?? JSON.stringify({ ok: true, result: null });"
+  line = 159
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6dbdcd9589c2d4b1"
+  file = "src/desktop/e2e-control.ts"
+  op = "BooleanLiteral"
+  text = "json = JSON.stringify(response) ?? JSON.stringify({ ok: true, result: null });"
+  line = 159
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "bb61cb0b9c7dccbf"
+  file = "src/desktop/e2e-control.ts"
+  op = "ConditionalExpression"
+  text = "return dir !== undefined && dir !== '' && isAbsolute(dir) ? dir : null;"
+  line = 29
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "14fe1692f8357e5a"
+  file = "src/desktop/e2e-control.ts"
+  op = "StringLiteral"
+  text = "return dir !== undefined && dir !== '' && isAbsolute(dir) ? dir : null;"
+  line = 29
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5746177ad40148ac"
+  file = "src/desktop/e2e-control.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 134
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "c05ebf6809eb675f"
+  file = "src/desktop/e2e-control.ts"
+  op = "ObjectLiteral"
+  text = "writeFile: (path, data) => writeFile(path, data, { mode: 0o600 }),"
+  line = 114
+  category = "ctl-harness-only"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "42f87e90d80de587"
+  file = "src/desktop/e2e-control.ts"
+  op = "ConditionalExpression"
+  text = "if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;"
+  line = 138
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6413defeb517d46a"
+  file = "src/desktop/e2e-control.ts"
+  op = "ConditionalExpression"
+  text = "if (typeof cmd !== 'string') return null;"
+  line = 141
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "905f9f7d7ebcd40c"
+  file = "src/desktop/e2e-control.ts"
+  op = "BooleanLiteral"
+  text = "await fs.rm(request, { force: true });"
+  line = 203
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "10748692c3c3ac4e"
+  file = "src/desktop/e2e-control.ts"
+  op = "ObjectLiteral"
+  text = "await fs.rm(request, { force: true });"
+  line = 203
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5c19fd47dee07cc6"
+  file = "src/desktop/e2e-control.ts"
+  op = "StringLiteral"
+  text = "const text = await fs.readFile(request, 'utf8');"
+  line = 202
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "1802a8ed45d7f3bc"
+  file = "src/desktop/e2e-control.ts"
+  op = "StringLiteral"
+  text = "const cmd = parsed?.cmd ?? 'unknown';"
+  line = 220
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b9f340df1a9e6e8b"
+  file = "src/desktop/e2e-control.ts"
+  op = "StringLiteral"
+  text = "await fs.writeFile(temp, serialise(response, secret ?? '', cmd));"
+  line = 223
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "4722e209ba398904"
+  file = "src/desktop/e2e-control.ts"
+  op = "ConditionalExpression"
+  text = "if (!outcome.ok) report(`${parsed.cmd} failed after it was acknowledged`);"
+  line = 240
+  category = "ctl-harness-only"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0c57c08436cb5968"
+  file = "src/desktop/e2e-control.ts"
+  op = "MethodExpression"
+  text = "const pending = (await fs.readdir(own))"
+  line = 249
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7d012c0ed7385709"
+  file = "src/desktop/e2e-control.ts"
+  op = "AssignmentOperator"
+  text = "ready ??= fs.mkdir(own, { recursive: true });"
+  line = 247
+  category = "ctl-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b6f9378f254c54d4"
+  file = "src/desktop/e2e-control.ts"
+  op = "OptionalChaining"
+  text = ".map((name) => REQUEST.exec(name)?.[1])"
+  line = 250
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2b867142e8b97984"
+  file = "src/desktop/e2e-control.ts"
+  op = "ConditionalExpression"
+  text = ".filter((n): n is string => n !== undefined)"
+  line = 251
+  category = "ctl-equivalent"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "c9eb913f50f992fb"
+  file = "src/desktop/e2e-control.ts"
+  op = "ArithmeticOperator"
+  text = ".sort((a, b) => Number(a) - Number(b));"
+  line = 252
+  category = "ctl-harness-only"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "89a64638d00d9b7b"
+  file = "src/desktop/e2e-control.ts"
+  op = "ArrowFunction"
+  text = ".sort((a, b) => Number(a) - Number(b));"
+  line = 252
+  category = "ctl-harness-only"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "59784c13df385c53"
+  file = "src/desktop/e2e-control.ts"
+  op = "ConditionalExpression"
+  text = "if (running === null) {"
+  line = 266
+  category = "ctl-harness-only"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2e535c2ffdebce33"
+  file = "src/desktop/e2e-control.ts"
+  op = "ConditionalExpression"
+  text = "if (stopped) return;"
+  line = 254
+  category = "ctl-harness-only"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5d6240aa4afdc189"
+  file = "src/desktop/e2e-control.ts"
+  op = "BlockStatement"
+  text = ".finally(() => {"
+  line = 271
+  category = "ctl-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e3c2cd5bf14e054f"
+  file = "src/desktop/e2e-control.ts"
+  op = "BooleanLiteral"
+  text = "stopped = true;"
+  line = 283
+  category = "ctl-harness-only"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ec294ebba793b09b"
+  file = "src/desktop/e2e-control.ts"
+  op = "StringLiteral"
+  text = "'updaterStatus',"
+  line = 100
+  category = "ctl-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "9207818d8b072f54"
+  file = "src/desktop/e2e-control.ts"
+  op = "Regex"
+  text = "const REQUEST = /^req-(\\d{1,9})\\.json$/;"
+  line = 108
+  category = "ctl-harness-only"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ea86e8789cb62528"
+  file = "src/desktop/e2e-control.ts"
+  op = "ArrowFunction"
+  text = "mkdir: (path, options) => mkdir(path, options),"
+  line = 111
+  category = "ctl-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "89a1fe094fdbcbb3"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "function appGet(origin: string, path: string, secret: string): Promise<AppGetResult> {"
+  line = 243
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7ce716ef362a6ada"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "return new Promise((done, fail) => {"
+  line = 244
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ede0a40cabb9f9ff"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "`${origin}${path}`,"
+  line = 246
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7dcc3dacad05fc54"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "{ headers: { cookie: `${SESSION_COOKIE}=${secret}` }, agent: false },"
+  line = 247
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e2f49184af82d7d8"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "{ headers: { cookie: `${SESSION_COOKIE}=${secret}` }, agent: false },"
+  line = 247
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "029f232be3164886"
+  file = "src/desktop/main.ts"
+  op = "BooleanLiteral"
+  text = "{ headers: { cookie: `${SESSION_COOKIE}=${secret}` }, agent: false },"
+  line = 247
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a601a9ae8db814cf"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "(res) => {"
+  line = 248
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e036654a0c4b109b"
+  file = "src/desktop/main.ts"
+  op = "ArrayDeclaration"
+  text = "const chunks: Buffer[] = [];"
+  line = 249
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b072345bf93ca1ad"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "res.on('data', (chunk: Buffer) => chunks.push(chunk));"
+  line = 250
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "959f0857d9ad63fa"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "res.on('data', (chunk: Buffer) => chunks.push(chunk));"
+  line = 250
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "14a3cd7c5bc2fb67"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "res.on('end', () =>"
+  line = 251
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "4d6ba6fbd973da62"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "res.on('end', () =>"
+  line = 251
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "847d061d0c613590"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "done({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8') })"
+  line = 252
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f75f340bdb208fc3"
+  file = "src/desktop/main.ts"
+  op = "LogicalOperator"
+  text = "done({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8') })"
+  line = 252
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "793d1bb048e9c1bd"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "done({ status: res.statusCode ?? 0, body: Buffer.concat(chunks).toString('utf8') })"
+  line = 252
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "3fe15ec08ae455f4"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "res.on('error', fail);"
+  line = 254
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8201e21f01465adc"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "outgoing.setTimeout(APP_GET_TIMEOUT_MS, () => outgoing.destroy(new Error('appGet timed out')));"
+  line = 257
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "86729805751c9927"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "outgoing.setTimeout(APP_GET_TIMEOUT_MS, () => outgoing.destroy(new Error('appGet timed out')));"
+  line = 257
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e46a9fd12541f19c"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "outgoing.on('error', fail);"
+  line = 258
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0317de86f86004a2"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "createUpdater({"
+  line = 330
+  category = "main-source-text-test"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "d3380f202c83e453"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "onReady: () => tray?.setUpdateReady(true),"
+  line = 335
+  category = "main-source-text-test"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5afa930a69002d74"
+  file = "src/desktop/main.ts"
+  op = "OptionalChaining"
+  text = "onReady: () => tray?.setUpdateReady(true),"
+  line = 335
+  category = "main-source-text-test"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6546935ff6783056"
+  file = "src/desktop/main.ts"
+  op = "BooleanLiteral"
+  text = "onReady: () => tray?.setUpdateReady(true),"
+  line = 335
+  category = "main-source-text-test"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a29b3f406312397e"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "timers: { setInterval, clearInterval },"
+  line = 336
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7f5bc812da2bcc88"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "log: {"
+  line = 337
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "c64039527b855c31"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "info: (message) => console.log(`[updater] ${message}`),"
+  line = 338
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "807d9dd790b9c758"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "info: (message) => console.log(`[updater] ${message}`),"
+  line = 338
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ca6e423f837c0d41"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "error: (message, error) => console.error(`[updater] ${message}`, error ?? '')"
+  line = 339
+  category = "main-updater-log"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2b068fdc619a92ae"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "error: (message, error) => console.error(`[updater] ${message}`, error ?? '')"
+  line = 339
+  category = "main-updater-log"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "52c457436d079d5d"
+  file = "src/desktop/main.ts"
+  op = "LogicalOperator"
+  text = "error: (message, error) => console.error(`[updater] ${message}`, error ?? '')"
+  line = 339
+  category = "main-updater-log"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "3f9c08416c55d148"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "function requireUpdater(): UpdaterController {"
+  line = 348
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7c14cb3c8ec93a32"
+  file = "src/desktop/main.ts"
+  op = "ConditionalExpression"
+  text = "if (updater === null) throw new Error('no updater');"
+  line = 349
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7458307691f16e51"
+  file = "src/desktop/main.ts"
+  op = "EqualityOperator"
+  text = "if (updater === null) throw new Error('no updater');"
+  line = 349
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "181592278f76921b"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "if (updater === null) throw new Error('no updater');"
+  line = 349
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f2d9b9f1b4469d6e"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "function controlHandlers(secret: string): E2eControlHandlers {"
+  line = 354
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "75eeb90c0ca2af96"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "return {"
+  line = 355
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "39dc95a919cc796b"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "pid: () => process.pid,"
+  line = 356
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7a3a6a14fe7ecb3a"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "info: () => ({"
+  line = 357
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "95a9a2505e8dbcd4"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "info: () => ({"
+  line = 357
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b1a82bbacf4e5f74"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "userData: app.getPath('userData'),"
+  line = 360
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "81bbdba5327c00fd"
+  file = "src/desktop/main.ts"
+  op = "LogicalOperator"
+  text = "origin: serverOrigin ?? '',"
+  line = 363
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "65281e957024b97b"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "origin: serverOrigin ?? '',"
+  line = 363
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ab185963735a14d5"
+  file = "src/desktop/main.ts"
+  op = "ArrayDeclaration"
+  text = "argv: [...process.argv],"
+  line = 364
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a4b8c75010c2ba7a"
+  file = "src/desktop/main.ts"
+  op = "ArrayDeclaration"
+  text = "execArgv: [...process.execArgv]"
+  line = 365
+  category = "main-control-unasserted"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8ea6b7ac2fa2744e"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "quit: () => app.quit(),"
+  line = 367
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "26f6afce3f048821"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "loginItemOff: () => loginItem.setEnabled(false),"
+  line = 368
+  category = "main-control-unasserted"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "cda463c68473588a"
+  file = "src/desktop/main.ts"
+  op = "BooleanLiteral"
+  text = "loginItemOff: () => loginItem.setEnabled(false),"
+  line = 368
+  category = "main-control-unasserted"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "309e30abcb83671d"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "updaterStatus: () => requireUpdater().status(),"
+  line = 369
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "08b5f7814453a6b6"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "async updaterCheckNow() {"
+  line = 370
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "533165a6847ee6a0"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "updaterRestart() {"
+  line = 375
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7015831c0bed8939"
+  file = "src/desktop/main.ts"
+  op = "ConditionalExpression"
+  text = "if (restartToUpdate === null) throw new Error('no tray restart action');"
+  line = 376
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "870804c98c504b90"
+  file = "src/desktop/main.ts"
+  op = "EqualityOperator"
+  text = "if (restartToUpdate === null) throw new Error('no tray restart action');"
+  line = 376
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "86e3f47fc0022124"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "if (restartToUpdate === null) throw new Error('no tray restart action');"
+  line = 376
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0a7b9a7486e4bb13"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "keyBackend: () => ({"
+  line = 379
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8c5c413f605cd969"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "keyBackend: () => ({"
+  line = 379
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5038c0d608eb06d2"
+  file = "src/desktop/main.ts"
+  op = "ConditionalExpression"
+  text = "backend: process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : null"
+  line = 381
+  category = "main-control-unasserted"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "01eaa1a7fdbb8d87"
+  file = "src/desktop/main.ts"
+  op = "EqualityOperator"
+  text = "backend: process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : null"
+  line = 381
+  category = "main-control-unasserted"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "bd945e0be0dd87d4"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "backend: process.platform === 'linux' ? safeStorage.getSelectedStorageBackend() : null"
+  line = 381
+  category = "main-control-unasserted"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "acc7850fa8d5aec0"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "appGet(path) {"
+  line = 383
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b94b02147f11473a"
+  file = "src/desktop/main.ts"
+  op = "ConditionalExpression"
+  text = "if (serverOrigin === null) return Promise.reject(new Error('the server is not up'));"
+  line = 384
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e4be10bc607eddc7"
+  file = "src/desktop/main.ts"
+  op = "EqualityOperator"
+  text = "if (serverOrigin === null) return Promise.reject(new Error('the server is not up'));"
+  line = 384
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6c779fb0125dfc5d"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "if (serverOrigin === null) return Promise.reject(new Error('the server is not up'));"
+  line = 384
+  category = "main-control-failure-path"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "011c52f1891097f4"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "sessionSecret: () => secret"
+  line = 387
+  category = "main-control-unasserted"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "85662513e4cce4b8"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "if (e2eControlDir !== null) {"
+  line = 391
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "3a4a1b9784b46970"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "startE2eControl(e2eControlDir, controlHandlers(sessionSecret), { pid: process.pid });"
+  line = 392
+  category = "main-source-text-test"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "55b0bb07417a3f2f"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "loadKey: (keyFile) => loadOrCreateAlertsKey(keyFile, { safeStorage, platform: process.platform }),"
+  line = 424
+  category = "main-loadkey-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "c00bfed421f9f3b8"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "await server.close().catch((closeError: unknown) => {"
+  line = 435
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "75c099e576cd6855"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "console.error('desktop startup: closing the server failed', closeError);"
+  line = 436
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f5dd43a7fcd742fb"
+  file = "src/desktop/main.ts"
+  op = "ConditionalExpression"
+  text = "if (e2eControlDir !== null) {"
+  line = 391
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "4d0ecf76015722f2"
+  file = "src/desktop/main.ts"
+  op = "EqualityOperator"
+  text = "if (e2eControlDir !== null) {"
+  line = 391
+  category = "main-packaged-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2632d79d82780b5f"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "loadKey: (keyFile) => loadOrCreateAlertsKey(keyFile, { safeStorage, platform: process.platform }),"
+  line = 424
+  category = "main-loadkey-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5787d2099c208f6f"
+  file = "src/desktop/session-gate.ts"
+  op = "ConditionalExpression"
+  text = "if (method !== 'GET' || url === undefined) return false;"
+  line = 59
+  category = "gate-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b30c8db506b3431e"
+  file = "src/desktop/session-gate.ts"
+  op = "ArrayDeclaration"
+  text = "if (header === undefined || header === null) return [];"
+  line = 66
+  category = "gate-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "dc191a6c94a9ab57"
+  file = "src/desktop/session-gate.ts"
+  op = "ArrayDeclaration"
+  text = "const values: string[] = [];"
+  line = 67
+  category = "gate-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ff3c7208e814a7f2"
+  file = "src/desktop/session-gate.ts"
+  op = "ConditionalExpression"
+  text = "if (eq === -1) continue;"
+  line = 71
+  category = "gate-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "73a5bf0c8ec41975"
+  file = "src/desktop/session-gate.ts"
+  op = "UnaryOperator"
+  text = "if (eq === -1) continue;"
+  line = 71
+  category = "gate-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "4bf0ab1050d1e465"
+  file = "src/desktop/session-gate.ts"
+  op = "StringLiteral"
+  text = "const given = Buffer.from(candidate, 'utf8');"
+  line = 81
+  category = "gate-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8013f12c870686da"
+  file = "src/desktop/session-gate.ts"
+  op = "StringLiteral"
+  text = "const expected = Buffer.from(secret, 'utf8');"
+  line = 91
+  category = "gate-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "8bf3a356ff9a9f22"
+  file = "src/desktop/session-gate.ts"
+  op = "StringLiteral"
+  text = "return randomBytes(SECRET_BYTES).toString('base64url');"
+  line = 20
+  category = "static-artefact-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ead0ce2c7163a2d0"
+  file = "src/desktop/session-gate.ts"
+  op = "StringLiteral"
+  text = "export const SESSION_COOKIE = 'pc_session';"
+  line = 13
+  category = "gate-cookie-name-e2e"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a553623d1ac54cc9"
+  file = "src/lib/nav.ts"
+  op = "ConditionalExpression"
+  text = "while (end > 0 && pathname.charCodeAt(end - 1) === 47 /* '/' */) end--;"
+  line = 27
+  category = "pure-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2736f24ba13f1a02"
+  file = "src/lib/nav.ts"
+  op = "EqualityOperator"
+  text = "while (end > 0 && pathname.charCodeAt(end - 1) === 47 /* '/' */) end--;"
+  line = 27
+  category = "pure-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2b7b86a0d5adcb40"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "StringLiteral"
+  text = "const host = (form.host ?? '').trim();"
+  line = 115
+  category = "form-default-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "825124b88d0baf18"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "StringLiteral"
+  text = "const port = parsePort((form.port ?? '').trim());"
+  line = 117
+  category = "form-default-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "56f837e4634e2a55"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "StringLiteral"
+  text = "const from = (form.from ?? '').trim();"
+  line = 135
+  category = "form-default-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "1a1ff7135b70bdd5"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "StringLiteral"
+  text = "const to = (form.to ?? '').trim();"
+  line = 137
+  category = "form-default-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "018f6f0ca18544c2"
+  file = "src/lib/server/local-request.ts"
+  op = "ConditionalExpression"
+  text = "return origin !== null && origin === `http://${host}`;"
+  line = 31
+  category = "pure-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "21b8e4921d74281b"
+  file = "src/lib/server/alerts/ntfy.ts"
+  op = "StringLiteral"
+  text = "if (saved !== null && originOf(previous?.url ?? '') !== originOf(topic.url)) {"
+  line = 185
+  category = "ntfy-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "31e085b5ff75a3ca"
+  file = "src/lib/server/alerts/ntfy.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 160
+  category = "ntfy-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "574947c0213e8ba4"
+  file = "src/lib/server/alerts/ntfy.ts"
+  op = "StringLiteral"
+  text = "const topic = parseTopicUrl(form.topic ?? '');"
+  line = 176
+  category = "form-default-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b7626fb64cae9454"
+  file = "src/lib/server/alerts/ntfy.ts"
+  op = "MethodExpression"
+  text = "const clear = (form.clear_token ?? '').trim() !== '';"
+  line = 178
+  category = "form-default-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "93d3832db7fa3b25"
+  file = "src/lib/server/alerts/ntfy.ts"
+  op = "OptionalChaining"
+  text = "if (saved !== null && originOf(previous?.url ?? '') !== originOf(topic.url)) {"
+  line = 185
+  category = "ntfy-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f07be1042aa09f85"
+  file = "src/lib/server/alerts/ntfy.ts"
+  op = "ConditionalExpression"
+  text = "...(alert.click === undefined ? {} : { click: alert.click }),"
+  line = 200
+  category = "ntfy-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "0d4e1ad2a2089e38"
+  file = "src/lib/server/alerts/ntfy.ts"
+  op = "ConditionalExpression"
+  text = "...(alert.kind === 'test' ? {} : { priority: NTFY_PRIORITY[alert.kind] })"
+  line = 201
+  category = "ntfy-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "109a798009027dc7"
+  file = "src/lib/server/alerts/ntfy.ts"
+  op = "StringLiteral"
+  text = "...(alert.kind === 'test' ? {} : { priority: NTFY_PRIORITY[alert.kind] })"
+  line = 201
+  category = "ntfy-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "865bf79aa066e6a8"
+  file = "src/lib/server/alerts/ntfy.ts"
+  op = "StringLiteral"
+  text = "'Either enter a new access token or tick Remove access token, not both.';"
+  line = 150
+  category = "desk-message-text"
+  accepted_in = "06-remediate-security"
