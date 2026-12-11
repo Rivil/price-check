@@ -417,6 +417,22 @@
         }
       ]
     },
+    "t-31": {
+      "files": [
+        "e2e/report-bridge-entry.ts",
+        "e2e/report-consent.e2e.ts"
+      ],
+      "commit": "0725717",
+      "completed_at": "2026-12-11T18:57:12.712303Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "asks until answered",
+          "loc": "e2e/report-consent.e2e.ts:246",
+          "what": "headless tests of the consent card and Settings against a fake report bridge"
+        }
+      ]
+    },
     "t-39": {
       "files": [
         "src/desktop/rejection-observer.ts",
@@ -1141,6 +1157,33 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The link height is exactly 24 px (1rem x 1.5) and the test compares with a strict \u003c 24 and no subpixel tolerance. That is fine at the current tokens, but any reduction of --text-base or --line-height will fail 'link target size'.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-31": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Focus after a keyboard answer is asserted for the card (h1) and after a click on Settings (the pressed button), but not after the Enter-key change in 'changes the choice at once, and back'; the card cases satisfy the contract line",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "e2e/report-bridge-entry.ts is stricter than the real reporter: it rejects argument types the bridge does not allow, and the fixture fails any test with an 'invalid' record. This catches calls that the server's guarded() helper would otherwise drop silently",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The REPORT_FAKE_HOLD_YES rename hold drives the real 'yes overtaken during rename' path in report-consent.ts rather than a mocked one",
           "resolution": "non-blocking, left"
         }
       ]

@@ -670,7 +670,7 @@ report-consent.e2e.ts covers the card and Settings in all states, with the a11y 
 '''
 covers        = ["c-2", "c-3", "c-4", "c-13"]
 test_contract = ["if the card is missing on /, /account/alerts, /settings or a 404 page while unset, or comes back after either answer, a reload or a server restart on the kept answer, report-consent.e2e 'asks until answered' fails", "if the two buttons differ in size or computed style, or the card or Settings fails axe, contrast, focus outline or 24 px target size in light or dark, report-consent.e2e fails", "if focus is on the body after answering by keyboard, report-consent.e2e fails", "if changing the choice in Settings does not reach the fake bridge, or the page shows another state than the bridge, without a restart, report-consent.e2e fails", "if the card works only with JavaScript, the case with JavaScript off fails", "if an error thrown in the page does not reach the fake bridge exactly once as 'page', report-consent.e2e fails", "if available false shows the card or any choice, report-consent.e2e fails; the diagnostics link must still download the fake's text", "if a client error Kit catches (a load that throws while navigating) is missing from the browser console, or is logged twice, report-consent.e2e fails", "if the card stays or comes back after either answer on an address without a route (404), a 404 from a matched route, a page whose load fails (500) or after going Back, or focus is not on the h1 then, report-consent.e2e fails"]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-32"
