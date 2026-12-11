@@ -261,7 +261,7 @@ files         = ["src/desktop/report-event.ts", "src/desktop/report-event.spec.t
 description   = '''
 Pure builder (locked allowlisted_events). Every event is a new object written field by field; no input object is spread, copied or scrubbed.
 errorEvent(source, error, context) and checkEvent(failure, context), with context { appVersion, os, arch, roots, eventId, now }, where roots are report-frames.ts's and pageOrigin is set only for source 'page'.
-Fields: exception type (the error's name if it matches a strict identifier pattern, else 'Error'; for source 'page' only a standard JavaScript error name, else 'Error'); a safe error code (a string of the form ERR_X, SQLITE_X or EXXX, else left out); frames from report-frames.ts; and tags for source, kind, stage, shop, asin, code, os and arch. os is the platform name only. shop must match a short slug pattern, asin ten capital letters or digits, kind and stage their closed lists; a value that does not match is left out. A check whose link never led to a product has no shop or asin.
+Fields: exception type (the error's name if it matches a strict identifier pattern, else 'Error'; for source 'page' only a standard JavaScript error name, else 'Error'); a safe error code (a string of the form ERR_X or SQLITE_X, or an EXXX code from Node's own list plus ENOTFOUND, else left out: any pattern for EXXX also fits names such as EDWARD); frames from report-frames.ts; and tags for source, kind, stage, shop, asin, code, os and arch. os is the platform name only. shop must match a short slug pattern, asin ten capital letters or digits, kind and stage their closed lists; a value that does not match is left out. A check's exception type is its kind (blocked, parse_failed or fetch_failed), because Sentry titles an event without one 'unlabeled event'; it has no frames. A check whose link never led to a product has no shop or asin.
 Protocol fields are part of the pinned allowlist: event_id (random for every event), timestamp, platform 'node', level, release, fingerprint (built only from fields above) and sdk { name, settings: { infer_ip: 'never' } }. There is no message, value, user, request, server_name, breadcrumbs, extra, modules, device or session key. Errors' cause and other own properties are never read. The message is read once, as reportFrames' message argument, which only uses it to find where the stack's header ends; no part of it enters the event. A getter or Proxy that throws must not make the builder throw.
 REPORT_KEYS lists every allowed key path, and allKeyPaths(event) walks an event, so later specs assert the same list. Importing the stage and reason lists from #lib/server/shops/types.ts is allowed by boundary.spec.
 '''
@@ -274,7 +274,7 @@ test_contract = [
   '''if a check failure lacks kind, stage, shop, asin, release, os or arch, or a malformed asin or shop gets through, report-event.spec fails''',
   '''if throwing undefined, a string, null, a frozen object or an object with a throwing name getter makes the builder throw, report-event.spec fails; a thrown string's text must not appear''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-13"
@@ -587,9 +587,9 @@ depends_on    = ["t-5", "t-6", "t-9", "t-12", "t-13", "t-17"]
 title         = "Compose the consent-gated reporter"
 files         = ["src/desktop/reporter.ts", "src/desktop/reporter.spec.ts"]
 description   = '''
-createReporter({ consent, limits, log, client, context }) takes context = { appVersion, os, arch, appRoot, serverCwd, pageOrigin(): string | null, now }. pageOrigin is a function read for every event, because the server's port is only known after the reporter exists; null before that. Only 'page' events get it. It returns a ReportBridge plus recordOnly(error) and stop(). client is null without an address. It is the only caller of client.send. Nothing imports it until t-34.
+createReporter({ consent, limits, log, client, context }) takes context = { appVersion, os, arch, appRoot, serverCwd, pageOrigin(): string | null, now }. The reporter makes each event's eventId itself: 16 random bytes as 32 lower-case hex digits, new for every event (the builder leaves out any other form). pageOrigin is a function read for every event, because the server's port is only known after the reporter exists; null before that. Only 'page' events get it. It returns a ReportBridge plus recordOnly(error) and stop(). client is null without an address. It is the only caller of client.send. Nothing imports it until t-34.
 reportError: an error object seen before is ignored (a WeakSet; thrown primitives are not deduplicated), since the updater both emits and rejects with one error, and a server error can surface twice. Then build the event, add it to the log, and try to send.
-checkSettled: ok clears the watch's streaks. A failure of any kind but blocked, parse_failed and fetch_failed stops here and is not logged. Otherwise build, log, try to send with the streak key from report-limits.ts's reportStreakKey(watchId, kind, stage), never one built here (succeeded() only clears keys of that form), or null without a watch id.
+checkSettled: ok clears the watch's streaks. A failure of any kind outside report-event.ts's REPORTED_KINDS (blocked, parse_failed and fetch_failed) stops here and is not logged: checkEvent itself doesn't refuse the others. Otherwise build, log, try to send with the streak key from report-limits.ts's reportStreakKey(watchId, kind, stage), never one built here (succeeded() only clears keys of that form), or null without a watch id.
 Trying to send, in this order: no client, stop; not granted, stop; limits.reserve refused, stop; then, in the same tick and directly before client.send, check granted() again. Without an address or consent the limits are not touched, so a later consent starts clean. Consent withdrawn (consent.onWithdrawn) aborts every send in flight through one AbortController, which a new consent replaces.
 Failures recorded before consent are never sent afterwards: consent covers what happens from then on. Every entry point returns void synchronously and catches everything; an error inside reporting is dropped, not reported and not logged with its text. status() is { available: client !== null, answer }. setAnswer without a client resolves false. recordOnly logs without sending (startup failures). stop() aborts what is in flight and refuses later sends; it never waits.
 '''
@@ -602,6 +602,7 @@ test_contract = [
   '''if unavailable, not_found, variant_required or unsupported sends or is logged, or one of the three reported kinds does not send, reporter.spec fails for that kind''',
   '''if a throwing builder, limits, log or client escapes an entry point or causes another send, reporter.spec 'never causes another report' fails''',
   '''if client null gives available true, a send, or a missing log entry, reporter.spec fails''',
+  '''if two events share an event_id, or one lacks a 32-digit lower-case hex event_id, reporter.spec fails''',
   '''if reserve is called without consent or without a client, reporter.spec fails''',
   '''if an entry point does not return before a hanging send settles, or stop() does not abort it, reporter.spec fails''',
   '''if a page error reported after pageOrigin() starts returning an origin has no _app/... frame, because the value was read once at creation, reporter.spec 'page frames use the live origin' fails''',

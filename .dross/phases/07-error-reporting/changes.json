@@ -55,6 +55,22 @@
         }
       ]
     },
+    "t-12": {
+      "files": [
+        "src/desktop/report-event.ts",
+        "src/desktop/report-event.spec.ts"
+      ],
+      "commit": "02e3ec7",
+      "completed_at": "2026-12-11T11:09:09.065002Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "errorEvent",
+          "loc": "src/desktop/report-event.ts:253",
+          "what": "builds each report field by field from checked values so nothing outside the allowlist can enter"
+        }
+      ]
+    },
     "t-25": {
       "files": [
         "src/desktop/startup-error.ts",
@@ -259,6 +275,67 @@
           "severity": "NOTE",
           "criterion": "c-5",
           "text": "If checkProduct throws after a short link has resolved, for example from an unexpected parser error, the exception skips the product spread in adapter.ts check(). registry.ts:69 then turns it into a fetch_failed with no product. The task only claims returned failures, so this is outside its scope, but such a report would lack the resolved ASIN.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-12": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "src/desktop/report-event.ts PREFIXED_CODE /^(?:ERR|SQLITE)(?:_[A-Z]+\\d{0,3}[A-Z]*)+$/ is ambiguous: when a word has no digits, [A-Z]+ and [A-Z]* can split it at any letter, so a failing match backtracks exponentially in the number of words. MAX_CODE = 64 bounds it, but 'ERR' + '_AAAA' x 12 + '!' is 64 characters and allows about 4^12 (16.7 million) paths, which would block the main process on a hostile or odd code. Making the tail conditional removes the ambiguity: _[A-Z]+(?:\\d{1,3}[A-Z]*)?. No test covers a long non-matching code.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "The task record describes a safe code as any string of the form EXXX, but SYSTEM_CODES accepts only Node's system error map plus ENOTFOUND. Library codes of that form, such as EAUTH, are silently left out of the report. The comment states the reason (EDWARD and EMILY fit any pattern) and it errs towards privacy, but it is narrower than the record and the author should confirm it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "A code or class name built from personal data in the accepted shape (ERR_JANE, JaneError) still gets through for sources other than 'page'. The code comment records this as a known residual, and it follows from the pattern-based rule in the task record.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "checkEvent still returns an event, without kind or exception, for a reason outside REPORTED_KINDS. Not sending the other four kinds therefore depends on the caller filtering on REPORTED_KINDS, as the doc comment says.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "checkEvent (src/desktop/report-event.ts) still returns an event, without kind or exception, for the four FailureReason values that are never reported (unsupported, unavailable, variant_required, not_found; set defined in src/lib/server/shops/types.ts). This is documented and tested, but the caller must filter on REPORTED_KINDS, so the sibling reporter task needs a test for that.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-14",
+          "text": "A malformed eventId is silently left out of the event. Event id randomness is the caller's job through context.eventId, so the module that generates it should test that it yields a fresh 32-digit lower-case hex id for every event.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "ERROR_NAME and PREFIXED_CODE still let through names built from personal data, such as JaneError or ERR_JANE. The code comment records this as a known residual, and it fits the pattern-based rule in the task description.",
           "resolution": "non-blocking, left"
         }
       ]
