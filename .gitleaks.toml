@@ -59,6 +59,14 @@ regexTarget = "match"
 regexes = ['''a2V5LWZvci10ZXN0''']
 
 [[allowlists]]
+description = "Made-up report key in the report client tests: 32 hex characters, never issued by any report server (07-error-reporting t-41)."
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^src/desktop/report-client\.spec\.ts$''']
+regexTarget = "match"
+regexes = ['''fedcba9876543210fedcba9876543210''']
+
+[[allowlists]]
 description = "Self-signed TEST ONLY TLS keys for the SMTP driver tests (see that folder's README). Exact files only; any other key in the folder is still reported."
 targetRules = ["private-key"]
 paths = [
