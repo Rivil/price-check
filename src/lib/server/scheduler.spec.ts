@@ -557,7 +557,8 @@ describe('startScheduler', () => {
 		const check = vi.fn(async (): Promise<CheckResult> => ({
 			ok: false,
 			reason: 'blocked',
-			message: 'x'
+			message: 'x',
+			stage: 'wall'
 		}));
 
 		// 4h interval: only the watch checked 5h ago is due.
@@ -669,7 +670,7 @@ describe('startScheduler reports', () => {
 		const check = vi
 			.fn<(url: string) => Promise<CheckResult>>()
 			.mockRejectedValueOnce(boom)
-			.mockResolvedValue({ ok: false, reason: 'not_found', message: 'x' });
+			.mockResolvedValue({ ok: false, reason: 'not_found', message: 'x', stage: 'request' });
 
 		const controls = startScheduler({ db: h.db, check, env: {}, building: false });
 		await controls?.stop();

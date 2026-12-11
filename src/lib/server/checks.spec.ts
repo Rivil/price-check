@@ -13,12 +13,23 @@ import {
 	type CheckDeps
 } from './checks.ts';
 import { checkFailure, pricePoint, watch } from './db/schema.ts';
-import { failure, type CheckResult, type FailureReason } from './shops/types.ts';
+import { failure, type AdapterStage, type CheckResult, type FailureReason } from './shops/types.ts';
 import { createTestDb, type TestDb } from './testing/test-db.ts';
 
 const HOUR = 60 * 60 * 1000;
 const NOW = new Date('2026-11-02T12:00:00.000Z');
 const ago = (ms: number) => new Date(NOW.getTime() - ms);
+
+/** Where each kind of failure usually happens, for the fake failures below. */
+const STAGES: Record<FailureReason, AdapterStage> = {
+	unsupported: 'url',
+	blocked: 'wall',
+	unavailable: 'offer',
+	variant_required: 'offer',
+	parse_failed: 'parse',
+	not_found: 'request',
+	fetch_failed: 'request'
+};
 
 let h: TestDb;
 let ids = 0;
@@ -102,7 +113,13 @@ describe('recordCheck', () => {
 		for (const reason of reasons) {
 			await addWatchRow(reason, { lastCheckedAt: ago(HOUR) });
 
-			await recordCheck(h.db, reason, failure(reason, `${reason} message`), NOW, newId);
+			await recordCheck(
+				h.db,
+				reason,
+				failure(reason, `${reason} message`, STAGES[reason]),
+				NOW,
+				newId
+			);
 
 			expect(await stored(reason), reason).toMatchObject({
 				title: 'Old Title',
@@ -119,7 +136,7 @@ describe('recordCheck', () => {
 	it('failure recorded', async () => {
 		await addWatchRow('w1');
 
-		await recordCheck(h.db, 'w1', failure('blocked', 'captcha'), NOW, newId);
+		await recordCheck(h.db, 'w1', failure('blocked', 'captcha', 'wall'), NOW, newId);
 
 		const { lastCheckedAt } = await stored('w1');
 		expect(lastCheckedAt).toEqual(NOW);
@@ -140,7 +157,7 @@ describe('recordCheck', () => {
 
 		// The same reason and message each time: every one is still its own row.
 		for (const at of [ago(3 * HOUR), ago(2 * HOUR), ago(1 * HOUR)]) {
-			await recordCheck(h.db, 'w1', failure('blocked', 'captcha'), at, newId);
+			await recordCheck(h.db, 'w1', failure('blocked', 'captcha', 'wall'), at, newId);
 		}
 
 		expect(await failureHistory(h.db, 'w1')).toEqual([
@@ -152,7 +169,7 @@ describe('recordCheck', () => {
 
 	it('success keeps failures', async () => {
 		await addWatchRow('w1');
-		await recordCheck(h.db, 'w1', failure('blocked', 'captcha'), ago(HOUR), newId);
+		await recordCheck(h.db, 'w1', failure('blocked', 'captcha', 'wall'), ago(HOUR), newId);
 		const before = await failures('w1');
 		expect(before).toHaveLength(1);
 
@@ -164,11 +181,17 @@ describe('recordCheck', () => {
 
 	it('atomic', async () => {
 		await addWatchRow('w1');
-		await recordCheck(h.db, 'w1', failure('blocked', 'captcha'), ago(HOUR), () => 'same-id');
+		await recordCheck(
+			h.db,
+			'w1',
+			failure('blocked', 'captcha', 'wall'),
+			ago(HOUR),
+			() => 'same-id'
+		);
 		const before = await stored('w1');
 
 		await expect(
-			recordCheck(h.db, 'w1', failure('unavailable', 'gone'), NOW, () => 'same-id')
+			recordCheck(h.db, 'w1', failure('unavailable', 'gone', 'offer'), NOW, () => 'same-id')
 		).rejects.toThrow();
 
 		expect(await stored('w1')).toEqual(before);
@@ -181,7 +204,7 @@ describe('recordCheck', () => {
 		await addWatchRow('w2');
 
 		await recordCheck(h.db, 'w1', ok(1000), NOW, newId);
-		await recordCheck(h.db, 'w1', failure('blocked', 'captcha'), NOW, newId);
+		await recordCheck(h.db, 'w1', failure('blocked', 'captcha', 'wall'), NOW, newId);
 
 		expect(await stored('w2')).toMatchObject({
 			pricePence: 2500,
@@ -257,7 +280,7 @@ describe('checkWatch', () => {
 
 		// A failed check: no call.
 		await checkWatch(h.db, due('w2'), {
-			check: async () => failure('blocked', 'captcha'),
+			check: async () => failure('blocked', 'captcha', 'wall'),
 			afterSuccess,
 			now: () => NOW
 		});
@@ -296,7 +319,7 @@ describe('checkWatch', () => {
 	it('after failure', async () => {
 		await addWatchRow('w1');
 		await addWatchRow('w2');
-		const blocked = failure('blocked', 'captcha');
+		const blocked = failure('blocked', 'captcha', 'wall');
 		const afterFailure = vi.fn(async () => {});
 		const due = (id: string) => ({ id, canonicalUrl: `https://www.amazon.co.uk/dp/${id}` });
 
@@ -401,7 +424,7 @@ describe('checkNow', () => {
 
 	it('check now failure', async () => {
 		await addWatchRow('w1');
-		const check = vi.fn<CheckDeps['check']>(async () => failure('blocked', 'captcha'));
+		const check = vi.fn<CheckDeps['check']>(async () => failure('blocked', 'captcha', 'wall'));
 		const deps: CheckDeps = { check, now: () => NOW, newId };
 
 		expect(await checkNow(h.db, 'w1', deps)).toMatchObject({ kind: 'checked' });
@@ -445,7 +468,7 @@ describe('checkNow', () => {
 
 	it('failure starts the cooldown', async () => {
 		await addWatchRow('w1', { lastCheckedAt: ago(HOUR) });
-		const check = vi.fn<CheckDeps['check']>(async () => failure('blocked', 'captcha'));
+		const check = vi.fn<CheckDeps['check']>(async () => failure('blocked', 'captcha', 'wall'));
 		const at = (ms: number): CheckDeps => ({
 			check,
 			now: () => new Date(NOW.getTime() + ms),

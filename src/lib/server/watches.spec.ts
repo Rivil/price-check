@@ -3,7 +3,13 @@ import { eq } from 'drizzle-orm';
 import { checkFailure, notifyChannel, pricePoint, priceDropDelivery, watch } from './db/schema.ts';
 import { amazonAdapter } from './shops/amazon/adapter.ts';
 import { createShopRegistry } from './shops/registry.ts';
-import { failure, type CheckResult, type FailureReason, type ShopClient } from './shops/types.ts';
+import {
+	failure,
+	type AdapterStage,
+	type CheckResult,
+	type FailureReason,
+	type ShopClient
+} from './shops/types.ts';
 import { createTestDb, type TestDb } from './testing/test-db.ts';
 import {
 	ALREADY_WATCHED,
@@ -33,6 +39,17 @@ const URL_ = `https://www.amazon.co.uk/Some-Thing/dp/${ASIN}?tag=x-21`;
 const CANONICAL = `https://www.amazon.co.uk/dp/${ASIN}`;
 const SHORT = 'https://amzn.eu/d/abc1234';
 const NOW = new Date('2026-11-02T21:00:00.000Z');
+
+/** Where each kind of failure usually happens, for the fake failures below. */
+const STAGES: Record<FailureReason, AdapterStage> = {
+	unsupported: 'url',
+	blocked: 'wall',
+	unavailable: 'offer',
+	variant_required: 'offer',
+	parse_failed: 'parse',
+	not_found: 'request',
+	fetch_failed: 'request'
+};
 
 function ok(productId = ASIN, extra: Partial<CheckResult> = {}): CheckResult {
 	return {
@@ -129,7 +146,7 @@ describe('addWatch', () => {
 
 	it('rejected adds', async () => {
 		for (const reason of ['unsupported', 'not_found', 'variant_required'] as FailureReason[]) {
-			const { deps: d } = deps(failure(reason, `${reason} message`));
+			const { deps: d } = deps(failure(reason, `${reason} message`, STAGES[reason]));
 
 			const result = await addWatch(h.db, { url: URL_, target: '' }, d);
 
@@ -166,7 +183,7 @@ describe('addWatch', () => {
 		const reasons: FailureReason[] = ['blocked', 'unavailable', 'parse_failed', 'fetch_failed'];
 		for (const [i, reason] of reasons.entries()) {
 			const productId = `B0FAIL000${i}`;
-			const { deps: d } = deps(failure(reason, `${reason} message`));
+			const { deps: d } = deps(failure(reason, `${reason} message`, STAGES[reason]));
 
 			const result = await addWatch(
 				h.db,
@@ -194,7 +211,7 @@ describe('addWatch', () => {
 
 	it('short link failure', async () => {
 		for (const reason of ['blocked', 'fetch_failed', 'unavailable'] as FailureReason[]) {
-			const { deps: d, check } = deps(failure(reason, `${reason} message`));
+			const { deps: d, check } = deps(failure(reason, `${reason} message`, STAGES[reason]));
 
 			const result = await addWatch(h.db, { url: SHORT, target: '' }, d);
 
@@ -253,7 +270,7 @@ describe('addWatch', () => {
 		// Both adds look the product up before either inserts; the checks are held
 		// until both have started. A failed check skips the post-check lookup, so
 		// the (shop, product_id) index has to settle it; a success may dedupe first.
-		for (const result of [failure('blocked', 'captcha'), ok()]) {
+		for (const result of [failure('blocked', 'captcha', 'wall'), ok()]) {
 			await h.db.delete(watch);
 			let started = 0;
 			let release!: () => void;
@@ -296,7 +313,7 @@ describe('addWatch', () => {
 				productId: ASIN,
 				canonicalUrl: CANONICAL
 			});
-			return failure('blocked', 'captcha');
+			return failure('blocked', 'captcha', 'wall');
 		};
 
 		expect(await addWatch(h.db, { url: URL_, target: '' }, d)).toEqual({
@@ -326,7 +343,7 @@ describe('addWatch', () => {
 				productId: ASIN,
 				canonicalUrl: CANONICAL
 			});
-			return failure('blocked', 'captcha');
+			return failure('blocked', 'captcha', 'wall');
 		};
 
 		const error = await addWatch(h.db, { url: URL_, target: '' }, d).catch((e: unknown) => e);
@@ -362,7 +379,7 @@ describe('addWatch', () => {
 				productId: ASIN,
 				canonicalUrl: CANONICAL
 			});
-			return failure('blocked', 'captcha');
+			return failure('blocked', 'captcha', 'wall');
 		};
 
 		const error = await addWatch(db, { url: URL_, target: '' }, d).catch((e: unknown) => e);
@@ -404,12 +421,12 @@ describe('addWatch', () => {
 		await addWatch(
 			h.db,
 			{ url: 'https://www.amazon.co.uk/dp/B0FAILPNT1', target: '' },
-			deps(failure('blocked', 'captcha')).deps
+			deps(failure('blocked', 'captcha', 'wall')).deps
 		);
 		await addWatch(
 			h.db,
 			{ url: 'https://www.amazon.co.uk/dp/B0REJECTP1', target: '' },
-			deps(failure('not_found', 'gone')).deps
+			deps(failure('not_found', 'gone', 'request')).deps
 		);
 		expect(await points()).toHaveLength(1);
 		expect(await rows()).toHaveLength(2);
@@ -419,7 +436,7 @@ describe('addWatch', () => {
 		const added = await addWatch(
 			h.db,
 			{ url: URL_, target: '' },
-			deps(failure('blocked', 'captcha')).deps
+			deps(failure('blocked', 'captcha', 'wall')).deps
 		);
 
 		expect(added).toMatchObject({ ok: true, watch: { lastCheckedAt: NOW } });
@@ -445,7 +462,7 @@ describe('addWatch', () => {
 
 	it('rejected add', async () => {
 		for (const reason of ['unsupported', 'not_found', 'variant_required'] as FailureReason[]) {
-			const { deps: d } = deps(failure(reason, `${reason} message`));
+			const { deps: d } = deps(failure(reason, `${reason} message`, STAGES[reason]));
 
 			expect(await addWatch(h.db, { url: URL_, target: '' }, d), reason).toMatchObject({
 				ok: false
@@ -462,7 +479,7 @@ describe('addWatch', () => {
 				productId: ASIN,
 				canonicalUrl: CANONICAL
 			});
-			return failure('blocked', 'captcha');
+			return failure('blocked', 'captcha', 'wall');
 		};
 		expect(await addWatch(h.db, { url: URL_, target: '' }, d)).toMatchObject({
 			ok: false,
@@ -487,12 +504,12 @@ describe('addWatch', () => {
 		await addWatch(
 			h.db,
 			{ url: 'https://www.amazon.co.uk/dp/B0HOOKFAIL', target: '' },
-			withHook(failure('blocked', 'captcha'))
+			withHook(failure('blocked', 'captcha', 'wall'))
 		);
 		await addWatch(
 			h.db,
 			{ url: 'https://www.amazon.co.uk/dp/B0HOOKGONE', target: '' },
-			withHook(failure('not_found', 'gone'))
+			withHook(failure('not_found', 'gone', 'request'))
 		);
 		expect(hook).toHaveBeenCalledOnce();
 

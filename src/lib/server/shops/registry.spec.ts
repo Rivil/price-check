@@ -53,24 +53,29 @@ function stubShop(id: string, host: string, result?: Partial<CheckResult>) {
 
 describe('failure', () => {
 	it('failure shape', () => {
-		const result = failure('blocked', 'captcha page');
+		const result = failure('blocked', 'captcha page', 'wall');
 
-		expect(Object.keys(result)).toEqual(['ok', 'reason', 'message']);
-		expect(result).toEqual({ ok: false, reason: 'blocked', message: 'captcha page' });
+		expect(Object.keys(result)).toEqual(['ok', 'reason', 'message', 'stage']);
+		expect(result).toEqual({
+			ok: false,
+			reason: 'blocked',
+			message: 'captcha page',
+			stage: 'wall'
+		});
 		expect('pricePence' in result).toBe(false);
 	});
 
 	it('failure validation', () => {
 		for (const reason of Object.keys(REASONS) as FailureReason[]) {
-			expect(failure(reason, 'why').reason).toBe(reason);
+			expect(failure(reason, 'why', 'request').reason).toBe(reason);
 		}
-		expect(failure('blocked', 'x'.repeat(120)).message).toHaveLength(120);
+		expect(failure('blocked', 'x'.repeat(120), 'wall').message).toHaveLength(120);
 
-		expect(() => failure('blocked', '')).toThrow();
-		expect(() => failure('blocked', '   ')).toThrow();
-		expect(() => failure('blocked', 'x'.repeat(121))).toThrow();
-		expect(() => failure('bogus' as FailureReason, 'why')).toThrow();
-		expect(() => failure('toString' as FailureReason, 'why')).toThrow();
+		expect(() => failure('blocked', '', 'wall')).toThrow();
+		expect(() => failure('blocked', '   ', 'wall')).toThrow();
+		expect(() => failure('blocked', 'x'.repeat(121), 'wall')).toThrow();
+		expect(() => failure('bogus' as FailureReason, 'why', 'request')).toThrow();
+		expect(() => failure('toString' as FailureReason, 'why', 'request')).toThrow();
 	});
 
 	it('client error kind', () => {

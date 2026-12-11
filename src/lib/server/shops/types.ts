@@ -105,7 +105,7 @@ export type CheckFailure = {
 	ok: false;
 	reason: FailureReason;
 	message: string;
-	stage?: AdapterStage;
+	stage: AdapterStage;
 	product?: FailedProduct;
 };
 
@@ -132,11 +132,7 @@ export type ShopAdapter = {
 };
 
 /** Never sets product: the adapter that resolved the link adds it. */
-export function failure(
-	reason: FailureReason,
-	message: string,
-	stage?: AdapterStage
-): CheckFailure {
+export function failure(reason: FailureReason, message: string, stage: AdapterStage): CheckFailure {
 	if (!Object.hasOwn(FAILURE_REASONS, reason)) {
 		throw new Error(`unknown failure reason: ${String(reason)}`);
 	}
@@ -144,7 +140,6 @@ export function failure(
 	if (message.length > MAX_FAILURE_MESSAGE) {
 		throw new Error(`failure message longer than ${MAX_FAILURE_MESSAGE} chars: ${message}`);
 	}
-	if (stage === undefined) return { ok: false, reason, message };
 	if (!ADAPTER_STAGES.includes(stage)) throw new Error(`unknown adapter stage: ${String(stage)}`);
 	return { ok: false, reason, message, stage };
 }
