@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_FAILURE_MESSAGE, clipMessage, failure, type FailureReason } from './types.ts';
+import {
+	ADAPTER_STAGES,
+	MAX_FAILURE_MESSAGE,
+	clipMessage,
+	failure,
+	type AdapterStage,
+	type CheckFailure,
+	type FailureReason
+} from './types.ts';
 
 const REASONS: FailureReason[] = [
 	'unsupported',
@@ -16,6 +24,60 @@ describe('failure', () => {
 		for (const reason of REASONS) {
 			expect(failure(reason, 'why')).toStrictEqual({ ok: false, reason, message: 'why' });
 		}
+	});
+
+	it('carries the stage when one is given, and no stage key otherwise', () => {
+		expect(failure('blocked', 'why', 'wall')).toStrictEqual({
+			ok: false,
+			reason: 'blocked',
+			message: 'why',
+			stage: 'wall'
+		});
+		for (const stage of ADAPTER_STAGES) {
+			expect(failure('fetch_failed', 'why', stage).stage).toBe(stage);
+		}
+		expect(Object.keys(failure('blocked', 'why'))).toEqual(['ok', 'reason', 'message']);
+		expect(Object.keys(failure('blocked', 'why', undefined))).toEqual(['ok', 'reason', 'message']);
+	});
+
+	it('unknown stage: throws for anything outside the list', () => {
+		for (const stage of ['nope', '', 'Wall', 'toString', '0']) {
+			expect(() => failure('blocked', 'why', stage as AdapterStage)).toThrow(
+				`unknown adapter stage: ${stage}`
+			);
+		}
+	});
+
+	it('stages are a closed list', () => {
+		expect(ADAPTER_STAGES).toStrictEqual([
+			'url',
+			'short_link',
+			'request',
+			'wall',
+			'landing',
+			'offer',
+			'parse',
+			'adapter'
+		]);
+	});
+
+	it('allows a product but never a price or any other key', () => {
+		const base = { ok: false, reason: 'blocked', message: 'why', stage: 'wall' } as const;
+		const named: CheckFailure = {
+			...base,
+			product: { shop: 'amazon-uk', productId: 'B000000000' }
+		};
+		// @ts-expect-error a failure never carries a price
+		const priced: CheckFailure = { ok: false, reason: 'blocked', message: 'why', pricePence: 1 };
+		// @ts-expect-error no key outside ok, reason, message, stage and product
+		const titled: CheckFailure = { ok: false, reason: 'blocked', message: 'why', title: 'x' };
+		const extra: CheckFailure = {
+			...base,
+			// @ts-expect-error a product is its shop and id only
+			product: { shop: 'amazon-uk', productId: 'B000000000', title: 'x' }
+		};
+		expect([named, priced, titled, extra]).toHaveLength(4);
+		expect(failure('blocked', 'why', 'wall')).not.toHaveProperty('product');
 	});
 
 	it('rejects bad input', () => {

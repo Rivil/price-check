@@ -53,6 +53,31 @@ const FAILURE_REASONS = {
 	fetch_failed: true
 } satisfies Record<FailureReason, true>;
 
+/**
+ * How far a check had got when it failed. A closed list, because it is sent in
+ * error reports: a stage is always one of these names, never free text.
+ */
+export const ADAPTER_STAGES = [
+	/** The URL is not one the shop supports. */
+	'url',
+	/** Following a short link. */
+	'short_link',
+	/** The product request, its timeout, or its HTTP status. */
+	'request',
+	/** The shop served a robot check. */
+	'wall',
+	/** The request ended on another site or page. */
+	'landing',
+	/** The page was read, but has no buyable offer or needs a variant. */
+	'offer',
+	/** The title or price was not found. */
+	'parse',
+	/** The adapter threw. */
+	'adapter'
+] as const;
+
+export type AdapterStage = (typeof ADAPTER_STAGES)[number];
+
 export const MAX_FAILURE_MESSAGE = 120;
 
 export type CheckSuccess = {
@@ -65,8 +90,24 @@ export type CheckSuccess = {
 	imageUrl: string | null;
 };
 
-/** A failure never carries a price: exactly these three keys. */
-export type CheckFailure = { ok: false; reason: FailureReason; message: string };
+/**
+ * The product a check found that the URL itself did not name: today, a short
+ * link that resolved before the failure. For error reports only, so it is
+ * neither stored nor shown.
+ */
+export type FailedProduct = { shop: string; productId: string };
+
+/**
+ * A failure never carries a price. Its keys are ok, reason, message and stage,
+ * plus product only when the check itself led from a link to a product.
+ */
+export type CheckFailure = {
+	ok: false;
+	reason: FailureReason;
+	message: string;
+	stage?: AdapterStage;
+	product?: FailedProduct;
+};
 
 export type CheckResult = CheckSuccess | CheckFailure;
 
@@ -90,7 +131,12 @@ export type ShopAdapter = {
 	identify?(url: URL): ProductIdentity | null;
 };
 
-export function failure(reason: FailureReason, message: string): CheckFailure {
+/** Never sets product: the adapter that resolved the link adds it. */
+export function failure(
+	reason: FailureReason,
+	message: string,
+	stage?: AdapterStage
+): CheckFailure {
 	if (!Object.hasOwn(FAILURE_REASONS, reason)) {
 		throw new Error(`unknown failure reason: ${String(reason)}`);
 	}
@@ -98,7 +144,9 @@ export function failure(reason: FailureReason, message: string): CheckFailure {
 	if (message.length > MAX_FAILURE_MESSAGE) {
 		throw new Error(`failure message longer than ${MAX_FAILURE_MESSAGE} chars: ${message}`);
 	}
-	return { ok: false, reason, message };
+	if (stage === undefined) return { ok: false, reason, message };
+	if (!ADAPTER_STAGES.includes(stage)) throw new Error(`unknown adapter stage: ${String(stage)}`);
+	return { ok: false, reason, message, stage };
 }
 
 /** Shortens free text (e.g. an error message) to fit a failure message. */
