@@ -103,6 +103,28 @@
         }
       ]
     },
+    "t-15": {
+      "files": [
+        "src/lib/server/db/check-failure.schema.ts",
+        "src/lib/server/db/check-failure.schema.spec.ts",
+        "drizzle/0012_check_failure_stage.sql",
+        "drizzle/meta/0012_snapshot.json",
+        "drizzle/meta/_journal.json",
+        "src/lib/server/db/migrate.spec.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/watches.spec.ts"
+      ],
+      "commit": "bc7a633",
+      "completed_at": "2026-12-11T11:33:49.246928Z",
+      "landmarks": [
+        {
+          "feature": "Check failure history",
+          "symbol": "checkFailure",
+          "loc": "src/lib/server/db/check-failure.schema.ts:20",
+          "what": "a nullable stage column says how far a failed check got and stays null for older rows"
+        }
+      ]
+    },
     "t-25": {
       "files": [
         "src/desktop/startup-error.ts",
@@ -431,6 +453,34 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "scripts/build-desktop.ts:191 discards the second pass's result, so a warning that only the real address provokes is not shown. With an address, outfile write errors also surface only as the generic withheld message, because the first pass has write: false.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-15": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "src/lib/server/db/migrate.spec.ts:660 ('a database already on 0012 is left as it is') pins the database to folderUpTo(12) but inserts through the current Drizzle checkFailure table. Drizzle names every declared column in an insert, so the next column added to check_failure will break this test for an unrelated reason. Raw SQL, as seedV015 uses, would avoid that.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/db/migrate.spec.ts:598 migrates the v0.1.5 database with the full migrations folder, as the task asks, but asserts the exact 0012 result (stage is the last column, cid 5, and all other schema is unchanged). Any later schema migration will require editing this test.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The extended 'schema matches snapshot' check in src/lib/server/db/migrate.spec.ts:735 compares name, type, nullability and whether a default exists. It does not compare default values, indexes or foreign keys, so drift in those still depends on running pnpm db:generate by hand.",
           "resolution": "non-blocking, left"
         }
       ]
