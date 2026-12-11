@@ -160,6 +160,24 @@
         }
       ]
     },
+    "t-21": {
+      "files": [
+        "src/hooks.server.ts",
+        "src/hooks.server.spec.ts",
+        "src/lib/server/scheduler.ts",
+        "src/lib/server/scheduler.spec.ts"
+      ],
+      "commit": "24c9589",
+      "completed_at": "2026-12-11T11:44:21.649252Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "handleError",
+          "loc": "src/hooks.server.ts:85",
+          "what": "hands unexpected route errors and (in the scheduler) crashed checks to the report bridge"
+        }
+      ]
+    },
     "t-25": {
       "files": [
         "src/desktop/startup-error.ts",
@@ -550,6 +568,20 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The 'reports bridge is published first' test deletes globalThis.__reportsSeenAtImport only on its success path, so a failing assertion leaves it set. It is harmless because the test also clears it at the start and nothing else in the diff reads it.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-21": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The catch in scheduler.ts failed() only covers a synchronous throw from onError. An onError that returned a rejecting promise would escape it as an unhandled rejection. The only production caller passes reportError, which handles rejections itself and returns void, so nothing is affected today.",
           "resolution": "non-blocking, left"
         }
       ]

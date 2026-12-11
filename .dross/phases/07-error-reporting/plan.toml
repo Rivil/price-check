@@ -438,7 +438,7 @@ test_contract = [
   '''if a failing due() does not give exactly one report and the next tick does not run, scheduler.spec fails''',
   '''if the console output of either differs from before, the existing log assertions fail''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-22"
