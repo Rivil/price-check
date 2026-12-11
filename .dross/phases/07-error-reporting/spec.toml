@@ -162,3 +162,7 @@ new = ["report-consent.json", "report-limits.json", "report-log.json", "report-f
   text = "Server limits before error reports reach users: rate limit on the report project's key, 'Prevent Storing of IP Addresses' on, no location database, web server log retention checked (Michal)"
   why = "07 decision server_limits; the consent text promises the IP address is not stored"
   target = "10-release-v0-2"
+
+[[deferred]]
+  text = "A product's page scrolls sideways in a 320 px window at 200% text size (about 429 px wide), and the footer's Source link is 18 px high, under the 24 px minimum"
+  why = "found by t-30; both are older than this phase and neither touches error reports"

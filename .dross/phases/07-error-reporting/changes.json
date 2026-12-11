@@ -396,6 +396,27 @@
         }
       ]
     },
+    "t-30": {
+      "files": [
+        "src/lib/nav.ts",
+        "src/lib/nav.spec.ts",
+        "src/routes/header.e2e.ts",
+        "src/routes/focus.e2e.ts",
+        "src/routes/layout.e2e.ts",
+        "src/routes/contrast.e2e.ts",
+        "src/routes/+layout.svelte"
+      ],
+      "commit": "aaa7098",
+      "completed_at": "2026-12-11T14:47:13.552279Z",
+      "landmarks": [
+        {
+          "feature": "Header navigation",
+          "symbol": "ITEMS",
+          "loc": "src/lib/nav.ts:15",
+          "what": "lists the header's links with Settings after Alerts"
+        }
+      ]
+    },
     "t-39": {
       "files": [
         "src/desktop/rejection-observer.ts",
@@ -1099,6 +1120,27 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "/Users/rivil/Development/price-check-app/src/lib/server/shops/index.ts re-exports the contract types (CheckFailure, FailureReason and others) but not AdapterStage, ADAPTER_STAGES or FailedProduct. Nothing needs them from there yet, and existing callers also import types.ts directly.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-30": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "No test pins the header's height at 1280 and 320 px. I read the last test_contract line as: the e2e test covers link size, and the author's report shows the measured heights. That report is not in the review context, so the heights are unconfirmed here. From the CSS, inline-block at the inherited 1.5 line height should leave the header's height unchanged.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The link height is exactly 24 px (1rem x 1.5) and the test compares with a strict \u003c 24 and no subpixel tolerance. That is fine at the current tokens, but any reduction of --text-base or --line-height will fail 'link target size'.",
           "resolution": "non-blocking, left"
         }
       ]

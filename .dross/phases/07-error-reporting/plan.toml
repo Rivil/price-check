@@ -650,13 +650,13 @@ id            = "t-30"
 wave          = 5
 depends_on    = ["t-28"]
 title         = "Link Settings and extend page checks"
-files         = ["src/lib/nav.ts", "src/lib/nav.spec.ts", "src/routes/header.e2e.ts", "src/routes/focus.e2e.ts", "src/routes/layout.e2e.ts", "src/routes/contrast.e2e.ts"]
+files         = ["src/lib/nav.ts", "src/lib/nav.spec.ts", "src/routes/header.e2e.ts", "src/routes/focus.e2e.ts", "src/routes/layout.e2e.ts", "src/routes/contrast.e2e.ts", "src/routes/+layout.svelte"]
 description   = '''
 NavHref and ITEMS gain Settings (/settings), after Alerts. nav.spec's "and nothing else" case is updated to the three items. /settings joins PAGES in header.e2e and focus.e2e, the layout.e2e page list (no horizontal scroll at 320 px with the third item) and contrast.e2e in both colour schemes. These run headless and locally against the shared web server, which has no bridge, so they cover the not-available state; t-31 covers the others. Size exception (6 files): one nav item and the page lists that pin it.
 '''
 covers        = ["c-3"]
-test_contract = ["if Settings is missing, misplaced or not aria-current on /settings, nav.spec and header.e2e fail", "if /settings has a tab stop without a visible focus outline, or text or a control border below the repo's contrast floor in light or dark, focus.e2e or contrast.e2e fails", "if the header or the page scrolls sideways at 320 px, layout.e2e fails", "if the consent card is on any page of the shared web e2e server, which has no bridge, layout.e2e fails (header, layout and focus e2e were shown not to notice it)"]
-status        = "pending"
+test_contract = ["if Settings is missing, misplaced or not aria-current on /settings, nav.spec and header.e2e fail", "if /settings has a tab stop without a visible focus outline, or text or a control border below the repo's contrast floor in light or dark, focus.e2e or contrast.e2e fails", "if the header or the page scrolls sideways at 320 px, layout.e2e fails", "if the consent card is on any page of the shared web e2e server, which has no bridge, layout.e2e fails (header, layout and focus e2e were shown not to notice it)", "if a header link is smaller than 24 by 24 CSS px, or the header's height at 1280 and 320 px differs from before this task's one style rule, header.e2e or layout.e2e fails for the size and the report shows the measured heights"]
+status        = "done"
 
 [[task]]
 id            = "t-31"
@@ -779,21 +779,14 @@ id            = "t-37"
 wave          = 9
 depends_on    = ["t-2", "t-34"]
 title         = "Guard packaged smoke, document reports"
-files         = ["e2e/packaged/launch-packaged.ts", "e2e/packaged/smoke.packaged.ts", "README.md"]
+files         = ["e2e/packaged/launch-packaged.ts", "e2e/packaged/smoke.packaged.ts", "README.md", "ARCHITECTURE.md"]
 description   = '''
 Observed in PR CI only. The packaged smoke also runs on release builds, which carry the real address, so it must never consent: it never clicks either button and never writes a consent file. launch-packaged.ts sets PRICE_CHECK_REPORT_OVERRIDE to a loopback fake server in every launch.
 smoke.packaged.ts asserts that exactly one of two states holds: no address (no card, Settings says not available) or an address (the card is shown, unanswered); that no consent file exists at the end; and that the fake server saw no connection. On a pull_request run the state must be "no address" although the override is set, which shows that a packaged app ignores it and that PR builds carry none. It also checks server frames in the real packaged layout, which needs no consent: drop a table through a second connection to the test's database, load / through the control channel's appGet, then read /reports/diagnostics the same way. The app's captured output holds no address-shaped string (REPORT_ADDRESS_SHAPE from t-7); a failure says so without printing the match.
 README: a short "Error reports" section: off until you say yes, what a report contains and never contains (the locked wording's facts), where to change it, and how to save the diagnostics instead. Line 3 says "no service in the middle", which stays true for price checks; make the one exception clear. No server name or address and nothing about the report endpoint.
 '''
 covers        = ["c-1", "c-8", "c-11", "c-12", "c-13"]
-test_contract = [
-  '''if a packaged PR build shows the card or an available state with the override set, smoke.packaged fails''',
-  '''if the fake server records a connection, or a consent file holding any answer exists after the smoke, smoke.packaged fails''',
-  '''if the app's output contains an address-shaped string, smoke.packaged fails without printing it''',
-  '''if the README gains an address-shaped string, repo-hygiene.spec fails''',
-  '''observed: the packaged steps of test (linux), (macos) and (windows) green in PR CI''',
-  '''if the packaged app's diagnostics hold the server error without a src/ or build/ frame, or with app.asar, '..' or an absolute path in one, smoke.packaged 'packaged server frames' fails''',
-]
+test_contract = ["if a packaged PR build shows the card or an available state with the override set, smoke.packaged fails", "if the fake server records a connection, or a consent file holding any answer exists after the smoke, smoke.packaged fails", "if the app's output contains an address-shaped string, smoke.packaged fails without printing it", "if the README gains an address-shaped string, repo-hygiene.spec fails", "observed: the packaged steps of test (linux), (macos) and (windows) green in PR CI", "if the packaged app's diagnostics hold the server error without a src/ or build/ frame, or with app.asar, '..' or an absolute path in one, smoke.packaged 'packaged server frames' fails", "if ARCHITECTURE.md still says the header has Watchlist and Alerts only, or does not mention Settings, the consent card and the report path in main, the diff review rejects it (no private host name in it)"]
 status        = "pending"
 
 [[task]]
