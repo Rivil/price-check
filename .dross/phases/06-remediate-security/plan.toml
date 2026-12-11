@@ -584,5 +584,5 @@ files = ["scripts/release-workflow.spec.ts"]
 description = "Spec only. Fifth verify (2026-12-11): the lock decides where the sign-macos block ends by its own idea of a blank line, which differs from YAML's when a line holds whitespace other than spaces, so lines added after the job's last line can escape the comparison. Make expectSignJobLocked refuse any character in release.yml other than a newline and printable ASCII (after CRLF normalisation), which replaces the current list of line breaks. release.yml has none today. Keep LOCK_REASON as the failure message. Also make sure a line of spaces only, at any indent, does not end the block early. Don't change release.yml or workflow-policy.ts."
 covers = ["c-26"]
 test_contract = ["if the lock ignores a step added after the job's last line behind a whitespace-only line holding a tab, a release-workflow.spec case fails; it is red on the old lock", "if the lock ignores a tab-indented line, or a step behind a line of spaces at any indent, a release-workflow.spec case fails", "the existing lone CR, NEL and Unicode line separator cases still fail the lock, and the unchanged release.yml, LF or CRLF, still passes"]
-status = "pending"
+status = "done"
 depends_on = ["t-38"]

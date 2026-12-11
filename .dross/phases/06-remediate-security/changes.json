@@ -481,6 +481,13 @@
       "commit": "5204ba3251e38333c123087e35825cfef79cbde0",
       "completed_at": "2026-12-11T08:18:25.630363Z"
     },
+    "t-39": {
+      "files": [
+        "scripts/release-workflow.spec.ts"
+      ],
+      "commit": "aaf5b926f369d89d8cd47f59bbf37b5b1c177cd8",
+      "completed_at": "2026-12-11T08:36:23.661538Z"
+    },
     "t-4": {
       "files": [
         "src/lib/server/local-request.ts",
@@ -1796,6 +1803,19 @@
           "severity": "NOTE",
           "criterion": "c-26",
           "text": "The diff also refuses non-printable-ASCII characters and $'...' quoting, and makes a blank line end a continuation. The task record does not list these, but they fit its 'prefer refusing too much' instruction and each has a test.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-39": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In scripts/release-workflow.spec.ts, only the two-space indent in the whitespace-only-line cases, and only the '  \\t- run' line in the tab-indent case, depend on the new character check. The column-0 variants are also refused as unlisted workflow-level lines, and the six-space variants by the text comparison. Each case still goes red on the old lock, so coverage is sound.",
           "resolution": "non-blocking, left"
         }
       ]
