@@ -69,6 +69,22 @@
         }
       ]
     },
+    "t-39": {
+      "files": [
+        "src/desktop/rejection-observer.ts",
+        "src/desktop/rejection-observer.spec.ts"
+      ],
+      "commit": "bd19cf3",
+      "completed_at": "2026-12-11T10:53:07.569961Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "observeRejections",
+          "loc": "src/desktop/rejection-observer.ts:76",
+          "what": "hands unhandled rejections to a callback while keeping the warnings and exit code Electron gives without a listener"
+        }
+      ]
+    },
     "t-4": {
       "files": [
         "src/desktop/report-frames.ts",
@@ -236,6 +252,35 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "/Users/rivil/Development/price-check-app/src/lib/server/shops/index.ts re-exports the contract types (CheckFailure, FailureReason and others) but not AdapterStage, ADAPTER_STAGES or FailedProduct. Nothing needs them from there yet, and existing callers also import types.ts directly.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-39": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The child processes run the repo's Node (.node-version is 24.14.0), not the v24.23.0 inside Electron 45.6.1. Parity with Electron's own Node therefore rests on the source reading, plus the 'baseline checked for this Electron' version pin.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The rejection id can be lower than the one in Node's later 'handled asynchronously' warning, and the --trace-warnings trace differs. Both are documented in the rejection-observer.ts header, and the contract normalises the id.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "hasOwnStack is typed as narrowing to { stack: string }, but it only checks that an own 'stack' property exists. Non-string stacks are handled at runtime by emitWarning throwing into the catch, and the spec covers that.",
           "resolution": "non-blocking, left"
         }
       ]

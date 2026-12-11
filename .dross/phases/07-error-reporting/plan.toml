@@ -565,7 +565,7 @@ test_contract = [
   '''if a reason with a throwing stack getter, a Symbol or null raises an uncaught exception, rejection-observer.spec fails''',
   '''if package.json's electron version is not 45.6.1, rejection-observer.spec 'baseline checked for this Electron' fails and asks for the source line to be read again''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-26"
