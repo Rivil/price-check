@@ -244,6 +244,21 @@
         }
       ]
     },
+    "t-41": {
+      "files": [
+        ".gitleaks.toml"
+      ],
+      "commit": "49938a5",
+      "completed_at": "2026-12-11T11:46:51.710278Z",
+      "landmarks": [
+        {
+          "feature": "Secret scan",
+          "symbol": "allowlists",
+          "loc": ".gitleaks.toml:62",
+          "what": "allows the one made-up report key in the report client tests and nothing else"
+        }
+      ]
+    },
     "t-5": {
       "files": [
         "src/desktop/report-consent.ts",
@@ -698,6 +713,28 @@
           "severity": "NOTE",
           "criterion": "c-8",
           "text": "On Windows the app root is compared case-insensitively, but the first segment inside it is not (APP_FOLDERS.has(inside[0])). A frame under '...\\app.asar\\BUILD\\x.js' would be dropped. That loses a frame and leaks nothing, and is unlikely because V8 keeps the case used at import.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-41": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "The full-history scan and the throwaway-repo width check are command-run checks that this review could not execute. By reading, the entry's path and value match the KEY constant at src/desktop/report-client.spec.ts:23, and AND limits the allowance to that file and value.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "scripts/gitleaks-config.spec.ts only rejects '.*' and '.+' as regexes, so it would not catch a later loosening of this entry to a pattern such as [0-9a-f]{32}. This limit was there before the diff and applies to every generic-api-key entry; the value added here is an exact literal.",
           "resolution": "non-blocking, left"
         }
       ]

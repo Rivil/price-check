@@ -1,4 +1,4 @@
-task_seq = 40
+task_seq = 41
 [phase]
 id = "07-error-reporting"
 
@@ -439,6 +439,17 @@ test_contract = [
   '''if the console output of either differs from before, the existing log assertions fail''',
 ]
 status        = "done"
+
+[[task]]
+id = "t-41"
+wave = 4
+title = "Allowlist the fake report key in the client tests"
+files = [".gitleaks.toml"]
+description = "The secret scan flags the made-up 32-hex KEY in src/desktop/report-client.spec.ts (added by t-13, commit e5e922d, found before it was pushed). CI scans the whole history, so changing the spec would not clear it, and .gitleaksignore is ruled out by the config's own header. Add one [[allowlists]] entry in the existing form: generic-api-key, condition AND, the exact anchored file and the exact fake value. No other file or value."
+covers = ["c-12"]
+test_contract = ["if a gitleaks scan of the full history (the CI command) reports anything, the task is not done", "if a different 32-hex key in the same file, or the same value in another file, is no longer reported, the entry is too wide (checked in a throwaway repo)", "if the entry lacks the exact anchored path, the pinned value or condition AND, gitleaks-config.spec fails"]
+status = "done"
+depends_on = ["t-13"]
 
 [[task]]
 id            = "t-22"
