@@ -1,4 +1,4 @@
-task_seq = 36
+task_seq = 37
 [phase]
 id = "06-remediate-security"
 
@@ -553,3 +553,14 @@ covers = ["c-8", "c-10", "c-11", "c-26"]
 test_contract = ["if workflow-policy.ts checks only one -v of a printf, a FORBIDDEN case with 'printf -v A -v PATH x' in a secret-bearing job fails; it is red on the old code", "if collect() returns no violation for an unexpected API reply (/rulesets 200 with a null body), repo-settings.spec fails on exit code 1", "if parseAudit accepts a report with an error key beside valid advisories and metadata, audit-shipped.spec's 'fails closed on' row, which also asserts the message, fails", "if verify-packaged.ts accepts a fuse wire one byte short with every required fuse present, verify-packaged.spec fails"]
 status = "done"
 depends_on = ["t-34", "t-35"]
+
+[[task]]
+id = "t-37"
+wave = 12
+title = "Pin an input redirection before printf's options"
+files = ["scripts/workflow-policy.spec.ts"]
+description = "Spec only, one row. Third verify (2026-12-11): no test has an input redirection between a program and its options. The checker drops it before reading the command (workflow-policy.ts:370) and refuses the line today, but two mutants on that line survive. Add ['printf <in -v PATH x', 'PATH'] to the loader-variable table. Don't change the checker."
+covers = ["c-26"]
+test_contract = ["if workflow-policy.ts:370 stops treating < as a redirection, the loader-variable row 'printf <in -v PATH x' in workflow-policy.spec fails"]
+status = "done"
+depends_on = ["t-36"]

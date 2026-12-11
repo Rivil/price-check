@@ -465,6 +465,13 @@
       "commit": "89b165c6787edcad1076998a78ad42611b114623",
       "completed_at": "2026-12-11T07:39:40.707887Z"
     },
+    "t-37": {
+      "files": [
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "c788862af3e3be79680f49bc75e6114d0120a470",
+      "completed_at": "2026-12-11T07:56:48.622332Z"
+    },
     "t-4": {
       "files": [
         "src/lib/server/local-request.ts",
@@ -1757,6 +1764,10 @@
           "resolution": "non-blocking, left"
         }
       ]
+    },
+    "t-37": {
+      "outcome": "pass",
+      "rounds": 1
     },
     "t-4": {
       "outcome": "pass",
