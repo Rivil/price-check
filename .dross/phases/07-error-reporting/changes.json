@@ -2,5 +2,38 @@
   "phase": "07-error-reporting",
   "base": "milestone/v0.2",
   "base_commit": "4b0c9783dd406416f9f9a3146c184c77be3ef57e",
-  "tasks": {}
+  "tasks": {
+    "t-1": {
+      "files": [
+        "package.json",
+        ".gitleaks.toml"
+      ],
+      "commit": "7fc4d3e",
+      "completed_at": "2026-12-11T09:26:48.257512Z",
+      "landmarks": [
+        {
+          "feature": "Secret scanning",
+          "symbol": "allowlists",
+          "loc": ".gitleaks.toml:80",
+          "what": "the 07 phase's tests.json path joins the survivor-id allowlist"
+        }
+      ]
+    }
+  },
+  "reviews": {
+    "t-1": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "The second test_contract line (package.json version equals the first three parts of `dross state get version`) is a manual pre-commit observation. .dross/state.json is untracked and outside this review, so only the package.json half (0.2.2) is confirmed here; the 0.2.2.0 state value is not.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    }
+  }
 }

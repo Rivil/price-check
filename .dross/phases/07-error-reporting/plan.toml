@@ -29,7 +29,7 @@ test_contract = [
   '''if the 07 row is missing, unanchored or misspelt, gitleaks-config.spec 'every phase allowlisted' fails (red today)''',
   '''if package.json's version is not the first three parts of `dross state get version`, the bump is incomplete (both observed as 0.2.2 and 0.2.2.0 before the commit)''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-2"
