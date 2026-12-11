@@ -454,6 +454,17 @@
       "completed_at": "2026-12-11T07:21:27.298866Z",
       "notes": "28 killed in ranged Stryker, 18 killed by hand-spliced runs in a copy, 4 equivalent (audit-shipped 93:39, repo-settings 248:7 true and 277:3 left true, sign-mac 174:10)"
     },
+    "t-36": {
+      "files": [
+        "scripts/audit-shipped.spec.ts",
+        "scripts/repo-settings.spec.ts",
+        "scripts/verify-packaged.spec.ts",
+        "scripts/workflow-policy.spec.ts",
+        "scripts/workflow-policy.ts"
+      ],
+      "commit": "89b165c6787edcad1076998a78ad42611b114623",
+      "completed_at": "2026-12-11T07:39:40.707887Z"
+    },
     "t-4": {
       "files": [
         "src/lib/server/local-request.ts",
@@ -1729,6 +1740,20 @@
           "severity": "NOTE",
           "criterion": "c-26",
           "text": "The 'takes an existing .app directory' spawn case in scripts/sign-mac.spec.ts loads the real electron-builder through loadBuilderFrom(SIGNING_DIR). Without signing/node_modules it resolves to the root devDependency, so it depends on the root install. The invalid version stops it before build().",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-36": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-26",
+          "text": "printfTargets (scripts/workflow-policy.ts:408-410) sees words after quote removal, so a harmless quoted format such as printf '[%s]' x or printf '*' in a secret-bearing job is refused as 'cannot classify'. This fails closed and no shipped workflow hits it, but the message does not say that the format operand is the cause.",
           "resolution": "non-blocking, left"
         }
       ]
