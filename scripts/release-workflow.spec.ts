@@ -8,7 +8,8 @@
 // release path verifies its layout and fuses and runs the packaged smoke before
 // uploading; any failed job publishes nothing, and publish refuses an existing release
 // or draft for the tag. SHA pins, the permissions allowlist and what a secret-bearing
-// job may run are `pnpm ci:policy`'s (scripts/workflow-policy.ts).
+// job may run are `pnpm ci:policy`'s (scripts/workflow-policy.ts). The sign-macos job is
+// also locked line by line (SIGN_JOB_TEXT).
 //
 // The publish script is also run under bash with a stub gh on PATH (the c-4 empty and
 // idempotency edges), and sign-macos's check of the unsigned tar against planted and
@@ -450,6 +451,203 @@ describe('macOS: build unsigned, sign, verify the signed release', () => {
 		expect(layout).toBeGreaterThan(unpack);
 		expect(signed).toBeGreaterThan(unpack);
 		expect(upload).toBeGreaterThan(signed);
+	});
+});
+
+/**
+ * The sign-macos job as it stands in release.yml, after the workflow-level keys that
+ * reach it. ci:policy reads shell, so it can disagree with bash about what a line runs;
+ * this copy cannot. Change it only in a change that means to alter what runs beside the
+ * signing secrets (an action's SHA bump included).
+ */
+const SIGN_JOB_TEXT = `defaults:
+  run:
+    # Windows runners otherwise default to PowerShell.
+    shell: bash
+  sign-macos:
+    name: sign (macos)
+    needs: [tag, build-macos]
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: read
+    env:
+      RELEASE_VERSION: \${{ needs.tag.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      # Into a fresh dir under RUNNER_TEMP, never over the checkout: the artefact comes
+      # from the build job, and extracted into the workspace it could replace
+      # scripts/sign-mac.ts, which runs below with the signing secrets (SEC-18).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-unsigned
+          path: \${{ runner.temp }}/macos-unsigned
+      # Only exactly one regular file, mac-unsigned.tar, whose sha256 is build-macos's
+      # output, is unpacked, and into dist-packaged: tar refuses .. and symlinked paths,
+      # so nothing lands in scripts/ or signing/. The sha256 arrives by env, never
+      # spliced into the script.
+      - name: check and unpack the unsigned app
+        run: |
+          set -euo pipefail
+          shopt -s nullglob dotglob
+          set -- "$RUNNER_TEMP/macos-unsigned"/*
+          test "$#" -eq 1
+          test "$1" = "$RUNNER_TEMP/macos-unsigned/mac-unsigned.tar"
+          test -f "$1"
+          test ! -L "$1"
+          printf '%s  %s\\n' "$UNSIGNED_SHA256" "$1" | shasum -a 256 -c --strict -
+          mkdir -p dist-packaged
+          tar -xf "$RUNNER_TEMP/macos-unsigned/mac-unsigned.tar" -C dist-packaged
+        env:
+          UNSIGNED_SHA256: \${{ needs.build-macos.outputs.unsigned-sha256 }}
+      - name: install the signing toolchain
+        run: pnpm install --dir signing --ignore-workspace --frozen-lockfile --ignore-scripts
+      # The trap is set before the key is written, so the decoded .p8 leaves
+      # RUNNER_TEMP when this step exits, passed or failed (c-15).
+      - name: sign and notarise
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/AuthKey.p8"' EXIT
+          printf '%s' "$APPLE_API_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          export APPLE_API_KEY="$RUNNER_TEMP/AuthKey.p8"
+          node scripts/sign-mac.ts --version "$RELEASE_VERSION" --app "dist-packaged/mac-universal/Price Check.app"
+        env:
+          CSC_LINK: \${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: \${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY_P8_BASE64: \${{ secrets.APPLE_API_KEY_P8_BASE64 }}
+          APPLE_API_KEY_ID: \${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: \${{ secrets.APPLE_API_ISSUER }}
+      # The signed .app and the release files it was wrapped in, for verify-macos.
+      - name: pack the signed release
+        run: tar -cf mac-signed.tar -C dist-packaged .
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-signed
+          path: mac-signed.tar
+          if-no-files-found: error
+          retention-days: 7`;
+
+const LOCK_REASON =
+	'release.yml changed what reaches sign-macos, the one job that holds the Developer ID certificate and the notary key. ' +
+	'Anything it runs can read them, so its text is locked: check every changed line, then update SIGN_JOB_TEXT on purpose';
+
+/** Workflow-level keys that cannot change what a job with its own permissions runs. */
+const NOT_REACHING = ['name: release', 'on:', 'permissions:', 'concurrency:', 'jobs:'];
+
+const indentOf = (line: string) => / */.exec(line)![0].length;
+const isCode = (line: string) => !/^ *(#|$)/.test(line);
+
+/**
+ * The block whose key is lines[at]: up to the next key at its indent or less, without
+ * the blanks and comments that lead into that key. A shallow comment does not end it:
+ * YAML reads the lines below one as the same block.
+ */
+function wholeBlock(lines: string[], at: number): string[] {
+	const indent = indentOf(lines[at]);
+	let end = at + 1;
+	while (end < lines.length && !(isCode(lines[end]) && indentOf(lines[end]) <= indent)) end++;
+	while (
+		!isCode(lines[end - 1]) &&
+		(lines[end - 1].trim() === '' || indentOf(lines[end - 1]) <= indent)
+	)
+		end--;
+	return lines.slice(at, end);
+}
+
+/**
+ * Everything in a release.yml that reaches sign-macos: each workflow-level block not
+ * listed in NOT_REACHING (so an env: under any spelling), then the job.
+ */
+function reachesSignJob(source: string): string {
+	const lines = source.replace(/\r\n/g, '\n').split('\n');
+	const starts = (pred: (line: string) => boolean) => lines.flatMap((l, i) => (pred(l) ? [i] : []));
+	return [
+		...starts((l) => isCode(l) && indentOf(l) === 0 && !NOT_REACHING.includes(l)),
+		...starts((l) => l === `  ${SIGN_JOB}:`)
+	]
+		.flatMap((at) => wholeBlock(lines, at))
+		.join('\n');
+}
+
+function expectSignJobLocked(source: string): void {
+	// YAML also breaks lines at these, so a comment could hide a step behind one.
+	expect(source.replace(/\r\n/g, '\n'), LOCK_REASON).not.toMatch(/[\r\u0085\u2028\u2029]/);
+	expect(reachesSignJob(source), LOCK_REASON).toBe(SIGN_JOB_TEXT);
+}
+
+describe('sign-macos text lock', () => {
+	const refused = (source: string) =>
+		expect(() => expectSignJobLocked(source)).toThrow(LOCK_REASON);
+	/** release.yml with `line` inserted after the sign-macos line `after`. */
+	const insertAfter = (after: string, line: string) => {
+		const lines = text.split('\n');
+		const at = lines.indexOf(after, lines.indexOf(`  ${SIGN_JOB}:`));
+		expect(at).toBeGreaterThan(0);
+		return lines.toSpliced(at + 1, 0, line).join('\n');
+	};
+	const LAST = SIGN_JOB_TEXT.split('\n').at(-1)!;
+
+	it('holds release.yml to the copy in this spec', () => {
+		expectSignJobLocked(text);
+	});
+
+	it('reads a CRLF checkout the same', () => {
+		expectSignJobLocked(text.replace(/\n/g, '\r\n'));
+	});
+
+	it.each([
+		['a command', '          umask 077', '          pnpm build'],
+		['a comment', '          umask 077', '          # note'],
+		['a comment ending in a backslash', '          umask 077', '          # note \\'],
+		['a blank line', '          umask 077', ''],
+		['a continuation', '          mkdir -p dist-packaged', '            \\'],
+		['a job key', '    environment: release', '    container: node'],
+		['a step at the end', LAST, '      - run: pnpm build'],
+		['a comment at the end', LAST, '          # note'],
+		['a step below a shallow comment', LAST, '  # note\n      - run: pnpm build'],
+		['a step behind a lone CR', LAST, '  # note\r      - run: pnpm build']
+	])('fails when the job gains %s', (_name, after, line) => {
+		refused(insertAfter(after, line));
+	});
+
+	it('fails when any one of its lines is removed or changed', () => {
+		const lines = text.split('\n');
+		const start = lines.indexOf(`  ${SIGN_JOB}:`);
+		const length = wholeBlock(lines, start).length;
+		expect(length).toBeGreaterThan(50);
+		for (let i = start; i < start + length; i++) {
+			refused(lines.toSpliced(i, 1).join('\n'));
+			refused(lines.with(i, `${lines[i]} \\`).join('\n'));
+		}
+	});
+
+	it.each([
+		['an env', 'env:\n  FOO: x\n'],
+		['a quoted env', '"env":\n  FOO: x\n'],
+		['a flow-style env', 'env: { FOO: x }\n']
+	])('fails when the workflow gains %s, before or after its jobs', (_name, env) => {
+		refused(text.replace('\njobs:\n', () => `\n${env}\njobs:\n`));
+		refused(`${text}${env}`);
+	});
+
+	it('fails when the workflow defaults change', () => {
+		refused(text.replace('    shell: bash\n', '    shell: bash\n    working-directory: signing\n'));
+	});
+
+	it('leaves the other jobs and the comments around sign-macos free to change', () => {
+		const changed = text
+			.replace('  verify-macos:\n', '  # Another note.\n\n  verify-macos:\n')
+			.replace('    name: publish\n', '    name: publish the release\n');
+		expect(changed).not.toBe(text);
+		expectSignJobLocked(changed);
 	});
 });
 

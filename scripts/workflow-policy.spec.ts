@@ -776,6 +776,11 @@ describe('secret-bearing jobs', () => {
 			'$PNPM build',
 			// bash assigns a printf's last -v, not its first.
 			'printf -v A -v PATH x',
+			// bash expands the first to PATH=x A=x and stores the second's fd in PATH.
+			'export {PATH,A}=x',
+			'echo {PATH}>f',
+			// $'…' ends at its second ', so the build is outside the quotes.
+			"echo $'\\'' ; pnpm build ; echo \\'",
 			'cat <<EOF',
 			'echo "unclosed'
 		];
@@ -818,6 +823,76 @@ describe('secret-bearing jobs', () => {
 			expect(report(text)).toEqual([
 				[lineOf(text, 'echo a'), "secret-bearing job 'sign' may not run 'pnpm build'"]
 			]);
+		});
+
+		// Lines bash joins, or does not, differently from a reader that only looks for a
+		// trailing backslash: refused at the line that misleads, never read further.
+		const COMMENT = 'a backslash that ends a comment continues nothing';
+		const TRAILING = 'a backslash before trailing whitespace continues nothing';
+		const SPLIT = 'a continuation needs a space before its backslash';
+		const ASCII = 'a character outside printable ASCII';
+		const FORBIDDEN_JOINS: [string, string[], string][] = [
+			['a comment ending in a backslash', ['# note \\', 'pnpm build'], COMMENT],
+			['a comment ending in two backslashes', ['# note \\\\', 'echo a'], COMMENT],
+			['a trailing comment ending in a backslash', ['echo a # b \\', 'pnpm build'], COMMENT],
+			['a comment right after a separator', ['echo a;#b \\', 'pnpm build'], COMMENT],
+			['a backslash and a trailing space', ['echo a \\ ', 'pnpm build'], TRAILING],
+			['a backslash and a trailing tab', ['echo a \\\t', 'pnpm build'], TRAILING],
+			['a backslash and two trailing spaces', ['echo a \\  ', 'pnpm build'], TRAILING],
+			['a backslash and a trailing space and tab', ['echo a \\ \t', 'pnpm build'], TRAILING],
+			['a word split over an indented line', ['tr\\', '  ue'], SPLIT],
+			['a word split over an unindented line', ['tr\\', 'ue'], SPLIT],
+			['an escaped space before the backslash', ['FOO=\\ \\', '  npx'], SPLIT],
+			['an escaped backslash before the continuation', ['echo a \\\\\\', '  b'], SPLIT],
+			['a lone CR, a line break to YAML', ['echo a\rpnpm build'], ASCII],
+			['a no-break space before a #', ['\u00a0# a; pnpm build'], ASCII]
+		];
+
+		it.each(FORBIDDEN_JOINS)('refuses %s', (_name, lines, reason) => {
+			const text = job(signSteps(`      - run: |\n${block(lines)}`));
+			const at = text.split('\n').indexOf(`          ${lines[0]}`) + 1;
+			expect(report(text)).toEqual([
+				[at, `secret-bearing job 'sign': cannot classify '${lines[0].trim()}': ${reason}`]
+			]);
+		});
+
+		it.each(['', '            '])('ends a continued command at a blank line (%j)', (blank) => {
+			const body = `${block(['echo a \\'])}${blank}\n${block(['pnpm build'])}`;
+			const text = job(signSteps(`      - run: |\n${body}`));
+			expect(report(text)).toEqual([
+				[lineOf(text, '          pnpm build'), "secret-bearing job 'sign' may not run 'pnpm build'"]
+			]);
+		});
+
+		it.each([
+			['an indented argument', ['echo a \\', '  b']],
+			['an argument at the same indent', ['echo a \\', 'b']],
+			[
+				'several lines',
+				['node scripts/sign-mac.ts \\', '  --version 1.0.0 \\', '  --app "x y.app"']
+			],
+			['a tab before the backslash', ['echo a\t\\', '  b']],
+			['$# on the continued line', ['test "$#" -eq 1 \\', '  && echo one']],
+			['a comment after the last line', ['echo a \\', '  b # pnpm build']]
+		])('allows a continuation with %s', (_name, lines) => {
+			expect(report(job(signSteps(`      - run: |\n${block(lines)}`)))).toEqual([]);
+		});
+
+		it('allows a comment line with no backslash at its end', () => {
+			expect(report(job(signSteps(`      - run: |\n${block(['# a \\ b', 'echo a'])}`)))).toEqual(
+				[]
+			);
+		});
+
+		it.each([
+			['double quotes', 'echo "{PATH}" "${HOME}"'],
+			['single quotes', "echo '{a,b}'"]
+		])('allows braces in %s', (_name, cmd) => {
+			expect(report(job(signSteps(`      - run: |\n${block([cmd])}`)))).toEqual([]);
+		});
+
+		it('lets a job with no signing secret join lines any way', () => {
+			expect(report(job(`      - run: |\n${block(['# a \\', 'tr\\', '  ue {a,b}'])}`))).toEqual([]);
 		});
 
 		// In a block, so YAML's own quoting and comments leave the line to the shell reader.

@@ -16,7 +16,11 @@
 //   `tar -xf|-cf <file> [-C <dir>] [members]`, the p8 trap, `pnpm install --dir signing
 //   --frozen-lockfile --ignore-scripts [--ignore-workspace]` and
 //   `node scripts/sign-mac.ts …`. Anything else, including a command substitution, a
-//   heredoc, a folded run or a command it cannot split, is a violation. So is setting a
+//   heredoc, a folded run or a command it cannot split, is a violation. So is a line bash
+//   may read differently from this checker, refused rather than interpreted: a backslash
+//   that ends a comment, precedes trailing whitespace or splits a word across lines, a
+//   character outside printable ASCII, an unquoted { (a brace expansion, a {NAME}
+//   redirection; write "${NAME}" quoted) and $'…' quoting. So is setting a
 //   LOADER_VARIABLES name (NODE_OPTIONS, PATH, PERL5OPT, DYLD_*…) by a NAME=x word,
 //   export, any printf -v or an env: key there or at workflow level, and any mention of
 //   $GITHUB_ENV or $GITHUB_PATH in its runs: each would make an allowed command load
@@ -272,7 +276,9 @@ const PLAIN_SHELL = new Set([
 
 type Pathed = { entry: Entry; path: string[]; key: string | null };
 type ScriptLine = { line: number; text: string };
-type Script = { style: 'inline' | 'literal' | 'folded'; escaped: boolean; lines: ScriptLine[] };
+/** A script line as written (`raw`) and trimmed (`text`). */
+type RawLine = ScriptLine & { raw: string };
+type Script = { style: 'inline' | 'literal' | 'folded'; escaped: boolean; lines: RawLine[] };
 
 const valueOf = (entry: Entry) => KEY.exec(entry.text.replace(/^-\s*/, ''))?.[2] ?? '';
 const isComment = (text: string) => text.trim().startsWith('#');
@@ -284,17 +290,37 @@ function runScript(raw: string[], entry: Entry): Script {
 	if (!BLOCK_SCALAR.test(entry.text)) {
 		// A double-quoted YAML value turns \n into a line break the shell then sees.
 		const escaped = value.startsWith('"') && value.includes('\\');
-		return { style: 'inline', escaped, lines: [{ line: entry.line, text: unquote(value) }] };
+		const text = unquote(value);
+		return { style: 'inline', escaped, lines: [{ line: entry.line, text, raw: text }] };
 	}
 	// Same rule as entries(): the body is indented past the key's column.
 	const column = entry.indent + (entry.text.length - bare.length);
-	const lines: ScriptLine[] = [];
+	const lines: RawLine[] = [];
 	for (let i = entry.line; i < raw.length; i++) {
-		if (raw[i].trim() === '') continue;
-		if (raw[i].length - raw[i].trimStart().length <= column) break;
-		lines.push({ line: i + 1, text: raw[i].trim() });
+		const text = raw[i].trim();
+		// A blank line stays: it ends a command continued onto it.
+		if (text !== '' && raw[i].length - raw[i].trimStart().length <= column) break;
+		lines.push({ line: i + 1, text, raw: raw[i] });
 	}
 	return { style: value.startsWith('>') ? 'folded' : 'literal', escaped: false, lines };
+}
+
+/**
+ * Why bash may not read this line, or join it to the next, as logicalLines and
+ * shellCommands do. Null for a plain line and an ordinary continuation (`cmd \`).
+ */
+function misreadReason({ text, raw }: RawLine): string | null {
+	// YAML breaks a line at a lone CR or a NEL, and trim() strips spaces bash keeps.
+	if (/[^\t -~]/.test(raw)) return 'a character outside printable ASCII';
+	if (/\\\s+$/.test(raw)) return 'a backslash before trailing whitespace continues nothing';
+	const tail = /\\+$/.exec(text)?.[0].length ?? 0;
+	if (tail === 0) return null;
+	// Any # that could start a comment, quoted or not.
+	if (/(^|[\s;&|()<>])#/.test(text)) return 'a backslash that ends a comment continues nothing';
+	// An escaped space is part of a word, so it does not count as the space before.
+	if (tail % 2 === 1 && !/[^\\][ \t]\\$/.test(text))
+		return 'a continuation needs a space before its backslash';
+	return null;
 }
 
 /** Joins backslash-continued lines (an odd run of trailing backslashes). */
@@ -320,7 +346,9 @@ function logicalLines(lines: ScriptLine[]): ScriptLine[] {
 /**
  * One shell line as its simple commands' words, quotes removed and redirections
  * dropped. Null when it cannot tell what runs: a command substitution, process
- * substitution, heredoc, unbalanced quote or dangling redirection.
+ * substitution, heredoc, unbalanced quote, dangling redirection, unquoted { (a brace
+ * expansion or a {NAME} redirection makes other words of it) or $'…' (its \' does not
+ * end the quote).
  */
 function shellCommands(line: string): string[][] | null {
 	if (/\$\(|`|<\(|>\(|<</.test(line)) return null;
@@ -364,6 +392,8 @@ function shellCommands(line: string): string[][] | null {
 			endWord();
 		} else if (c === '#' && word === null) {
 			break;
+		} else if (c === '{' || (c === '$' && line[i + 1] === "'")) {
+			return null;
 		} else if (c === ';' || c === '&' || c === '|') {
 			if (target && word === null) return null;
 			endCommand();
@@ -637,6 +667,11 @@ function checkSecretRun(file: string, where: string, runLine: number, script: Sc
 		return [at(runLine, `${where}: a folded run (>) cannot be classified`)];
 	if (script.escaped)
 		return [at(runLine, `${where}: an escaped double-quoted run cannot be classified`)];
+	const misread = script.lines.flatMap((l) => {
+		const reason = misreadReason(l);
+		return reason ? [at(l.line, `${where}: cannot classify '${l.text}': ${reason}`)] : [];
+	});
+	if (misread.length > 0) return misread;
 	const out: Violation[] = [];
 	for (const { line, text } of logicalLines(script.lines)) {
 		// Any mention, not just a parsed redirect: tee, cp and $VAR indirection write too.
