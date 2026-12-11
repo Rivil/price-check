@@ -9,6 +9,8 @@ import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -657,11 +659,12 @@ describe('with the real parts', () => {
 		await vi.waitFor(() => expect(server.requests.map((r) => r.complete)).toEqual([true]));
 		await reporter.setAnswer('no');
 		expect(await Promise.all(sends)).toEqual(['dropped']);
+		// Another connection, even an empty one, would show the server the IP address again.
+		// Node's fetch opened one shortly after an abort.
+		await new Promise((resolve) => setTimeout(resolve, 1_000));
 		await server.settled();
 		expect(server.requests).toHaveLength(1);
-		// Not the number of connections: Node's fetch opens another one after an abort, which
-		// is the client's to prevent. Nothing is sent on it.
-		expect(server.connections.filter(({ raw }) => raw.length > 0)).toHaveLength(1);
+		expect(server.connections).toHaveLength(1);
 	});
 
 	it('reports a watch again that recovered while there was no consent', async () => {
@@ -693,9 +696,21 @@ describe('with the real parts', () => {
 		});
 	});
 
-	it('does not keep the process alive once stopped', async () => {
-		const server = await startReportServer({ mode: 'hang' });
-		closers.push(() => server.close());
+	it('closes the connection of a send under way when stopped, not only at the exit', async () => {
+		let arrive!: () => void;
+		const requested = new Promise<void>((resolve) => (arrive = resolve));
+		let hangUp!: () => void;
+		const disconnected = new Promise<void>((resolve) => (hangUp = resolve));
+		// Never answers. Not the shared server, which does not tell when a connection closes.
+		const server = createServer((req, res) => {
+			res.once('close', hangUp);
+			req.resume().once('end', arrive);
+		});
+		server.listen(0, '127.0.0.1');
+		await once(server, 'listening');
+		closers.push(() => new Promise((resolve) => server.close(() => resolve())));
+		const { port } = server.address() as AddressInfo;
+		const address = `http://${randomBytes(16).toString('hex')}@127.0.0.1:${port}/1`;
 		writeFileSync(join(dir, 'consent.json'), '{"version":1,"answer":"yes"}');
 		const script = `
 			const [base, dir, address] = process.argv.slice(1);
@@ -716,18 +731,18 @@ describe('with the real parts', () => {
 				context: { ...app, appRoot: '/opt/app', serverCwd: '/opt/app', pageOrigin: () => null, now }
 			});
 			reporter.reportError('main', new Error('x'));
-			process.stdin.on('end', () => {
+			// Its open input keeps the process running after the stop.
+			process.stdin.once('data', () => {
 				reporter.stop();
 				console.log('stopped');
 			});
-			process.stdin.resume();
 		`;
 		const base = new URL('./', import.meta.url).href;
 		const child = spawn(
 			process.execPath,
-			['--input-type=module', '-e', script, base, dir, server.address],
-			// Ends a child that would not exit; its exit code is then null. Well under the
-			// client's own 10 seconds, so only stop() can have ended the send.
+			['--input-type=module', '-e', script, base, dir, address],
+			// Ends a child whose send is still under way, well before the client's own timeout of
+			// 10 seconds would end it. The exit code is then null.
 			{ stdio: 'pipe', timeout: 4_000 }
 		);
 		let output = '';
@@ -735,11 +750,11 @@ describe('with the real parts', () => {
 		child.stdout.on('data', (chunk) => (output += chunk));
 		child.stderr.on('data', (chunk) => (errors += chunk));
 		const closed = once(child, 'close');
-		try {
-			await vi.waitFor(() => expect(server.requests).toHaveLength(1), { timeout: 3_000 });
-		} finally {
-			child.stdin.end();
-		}
+		// Each also ends with the child, so that one that fails shows its errors below.
+		await Promise.race([requested, closed]);
+		child.stdin.write('stop');
+		await Promise.race([disconnected, closed]);
+		child.stdin.end();
 		const [code] = await closed;
 		expect({ code, output: output.trim() }, errors).toEqual({ code: 0, output: 'stopped' });
 	});

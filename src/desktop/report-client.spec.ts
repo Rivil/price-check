@@ -1,13 +1,22 @@
 // What the report client sends, down to the header names, and that everything which goes
-// wrong ends quietly as 'dropped' after at most one request (07-error-reporting c-7,
-// c-10, c-14). Every server here is on loopback. The shared fake report server does most
-// of it; a bare one stands in where that has no mode: other statuses, an answer without
-// an end, and a TLS handshake that never finishes.
+// wrong ends quietly as 'dropped' after at most one connection (07-error-reporting c-3,
+// c-7, c-10, c-14). Every server here is on loopback. The shared fake report server does
+// most of it; a bare one stands in where that has no mode: other statuses, TLS, and an
+// answer, a handshake or a body that stops halfway.
 import { spawn } from 'node:child_process';
+import { subscribe, unsubscribe } from 'node:diagnostics_channel';
+import dns from 'node:dns';
 import { getEventListeners, once } from 'node:events';
+import { readFileSync } from 'node:fs';
 import { createServer as createHttpServer, type RequestListener } from 'node:http';
-import { createServer as createTcpServer, type AddressInfo, type Server } from 'node:net';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+	createServer as createTcpServer,
+	type AddressInfo,
+	type Server,
+	type Socket
+} from 'node:net';
+import tls from 'node:tls';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseReportAddress, type ReportAddress } from './report-address.ts';
 import { createReportClient, type ReportClientOptions } from './report-client.ts';
 import type { ReportEvent } from './report-event.ts';
@@ -42,10 +51,22 @@ async function start(mode?: ReportServerMode): Promise<ReportServer> {
 	return server;
 }
 
+// Whatever a test does to a send, no error of it may end up here.
+const unhandled = vi.fn();
+
+beforeEach(() => {
+	unhandled.mockClear();
+	process.on('uncaughtException', unhandled);
+	process.on('unhandledRejection', unhandled);
+});
+
 afterEach(async () => {
 	vi.useRealTimers();
 	vi.restoreAllMocks();
 	await Promise.all(closers.splice(0).map((close) => close()));
+	process.off('uncaughtException', unhandled);
+	process.off('unhandledRejection', unhandled);
+	expect(unhandled.mock.calls).toEqual([]);
 });
 
 const addressOf = (server: ReportServer) => parseReportAddress(server.address)!;
@@ -73,6 +94,47 @@ async function answering(listener: RequestListener) {
 	const address = await listen(server);
 	return { address, paths, server };
 }
+
+/** Counts the connections to a bare server and leaves the rest to `onConnection`. */
+async function accepting(onConnection: (socket: Socket) => void, protocol?: string) {
+	const sockets: Socket[] = [];
+	const server = createTcpServer((socket) => {
+		sockets.push(socket);
+		// The client going away, which is what these tests are about.
+		socket.on('error', () => {});
+		onConnection(socket);
+	});
+	const address = await listen(server, protocol);
+	closers.push(async () => sockets.forEach((socket) => socket.destroy()));
+	return { address, sockets };
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The address under a made-up host name, for lookUp() to resolve. */
+const named = ({ endpoint, key }: ReportAddress): ReportAddress => ({
+	endpoint: endpoint.replace('127.0.0.1', 'reports.test'),
+	key
+});
+
+/** Resolves every host name to these addresses, once `ready`. */
+function lookUp(addresses: string[], ready = Promise.resolve()) {
+	const found = addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }));
+	const fake = (
+		_: string,
+		{ all }: { all?: boolean },
+		callback: (error: null, ...answer: unknown[]) => void
+	) => {
+		// Not awaited: the answer goes to the callback, and `ready` never rejects.
+		void ready.then(() =>
+			all ? callback(null, found) : callback(null, found[0].address, found[0].family)
+		);
+	};
+	return vi.spyOn(dns, 'lookup').mockImplementation(fake as unknown as typeof dns.lookup);
+}
+
+// Far more than socket buffers hold, so it can't leave in one go.
+const BIG: ReportEvent = { ...EVENT, fingerprint: ['x'.repeat(30_000_000)] };
 
 /** What the promise settles with before the event loop turns, so without any waiting. */
 const atOnce = (promise: Promise<unknown>) =>
@@ -131,6 +193,7 @@ describe('what is sent', () => {
 			type: 'event',
 			length: Buffer.byteLength(lines[2])
 		});
+		expect(lines[2]).toBe(JSON.stringify(EVENT));
 	});
 
 	it('has these headers and no others', async () => {
@@ -139,7 +202,7 @@ describe('what is sent', () => {
 		await clientOf(address).send(EVENT, neverAborted());
 
 		// No Cookie, Referer or Origin, and nothing about the machine, its language or its
-		// user. host is the report server. Node adds sec-fetch-mode and it can't be unset.
+		// user. host is the report server.
 		expect(headersOf(server)).toStrictEqual({
 			host: new URL(address.endpoint).host,
 			connection: 'close',
@@ -149,8 +212,7 @@ describe('what is sent', () => {
 			'user-agent': `price-check.node/${VERSION}`,
 			accept: '*/*',
 			'accept-language': '*',
-			'accept-encoding': 'identity',
-			'sec-fetch-mode': 'cors'
+			'accept-encoding': 'identity'
 		});
 	});
 
@@ -218,20 +280,21 @@ describe('dropped without a retry', () => {
 		await server.close();
 
 		const causes: unknown[] = [];
-		const client = clientOf(address, {
-			fetch: (...args) =>
-				fetch(...args).catch((error) => {
-					causes.push(error.cause?.code);
-					throw error;
-				})
-		});
-		await expect(client.send(EVENT, neverAborted())).resolves.toBe('dropped');
+		const watch = (message: unknown) =>
+			(message as { socket: Socket }).socket.once('error', (error: NodeJS.ErrnoException) =>
+				causes.push(error.code)
+			);
+		subscribe('net.client.socket', watch);
+		try {
+			await expect(clientOf(address).send(EVENT, neverAborted())).resolves.toBe('dropped');
+		} finally {
+			unsubscribe('net.client.socket', watch);
+		}
 		// Once, and refused rather than timed out.
 		expect(causes).toEqual(['ECONNREFUSED']);
 	});
 
-	// fetch itself repeats a request that is answered 421, and has steps of its own for 401
-	// and 407. 303 is the one redirect it could follow without sending the body again.
+	// Among them each status that some client answers with a second request.
 	it.each([300, 301, 303, 304, 307, 308, 400, 401, 403, 404, 407, 408, 413, 421, 502, 503])(
 		'status %i',
 		async (status) => {
@@ -275,6 +338,236 @@ describe('the answer', () => {
 	});
 });
 
+describe('one connection only', () => {
+	const STAGES = [
+		'the lookup',
+		'the TLS handshake',
+		'the body',
+		'the wait for an answer',
+		'the answer'
+	] as const;
+
+	/**
+	 * A server, and an event for it, with which a send gets as far as `stage` and no
+	 * further. `release` then lets the lookup finish.
+	 */
+	async function holdAt(stage: (typeof STAGES)[number]) {
+		let arrive!: () => void;
+		const reached = new Promise<void>((resolve) => (arrive = resolve));
+		let release!: () => void;
+		const released = new Promise<void>((resolve) => (release = resolve));
+		let raw = '';
+		const { address, sockets } = await accepting(
+			(socket) => {
+				// Unread, the client's hello gets no answer.
+				if (stage === 'the TLS handshake') return arrive();
+				socket.on('data', (chunk) => {
+					raw += chunk.toString('latin1');
+					if (stage === 'the body') {
+						if (raw.includes('\r\n\r\n')) {
+							socket.pause();
+							arrive();
+						}
+					} else if (raw.endsWith(JSON.stringify(EVENT))) {
+						if (stage === 'the answer') socket.write('HTTP/1.1 200 OK\r\nx-cut: of');
+						arrive();
+					}
+				});
+			},
+			stage === 'the TLS handshake' ? 'https' : 'http'
+		);
+		const event = stage === 'the body' ? BIG : EVENT;
+		if (stage !== 'the lookup') return { address, event, sockets, reached, release };
+		const lookup = lookUp(['127.0.0.1'], released);
+		const asked = vi.waitFor(() => expect(lookup).toHaveBeenCalled());
+		return { address: named(address), event, sockets, reached: asked, release };
+	}
+
+	// One that ended during the lookup must not connect once that is done.
+	const expected = STAGES.map((stage) => [stage, 'dropped', stage === 'the lookup' ? 0 : 1]);
+
+	it('after an abort', async () => {
+		const ends = STAGES.map(async (stage) => {
+			const { address, event, sockets, reached, release } = await holdAt(stage);
+			const controller = new AbortController();
+			const sending = clientOf(address).send(event, controller.signal);
+			await reached;
+			// For what the server sent to get to the client.
+			await wait(50);
+			controller.abort();
+			const result = await sending;
+			release();
+			await wait(1_000);
+			return [stage, result, sockets.length];
+		});
+		expect(await Promise.all(ends)).toEqual(expected);
+	});
+
+	it('after a timeout', async () => {
+		const ends = STAGES.map(async (stage) => {
+			const { address, event, sockets, reached, release } = await holdAt(stage);
+			const sending = clientOf(address, { timeoutMs: 1_000 }).send(event, neverAborted());
+			const first = await Promise.race([reached.then(() => 'reached'), sending]);
+			expect(first, stage).toBe('reached');
+			const result = await sending;
+			release();
+			await wait(1_000);
+			return [stage, result, sockets.length];
+		});
+		expect(await Promise.all(ends)).toEqual(expected);
+	});
+
+	// Many at once, because whether a connection slips out is a matter of timing.
+	it.each(['http', 'https'])('after an abort around the connect, over %s', async (protocol) => {
+		// They only accept. What the client sends is of no interest here.
+		const servers = await Promise.all(
+			Array.from({ length: 40 }, () => accepting(() => {}, protocol))
+		);
+		const ends = servers.map(async ({ address, sockets }, i) => {
+			const controller = new AbortController();
+			const sending = clientOf(address).send(EVENT, controller.signal);
+			const before = i % 2 === 0;
+			// The others are connecting by then, so the server may or may not see them.
+			if (!before) await new Promise<void>((resolve) => process.nextTick(resolve));
+			controller.abort();
+			const result = await sending;
+			await wait(1_000);
+			return { before, result, connections: sockets.length };
+		});
+		for (const { before, result, connections } of await Promise.all(ends)) {
+			expect(result).toBe('dropped');
+			expect(connections).toBeLessThanOrEqual(before ? 0 : 1);
+		}
+	});
+
+	const status = (line: string, headers = '') =>
+		`HTTP/1.1 ${line}\r\nlocation: /elsewhere\r\nretry-after: 0\r\n${headers}\r\n`;
+	const ANSWERS: [string, 'sent' | 'dropped'][] = [
+		[status('200 OK', 'content-length: 0\r\n'), 'sent'],
+		[status('204 No Content'), 'sent'],
+		[status('103 Early Hints') + status('200 OK'), 'sent'],
+		// Keeping the connection open is the server's offer, not to be taken up.
+		[status('200 OK', 'connection: keep-alive\r\ncontent-length: 0\r\n'), 'sent'],
+		...[
+			'101 Switching Protocols',
+			'301 Moved Permanently',
+			'302 Found',
+			'303 See Other',
+			'307 Temporary Redirect',
+			'308 Permanent Redirect',
+			'401 Unauthorized',
+			'407 Proxy Authentication Required',
+			'408 Request Timeout',
+			'421 Misdirected Request',
+			'429 Too Many Requests',
+			'500 Internal Server Error',
+			'502 Bad Gateway',
+			'503 Service Unavailable'
+		].map((line): [string, 'dropped'] => [status(line, 'content-length: 0\r\n'), 'dropped']),
+		// Cut off: in the body, in the headers, in the first line, and before it.
+		[status('200 OK', 'content-length: 9\r\n') + 'x', 'sent'],
+		[status('500 Internal Server Error', 'content-length: 9\r\n') + 'x', 'dropped'],
+		['HTTP/1.1 200 OK\r\nx-cut: of', 'dropped'],
+		['HTTP/1.1 2', 'dropped'],
+		['', 'dropped'],
+		['no HTTP\r\n\r\n', 'dropped']
+	];
+
+	it.each(['closed', 'reset'])('whatever the answer, if the connection is then %s', async (how) => {
+		const ends = ANSWERS.map(async ([answer]) => {
+			let raw = '';
+			const { address, sockets } = await accepting((socket) =>
+				socket.on('data', (chunk) => {
+					raw += chunk.toString('latin1');
+					if (!raw.endsWith(JSON.stringify(EVENT))) return;
+					if (how === 'closed') return socket.end(answer);
+					// Later, or the reset would overtake the answer.
+					socket.write(answer, () => setTimeout(() => socket.resetAndDestroy(), 100));
+				})
+			);
+			const result = await clientOf(address).send(EVENT, neverAborted());
+			await wait(1_000);
+			return [answer, result, sockets.length, raw.split('POST ').length - 1];
+		});
+		expect(await Promise.all(ends)).toEqual(ANSWERS.map((expected) => [...expected, 1, 1]));
+	});
+
+	it('after a reset before the request', async () => {
+		const { address, sockets } = await accepting((socket) => socket.resetAndDestroy());
+		await expect(clientOf(address).send(EVENT, neverAborted())).resolves.toBe('dropped');
+		await wait(1_000);
+		expect(sockets).toHaveLength(1);
+	});
+
+	it('for a host with several addresses', async () => {
+		const { address, sockets } = await accepting((socket) => socket.end(status('200 OK')));
+		// Nothing listens on the first. Node can go on to the next one by itself.
+		lookUp(['::1', '127.0.0.1']);
+		await expect(clientOf(named(address)).send(EVENT, neverAborted())).resolves.toBe('dropped');
+		expect(sockets).toHaveLength(0);
+
+		lookUp(['127.0.0.1', '::1']);
+		await expect(clientOf(named(address)).send(EVENT, neverAborted())).resolves.toBe('sent');
+		expect(sockets).toHaveLength(1);
+	});
+});
+
+// The test certificates of the SMTP tests: for localhost and 127.0.0.1, one from a test
+// CA and one from nobody.
+describe('over TLS', () => {
+	const pem = (name: string) =>
+		readFileSync(new URL(`../lib/server/testing/fixtures/smtp-test-${name}`, import.meta.url));
+	const trusted = tls.getCACertificates('default');
+
+	beforeEach(() => tls.setDefaultCACertificates([pem('ca.pem')]));
+	afterEach(() => tls.setDefaultCACertificates(trusted));
+
+	const same = (address: ReportAddress) => address;
+	const cases = [
+		{ name: 'trusted', cert: 'localhost', change: same, sends: true },
+		{ name: 'not trusted', cert: 'untrusted', change: same, sends: false },
+		{ name: 'for another name', cert: 'localhost', change: named, sends: false }
+	];
+	const versions = ['TLSv1.2', 'TLSv1.3'] as const;
+	it.each(versions.flatMap((version) => cases.map((row) => ({ ...row, version }))))(
+		'a certificate that is $name over $version',
+		async ({ cert, change, sends, version }) => {
+			lookUp(['127.0.0.1']);
+			let received = '';
+			const server = tls.createServer({
+				key: pem(`${cert}.key`),
+				cert: pem(`${cert}.pem`),
+				minVersion: version,
+				maxVersion: version
+			});
+			server.on('secureConnection', (socket) => {
+				// The client closes as soon as it has the status, which can arrive as a reset.
+				socket.on('error', () => {});
+				socket.on('data', (chunk) => {
+					received += chunk.toString('latin1');
+					if (received.endsWith(JSON.stringify(EVENT))) socket.end('HTTP/1.1 200 OK\r\n\r\n');
+				});
+			});
+			let connections = 0;
+			const closed = new Promise<void>((resolve) =>
+				server.on('connection', (socket: Socket) => {
+					connections++;
+					socket.once('close', () => resolve());
+				})
+			);
+			const address = change(await listen(server, 'https'));
+
+			await expect(clientOf(address).send(EVENT, neverAborted())).resolves.toBe(
+				sends ? 'sent' : 'dropped'
+			);
+			// Nothing can arrive any more.
+			await closed;
+			expect(received.split('\r\n')[0]).toBe(sends ? 'POST /api/1/envelope/ HTTP/1.1' : '');
+			expect(connections).toBe(1);
+		}
+	);
+});
+
 describe('aborting', () => {
 	it('before the send opens no connection', async () => {
 		const server = await start();
@@ -289,14 +582,31 @@ describe('aborting', () => {
 		expect(server.connections).toHaveLength(1);
 	});
 
-	it('right after the call sends nothing', async () => {
+	it('while the event is read opens no connection', async () => {
+		const server = await start();
+		const controller = new AbortController();
+		const event = {
+			...EVENT,
+			get tags() {
+				controller.abort();
+				return EVENT.tags;
+			}
+		};
+		await expect(clientOf(addressOf(server)).send(event, controller.signal)).resolves.toBe(
+			'dropped'
+		);
+		await server.settled();
+		expect(server.connections).toHaveLength(0);
+	});
+
+	it('right after the call opens no connection', async () => {
 		const server = await start();
 		const controller = new AbortController();
 		const sending = clientOf(addressOf(server)).send(EVENT, controller.signal);
 		controller.abort();
 		expect(await atOnce(sending)).toBe('dropped');
 		await server.settled();
-		expect(Buffer.concat(server.connections.map(({ raw }) => raw))).toHaveLength(0);
+		expect(server.connections).toHaveLength(0);
 	});
 
 	it('while connecting settles at once', async () => {
@@ -316,9 +626,7 @@ describe('aborting', () => {
 	it('while the body is being sent settles at once', async () => {
 		const server = await start();
 		const controller = new AbortController();
-		// Far more than socket buffers hold, so it can't have left in one go.
-		const big: ReportEvent = { ...EVENT, fingerprint: ['x'.repeat(30_000_000)] };
-		const sending = clientOf(addressOf(server)).send(big, controller.signal);
+		const sending = clientOf(addressOf(server)).send(BIG, controller.signal);
 		let settled = false;
 		void sending.then(() => (settled = true));
 		// Not vi.waitFor(), which looks so rarely that the whole body could be through.
@@ -445,29 +753,50 @@ describe('bad input is dropped, with nothing thrown or logged', () => {
 	});
 });
 
-describe('the timeout', () => {
-	it('does not keep the process alive', async () => {
-		// A fetch that never settles and holds nothing open, so only the timer could.
+describe('a send under way', () => {
+	// Neither its timer nor its connection. The child is busy until its input ends, so that
+	// the send gets that far; from then on only the send could keep it.
+	it.each<[string, string, string]>([
+		['during the TLS handshake', 'https', ''],
+		['waiting for an answer', 'http', ''],
+		['during the answer', 'http', 'HTTP/1.1 200 OK\r\nx-cut: of']
+	])('does not keep the process alive %s', async (_, protocol, answer) => {
+		let arrive!: () => void;
+		const reached = new Promise<void>((resolve) => (arrive = resolve));
+		const { address, sockets } = await accepting((socket) => {
+			socket.once('data', () => {
+				if (answer) socket.write(answer);
+				arrive();
+			});
+		}, protocol);
 		const script = `
-			const { createReportClient } = await import(process.argv[1]);
-			const client = createReportClient(
-				{ endpoint: 'http://127.0.0.1:9/', key: '${KEY}' },
-				{ appVersion: '${VERSION}', timeoutMs: 60_000, fetch: () => new Promise(() => {}) }
-			);
-			client.send(${JSON.stringify(EVENT)}, new AbortController().signal);
-			console.log('called');
+			const [module, address] = process.argv.slice(1);
+			const { createReportClient } = await import(module);
+			const client = createReportClient(JSON.parse(address), {
+				appVersion: '${VERSION}',
+				timeoutMs: 60_000
+			});
+			client.send(${JSON.stringify(EVENT)}, new AbortController().signal).then(console.log);
+			process.stdin.on('end', () => console.log('done'));
+			process.stdin.resume();
 		`;
 		const module = new URL('./report-client.ts', import.meta.url).href;
-		const child = spawn(process.execPath, ['--input-type=module', '-e', script, module], {
-			stdio: ['ignore', 'pipe', 'pipe'],
+		const child = spawn(
+			process.execPath,
+			['--input-type=module', '-e', script, module, JSON.stringify(address)],
 			// Ends a child that would never exit; its exit code is then null.
-			timeout: 4_000
-		});
+			{ stdio: 'pipe', timeout: 4_000 }
+		);
 		let output = '';
 		let errors = '';
 		child.stdout.on('data', (chunk) => (output += chunk));
 		child.stderr.on('data', (chunk) => (errors += chunk));
-		const [code] = await once(child, 'close');
-		expect({ code, output: output.trim() }, errors).toEqual({ code: 0, output: 'called' });
+		const closed = once(child, 'close');
+		await Promise.race([reached, closed]);
+		child.stdin.end();
+		const [code] = await closed;
+		// Still pending at the exit, or its result would be there too.
+		expect({ code, output: output.trim() }, errors).toEqual({ code: 0, output: 'done' });
+		expect(sockets).toHaveLength(1);
 	});
 });
