@@ -68,6 +68,22 @@
           "what": "stores the user's answer in userData and treats anything unreadable as not given"
         }
       ]
+    },
+    "t-6": {
+      "files": [
+        "src/desktop/report-limits.ts",
+        "src/desktop/report-limits.spec.ts"
+      ],
+      "commit": "84db639",
+      "completed_at": "2026-12-11T10:18:51.711337Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "createReportLimits",
+          "loc": "src/desktop/report-limits.ts:207",
+          "what": "allows one report per failure streak and a few per day and saves each count before the send"
+        }
+      ]
     }
   },
   "reviews": {
@@ -190,6 +206,28 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "src/desktop/report-consent.spec.ts timeToOvertake uses a fixed 30 ms sleep to give a wrongly unserialized 'no' time to overtake. On a slow machine these tests could miss such a regression, but they would not fail falsely.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-6": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "src/desktop/report-limits.ts succeeded(): if the write that clears a streak fails, later succeeded() calls for that watch return early because memory is already clear, so the clear reaches disk only with the next write that works. A restart before then brings the old streak back. This is commented, tested, and errs towards fewer reports.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-10",
+          "text": "reserve() and a streak-clearing succeeded() do synchronous write and fsync calls on the Electron main process. The task record requires reserve to be synchronous, and the daily caps and the early return in succeeded() keep these writes rare.",
           "resolution": "non-blocking, left"
         }
       ]

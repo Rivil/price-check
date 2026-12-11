@@ -147,7 +147,7 @@ test_contract = [
   '''if reserve returns true when the write fails, or before the file on disk holds the new count, report-limits.spec fails''',
   '''if a corrupt file throws or blocks forever, or more than 500 streaks are kept, report-limits.spec fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-7"
@@ -595,7 +595,7 @@ files         = ["src/desktop/reporter.ts", "src/desktop/reporter.spec.ts"]
 description   = '''
 createReporter({ consent, limits, log, client, context }) takes context = { appVersion, os, arch, appRoot, serverCwd, pageOrigin(): string | null, now }. pageOrigin is a function read for every event, because the server's port is only known after the reporter exists; null before that. Only 'page' events get it. It returns a ReportBridge plus recordOnly(error) and stop(). client is null without an address. It is the only caller of client.send. Nothing imports it until t-34.
 reportError: an error object seen before is ignored (a WeakSet; thrown primitives are not deduplicated), since the updater both emits and rejects with one error, and a server error can surface twice. Then build the event, add it to the log, and try to send.
-checkSettled: ok clears the watch's streaks. A failure of any kind but blocked, parse_failed and fetch_failed stops here and is not logged. Otherwise build, log, try to send with the streak key watchId|kind|stage, or none without a watch id.
+checkSettled: ok clears the watch's streaks. A failure of any kind but blocked, parse_failed and fetch_failed stops here and is not logged. Otherwise build, log, try to send with the streak key from report-limits.ts's reportStreakKey(watchId, kind, stage), never one built here (succeeded() only clears keys of that form), or null without a watch id.
 Trying to send, in this order: no client, stop; not granted, stop; limits.reserve refused, stop; then, in the same tick and directly before client.send, check granted() again. Without an address or consent the limits are not touched, so a later consent starts clean. Consent withdrawn (consent.onWithdrawn) aborts every send in flight through one AbortController, which a new consent replaces.
 Failures recorded before consent are never sent afterwards: consent covers what happens from then on. Every entry point returns void synchronously and catches everything; an error inside reporting is dropped, not reported and not logged with its text. status() is { available: client !== null, answer }. setAnswer without a client resolves false. recordOnly logs without sending (startup failures). stop() aborts what is in flight and refuses later sends; it never waits.
 '''
@@ -623,7 +623,7 @@ title         = "Add the Settings page"
 files         = ["src/routes/settings/+page.server.ts", "src/routes/settings/+page.svelte", "src/routes/settings/page.server.spec.ts", "src/routes/settings/page.svelte.spec.ts", "e2e/action-endpoints.ts"]
 description   = '''
 load returns the bridge's status, or available false without a bridge, and whether diagnostics can be saved (a bridge exists).
-One named action, reports: answer must be exactly yes or no, else fail 400; it awaits bridge.setAnswer and returns fail 500 with the failed-save text when that gives false, or 404-like "not available" text without a bridge or address. No redirect. ACTION_ENDPOINTS gains ['/settings', 'reports'], which brings it under the CSRF e2e.
+One named action, reports: answer must be exactly yes or no, else fail 400; it awaits bridge.setAnswer and returns fail 500 with the failed-save text when that gives false (first reading status().answer again: a 'yes' overtaken by a later 'no' also gives false, and then the page shows the current answer without an error), or 404-like "not available" text without a bridge or address. No redirect. ACTION_ENDPOINTS gains ['/settings', 'reports'], which brings it under the CSRF e2e.
 The page: one h1 "Settings"; a section "Error reports" with the current state in words. Available and unset: "You haven't answered yet." (the card from t-29 asks). Answered: the state, what a report contains (the same body text), and the two buttons as a labelled group, with the current choice shown by text and aria-pressed, not by colour alone. Unavailable: only "Error reports aren't available in this build." and no buttons. A section "Diagnostics" with a plain download link "Save diagnostics to a file" to /reports/diagnostics, saying that nothing is sent; it shows in every state where a bridge exists. A change is announced in a role="status" element. The page is reachable but not linked until t-30. Run the Svelte autofixer.
 '''
 covers        = ["c-3", "c-11", "c-13"]
