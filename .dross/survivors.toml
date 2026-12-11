@@ -222,6 +222,54 @@
   name = "ntfy-equivalent-06"
   reason = "Equivalent: a saved token implies a previous config, an unparsable origin never equals a parsed one, and JSON.stringify drops an undefined click or priority."
 
+[[category]]
+  name = "wp-input-redirect"
+  reason = "Laxer only on a redirection directly after a target-less one ('> <in') or a trailing '<', which bash rejects as a syntax error, so nothing runs; elsewhere the '<' stays in the word and the check refuses more. 24,291-workflow differential run, exact violations compared."
+
+[[category]]
+  name = "wp-printf-late-v"
+  reason = "Laxer only on a printf whose -v comes after the format string, which bash prints or ignores instead of assigning (checked in bash 3.2 and 5.2). A real -v is an option before the format and is still read. 24,291-workflow differential run."
+
+[[category]]
+  name = "vp-unknown-fuse-text"
+  reason = "Display text of an undefined fuse byte. It decides nothing about a required fuse, which is compared by its byte; it can only hide that two slices hold different undefined bytes in a fuse the app does not require."
+
+[[category]]
+  name = "vp-stricter"
+  reason = "Refuses more, never less: a wire that ends exactly at the end of the file is also called truncated. 6,000-binary differential run."
+
+[[category]]
+  name = "ntfy-blank-checkbox"
+  reason = "The Remove token checkbox sends 'on' or nothing. A whitespace-only value needs a hand-made request from the app's own session, and only removes the user's own token or asks for one choice."
+
+[[category]]
+  name = "key-lenient-base64"
+  reason = "Buffer.from ignores characters outside base64, so a wrapped file with stray characters would be read instead of refused, giving the same ciphertext and so the same key. A damaged ciphertext is still refused by the decrypt or by parseAlertsKey, file untouched."
+
+[[category]]
+  name = "spawn-killed-06"
+  reason = "Runs only in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 39d5bd8 one at a time: the script's 'as a process' spec fails for each."
+
+[[category]]
+  name = "audit-findings-default"
+  reason = "Equivalent: the dummy default is a string, whose .paths is undefined, so the advisory still has no path and still counts as shipped."
+
+[[category]]
+  name = "rs-immutable-status"
+  reason = "Equivalent: only 200 and 404 get this far, and call() gives a 404 a null body, so enabled is false without the status test."
+
+[[category]]
+  name = "rs-scrub-undefined"
+  reason = "Equivalent: with no token, split(undefined) returns the whole line as one piece, so it is printed unchanged."
+
+[[category]]
+  name = "sign-catch-undefined"
+  reason = "Equivalent: an empty catch returns undefined, and the only caller tests !isDirectory(app). Hand-spliced: same refusal."
+
+[[category]]
+  name = "wp-null-word"
+  reason = "Equivalent: with no word pending the digit test reads 'null' and fails, then endWord() does nothing."
+
 [[accepted]]
   key = "6d1a8890f4b5d82a"
   file = "scripts/workflow-policy.ts"
@@ -3427,15 +3475,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "43f461c18bafd092"
-  file = "scripts/repo-settings.ts"
-  op = "ArrayDeclaration"
-  text = "return ['the settings check failed unexpectedly'];"
-  line = 257
-  category = "rs-strict-or-refuses"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "438257eca0667e8b"
   file = "scripts/repo-settings.ts"
   op = "StringLiteral"
@@ -3877,15 +3916,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "eea914c82021431b"
-  file = "scripts/verify-packaged.ts"
-  op = "StringLiteral"
-  text = "return `byte ${String(state)}`;"
-  line = 277
-  category = "vp-still-violates"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "7c77668d899dd029"
   file = "scripts/verify-packaged.ts"
   op = "ArrowFunction"
@@ -3936,33 +3966,6 @@
   op = "ArithmeticOperator"
   text = "throw new Error(`fuse wire ${wires.length + 1} is truncated`);"
   line = 258
-  category = "vp-still-violates"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "89e29cb9216835ea"
-  file = "scripts/verify-packaged.ts"
-  op = "ArithmeticOperator"
-  text = "if (start + 2 + length > bytes.length) {"
-  line = 257
-  category = "vp-still-violates"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "82702f23b6947330"
-  file = "scripts/verify-packaged.ts"
-  op = "EqualityOperator"
-  text = "if (start + 2 + length > bytes.length) {"
-  line = 257
-  category = "vp-still-violates"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "983cfb9c87bd155a"
-  file = "scripts/verify-packaged.ts"
-  op = "ConditionalExpression"
-  text = "if (state === FuseState.REMOVED) return 'removed';"
-  line = 276
   category = "vp-still-violates"
   accepted_in = "06-remediate-security"
 
@@ -4183,15 +4186,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "41a67687d175c7db"
-  file = "scripts/workflow-policy.ts"
-  op = "LogicalOperator"
-  text = "if (line[j] === '\\\\' && '$`\"\\\\'.includes(line[j + 1] ?? '')) j++;"
-  line = 354
-  category = "wp-equivalent-06"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "3d0bd49605d5ca28"
   file = "scripts/workflow-policy.ts"
   op = "ConditionalExpression"
@@ -4206,24 +4200,6 @@
   op = "StringLiteral"
   text = "} else if (c === ' ' || c === '\\t') {"
   line = 363
-  category = "wp-stricter"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "02eb2adcbc2b7f53"
-  file = "scripts/workflow-policy.ts"
-  op = "ConditionalExpression"
-  text = "} else if (c === '<' || c === '>') {"
-  line = 370
-  category = "wp-stricter"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "6cfde0530dea2a00"
-  file = "scripts/workflow-policy.ts"
-  op = "StringLiteral"
-  text = "} else if (c === '<' || c === '>') {"
-  line = 370
   category = "wp-stricter"
   accepted_in = "06-remediate-security"
 
@@ -4305,15 +4281,6 @@
   op = "ConditionalExpression"
   text = "if (program === 'printf') {"
   line = 405
-  category = "wp-stricter"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "011d7e47845c4e66"
-  file = "scripts/workflow-policy.ts"
-  op = "StringLiteral"
-  text = "const v = args.findIndex((a) => a.startsWith('-v'));"
-  line = 406
   category = "wp-stricter"
   accepted_in = "06-remediate-security"
 
@@ -4786,24 +4753,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "053235f70446117c"
-  file = "scripts/audit-shipped.ts"
-  op = "ConditionalExpression"
-  text = "if ('error' in report) return 'pnpm audit reported an error';"
-  line = 64
-  category = "audit-still-refused"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "7c99125ad774e46b"
-  file = "scripts/audit-shipped.ts"
-  op = "StringLiteral"
-  text = "if ('error' in report) return 'pnpm audit reported an error';"
-  line = 64
-  category = "audit-still-refused"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "f38e5eb95fea321c"
   file = "scripts/audit-shipped.ts"
   op = "ConditionalExpression"
@@ -5218,24 +5167,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "099caede2843f276"
-  file = "src/desktop/alerts-key.ts"
-  op = "ConditionalExpression"
-  text = "if (payload.length % 4 !== 0 || !BASE64.test(payload)) throw damaged(keyFile);"
-  line = 122
-  category = "key-wrapped-validation"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "fc7e6869beb75702"
-  file = "src/desktop/alerts-key.ts"
-  op = "LogicalOperator"
-  text = "if (payload.length % 4 !== 0 || !BASE64.test(payload)) throw damaged(keyFile);"
-  line = 122
-  category = "key-wrapped-validation"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "70b698895d1aa873"
   file = "src/desktop/alerts-key.ts"
   op = "ConditionalExpression"
@@ -5386,15 +5317,6 @@
   text = "if (storage !== null) await migrateToWrapped(keyFile, key, storage);"
   line = 290
   category = "key-fallback-raw"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "2c5dada3b61120e9"
-  file = "src/desktop/alerts-key.ts"
-  op = "Regex"
-  text = "const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;"
-  line = 37
-  category = "key-wrapped-validation"
   accepted_in = "06-remediate-security"
 
 [[accepted]]
@@ -6460,15 +6382,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "b7626fb64cae9454"
-  file = "src/lib/server/alerts/ntfy.ts"
-  op = "MethodExpression"
-  text = "const clear = (form.clear_token ?? '').trim() !== '';"
-  line = 178
-  category = "form-default-06"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "93d3832db7fa3b25"
   file = "src/lib/server/alerts/ntfy.ts"
   op = "OptionalChaining"
@@ -6511,4 +6424,301 @@
   text = "'Either enter a new access token or tick Remove access token, not both.';"
   line = 150
   category = "desk-message-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "02eb2adcbc2b7f53"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "} else if (c === '<' || c === '>') {"
+  line = 370
+  category = "wp-input-redirect"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6cfde0530dea2a00"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "} else if (c === '<' || c === '>') {"
+  line = 370
+  category = "wp-input-redirect"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "011d7e47845c4e66"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "const v = args.findIndex((a) => a.startsWith('-v'));"
+  line = 406
+  category = "wp-printf-late-v"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "983cfb9c87bd155a"
+  file = "scripts/verify-packaged.ts"
+  op = "ConditionalExpression"
+  text = "if (state === FuseState.REMOVED) return 'removed';"
+  line = 276
+  category = "vp-unknown-fuse-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "eea914c82021431b"
+  file = "scripts/verify-packaged.ts"
+  op = "StringLiteral"
+  text = "return `byte ${String(state)}`;"
+  line = 277
+  category = "vp-unknown-fuse-text"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "82702f23b6947330"
+  file = "scripts/verify-packaged.ts"
+  op = "EqualityOperator"
+  text = "if (start + 2 + length > bytes.length) {"
+  line = 257
+  category = "vp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "b7626fb64cae9454"
+  file = "src/lib/server/alerts/ntfy.ts"
+  op = "MethodExpression"
+  text = "const clear = (form.clear_token ?? '').trim() !== '';"
+  line = 178
+  category = "ntfy-blank-checkbox"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2c5dada3b61120e9"
+  file = "src/desktop/alerts-key.ts"
+  op = "Regex"
+  text = "const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;"
+  line = 37
+  category = "key-lenient-base64"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "099caede2843f276"
+  file = "src/desktop/alerts-key.ts"
+  op = "ConditionalExpression"
+  text = "if (payload.length % 4 !== 0 || !BASE64.test(payload)) throw damaged(keyFile);"
+  line = 122
+  category = "key-lenient-base64"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "fc7e6869beb75702"
+  file = "src/desktop/alerts-key.ts"
+  op = "LogicalOperator"
+  text = "if (payload.length % 4 !== 0 || !BASE64.test(payload)) throw damaged(keyFile);"
+  line = 122
+  category = "key-lenient-base64"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "c68991c576deebb6"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));"
+  line = 23
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "d444e859f59dd4f4"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "if (isEntry) {"
+  line = 140
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2c753ef1a1cfc5ae"
+  file = "scripts/audit-shipped.ts"
+  op = "BlockStatement"
+  text = "if (isEntry) {"
+  line = 140
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "6f420e39cddaf607"
+  file = "scripts/audit-shipped.ts"
+  op = "BlockStatement"
+  text = "const read = (file: string | undefined) => {"
+  line = 142
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "1b7f3426ba35a39b"
+  file = "scripts/audit-shipped.ts"
+  op = "ArrayDeclaration"
+  text = "["
+  line = 152
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ffa683e4f74bf4d2"
+  file = "scripts/audit-shipped.ts"
+  op = "ObjectLiteral"
+  text = "{ tree: 'root', text: read(rootFile) },"
+  line = 153
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "66d974ed4717630a"
+  file = "scripts/audit-shipped.ts"
+  op = "ObjectLiteral"
+  text = "{ tree: 'signing', text: read(signingFile) }"
+  line = 154
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "146c315489d42b7a"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "{ tree: 'signing', text: read(signingFile) }"
+  line = 154
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "2bfd3eae63bd5f64"
+  file = "scripts/repo-settings.ts"
+  op = "ConditionalExpression"
+  text = "if (isEntry) {"
+  line = 301
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "5998b966a09219af"
+  file = "scripts/repo-settings.ts"
+  op = "BlockStatement"
+  text = "if (isEntry) {"
+  line = 301
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f1ac2bf0be45a90f"
+  file = "scripts/repo-settings.ts"
+  op = "ObjectLiteral"
+  text = "process.exitCode = await runCli(process.argv.slice(2), {"
+  line = 302
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "dfc0448ea68f19af"
+  file = "scripts/sign-mac.ts"
+  op = "BlockStatement"
+  text = "const isDirectory = (path: string): boolean => {"
+  line = 171
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f76520abe57caaa2"
+  file = "scripts/sign-mac.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 172
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "c6f4c70c729b8551"
+  file = "scripts/sign-mac.ts"
+  op = "BooleanLiteral"
+  text = "return false;"
+  line = 176
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "61104b515a62fc5e"
+  file = "scripts/sign-mac.ts"
+  op = "ConditionalExpression"
+  text = "if (isEntry) {"
+  line = 184
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ab186371fe44967a"
+  file = "scripts/sign-mac.ts"
+  op = "BlockStatement"
+  text = "if (isEntry) {"
+  line = 184
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "1ef061583b12d688"
+  file = "scripts/sign-mac.ts"
+  op = "MethodExpression"
+  text = "const code = await runSignCli(process.argv.slice(2), {"
+  line = 185
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "76dd3f343ee010d3"
+  file = "scripts/sign-mac.ts"
+  op = "ObjectLiteral"
+  text = "const code = await runSignCli(process.argv.slice(2), {"
+  line = 185
+  category = "spawn-killed-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "61ca5391fee0ce9a"
+  file = "scripts/audit-shipped.ts"
+  op = "ArrayDeclaration"
+  text = "const paths = (advisory.findings ?? []).flatMap((finding) => finding.paths ?? []);"
+  line = 93
+  category = "audit-findings-default"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "ac7c4d7600bff24c"
+  file = "scripts/repo-settings.ts"
+  op = "ConditionalExpression"
+  text = "immutable.status === 200 && (immutable.body as { enabled?: unknown })?.enabled === true"
+  line = 248
+  category = "rs-immutable-status"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "7e6a18268aa5acc1"
+  file = "scripts/repo-settings.ts"
+  op = "ConditionalExpression"
+  text = "token !== undefined && token !== '' ? line.split(token).join('[token]') : line;"
+  line = 277
+  category = "rs-scrub-undefined"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a1daaed8fc1a7428"
+  file = "scripts/sign-mac.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 174
+  category = "sign-catch-undefined"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "40a28107f3625b82"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (word !== null && /^\\d+$/.test(word)) word = null;"
+  line = 372
+  category = "wp-null-word"
   accepted_in = "06-remediate-security"

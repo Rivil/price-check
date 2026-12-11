@@ -1,35 +1,35 @@
 [verify]
   phase = "06-remediate-security"
-  generated_at = 2026-12-11T06:44:13.983408Z
+  generated_at = 2026-12-11T07:29:32.613872Z
   verdict = "fail"
   finalized = true
-  finalized_at = 2026-12-11T07:02:37.539174Z
-  measured_commit = "358824524c707a291234c0cfc431b681cf606a5a"
-  measured_tree = "9c124c164a067358974d94d0474e4aa55d5298f1"
+  finalized_at = 2026-12-11T07:35:22.693252Z
+  measured_commit = "39d5bd833ea03de01e08347d5870a19051970e05"
+  measured_tree = "96002cbb7159e74028c9e8f2af225b7cc3865b71"
 
 [summary]
   mutation_status = "measured"
   measured_on = "local"
-  mutation_score = 0.800617707618394
-  mutants_killed = 2333
-  mutants_survived = 572
-  mutants_not_covered = 187
+  mutation_score = 0.8390528483184626
+  mutants_killed = 2445
+  mutants_survived = 459
+  mutants_not_covered = 163
   mutants_no_block = 0
   mutants_test_gap = 0
   mutants_in_scope = 2914
-  unclassified_in_scope = 114
+  unclassified_in_scope = 5
   criteria_total = 27
-  criteria_covered = 20
-  criteria_uncovered = 7
+  criteria_covered = 23
+  criteria_uncovered = 4
 
   [[summary.leg]]
     language = "typescript"
     tool = "stryker"
-    killed = 2333
-    survived = 572
-    timeout = 9
+    killed = 2445
+    survived = 459
+    timeout = 10
     in_scope = 2914
-    score = 0.800617707618394
+    score = 0.8390528483184626
     file_count = 39
     measured_on = "local"
     ranges = ["e2e/desktop/background.e2e.ts:105-109 (hunk)", "e2e/desktop/background.e2e.ts:110-120 (FunctionDeclaration sessionCookie)", "e2e/desktop/background.e2e.ts:121-122 (hunk)", "e2e/desktop/background.e2e.ts:123-130 (FunctionDeclaration failureRows)", "e2e/desktop/background.e2e.ts:25-25 (ImportDeclaration)", "e2e/desktop/csp.e2e.ts:1-5 (hunk)", "e2e/desktop/csp.e2e.ts:42-42 (hunk)", "e2e/desktop/csp.e2e.ts:43-63 (ExpressionStatement)", "e2e/desktop/csp.e2e.ts:6-6 (ImportDeclaration)", "e2e/desktop/csp.e2e.ts:7-7 (ImportDeclaration)", "e2e/desktop/csp.e2e.ts:8-8 (hunk)", "e2e/desktop/csp.e2e.ts:9-41 (ExpressionStatement)", "e2e/desktop/first-run.e2e.ts:118-119 (hunk)", "e2e/desktop/first-run.e2e.ts:120-120 (VariableDeclaration V015_KEY)", "e2e/desktop/first-run.e2e.ts:121-121 (hunk)", "e2e/desktop/first-run.e2e.ts:122-122 (VariableDeclaration V015_USER)", "e2e/desktop/first-run.e2e.ts:123-123 (VariableDeclaration V015_PASSWORD)", "e2e/desktop/first-run.e2e.ts:124-125 (hunk)", "e2e/desktop/first-run.e2e.ts:126-142 (FunctionDeclaration keyFileState)", "e2e/desktop/first-run.e2e.ts:143-143 (hunk)", "e2e/desktop/first-run.e2e.ts:144-212 (ExpressionStatement)", "e2e/desktop/first-run.e2e.ts:15-15 (ImportDeclaration)", "e2e/desktop/first-run.e2e.ts:17-17 (ImportDeclaration)", "e2e/desktop/first-run.e2e.ts:18-25 (ImportDeclaration)", "e2e/desktop/first-run.e2e.ts:32-117 (ExpressionStatement)", "e2e/desktop/first-run.e2e.ts:9-10 (hunk)", "e2e/desktop/guard.e2e.ts:1-4 (hunk)", "e2e/desktop/guard.e2e.ts:108-108 (hunk)", "e2e/desktop/guard.e2e.ts:109-113 (FunctionDeclaration rawGet)", "e2e/desktop/guard.e2e.ts:114-115 (hunk)", "e2e/desktop/guard.e2e.ts:116-120 (FunctionDeclaration forgedFields)", "e2e/desktop/guard.e2e.ts:121-125 (hunk)", "e2e/desktop/guard.e2e.ts:126-131 (VariableDeclaration documentStatus)", "e2e/desktop/guard.e2e.ts:132-133 (hunk)", "e2e/desktop/guard.e2e.ts:134-140 (VariableDeclaration liveWindowCount)", "e2e/desktop/guard.e2e.ts:141-141 (hunk)", "e2e/desktop/guard.e2e.ts:171-171 (hunk)", "e2e/desktop/guard.e2e.ts:172-186 (FunctionDeclaration saveTopicThroughWindow)", "e2e/desktop/guard.e2e.ts:187-187 (hunk)", "e2e/desktop/guard.e2e.ts:188-354 (ExpressionStatement)", "e2e/desktop/guard.e2e.ts:23-23 (ImportDeclaration)", "e2e/desktop/guard.e2e.ts:24-24 (ImportDeclaration)", "e2e/desktop/guard.e2e.ts:36-36 (hunk)", "e2e/desktop/guard.e2e.ts:37-37 (VariableDeclaration FORBIDDEN)", "e2e/desktop/guard.e2e.ts:38-38 (hunk)", "e2e/desktop/guard.e2e.ts:39-39 (VariableDeclaration NO_WATCH_ID)", "e2e/desktop/guard.e2e.ts:7-13 (hunk)", "e2e/desktop/guard.e2e.ts:70-73 (hunk)", "e2e/desktop/guard.e2e.ts:74-84 (FunctionDeclaration windowCookie)", "e2e/desktop/guard.e2e.ts:85-89 (hunk)", "e2e/desktop/guard.e2e.ts:90-106 (FunctionDeclaration rawFormPost)", "e2e/desktop/harness.e2e.ts:80-154 (ExpressionStatement)", "e2e/desktop/launch.ts:147-151 (hunk)", "e2e/desktop/launch.ts:152-158 (FunctionDeclaration seedV015)", "e2e/desktop/launch.ts:159-159 (hunk)", "e2e/desktop/launch.ts:197-209 (TSTypeAliasDeclaration DesktopEnvInput)", "e2e/desktop/launch.ts:212-231 (FunctionDeclaration desktopEnv)", "e2e/desktop/launch.ts:248-262 (TSTypeAliasDeclaration LaunchOptions)", "e2e/desktop/launch.ts:264-289 (TSTypeAliasDeclaration DesktopApp)", "e2e/desktop/launch.ts:32-32 (ImportDeclaration)", "e2e/desktop/launch.ts:368-368 (hunk)", "e2e/desktop/launch.ts:369-369 (VariableDeclaration CSP_VIOLATION_MARKER)", "e2e/desktop/launch.ts:370-370 (hunk)", "e2e/desktop/launch.ts:371-371 (VariableDeclaration NATIVE_CSP)", "e2e/desktop/launch.ts:372-377 (hunk)", "e2e/desktop/launch.ts:378-384 (VariableDeclaration CSP_LISTENER)", "e2e/desktop/launch.ts:385-385 (hunk)", "e2e/desktop/launch.ts:386-386 (TSTypeAliasDeclaration CspRecord)", "e2e/desktop/launch.ts:387-392 (hunk)", "e2e/desktop/launch.ts:393-406 (FunctionDeclaration recordCsp)", "e2e/desktop/launch.ts:407-408 (hunk)", "e2e/desktop/launch.ts:409-418 (FunctionDeclaration recordCspConsole)", "e2e/desktop/launch.ts:419-420 (hunk)", "e2e/desktop/launch.ts:421-427 (FunctionDeclaration assertNoCspViolations)", "e2e/desktop/launch.ts:428-428 (hunk)", "e2e/desktop/launch.ts:430-510 (FunctionDeclaration launchDesktop)", "e2e/desktop/launch.ts:592-613 (FunctionDeclaration spawnSecondInstance)", "e2e/desktop/launch.ts:70-75 (hunk)", "e2e/desktop/launch.ts:76-78 (FunctionDeclaration platformSwitches)", "e2e/desktop/launch.ts:79-79 (hunk)", "e2e/desktop/notify.e2e.ts:31-35 (hunk)", "e2e/desktop/notify.e2e.ts:36-45 (VariableDeclaration windowStates)", "e2e/desktop/seed-child.ts:14-15 (hunk)", "e2e/desktop/seed-child.ts:16-16 (ImportDeclaration)", "e2e/desktop/seed-child.ts:23-23 (ImportDeclaration)", "e2e/desktop/seed-child.ts:24-24 (ImportDeclaration)", "e2e/desktop/seed-child.ts:28-28 (VariableDeclaration OPS)", "e2e/desktop/seed-child.ts:46-105 (TryStatement)", "e2e/dev-guard.e2e.ts:1-9 (hunk)", "e2e/dev-guard.e2e.ts:10-10 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:11-11 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:12-12 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:13-13 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:14-14 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:15-15 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:16-16 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:17-17 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:18-18 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:19-19 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:20-20 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:21-21 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:22-22 (ImportDeclaration)", "e2e/dev-guard.e2e.ts:23-23 (hunk)", "e2e/dev-guard.e2e.ts:24-24 (VariableDeclaration REPO_ROOT)", "e2e/dev-guard.e2e.ts:25-26 (hunk)", "e2e/dev-guard.e2e.ts:27-27 (VariableDeclaration WATCH)", "e2e/dev-guard.e2e.ts:28-28 (hunk)", "e2e/dev-guard.e2e.ts:29-29 (VariableDeclaration LISTED)", "e2e/dev-guard.e2e.ts:30-31 (hunk)", "e2e/dev-guard.e2e.ts:32-37 (VariableDeclaration FIELDS)", "e2e/dev-guard.e2e.ts:38-40 (VariableDeclaration TEXT_BODY)", "e2e/dev-guard.e2e.ts:41-42 (hunk)", "e2e/dev-guard.e2e.ts:43-43 (VariableDeclaration FORBIDDEN)", "e2e/dev-guard.e2e.ts:44-44 (hunk)", "e2e/dev-guard.e2e.ts:45-45 (VariableDeclaration dir)", "e2e/dev-guard.e2e.ts:46-46 (VariableDeclaration dbUrl)", "e2e/dev-guard.e2e.ts:47-47 (VariableDeclaration server)", "e2e/dev-guard.e2e.ts:48-49 (hunk)", "e2e/dev-guard.e2e.ts:50-62 (FunctionDeclaration snapshot)", "e2e/dev-guard.e2e.ts:63-64 (hunk)", "e2e/dev-guard.e2e.ts:65-84 (FunctionDeclaration forgeries)", "e2e/dev-guard.e2e.ts:85-85 (hunk)", "e2e/dev-guard.e2e.ts:86-221 (ExpressionStatement)", "e2e/local-guard.e2e.ts:189-257 (ExpressionStatement)", "e2e/local-guard.e2e.ts:21-23 (hunk)", "e2e/local-guard.e2e.ts:259-297 (ExpressionStatement)", "e2e/node-server.ts:118-118 (hunk)", "e2e/node-server.ts:119-119 (VariableDeclaration VITE_BIN)", "e2e/node-server.ts:120-120 (hunk)", "e2e/node-server.ts:121-121 (TSTypeAliasDeclaration DevServerOptions)", "e2e/node-server.ts:122-128 (hunk)", "e2e/node-server.ts:129-150 (FunctionDeclaration startDevServer)", "e2e/node-server.ts:151-152 (hunk)", "e2e/node-server.ts:153-226 (FunctionDeclaration launch)", "e2e/node-server.ts:98-116 (FunctionDeclaration startNodeServer)", "e2e/packaged/launch-packaged.ts:1046-1046 (hunk)", "e2e/packaged/launch-packaged.ts:107-107 (hunk)", "e2e/packaged/launch-packaged.ts:108-108 (VariableDeclaration REMOTE_DEBUGGING_ARG)", "e2e/packaged/launch-packaged.ts:109-110 (hunk)", "e2e/packaged/launch-packaged.ts:111-111 (VariableDeclaration DEVTOOLS_PORT_FILE)", "e2e/packaged/launch-packaged.ts:112-112 (hunk)", "e2e/packaged/launch-packaged.ts:123-128 (hunk)", "e2e/packaged/launch-packaged.ts:129-129 (VariableDeclaration X64_CONTROL_MS)", "e2e/packaged/launch-packaged.ts:130-130 (hunk)", "e2e/packaged/launch-packaged.ts:131-131 (VariableDeclaration X64_REQUEST_MS)", "e2e/packaged/launch-packaged.ts:154-171 (TSTypeAliasDeclaration PackagedRun)", "e2e/packaged/launch-packaged.ts:194-217 (FunctionDeclaration createPackagedRun)", "e2e/packaged/launch-packaged.ts:234-237 (hunk)", "e2e/packaged/launch-packaged.ts:238-250 (TSTypeAliasDeclaration ControlRequest)", "e2e/packaged/launch-packaged.ts:251-252 (hunk)", "e2e/packaged/launch-packaged.ts:253-253 (VariableDeclaration CONTROL_REPLY_MS)", "e2e/packaged/launch-packaged.ts:254-254 (hunk)", "e2e/packaged/launch-packaged.ts:255-255 (VariableDeclaration LAUNCH_POLL_MS)", "e2e/packaged/launch-packaged.ts:256-256 (hunk)", "e2e/packaged/launch-packaged.ts:257-265 (TSTypeAliasDeclaration ControlClient)", "e2e/packaged/launch-packaged.ts:266-266 (hunk)", "e2e/packaged/launch-packaged.ts:267-267 (VariableDeclaration sleep)", "e2e/packaged/launch-packaged.ts:268-273 (hunk)", "e2e/packaged/launch-packaged.ts:274-314 (FunctionDeclaration controlClient)", "e2e/packaged/launch-packaged.ts:315-316 (hunk)", "e2e/packaged/launch-packaged.ts:317-319 (FunctionDeclaration controlPids)", "e2e/packaged/launch-packaged.ts:320-323 (hunk)", "e2e/packaged/launch-packaged.ts:326-359 (TSTypeAliasDeclaration PackagedApp)", "e2e/packaged/launch-packaged.ts:361-361 (hunk)", "e2e/packaged/launch-packaged.ts:362-362 (TSTypeAliasDeclaration SpawnApp)", "e2e/packaged/launch-packaged.ts:363-363 (hunk)", "e2e/packaged/launch-packaged.ts:364-371 (TSTypeAliasDeclaration LaunchPackagedOptions)", "e2e/packaged/launch-packaged.ts:395-407 (FunctionDeclaration killTree)", "e2e/packaged/launch-packaged.ts:4-20 (hunk)", "e2e/packaged/launch-packaged.ts:42-43 (hunk)", "e2e/packaged/launch-packaged.ts:427-427 (hunk)", "e2e/packaged/launch-packaged.ts:428-432 (TSTypeAliasDeclaration Started)", "e2e/packaged/launch-packaged.ts:433-433 (hunk)", "e2e/packaged/launch-packaged.ts:434-449 (FunctionDeclaration watchStart)", "e2e/packaged/launch-packaged.ts:450-454 (hunk)", "e2e/packaged/launch-packaged.ts:455-471 (FunctionDeclaration untilStarted)", "e2e/packaged/launch-packaged.ts:47-48 (hunk)", "e2e/packaged/launch-packaged.ts:472-477 (hunk)", "e2e/packaged/launch-packaged.ts:478-502 (FunctionDeclaration awaitControl)", "e2e/packaged/launch-packaged.ts:49-49 (ImportDeclaration)", "e2e/packaged/launch-packaged.ts:50-60 (ImportDeclaration)", "e2e/packaged/launch-packaged.ts:503-504 (hunk)", "e2e/packaged/launch-packaged.ts:505-512 (FunctionDeclaration devtoolsPortIn)", "e2e/packaged/launch-packaged.ts:513-514 (hunk)", "e2e/packaged/launch-packaged.ts:515-523 (FunctionDeclaration appWindow)", "e2e/packaged/launch-packaged.ts:524-525 (hunk)", "e2e/packaged/launch-packaged.ts:526-635 (FunctionDeclaration launchPackaged)", "e2e/packaged/launch-packaged.ts:637-647 (TSTypeAliasDeclaration SpawnedApp)", "e2e/packaged/launch-packaged.ts:64-64 (ImportDeclaration)", "e2e/packaged/launch-packaged.ts:651-654 (hunk)", "e2e/packaged/launch-packaged.ts:656-704 (FunctionDeclaration spawnX64)", "e2e/packaged/launch-packaged.ts:70-80 (ImportDeclaration)", "e2e/packaged/launch-packaged.ts:706-709 (hunk)", "e2e/packaged/launch-packaged.ts:710-712 (FunctionDeclaration updaterStatus)", "e2e/packaged/launch-packaged.ts:713-714 (hunk)", "e2e/packaged/launch-packaged.ts:715-715 (VariableDeclaration CHECK_NOW_MS)", "e2e/packaged/launch-packaged.ts:716-720 (hunk)", "e2e/packaged/launch-packaged.ts:721-723 (FunctionDeclaration updaterCheckNow)", "e2e/packaged/launch-packaged.ts:724-729 (hunk)", "e2e/packaged/launch-packaged.ts:730-735 (FunctionDeclaration updaterRestart)", "e2e/packaged/launch-packaged.ts:736-736 (hunk)", "e2e/packaged/launch-packaged.ts:739-739 (hunk)", "e2e/packaged/launch-packaged.ts:802-802 (hunk)", "e2e/packaged/launch-packaged.ts:803-803 (VariableDeclaration PROBE_PID_ENV)", "e2e/packaged/launch-packaged.ts:81-81 (ImportDeclaration)", "e2e/packaged/launch-packaged.ts:82-82 (ImportDeclaration)", "e2e/packaged/launch-packaged.ts:83-83 (ImportDeclaration)", "e2e/packaged/launch-packaged.ts:914-918 (hunk)", "e2e/packaged/launch-packaged.ts:919-930 (FunctionDeclaration linuxProcessTree)", "e2e/packaged/launch-packaged.ts:931-936 (hunk)", "e2e/packaged/launch-packaged.ts:937-951 (FunctionDeclaration linuxTreeListenPorts)", "e2e/packaged/launch-packaged.ts:952-957 (hunk)", "e2e/packaged/launch-packaged.ts:958-985 (FunctionDeclaration loadedNativeModules)", "e2e/packaged/launch-packaged.ts:986-986 (hunk)", "e2e/packaged/smoke.packaged.ts:103-108 (hunk)", "e2e/packaged/smoke.packaged.ts:109-134 (FunctionDeclaration mainListenPorts)", "e2e/packaged/smoke.packaged.ts:13-21 (hunk)", "e2e/packaged/smoke.packaged.ts:136-322 (ExpressionStatement)", "e2e/packaged/smoke.packaged.ts:23-23 (ImportDeclaration)", "e2e/packaged/smoke.packaged.ts:24-34 (ImportDeclaration)", "e2e/packaged/smoke.packaged.ts:324-324 (hunk)", "e2e/packaged/smoke.packaged.ts:325-371 (ExpressionStatement)", "e2e/packaged/smoke.packaged.ts:35-35 (ImportDeclaration)", "e2e/packaged/smoke.packaged.ts:36-36 (ImportDeclaration)", "e2e/packaged/smoke.packaged.ts:37-37 (ImportDeclaration)", "e2e/packaged/smoke.packaged.ts:372-372 (hunk)", "e2e/packaged/smoke.packaged.ts:373-401 (ExpressionStatement)", "e2e/packaged/smoke.packaged.ts:38-38 (ImportDeclaration)", "e2e/packaged/smoke.packaged.ts:40-40 (ImportDeclaration)", "e2e/packaged/smoke.packaged.ts:41-41 (ImportDeclaration)", "e2e/packaged/smoke.packaged.ts:42-59 (ImportDeclaration)", "e2e/packaged/smoke.packaged.ts:73-73 (hunk)", "e2e/packaged/smoke.packaged.ts:74-74 (VariableDeclaration INSPECT)", "e2e/packaged/smoke.packaged.ts:75-76 (hunk)", "e2e/packaged/smoke.packaged.ts:77-77 (VariableDeclaration INSPECT_ANY_PORT)", "e2e/packaged/smoke.packaged.ts:78-79 (hunk)", "e2e/packaged/smoke.packaged.ts:80-80 (VariableDeclaration DEBUGGER_LISTENING)", "e2e/packaged/smoke.packaged.ts:81-81 (hunk)", "e2e/packaged/smoke.packaged.ts:82-82 (VariableDeclaration LAUNCHER)", "e2e/packaged/smoke.packaged.ts:83-88 (hunk)", "e2e/packaged/smoke.packaged.ts:89-102 (FunctionDeclaration expectSessionGate)", "e2e/packaged/update.packaged.ts:103-103 (ImportDeclaration)", "e2e/packaged/update.packaged.ts:105-127 (ImportDeclaration)", "e2e/packaged/update.packaged.ts:167-167 (hunk)", "e2e/packaged/update.packaged.ts:169-169 (hunk)", "e2e/packaged/update.packaged.ts:170-170 (VariableDeclaration RELAUNCH_REQUESTS)", "e2e/packaged/update.packaged.ts:22-24 (hunk)", "e2e/packaged/update.packaged.ts:27-27 (hunk)", "e2e/packaged/update.packaged.ts:29-40 (hunk)", "e2e/packaged/update.packaged.ts:386-818 (ExpressionStatement)", "e2e/security-headers.e2e.ts:1-5 (hunk)", "e2e/security-headers.e2e.ts:15-16 (hunk)", "e2e/security-headers.e2e.ts:17-24 (FunctionDeclaration parseCsp)", "e2e/security-headers.e2e.ts:25-25 (hunk)", "e2e/security-headers.e2e.ts:26-30 (FunctionDeclaration policy)", "e2e/security-headers.e2e.ts:31-31 (hunk)", "e2e/security-headers.e2e.ts:32-32 (VariableDeclaration NONCE)", "e2e/security-headers.e2e.ts:33-33 (VariableDeclaration HASH)", "e2e/security-headers.e2e.ts:34-34 (hunk)", "e2e/security-headers.e2e.ts:35-64 (ForOfStatement)", "e2e/security-headers.e2e.ts:6-6 (ImportDeclaration)", "e2e/security-headers.e2e.ts:65-65 (hunk)", "e2e/security-headers.e2e.ts:66-77 (ExpressionStatement)", "e2e/security-headers.e2e.ts:7-7 (ImportDeclaration)", "e2e/security-headers.e2e.ts:8-8 (hunk)", "e2e/security-headers.e2e.ts:9-14 (VariableDeclaration PAGES)", "scripts/audit-shipped.ts:1-18 (hunk)", "scripts/audit-shipped.ts:106-107 (hunk)", "scripts/audit-shipped.ts:108-110 (FunctionDeclaration shippedRoots)", "scripts/audit-shipped.ts:111-112 (hunk)", "scripts/audit-shipped.ts:113-134 (FunctionDeclaration runAudit)", "scripts/audit-shipped.ts:135-136 (hunk)", "scripts/audit-shipped.ts:137-139 (VariableDeclaration isEntry)", "scripts/audit-shipped.ts:140-161 (IfStatement)", "scripts/audit-shipped.ts:19-19 (ImportDeclaration)", "scripts/audit-shipped.ts:20-20 (ImportDeclaration)", "scripts/audit-shipped.ts:21-21 (ImportDeclaration)", "scripts/audit-shipped.ts:22-22 (hunk)", "scripts/audit-shipped.ts:23-23 (VariableDeclaration ROOT)", "scripts/audit-shipped.ts:24-25 (hunk)", "scripts/audit-shipped.ts:26-31 (VariableDeclaration SHIPPED_DEV)", "scripts/audit-shipped.ts:32-33 (hunk)", "scripts/audit-shipped.ts:34-34 (VariableDeclaration FATAL)", "scripts/audit-shipped.ts:35-35 (hunk)", "scripts/audit-shipped.ts:36-36 (TSTypeAliasDeclaration Finding)", "scripts/audit-shipped.ts:37-44 (TSTypeAliasDeclaration Advisory)", "scripts/audit-shipped.ts:45-45 (hunk)", "scripts/audit-shipped.ts:46-46 (TSTypeAliasDeclaration AuditReport)", "scripts/audit-shipped.ts:47-47 (hunk)", "scripts/audit-shipped.ts:48-48 (TSTypeAliasDeclaration TreeName)", "scripts/audit-shipped.ts:49-50 (hunk)", "scripts/audit-shipped.ts:51-71 (FunctionDeclaration parseAudit)", "scripts/audit-shipped.ts:72-73 (hunk)", "scripts/audit-shipped.ts:74-77 (FunctionDeclaration pathRoot)", "scripts/audit-shipped.ts:78-78 (hunk)", "scripts/audit-shipped.ts:79-79 (TSTypeAliasDeclaration Verdict)", "scripts/audit-shipped.ts:80-84 (hunk)", "scripts/audit-shipped.ts:85-105 (FunctionDeclaration classify)", "scripts/package-desktop.ts:206-247 (FunctionDeclaration builderConfig)", "scripts/package-desktop.ts:22-28 (hunk)", "scripts/package-desktop.ts:72-77 (hunk)", "scripts/package-desktop.ts:78-78 (VariableDeclaration ENTITLEMENTS_PLIST)", "scripts/package-desktop.ts:79-80 (hunk)", "scripts/package-desktop.ts:81-89 (VariableDeclaration ELECTRON_FUSES)", "scripts/package-desktop.ts:90-90 (hunk)", "scripts/repo-settings.ts:1-19 (hunk)", "scripts/repo-settings.ts:155-155 (hunk)", "scripts/repo-settings.ts:156-159 (TSTypeAliasDeclaration FetchLike)", "scripts/repo-settings.ts:160-161 (hunk)", "scripts/repo-settings.ts:162-170 (ClassDeclaration FailureAt)", "scripts/repo-settings.ts:171-175 (hunk)", "scripts/repo-settings.ts:176-259 (FunctionDeclaration collect)", "scripts/repo-settings.ts:20-20 (ImportDeclaration)", "scripts/repo-settings.ts:21-21 (ImportDeclaration)", "scripts/repo-settings.ts:22-22 (ImportDeclaration)", "scripts/repo-settings.ts:23-23 (ImportDeclaration)", "scripts/repo-settings.ts:24-24 (hunk)", "scripts/repo-settings.ts:25-25 (VariableDeclaration ROOT)", "scripts/repo-settings.ts:26-26 (VariableDeclaration RELEASE_ENV_FILE)", "scripts/repo-settings.ts:260-261 (hunk)", "scripts/repo-settings.ts:262-264 (FunctionDeclaration readExpectedEnvironment)", "scripts/repo-settings.ts:265-265 (hunk)", "scripts/repo-settings.ts:266-271 (TSTypeAliasDeclaration CliDeps)", "scripts/repo-settings.ts:27-27 (VariableDeclaration ENVIRONMENT)", "scripts/repo-settings.ts:272-273 (hunk)", "scripts/repo-settings.ts:274-295 (FunctionDeclaration runCli)", "scripts/repo-settings.ts:28-28 (VariableDeclaration TAG_PATTERN)", "scripts/repo-settings.ts:29-29 (VariableDeclaration REQUIRED_TAG_RULES)", "scripts/repo-settings.ts:296-297 (hunk)", "scripts/repo-settings.ts:298-300 (VariableDeclaration isEntry)", "scripts/repo-settings.ts:30-30 (hunk)", "scripts/repo-settings.ts:301-308 (IfStatement)", "scripts/repo-settings.ts:31-31 (VariableDeclaration EXCLUDES_V_TAGS)", "scripts/repo-settings.ts:32-32 (hunk)", "scripts/repo-settings.ts:33-33 (VariableDeclaration ADMIN_ROLE)", "scripts/repo-settings.ts:34-34 (hunk)", "scripts/repo-settings.ts:35-42 (TSTypeAliasDeclaration RulesetDetail)", "scripts/repo-settings.ts:43-43 (hunk)", "scripts/repo-settings.ts:44-47 (TSTypeAliasDeclaration EnvironmentDetail)", "scripts/repo-settings.ts:48-48 (hunk)", "scripts/repo-settings.ts:49-49 (TSTypeAliasDeclaration BranchPolicy)", "scripts/repo-settings.ts:50-50 (hunk)", "scripts/repo-settings.ts:51-57 (TSTypeAliasDeclaration Snapshot)", "scripts/repo-settings.ts:58-59 (hunk)", "scripts/repo-settings.ts:60-64 (TSTypeAliasDeclaration ExpectedEnvironment)", "scripts/repo-settings.ts:65-65 (hunk)", "scripts/repo-settings.ts:66-66 (VariableDeclaration policyKey)", "scripts/repo-settings.ts:67-68 (hunk)", "scripts/repo-settings.ts:69-89 (FunctionDeclaration tagRulesetGaps)", "scripts/repo-settings.ts:90-91 (hunk)", "scripts/repo-settings.ts:92-154 (FunctionDeclaration evaluate)", "scripts/sign-mac.ts:1-20 (hunk)", "scripts/sign-mac.ts:104-104 (hunk)", "scripts/sign-mac.ts:105-113 (TSTypeAliasDeclaration SignDeps)", "scripts/sign-mac.ts:114-115 (hunk)", "scripts/sign-mac.ts:116-130 (FunctionDeclaration signOptions)", "scripts/sign-mac.ts:131-135 (hunk)", "scripts/sign-mac.ts:136-146 (FunctionDeclaration signMac)", "scripts/sign-mac.ts:147-147 (hunk)", "scripts/sign-mac.ts:148-151 (TSTypeAliasDeclaration SignCliDeps)", "scripts/sign-mac.ts:152-153 (hunk)", "scripts/sign-mac.ts:154-163 (FunctionDeclaration runSignCli)", "scripts/sign-mac.ts:164-165 (hunk)", "scripts/sign-mac.ts:166-169 (FunctionDeclaration loadBuilderFrom)", "scripts/sign-mac.ts:170-170 (hunk)", "scripts/sign-mac.ts:171-178 (VariableDeclaration isDirectory)", "scripts/sign-mac.ts:179-180 (hunk)", "scripts/sign-mac.ts:181-183 (VariableDeclaration isEntry)", "scripts/sign-mac.ts:184-195 (IfStatement)", "scripts/sign-mac.ts:21-21 (ImportDeclaration)", "scripts/sign-mac.ts:22-22 (ImportDeclaration)", "scripts/sign-mac.ts:23-23 (ImportDeclaration)", "scripts/sign-mac.ts:24-24 (ImportDeclaration)", "scripts/sign-mac.ts:25-25 (ImportDeclaration)", "scripts/sign-mac.ts:26-26 (ImportDeclaration)", "scripts/sign-mac.ts:27-35 (ImportDeclaration)", "scripts/sign-mac.ts:36-37 (hunk)", "scripts/sign-mac.ts:38-38 (VariableDeclaration SIGNING_DIR)", "scripts/sign-mac.ts:39-40 (hunk)", "scripts/sign-mac.ts:41-50 (TSTypeAliasDeclaration MacPackagerLike)", "scripts/sign-mac.ts:51-52 (hunk)", "scripts/sign-mac.ts:53-53 (TSTypeAliasDeclaration PlatformLike)", "scripts/sign-mac.ts:54-55 (hunk)", "scripts/sign-mac.ts:56-58 (TSTypeAliasDeclaration SignBuildOptions)", "scripts/sign-mac.ts:59-60 (hunk)", "scripts/sign-mac.ts:61-64 (TSTypeAliasDeclaration SigningBuilder)", "scripts/sign-mac.ts:65-69 (hunk)", "scripts/sign-mac.ts:70-87 (FunctionDeclaration signingPackagerFactory)", "scripts/sign-mac.ts:88-88 (hunk)", "scripts/sign-mac.ts:89-89 (TSTypeAliasDeclaration SignInput)", "scripts/sign-mac.ts:90-91 (hunk)", "scripts/sign-mac.ts:92-103 (FunctionDeclaration parseSignArgs)", "scripts/verify-packaged.ts:103-141 (FunctionDeclaration verifyMac)", "scripts/verify-packaged.ts:142-148 (hunk)", "scripts/verify-packaged.ts:149-172 (FunctionDeclaration verifyEntitlements)", "scripts/verify-packaged.ts:174-174 (hunk)", "scripts/verify-packaged.ts:175-180 (FunctionDeclaration helperApps)", "scripts/verify-packaged.ts:181-182 (hunk)", "scripts/verify-packaged.ts:183-185 (FunctionDeclaration entitlementsCommand)", "scripts/verify-packaged.ts:186-190 (hunk)", "scripts/verify-packaged.ts:191-191 (VariableDeclaration FORBIDDEN_ENTITLEMENTS)", "scripts/verify-packaged.ts:192-196 (hunk)", "scripts/verify-packaged.ts:197-199 (FunctionDeclaration forbiddenEntitlements)", "scripts/verify-packaged.ts:200-200 (hunk)", "scripts/verify-packaged.ts:205-207 (hunk)", "scripts/verify-packaged.ts:208-208 (TSTypeAliasDeclaration FuseWire)", "scripts/verify-packaged.ts:209-210 (hunk)", "scripts/verify-packaged.ts:211-218 (VariableDeclaration REQUIRED_FUSES)", "scripts/verify-packaged.ts:219-224 (hunk)", "scripts/verify-packaged.ts:22-27 (hunk)", "scripts/verify-packaged.ts:225-239 (FunctionDeclaration fuseBinaryPath)", "scripts/verify-packaged.ts:240-246 (hunk)", "scripts/verify-packaged.ts:247-266 (FunctionDeclaration parseFuseWires)", "scripts/verify-packaged.ts:267-268 (hunk)", "scripts/verify-packaged.ts:269-271 (FunctionDeclaration readFuseWires)", "scripts/verify-packaged.ts:272-272 (hunk)", "scripts/verify-packaged.ts:273-278 (FunctionDeclaration fuseState)", "scripts/verify-packaged.ts:279-279 (hunk)", "scripts/verify-packaged.ts:280-280 (TSTypeAliasDeclaration FuseDeps)", "scripts/verify-packaged.ts:281-286 (hunk)", "scripts/verify-packaged.ts:287-322 (FunctionDeclaration verifyFuses)", "scripts/verify-packaged.ts:323-323 (hunk)", "scripts/verify-packaged.ts:34-34 (ImportDeclaration)", "scripts/verify-packaged.ts:35-35 (hunk)", "scripts/verify-packaged.ts:36-36 (ImportDeclaration)", "scripts/verify-packaged.ts:6-6 (hunk)", "scripts/verify-packaged.ts:685-756 (FunctionDeclaration verifyLayout)", "scripts/verify-packaged.ts:760-770 (TSTypeAliasDeclaration CliDeps)", "scripts/verify-packaged.ts:772-773 (VariableDeclaration USAGE)", "scripts/verify-packaged.ts:780-825 (FunctionDeclaration violationsFor)", "scripts/verify-packaged.ts:859-871 (IfStatement)", "scripts/verify-packaged.ts:90-95 (TSTypeAliasDeclaration MacDeps)", "scripts/workflow-policy.ts:10-30 (hunk)", "scripts/workflow-policy.ts:183-185 (hunk)", "scripts/workflow-policy.ts:186-192 (VariableDeclaration SIGNING_SECRETS)", "scripts/workflow-policy.ts:193-194 (hunk)", "scripts/workflow-policy.ts:195-201 (VariableDeclaration SECRET_JOB_ACTIONS)", "scripts/workflow-policy.ts:202-203 (hunk)", "scripts/workflow-policy.ts:204-204 (VariableDeclaration P8_TRAP)", "scripts/workflow-policy.ts:205-205 (VariableDeclaration P8_FILE)", "scripts/workflow-policy.ts:206-206 (hunk)", "scripts/workflow-policy.ts:207-207 (VariableDeclaration SECRET_NAME)", "scripts/workflow-policy.ts:208-208 (hunk)", "scripts/workflow-policy.ts:209-209 (VariableDeclaration DYNAMIC_SECRETS)", "scripts/workflow-policy.ts:210-210 (VariableDeclaration keyAnywhere)", "scripts/workflow-policy.ts:211-211 (VariableDeclaration ENVIRONMENT_KEY)", "scripts/workflow-policy.ts:212-212 (VariableDeclaration RUN_KEY)", "scripts/workflow-policy.ts:213-213 (VariableDeclaration SHELL_KEY)", "scripts/workflow-policy.ts:214-214 (VariableDeclaration P8_MENTION)", "scripts/workflow-policy.ts:215-215 (VariableDeclaration P8_PATHS)", "scripts/workflow-policy.ts:216-222 (hunk)", "scripts/workflow-policy.ts:223-235 (VariableDeclaration LOADER_VARIABLES)", "scripts/workflow-policy.ts:236-237 (VariableDeclaration isLoaderVariable)", "scripts/workflow-policy.ts:238-239 (VariableDeclaration setsLoader)", "scripts/workflow-policy.ts:240-240 (hunk)", "scripts/workflow-policy.ts:241-243 (VariableDeclaration LOADER_KEY)", "scripts/workflow-policy.ts:244-249 (hunk)", "scripts/workflow-policy.ts:250-250 (VariableDeclaration RUNNER_TEMP_PATH)", "scripts/workflow-policy.ts:251-251 (hunk)", "scripts/workflow-policy.ts:252-252 (VariableDeclaration RUNNER_ENV_FILES)", "scripts/workflow-policy.ts:253-253 (hunk)", "scripts/workflow-policy.ts:254-254 (VariableDeclaration ASSIGNMENT)", "scripts/workflow-policy.ts:255-256 (hunk)", "scripts/workflow-policy.ts:257-271 (VariableDeclaration PLAIN_SHELL)", "scripts/workflow-policy.ts:272-272 (hunk)", "scripts/workflow-policy.ts:273-273 (TSTypeAliasDeclaration Pathed)", "scripts/workflow-policy.ts:274-274 (TSTypeAliasDeclaration ScriptLine)", "scripts/workflow-policy.ts:275-275 (TSTypeAliasDeclaration Script)", "scripts/workflow-policy.ts:276-276 (hunk)", "scripts/workflow-policy.ts:277-277 (VariableDeclaration valueOf)", "scripts/workflow-policy.ts:278-278 (VariableDeclaration isComment)", "scripts/workflow-policy.ts:279-280 (hunk)", "scripts/workflow-policy.ts:281-298 (FunctionDeclaration runScript)", "scripts/workflow-policy.ts:299-300 (hunk)", "scripts/workflow-policy.ts:301-318 (FunctionDeclaration logicalLines)", "scripts/workflow-policy.ts:319-324 (hunk)", "scripts/workflow-policy.ts:325-390 (FunctionDeclaration shellCommands)", "scripts/workflow-policy.ts:391-391 (hunk)", "scripts/workflow-policy.ts:392-392 (VariableDeclaration notFlag)", "scripts/workflow-policy.ts:393-397 (hunk)", "scripts/workflow-policy.ts:398-411 (FunctionDeclaration assignedNames)", "scripts/workflow-policy.ts:412-413 (hunk)", "scripts/workflow-policy.ts:414-466 (FunctionDeclaration allowedInSecretJob)", "scripts/workflow-policy.ts:467-468 (hunk)", "scripts/workflow-policy.ts:469-484 (FunctionDeclaration stepWithPaths)", "scripts/workflow-policy.ts:485-486 (hunk)", "scripts/workflow-policy.ts:487-504 (FunctionDeclaration jobRanges)", "scripts/workflow-policy.ts:505-506 (hunk)", "scripts/workflow-policy.ts:507-582 (FunctionDeclaration checkSecretJobs)", "scripts/workflow-policy.ts:583-584 (hunk)", "scripts/workflow-policy.ts:585-612 (FunctionDeclaration checkDownloadPath)", "scripts/workflow-policy.ts:613-614 (hunk)", "scripts/workflow-policy.ts:615-640 (FunctionDeclaration checkSecretRun)", "scripts/workflow-policy.ts:641-642 (hunk)", "scripts/workflow-policy.ts:643-666 (FunctionDeclaration checkP8Cleanup)", "scripts/workflow-policy.ts:667-667 (hunk)", "scripts/workflow-policy.ts:669-722 (FunctionDeclaration checkWorkflow)", "src/desktop/alerts-key.ts:100-100 (hunk)", "src/desktop/alerts-key.ts:101-109 (FunctionDeclaration undecryptable)", "src/desktop/alerts-key.ts:110-111 (hunk)", "src/desktop/alerts-key.ts:112-114 (FunctionDeclaration wrapKey)", "src/desktop/alerts-key.ts:115-119 (hunk)", "src/desktop/alerts-key.ts:120-135 (FunctionDeclaration unwrapKey)", "src/desktop/alerts-key.ts:136-137 (hunk)", "src/desktop/alerts-key.ts:138-146 (FunctionDeclaration decodeKeyFile)", "src/desktop/alerts-key.ts:169-169 (hunk)", "src/desktop/alerts-key.ts:170-172 (FunctionDeclaration tempPathFor)", "src/desktop/alerts-key.ts:173-174 (hunk)", "src/desktop/alerts-key.ts:175-183 (FunctionDeclaration writePrivate)", "src/desktop/alerts-key.ts:184-189 (hunk)", "src/desktop/alerts-key.ts:190-201 (FunctionDeclaration freshKeyContents)", "src/desktop/alerts-key.ts:2-17 (hunk)", "src/desktop/alerts-key.ts:202-202 (hunk)", "src/desktop/alerts-key.ts:207-226 (FunctionDeclaration createKeyFile)", "src/desktop/alerts-key.ts:228-233 (hunk)", "src/desktop/alerts-key.ts:234-240 (FunctionDeclaration removeTemp)", "src/desktop/alerts-key.ts:24-27 (hunk)", "src/desktop/alerts-key.ts:241-247 (hunk)", "src/desktop/alerts-key.ts:248-271 (FunctionDeclaration migrateToWrapped)", "src/desktop/alerts-key.ts:272-272 (hunk)", "src/desktop/alerts-key.ts:275-278 (hunk)", "src/desktop/alerts-key.ts:280-292 (FunctionDeclaration loadOrCreateAlertsKey)", "src/desktop/alerts-key.ts:29-29 (ImportDeclaration)", "src/desktop/alerts-key.ts:35-35 (hunk)", "src/desktop/alerts-key.ts:36-36 (VariableDeclaration WRAPPED_PREFIX)", "src/desktop/alerts-key.ts:37-37 (VariableDeclaration BASE64)", "src/desktop/alerts-key.ts:38-38 (hunk)", "src/desktop/alerts-key.ts:39-39 (VariableDeclaration LINUX_KEYRING_BACKEND)", "src/desktop/alerts-key.ts:40-41 (hunk)", "src/desktop/alerts-key.ts:42-48 (TSTypeAliasDeclaration SafeStorage)", "src/desktop/alerts-key.ts:49-49 (hunk)", "src/desktop/alerts-key.ts:50-54 (TSTypeAliasDeclaration AlertsKeyOptions)", "src/desktop/alerts-key.ts:60-60 (hunk)", "src/desktop/alerts-key.ts:61-64 (FunctionDeclaration safeCode)", "src/desktop/alerts-key.ts:65-70 (hunk)", "src/desktop/alerts-key.ts:71-90 (FunctionDeclaration wrappingStorage)", "src/desktop/alerts-key.ts:91-91 (hunk)", "src/desktop/alerts-key.ts:92-99 (FunctionDeclaration damaged)", "src/desktop/e2e-control.ts:1-15 (hunk)", "src/desktop/e2e-control.ts:105-105 (hunk)", "src/desktop/e2e-control.ts:106-106 (VariableDeclaration ENDS_PROCESS)", "src/desktop/e2e-control.ts:107-107 (hunk)", "src/desktop/e2e-control.ts:108-108 (VariableDeclaration REQUEST)", "src/desktop/e2e-control.ts:109-109 (hunk)", "src/desktop/e2e-control.ts:110-117 (VariableDeclaration defaultFs)", "src/desktop/e2e-control.ts:118-118 (hunk)", "src/desktop/e2e-control.ts:119-122 (VariableDeclaration defaultTimers)", "src/desktop/e2e-control.ts:123-123 (hunk)", "src/desktop/e2e-control.ts:124-127 (TSTypeAliasDeclaration Parsed)", "src/desktop/e2e-control.ts:128-129 (hunk)", "src/desktop/e2e-control.ts:130-153 (FunctionDeclaration parseRequest)", "src/desktop/e2e-control.ts:154-155 (hunk)", "src/desktop/e2e-control.ts:156-165 (FunctionDeclaration serialise)", "src/desktop/e2e-control.ts:16-16 (ImportDeclaration)", "src/desktop/e2e-control.ts:166-167 (hunk)", "src/desktop/e2e-control.ts:168-170 (FunctionDeclaration report)", "src/desktop/e2e-control.ts:17-17 (ImportDeclaration)", "src/desktop/e2e-control.ts:171-172 (hunk)", "src/desktop/e2e-control.ts:173-184 (FunctionDeclaration run)", "src/desktop/e2e-control.ts:18-19 (hunk)", "src/desktop/e2e-control.ts:185-189 (hunk)", "src/desktop/e2e-control.ts:190-288 (FunctionDeclaration startE2eControl)", "src/desktop/e2e-control.ts:20-20 (VariableDeclaration E2E_CONTROL_ENV)", "src/desktop/e2e-control.ts:21-22 (hunk)", "src/desktop/e2e-control.ts:23-23 (VariableDeclaration E2E_CONTROL_POLL_MS)", "src/desktop/e2e-control.ts:24-25 (hunk)", "src/desktop/e2e-control.ts:26-30 (FunctionDeclaration takeE2eControlDir)", "src/desktop/e2e-control.ts:289-293 (hunk)", "src/desktop/e2e-control.ts:294-301 (FunctionDeclaration startE2eControlFromEnv)", "src/desktop/e2e-control.ts:31-32 (hunk)", "src/desktop/e2e-control.ts:33-42 (TSTypeAliasDeclaration E2eInfo)", "src/desktop/e2e-control.ts:43-44 (hunk)", "src/desktop/e2e-control.ts:45-45 (TSTypeAliasDeclaration AppGetResult)", "src/desktop/e2e-control.ts:46-47 (hunk)", "src/desktop/e2e-control.ts:48-61 (TSTypeAliasDeclaration E2eControlHandlers)", "src/desktop/e2e-control.ts:62-63 (hunk)", "src/desktop/e2e-control.ts:64-71 (TSTypeAliasDeclaration ControlFs)", "src/desktop/e2e-control.ts:72-72 (hunk)", "src/desktop/e2e-control.ts:73-76 (TSTypeAliasDeclaration ControlTimers)", "src/desktop/e2e-control.ts:77-77 (hunk)", "src/desktop/e2e-control.ts:78-83 (TSTypeAliasDeclaration E2eControlOptions)", "src/desktop/e2e-control.ts:84-84 (hunk)", "src/desktop/e2e-control.ts:85-90 (TSTypeAliasDeclaration E2eControl)", "src/desktop/e2e-control.ts:91-91 (hunk)", "src/desktop/e2e-control.ts:92-92 (TSTypeAliasDeclaration Response)", "src/desktop/e2e-control.ts:93-94 (hunk)", "src/desktop/e2e-control.ts:95-104 (VariableDeclaration PLAIN)", "src/desktop/main.ts:114-114 (ImportDeclaration)", "src/desktop/main.ts:116-121 (ImportDeclaration)", "src/desktop/main.ts:200-201 (hunk)", "src/desktop/main.ts:218-223 (hunk)", "src/desktop/main.ts:224-237 (FunctionDeclaration withControlHandOver)", "src/desktop/main.ts:238-239 (hunk)", "src/desktop/main.ts:240-240 (VariableDeclaration APP_GET_TIMEOUT_MS)", "src/desktop/main.ts:241-242 (hunk)", "src/desktop/main.ts:243-261 (FunctionDeclaration appGet)", "src/desktop/main.ts:262-262 (hunk)", "src/desktop/main.ts:267-267 (hunk)", "src/desktop/main.ts:268-268 (VariableDeclaration e2eControlDir)", "src/desktop/main.ts:269-270 (hunk)", "src/desktop/main.ts:271-271 (VariableDeclaration sessionSecret)", "src/desktop/main.ts:272-272 (hunk)", "src/desktop/main.ts:304-304 (hunk)", "src/desktop/main.ts:305-305 (VariableDeclaration serverOrigin)", "src/desktop/main.ts:31-45 (hunk)", "src/desktop/main.ts:328-345 (VariableDeclaration updater)", "src/desktop/main.ts:347-347 (hunk)", "src/desktop/main.ts:348-351 (FunctionDeclaration requireUpdater)", "src/desktop/main.ts:352-353 (hunk)", "src/desktop/main.ts:354-389 (FunctionDeclaration controlHandlers)", "src/desktop/main.ts:390-390 (hunk)", "src/desktop/main.ts:391-393 (IfStatement)", "src/desktop/main.ts:394-394 (hunk)", "src/desktop/main.ts:418-496 (ExpressionStatement)", "src/desktop/main.ts:58-72 (hunk)", "src/desktop/main.ts:73-85 (ImportDeclaration)", "src/desktop/main.ts:88-88 (ImportDeclaration)", "src/desktop/main.ts:96-102 (ImportDeclaration)", "src/desktop/server.ts:15-21 (hunk)", "src/desktop/server.ts:151-151 (hunk)", "src/desktop/server.ts:152-152 (VariableDeclaration ALERTS_KEY_ENV)", "src/desktop/server.ts:153-153 (hunk)", "src/desktop/server.ts:164-168 (hunk)", "src/desktop/server.ts:170-192 (FunctionDeclaration loadAdapterHandler)", "src/desktop/server.ts:27-27 (ImportDeclaration)", "src/desktop/server.ts:84-88 (TSTypeAliasDeclaration DesktopServerOptions)", "src/desktop/server.ts:89-94 (hunk)", "src/desktop/server.ts:95-143 (FunctionDeclaration startDesktopServer)", "src/desktop/session-gate.ts:1-9 (hunk)", "src/desktop/session-gate.ts:10-10 (ImportDeclaration)", "src/desktop/session-gate.ts:11-12 (hunk)", "src/desktop/session-gate.ts:13-13 (VariableDeclaration SESSION_COOKIE)", "src/desktop/session-gate.ts:14-15 (hunk)", "src/desktop/session-gate.ts:16-16 (VariableDeclaration SECRET_BYTES)", "src/desktop/session-gate.ts:17-18 (hunk)", "src/desktop/session-gate.ts:19-21 (FunctionDeclaration createSessionSecret)", "src/desktop/session-gate.ts:22-26 (hunk)", "src/desktop/session-gate.ts:27-35 (TSTypeAliasDeclaration SessionCookieDetails)", "src/desktop/session-gate.ts:36-37 (hunk)", "src/desktop/session-gate.ts:38-48 (FunctionDeclaration cookieDetails)", "src/desktop/session-gate.ts:49-49 (hunk)", "src/desktop/session-gate.ts:50-55 (TSTypeAliasDeclaration GateRequest)", "src/desktop/session-gate.ts:56-57 (hunk)", "src/desktop/session-gate.ts:58-62 (FunctionDeclaration isHealthProbe)", "src/desktop/session-gate.ts:63-64 (hunk)", "src/desktop/session-gate.ts:65-77 (FunctionDeclaration sessionCookieValues)", "src/desktop/session-gate.ts:78-79 (hunk)", "src/desktop/session-gate.ts:80-83 (FunctionDeclaration matches)", "src/desktop/session-gate.ts:84-88 (hunk)", "src/desktop/session-gate.ts:89-94 (FunctionDeclaration isAuthorized)", "src/desktop/window.ts:160-161 (hunk)", "src/desktop/window.ts:167-184 (FunctionDeclaration showWindow)", "src/desktop/window.ts:25-30 (TSTypeAliasDeclaration MainWebContents)", "src/hooks.server.ts:68-72 (hunk)", "src/lib/nav.ts:20-24 (hunk)", "src/lib/nav.ts:25-29 (FunctionDeclaration normalise)", "src/lib/server/alerts/ntfy.ts:145-146 (hunk)", "src/lib/server/alerts/ntfy.ts:147-148 (VariableDeclaration NEW_ORIGIN_TOKEN_MESSAGE)", "src/lib/server/alerts/ntfy.ts:149-150 (VariableDeclaration CLEAR_TOKEN_CONFLICT_MESSAGE)", "src/lib/server/alerts/ntfy.ts:151-156 (hunk)", "src/lib/server/alerts/ntfy.ts:157-163 (FunctionDeclaration originOf)", "src/lib/server/alerts/ntfy.ts:164-164 (hunk)", "src/lib/server/alerts/ntfy.ts:165-206 (VariableDeclaration ntfyDriver)", "src/lib/server/alerts/smtp.ts:100-109 (FunctionDeclaration sameDestination)", "src/lib/server/alerts/smtp.ts:110-110 (hunk)", "src/lib/server/alerts/smtp.ts:111-140 (FunctionDeclaration parse)", "src/lib/server/alerts/smtp.ts:61-61 (hunk)", "src/lib/server/alerts/smtp.ts:62-63 (VariableDeclaration NEW_DESTINATION_PASSWORD_MESSAGE)", "src/lib/server/alerts/smtp.ts:96-99 (hunk)", "src/lib/server/checks.ts:139-146 (hunk)", "src/lib/server/checks.ts:147-164 (FunctionDeclaration checkNow)", "src/lib/server/checks.ts:4-4 (ImportDeclaration)", "src/lib/server/local-request.ts:1-4 (hunk)", "src/lib/server/local-request.ts:12-20 (FunctionDeclaration isLoopbackHost)", "src/lib/server/local-request.ts:22-22 (hunk)", "src/lib/server/local-request.ts:23-23 (VariableDeclaration UNSAFE_METHODS)", "src/lib/server/local-request.ts:24-29 (hunk)", "src/lib/server/local-request.ts:30-32 (FunctionDeclaration isSameOrigin)", "src/lib/server/local-request.ts:33-33 (hunk)", "src/lib/server/local-request.ts:34-39 (FunctionDeclaration forbidden)", "src/lib/server/local-request.ts:40-40 (hunk)", "src/lib/server/local-request.ts:42-54 (hunk)", "src/lib/server/local-request.ts:56-70 (FunctionDeclaration createLocalRequestHandle)", "src/lib/server/shops/amazon/classify.ts:17-21 (hunk)", "src/lib/server/shops/amazon/classify.ts:22-27 (VariableDeclaration BOT_WALL_TEXT)", "src/lib/server/shops/amazon/classify.ts:36-39 (hunk)", "src/lib/server/shops/amazon/classify.ts:40-45 (FunctionDeclaration isBotWallPage)", "src/lib/server/shops/amazon/url.ts:53-75 (FunctionDeclaration normaliseAmazonUrl)", "src/routes/account/alerts/+page.svelte:114-371 (Element main)", "src/routes/account/alerts/alerts.e2e.ts:172-189 (ExpressionStatement)", "src/routes/account/alerts/alerts.e2e.ts:190-190 (hunk)", "src/routes/account/alerts/alerts.e2e.ts:191-226 (ExpressionStatement)", "src/routes/account/alerts/alerts.e2e.ts:227-227 (hunk)", "src/routes/contrast.e2e.ts:152-313 (ForOfStatement)", "vite.config.ts:6-70 (ExportDefaultDeclaration)"]
@@ -38,103 +38,103 @@
   id = "c-1"
   status = "covered"
   tests = ["src/lib/server/alerts/smtp.spec.ts: 'destination change needs the password'", "src/lib/server/alerts/ntfy.spec.ts: 'new origin needs the token'", "src/lib/server/alerts/channels.spec.ts: 'refused save writes nothing'", "src/routes/account/alerts/page.server.spec.ts: 'new origin refused'", "src/routes/account/alerts/page.server.spec.ts: 'new destination refused'"]
-  notes = "Breaks if a blank secret field is merged into a changed SMTP host, port or username, or a changed ntfy origin. Seen passing: local vitest at HEAD (2686 passed)."
+  notes = "Breaks if a blank secret field is merged into a changed SMTP host, port or username, or a changed ntfy origin. Seen passing: local vitest at 39d5bd8 (2775 passed)."
 
 [[criterion]]
   id = "c-2"
   status = "covered"
   tests = ["src/lib/server/alerts/ntfy.spec.ts: 'clear token'", "src/lib/server/alerts/channels.spec.ts: 'clear token keeps the channel'", "src/routes/account/alerts/page.server.spec.ts: 'clear token keeps channel'", "src/routes/account/alerts/page.svelte.spec.ts: 'clear token control'"]
-  notes = "Breaks if clearing the token is ignored or removes the channel. Seen passing: local vitest at HEAD (2686 passed)."
+  notes = "Breaks if clearing the token is ignored or removes the channel. Seen passing: local vitest at 39d5bd8 (2775 passed)."
 
 [[criterion]]
   id = "c-3"
   status = "covered"
   tests = ["src/desktop/server.spec.ts: 'startDesktopServer: session gate'", "src/desktop/session-gate.spec.ts: 'only GET /health is exempt'", "src/desktop/session-gate.spec.ts: 'only the exact cookie authorises'", "src/desktop/main.spec.ts: 'each launch makes its own secret, and it reaches neither process.env nor argv'", "e2e/desktop/guard.e2e.ts: 'no secret, no access'", "e2e/desktop/guard.e2e.ts: 'the window's own form posts reach their actions'"]
-  notes = "Breaks if a request without the per-launch secret gets anything but 403, or the window loses access. Seen passing: local vitest at HEAD (2686 passed); desktop e2e 37 passed on each OS in CI run 48729549728 (HEAD 3588245)."
+  notes = "Breaks if a request without the per-launch secret gets anything but 403, or the window loses access. Seen passing: local vitest at 39d5bd8 (2775 passed); desktop e2e 37 passed on each OS in CI run 48735680326 (39d5bd8)."
 
 [[criterion]]
   id = "c-4"
   status = "covered"
   tests = ["src/lib/server/checks.spec.ts: 'one fetch per cooldown window'", "src/routes/watches/[id]/page.server.spec.ts: 'check twice in parallel'"]
-  notes = "Breaks if two parallel Check-now requests both fetch. Seen passing: local vitest at HEAD (2686 passed)."
+  notes = "Breaks if two parallel Check-now requests both fetch. Seen passing: local vitest at 39d5bd8 (2775 passed)."
 
 [[criterion]]
   id = "c-5"
   status = "covered"
   tests = ["e2e/dev-guard.e2e.ts: 'every action refuses a forged Origin under vite dev'", "src/lib/server/local-request.spec.ts: 'foreign Origin refused'", "src/lib/server/local-request.spec.ts: 'foreign Origin refused for every unsafe method'", "e2e/local-guard.e2e.ts: 'a foreign-Origin JSON post is refused by the hook'"]
-  notes = "Breaks if a cross-origin POST reaches an action, under pnpm dev or the built app. Seen passing: local vitest at HEAD (2686 passed); web e2e 146 passed on each OS in CI run 48729549728 (HEAD 3588245)."
+  notes = "Breaks if a cross-origin POST reaches an action, under pnpm dev or the built app. Seen passing: local vitest at 39d5bd8 (2775 passed); web e2e 146 passed on each OS in CI run 48735680326 (39d5bd8)."
 
 [[criterion]]
   id = "c-6"
   status = "covered"
   tests = ["e2e/security-headers.e2e.ts: 'page has a strict CSP'", "src/lib/server/local-request.spec.ts: 'every response denies framing'"]
-  notes = "Breaks if a page loses frame-ancestors 'none' or X-Frame-Options: DENY. Seen passing: local vitest at HEAD (2686 passed); web e2e in CI run 48729549728 (HEAD 3588245)."
+  notes = "Breaks if a page loses frame-ancestors 'none' or X-Frame-Options: DENY. Seen passing: local vitest at 39d5bd8 (2775 passed); web e2e in CI run 48735680326 (39d5bd8)."
 
 [[criterion]]
   id = "c-7"
   status = "covered"
   tests = ["src/lib/server/shops/amazon/classify.spec.ts: 'phrase is not a wall'", "src/lib/server/shops/amazon/classify.spec.ts: 'samples cover every phrase'", "src/lib/server/shops/amazon/classify.spec.ts: 'phrase-only wall still blocked'", "src/lib/server/shops/amazon/classify.spec.ts: 'a validateCaptcha form is a wall even on a product page'", "src/lib/server/shops/amazon/classify.spec.ts: 'manifest table'"]
-  notes = "Breaks if a wall phrase in a review or bullet blocks a product page, or a recorded wall stops classifying blocked. Seen passing: local vitest at HEAD (2686 passed)."
+  notes = "Breaks if a wall phrase in a review or bullet blocks a product page, or a recorded wall stops classifying blocked. Seen passing: local vitest at 39d5bd8 (2775 passed)."
 
 [[criterion]]
   id = "c-8"
-  status = "covered"
+  status = "weak"
   tests = ["scripts/package-desktop.spec.ts: 'builderConfig: hardening'", "scripts/verify-packaged.spec.ts: 'verifyFuses'", "scripts/verify-packaged.spec.ts: 'verifyMac entitlements'", "e2e/packaged/smoke.packaged.ts: 'inspector refused'"]
-  notes = "Breaks if a fuse or the entitlements change. The fuse wire of the real packaged app was read on all three OSes ('verify-packaged: fuses ok') and 'inspector refused' passed on each, in CI run 48729549728 (HEAD 3588245). Those builds are unsigned: the entitlements of a signed app are checked by unit tests and the release workflow only, until the first v* tag (see NOTE)."
+  notes = "The required state was seen: the fuse wire of the real packaged app was read on all three OSes ('verify-packaged: fuses ok') and 'inspector refused' passed on each, in CI run 48735680326 (39d5bd8). Weak under the in-hunk survivor rule: a wire cut short by a few bytes is refused today, but no test says so (verify-packaged.ts:257). This survivor was wrongly accepted in the previous verify. Those builds are unsigned: signed entitlements are first checked on a v* tag (NOTE)."
 
 [[criterion]]
   id = "c-9"
   status = "weak"
-  tests = ["scripts/repo-settings.spec.ts: 'is a violation naming it'", "scripts/repo-settings.spec.ts: 'fails closed'", "scripts/rulesets.spec.ts: 'blocks creating, moving and deleting a v* tag'", "scripts/rulesets.spec.ts: 'only the admin role bypasses it'"]
-  notes = "Live settings are right: read-only gh api and a local run of repo-settings.ts on 2026-12-11 gave 0 violations. Weak because the check has never run in CI: the REPO_SETTINGS_TOKEN secret does not exist and repo-settings.yml is not on main, so nothing fails in CI today. Also untested: a bypass actor that shares only the admin role's type or only its id (repo-settings.ts:82-83) and two exclude patterns (:31)."
+  tests = ["scripts/repo-settings.spec.ts: 'is a violation naming it'", "scripts/repo-settings.spec.ts: 'a lone bypass actor matching only in part is a violation: %s'", "scripts/repo-settings.spec.ts: 'an exclude of %s is a violation'", "scripts/repo-settings.spec.ts: 'exits 1 without a token, naming the repo it was given'", "scripts/rulesets.spec.ts: 'blocks creating, moving and deleting a v* tag'", "scripts/rulesets.spec.ts: 'only the admin role bypasses it'"]
+  notes = "The live tag ruleset and release environment are right (local run of repo-settings.ts, 2026-12-11: 0 violations), and the earlier test gaps are closed (local vitest at 39d5bd8 (2775 passed)). Weak for two reasons. The criterion says a check in CI fails on drift, and that check has never run in CI: it needs the REPO_SETTINGS_TOKEN secret and the workflow on main, so it cannot be met before this phase merges. And the catch that turns an unexpected API reply into a failure has no test (repo-settings.ts:257)."
 
 [[criterion]]
   id = "c-10"
   status = "weak"
-  tests = ["scripts/repo-settings.spec.ts: 'is a violation naming it'", "scripts/repo-settings.spec.ts: 'maps immutable-releases 404 and vulnerability-alerts 404 to \"off\"'"]
-  notes = "Immutable releases are on (gh api, 2026-12-11). Weak for the same reason as c-9 (the check has never run in CI), and no test covers a 200 response with enabled: false (repo-settings.ts:248, 3 survivors)."
+  tests = ["scripts/repo-settings.spec.ts: 'is a violation naming it'", "scripts/repo-settings.spec.ts: 'reads an immutable-releases 200 with %s as \"off\"'", "scripts/repo-settings.spec.ts: 'maps immutable-releases 404 and vulnerability-alerts 404 to \"off\"'"]
+  notes = "Immutable releases are on (local run, 2026-12-11) and the check fails when they are off (local vitest at 39d5bd8 (2775 passed)). The criterion asks what the check does, not that it has run in CI, so the missing token does not count against it. Weak only for the untested catch at repo-settings.ts:257, which this check goes through."
 
 [[criterion]]
   id = "c-11"
   status = "weak"
-  tests = ["scripts/audit-shipped.spec.ts: 'fails on any high advisory in the signing tree'", "scripts/audit-shipped.spec.ts: 'audits the full tree, not --prod, and the signing tree'", "scripts/audit-shipped.spec.ts: 'every SHIPPED_DEV name is a devDependency'", "scripts/repo-settings.spec.ts: 'is a violation naming it'"]
-  notes = "The audit workflow passed on 3588245 (run 48729549721) and failed on an earlier commit with open advisories (run 48615204464), so it can go red. Alerts are on (gh api). Weak because the policy check has never run in CI (c-9), and malformed reports at audit-shipped.ts:69 and :93 and an entry guard that never fires (:152-154) are untested."
+  tests = ["scripts/audit-shipped.spec.ts: 'fails on a shipped high advisory: %s'", "scripts/audit-shipped.spec.ts: 'fails on any high advisory in the signing tree'", "scripts/audit-shipped.spec.ts: 'exits 1 on a high advisory in the second file, the signing tree'", "scripts/audit-shipped.spec.ts: 'audits the full tree, not --prod, and the signing tree'", "scripts/repo-settings.spec.ts: 'is a violation naming it'"]
+  notes = "The audit workflow passed on 39d5bd8 (run 48735680246) and failed on an earlier commit with open advisories (run 48615204464). Alerts are on and the policy check covers them (local vitest at 39d5bd8 (2775 passed), local run). The missing token does not count against this criterion. Weak for two untested guards: a report with an error key beside its maps (audit-shipped.ts:64) and the catch at repo-settings.ts:257. Both survivors were wrongly accepted in the previous verify."
 
 [[criterion]]
   id = "c-12"
   status = "covered"
   tests = ["scripts/lockfile.spec.ts: 'kit and adapter-node at patched versions: %s >= %s'", "scripts/lockfile.spec.ts: 'no unpatched copy of %s in packages or snapshots'"]
-  notes = "Breaks if either package resolves below its floor. Seen passing: local vitest at HEAD (2686 passed)."
+  notes = "Breaks if either package resolves below its floor. Seen passing: local vitest at 39d5bd8 (2775 passed)."
 
 [[criterion]]
   id = "c-13"
   status = "covered"
   tests = ["src/desktop/server.spec.ts: 'key gone after load'", "src/desktop/server.spec.ts: 'key gone after a handler module that throws on import'", "e2e/desktop/harness.e2e.ts: 'launcher env'"]
-  notes = "Breaks if the key stays in process.env or the server can no longer open a channel. Seen passing: local vitest at HEAD (2686 passed); 'launcher env' in the desktop e2e of CI run 48729549728 (HEAD 3588245)."
+  notes = "Breaks if the key stays in process.env or the server can no longer open a channel. Seen passing: local vitest at 39d5bd8 (2775 passed); 'launcher env' in the desktop e2e of CI run 48735680326 (39d5bd8)."
 
 [[criterion]]
   id = "c-14"
   status = "covered"
   tests = ["src/lib/server/shops/amazon/short-link.spec.ts: 'no plaintext request'", "src/lib/server/shops/amazon/url.spec.ts: 'http short links are upgraded to https'"]
-  notes = "Breaks if any hop is requested over http. Seen passing: local vitest at HEAD (2686 passed)."
+  notes = "Breaks if any hop is requested over http. Seen passing: local vitest at 39d5bd8 (2775 passed)."
 
 [[criterion]]
   id = "c-15"
-  status = "weak"
-  tests = ["scripts/release-workflow.spec.ts: 'sets the .p8 cleanup trap before decoding the key, then signs with it'", "scripts/workflow-policy.spec.ts: 'p8 cleanup'", "scripts/workflow-policy.spec.ts: 'holds release.yml's sign step to it'"]
-  notes = "release.yml sets the trap and the text test pins it (local vitest at HEAD (2686 passed)). Weak because the policy check's later-trap rule has 3 survivors (workflow-policy.ts:661): no test has a replacing trap that is not the first command on its line. The step itself has never run (first v* tag)."
+  status = "covered"
+  tests = ["scripts/release-workflow.spec.ts: 'sets the .p8 cleanup trap before decoding the key, then signs with it'", "scripts/workflow-policy.spec.ts: 'p8 cleanup'", "scripts/workflow-policy.spec.ts: 'as a later trap that replaces the cleanup'", "scripts/workflow-policy.spec.ts: 'holds release.yml's sign step to it'"]
+  notes = "Breaks if the trap is missing, set late, for another file, or replaced later on any part of a line. Seen passing: local vitest at 39d5bd8 (2775 passed). The step itself first runs on a v* tag (NOTE)."
 
 [[criterion]]
   id = "c-16"
   status = "covered"
   tests = ["src/lib/nav.spec.ts: 'linear on slash runs'", "src/lib/nav.spec.ts: 'same output'"]
-  notes = "Breaks if normalising 16k slashes takes 10 ms or an ordinary path changes. Seen passing: local vitest at HEAD (2686 passed)."
+  notes = "Breaks if normalising 16k slashes takes 10 ms or an ordinary path changes. Seen passing: local vitest at 39d5bd8 (2775 passed)."
 
 [[criterion]]
   id = "c-17"
   status = "covered"
   tests = ["scripts/repo-hygiene.spec.ts: 'audit findings ignored: .gitignore lists .dross/security/ and git honours it'"]
-  notes = "Breaks if the ignore line goes. Seen passing: local vitest at HEAD (2686 passed)."
+  notes = "Breaks if the ignore line goes. Seen passing: local vitest at 39d5bd8 (2775 passed)."
 
 [[criterion]]
   id = "c-18"
@@ -146,511 +146,75 @@
   id = "c-19"
   status = "covered"
   tests = ["e2e/packaged/smoke.packaged.ts: 'empty'", "e2e/packaged/smoke.packaged.ts: 'persists'", "e2e/packaged/update.packaged.ts: 'relaunch is B with its data'", "e2e/dev-guard.e2e.ts: 'dev still works in a browser'", "e2e/dev-guard.e2e.ts: 'dev runs under the CSP'"]
-  notes = "Breaks if the packaged app cannot launch or save, or pnpm dev stops working in a browser. Seen passing: CI run 48729549728 (HEAD 3588245), packaged e2e on Linux 18 passed 2 skipped, Windows 16 passed 4 skipped, macOS 12 passed 8 skipped (the update suite skips macOS by design); web e2e 146 on each."
+  notes = "Breaks if the packaged app cannot launch or save, or pnpm dev stops working in a browser. Seen passing: CI run 48735680326 (39d5bd8), packaged e2e on Linux 18 passed 2 skipped, Windows 16 passed 4 skipped, macOS 12 passed 8 skipped (the update suite skips macOS by design); web e2e 146 on each."
 
 [[criterion]]
   id = "c-20"
   status = "covered"
   tests = ["src/lib/server/alerts/smtp.spec.ts: 'no over-refusal'", "src/lib/server/alerts/smtp.spec.ts: 'blank re-save still authenticates'", "src/lib/server/alerts/ntfy.spec.ts: 'blank same-origin re-save still authenticates'"]
-  notes = "Breaks if a blank secret on an unchanged destination loses the saved one or fails to authenticate. Seen passing: local vitest at HEAD (2686 passed)."
+  notes = "Breaks if a blank secret on an unchanged destination loses the saved one or fails to authenticate. Seen passing: local vitest at 39d5bd8 (2775 passed)."
 
 [[criterion]]
   id = "c-21"
   status = "covered"
   tests = ["src/lib/server/checks.spec.ts: 'failure starts the cooldown'", "src/lib/server/checks.spec.ts: 'a thrown check still holds the cooldown'"]
-  notes = "Breaks if a failed fetch leaves no cooldown or blocks the next check for good. Seen passing: local vitest at HEAD (2686 passed)."
+  notes = "Breaks if a failed fetch leaves no cooldown or blocks the next check for good. Seen passing: local vitest at 39d5bd8 (2775 passed)."
 
 [[criterion]]
   id = "c-22"
   status = "covered"
   tests = ["e2e/packaged/smoke.packaged.ts: 'no inspector'", "scripts/ci-packaged.spec.ts: 'passes --inspect=0 only inside smoke's 'inspector refused' test'"]
-  notes = "Breaks if a packaged launch carries an inspect switch. 'no inspector' passed on macOS, Windows and Linux in CI run 48729549728 (HEAD 3588245). These are CI's unsigned packages; the signed release artefacts first run on a v* tag."
+  notes = "Breaks if a packaged launch carries an inspect switch. 'no inspector' passed on macOS, Windows and Linux in CI run 48735680326 (39d5bd8). These are CI's unsigned packages; the signed release artefacts first run on a v* tag."
 
 [[criterion]]
   id = "c-23"
   status = "covered"
   tests = ["e2e/security-headers.e2e.ts: 'page has a strict CSP'", "e2e/desktop/csp.e2e.ts: 'the collector records exactly the violations a window causes'", "e2e/desktop/csp.e2e.ts: 'close fails a test whose window reported a violation'"]
-  notes = "Breaks if a page's CSP loosens or any desktop test window reports a violation. Seen passing: CI run 48729549728 (HEAD 3588245), desktop e2e 37 on each OS. Collection starts once launch resolves, so a violation before that is not recorded."
+  notes = "Breaks if a page's CSP loosens or any desktop test window reports a violation. Seen passing: CI run 48735680326 (39d5bd8), desktop e2e 37 on each OS. Collection starts once launch resolves, so a violation before that is not recorded."
 
 [[criterion]]
   id = "c-24"
-  status = "weak"
-  tests = ["src/desktop/alerts-key.spec.ts: 'new key wrapped (%s)'", "src/desktop/alerts-key.spec.ts: '%s: new and existing key files stay raw'", "e2e/desktop/first-run.e2e.ts: 'first launch on an empty userData'", "e2e/packaged/smoke.packaged.ts: 'key wrapped'"]
-  notes = "The criterion's behaviour was seen: local vitest at HEAD (2686 passed), and 'key wrapped' passed on all three OSes in CI run 48729549728 (HEAD 3588245). Weak under the in-hunk survivor rule: the check that a new key survives a decrypt round trip (alerts-key.ts:195) can be removed with no test failing. A real Linux keyring is only faked in unit tests."
+  status = "covered"
+  tests = ["src/desktop/alerts-key.spec.ts: 'new key wrapped (%s)'", "src/desktop/alerts-key.spec.ts: 'a new key whose wrapped form decrypts to another key is stored raw'", "src/desktop/alerts-key.spec.ts: '%s: new and existing key files stay raw'", "e2e/desktop/first-run.e2e.ts: 'first launch on an empty userData'", "e2e/packaged/smoke.packaged.ts: 'key wrapped'"]
+  notes = "Breaks if the file holds raw key bytes with a real backend, or a wrapped key on basic_text. Seen passing: local vitest at 39d5bd8 (2775 passed); 'key wrapped' on all three OSes in CI run 48735680326 (39d5bd8). A real Linux keyring is only faked in unit tests."
 
 [[criterion]]
   id = "c-25"
-  status = "weak"
-  tests = ["src/desktop/alerts-key.spec.ts: 'migrates v0.1.5 raw key: same key, wrapped file, saved channels still open'", "src/desktop/alerts-key.spec.ts: 'a temp file that cannot be removed after a failed migration is logged by path only'", "e2e/desktop/first-run.e2e.ts: 'v0.1.5 key migrates'"]
-  notes = "Migration and its failure paths were seen: local vitest at HEAD (2686 passed), desktop e2e on three OSes in CI run 48729549728 (HEAD 3588245). Weak under the in-hunk survivor rule: the line that skips an already wrapped file (alerts-key.ts:288, 3 survivors) is untested, so rewriting the key file on every launch would go unnoticed."
+  status = "covered"
+  tests = ["src/desktop/alerts-key.spec.ts: 'migrates v0.1.5 raw key: same key, wrapped file, saved channels still open'", "src/desktop/alerts-key.spec.ts: 'a wrapped file (%s) is never rewrapped on load'", "src/desktop/alerts-key.spec.ts: 'a failed wrap of a new key stores it raw, and the next launch migrates it'", "e2e/desktop/first-run.e2e.ts: 'v0.1.5 key migrates'"]
+  notes = "Breaks if the raw key is lost, changed or left raw after a working wrap. Seen passing: local vitest at 39d5bd8 (2775 passed); desktop e2e on three OSes in CI run 48735680326 (39d5bd8)."
 
 [[criterion]]
   id = "c-26"
-  status = "weak"
-  tests = ["scripts/release-workflow.spec.ts: 'sign-macos installs only signing/ and runs only sign-mac.ts'", "scripts/release-workflow.spec.ts: 'names no signing secret and reads no secret in any job but sign-macos'", "scripts/workflow-policy.spec.ts: 'signing job isolation'", "scripts/workflow-policy.spec.ts: 'artifact downloads'", "scripts/workflow-policy.spec.ts: 'exits 0 on .github/workflows'", "scripts/sign-mac.spec.ts: 'builds the signed release from the prepackaged app with the signing toolchain'"]
-  notes = "release.yml has the required shape and ci:policy reports 0 violations (CI run 48729549728 (HEAD 3588245)). Weak because the policy check has 64 survivors with no test (shell parsing, run: blocks, argument allowlists, download paths, secret detection), sign-mac.ts's command line has never run (11 survivors), and the sign job first runs on a v* tag."
+  status = "covered"
+  tests = ["scripts/release-workflow.spec.ts: 'sign-macos installs only signing/ and runs only sign-mac.ts'", "scripts/release-workflow.spec.ts: 'names no signing secret and reads no secret in any job but sign-macos'", "scripts/workflow-policy.spec.ts: 'signing job isolation'", "scripts/workflow-policy.spec.ts: 'artifact downloads'", "scripts/workflow-policy.spec.ts: 'exits 0 on .github/workflows'", "scripts/sign-mac.spec.ts: 'builds the signed release from the prepackaged app with the signing toolchain'", "scripts/sign-mac.spec.ts: 'loads the given directory's own electron-builder, not its parent's'"]
+  notes = "Breaks if the signing job gains an install, build or test step, or the check stops refusing one. The 64 survivors of the last verify are killed or shown equivalent, and sign-mac.ts now runs as a process in its spec (local vitest at 39d5bd8 (2775 passed)). ci:policy reports 0 violations in CI run 48735680326 (39d5bd8). The check misses one way of setting a variable (FLAG); no shipped workflow uses it. The job itself first runs on a v* tag (NOTE)."
 
 [[criterion]]
   id = "c-27"
   status = "covered"
   tests = ["src/desktop/e2e-control.spec.ts: 'inactive unless set'", "src/desktop/e2e-control.spec.ts: 'no network listener'", "src/desktop/boundary.spec.ts: 'e2e control channel'", "e2e/packaged/smoke.packaged.ts: 'no extra listener'"]
-  notes = "Breaks if the hook starts without its env var or opens a listener. Seen passing: local vitest at HEAD (2686 passed); 'no extra listener' on Linux in CI run 48729549728 (HEAD 3588245) (it skips macOS and Windows). One survivor at e2e-control.ts:145 concerns request validation, not this claim (FLAG)."
+  notes = "Breaks if the hook starts without its env var or opens a listener. Seen passing: local vitest at 39d5bd8 (2775 passed); 'no extra listener' on Linux in CI run 48735680326 (39d5bd8) (it skips macOS and Windows)."
 
 [[finding]]
   severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:301:14 (BlockStatement)"
+  text = "stryker mutant survived: scripts/repo-settings.ts:257:10 (ArrayDeclaration)"
 
 [[finding]]
   severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:302:57 (ObjectLiteral)"
+  text = "stryker mutant survived: scripts/verify-packaged.ts:257:7 (ArithmeticOperator)"
 
 [[finding]]
   severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:82:3 (ConditionalExpression)"
+  text = "stryker mutant survived: scripts/audit-shipped.ts:64:32 (StringLiteral)"
 
 [[finding]]
   severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:83:3 (ConditionalExpression)"
+  text = "stryker mutant survived: scripts/audit-shipped.ts:64:6 (ConditionalExpression)"
 
 [[finding]]
   severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:248:7 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:248:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:248:35 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:277:3 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:277:3 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:277:3 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:277:3 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:277:3 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:277:26 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:277:26 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:277:36 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:277:64 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:31:78 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:301:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:301:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/repo-settings.ts:31:62 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:316:24 (ObjectLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:316:52 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:360:26 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:361:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:361:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:361:8 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:361:8 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:361:8 (ArithmeticOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:362:11 (ArithmeticOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:362:12 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:362:20 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:362:31 (UpdateOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:365:27 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:365:27 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:365:42 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:282:34 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:282:34 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:293:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:293:7 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:293:25 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:297:18 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:309:61 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:308:16 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:316:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:350:15 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:355:5 (AssignmentOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:358:20 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:360:14 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:360:20 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:365:14 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:365:20 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:372:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:372:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:372:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:372:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:372:8 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:372:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:378:16 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:378:16 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:402:29 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:428:4 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:428:4 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:428:4 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:428:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:428:4 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:435:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:439:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:461:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:474:5 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:474:5 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:481:27 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:481:58 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:500:32 (ArithmeticOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:511:70 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:661:33 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:661:33 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:661:33 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:209:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:209:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:209:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:209:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:209:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:250:26 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:254:20 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:93:39 (ArrayDeclaration)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:93:81 (ArrayDeclaration)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:140:14 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:142:45 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:152:3 (ArrayDeclaration)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:153:4 (ObjectLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:154:4 (ObjectLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:154:12 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:69:38 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:101:71 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:140:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:23:44 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:140:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:166:66 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:167:46 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:171:48 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:172:6 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:174:10 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:176:10 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:184:14 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:185:32 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:185:55 (ObjectLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:140:20 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:184:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/sign-mac.ts:184:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/alerts-key.ts:195:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/alerts-key.ts:288:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/alerts-key.ts:288:6 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/alerts-key.ts:288:6 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/e2e-control.ts:145:6 (ConditionalExpression)"
+  text = "stryker mutant survived: scripts/audit-shipped.ts:64:6 (StringLiteral)"
 
 [[finding]]
   severity = "NOTE"
@@ -826,31 +390,23 @@
 
 [[finding]]
   severity = "FLAG"
-  text = "c-9, c-10, c-11: repo-settings.ts has never run in CI. Fix: the repo owner creates the REPO_SETTINGS_TOKEN secret (fine-grained, read-only Administration and Metadata on this repo), repo-settings.yml reaches main, and a green run is observed."
+  text = "repo-settings.ts:257: no test has the GitHub API return an unexpected body with status 200, so a catch that reports nothing would exit 0. Fix: a case in repo-settings.spec.ts where /rulesets answers 200 with a null body, expecting exit 1 and 'the settings check failed unexpectedly'."
 
 [[finding]]
   severity = "FLAG"
-  text = "Test gap, entry guards (24 survivors): audit-shipped.ts:23,140,142,152-154, repo-settings.ts:301-302, sign-mac.ts:166-185. No test starts these scripts as a process. Fix: one spawn test per script asserting that bad input exits 1."
+  text = "audit-shipped.ts:64: no test has a report with an error key and valid advisories and metadata. Fix: that row in the 'fails closed on' table, also asserting the message, which kills the wording mutant on the same line."
 
 [[finding]]
   severity = "FLAG"
-  text = "Test gap, workflow-policy.ts (64 survivors): shell words (254, 350-378, 402), run: blocks (282, 293, 297, 308, 309, 316), argument allowlists (428, 435, 439, 461), download paths (250, 474, 481), secret detection (209), lines after the jobs block (500, 511), later traps (661). The checker itself refuses these inputs today. Fix: add table cases to workflow-policy.spec.ts."
+  text = "verify-packaged.ts:257: no test has a fuse wire that ends one byte past the file while every required fuse is present. Fix: one case in verify-packaged.spec.ts."
 
 [[finding]]
   severity = "FLAG"
-  text = "Test gap, repo-settings.ts (16 survivors): bypass actor type and id (82-83), exclude patterns (31), enabled: false (248), token scrubbing in output (277). Fix: add cases to repo-settings.spec.ts."
+  text = "workflow-policy.ts assignedNames reads only the first -v of a printf, while bash uses the last. This is a fault in the checker, not a test gap. No shipped workflow uses printf -v. Fix: read every -v, with a case."
 
 [[finding]]
   severity = "FLAG"
-  text = "Test gap, audit-shipped.ts (4 survivors): null metadata (69), a finding with no paths key (93), info severity (101). Fix: add cases to audit-shipped.spec.ts."
-
-[[finding]]
-  severity = "FLAG"
-  text = "Test gap, alerts-key.ts (4 survivors): decrypt round trip of a new key (195), skipping an already wrapped file (288). Fix: a fake safeStorage that decrypts to another key, and one whose ciphertext differs per call."
-
-[[finding]]
-  severity = "FLAG"
-  text = "Test gap, one survivor each: e2e-control.ts:145 (unknown command carrying a path) and sign-mac.ts:140 (directory not ending in .app). Fix: one case each."
+  text = "c-9: repo-settings.yml has never run in CI. It needs the REPO_SETTINGS_TOKEN secret (fine-grained, read-only Administration and Metadata) and the workflow on main, both outside this phase. Until the token exists the workflow fails on main; it does not pass silently."
 
 [[finding]]
   severity = "NOTE"
@@ -858,12 +414,16 @@
 
 [[finding]]
   severity = "NOTE"
-  text = "Mutation scope: ranged Stryker over the phase's changed production .ts (whole new files, plus the enclosing statements of changed hunks), then dross verify --reuse-report. The leg's ranges also list spec and e2e files; those were not instrumented. Browser and e2e tests cannot kill a mutant in this setup. 9 timeouts are not in mutants_killed; counting them the score is 0.804."
+  text = "Mutation scope: the same ranges as the previous verify, so the same 2914 mutants: ranged Stryker over the phase's changed production .ts, then dross verify --reuse-report. Production code did not change. The leg's ranges also list spec and e2e files; those were not instrumented. 10 timeouts are not in mutants_killed."
 
 [[finding]]
   severity = "NOTE"
-  text = "Dispositions: 418 of the 532 new in-diff survivors accepted across 354 entries, each group with its own reason in survivors.toml. The rest (114) are real test gaps and stay open. Five acceptances whose source text is gone were retired."
+  text = "Dispositions, against the previous verify: of its 114 open survivors 91 are killed, 18 run only in a spawned process and fail their spec when hand-spliced, and 5 are equivalent. All 23 are accepted with their own reasons."
 
 [[finding]]
   severity = "NOTE"
-  text = "Evidence: vitest run locally at HEAD, 98 files, 2686 passed. CI run 48729549728 on 3588245: all five jobs green on attempt 1."
+  text = "Corrections to the previous verify: 15 acceptances were retired. Four hid the gaps at repo-settings.ts:257, audit-shipped.ts:64 and verify-packaged.ts:257, which are open again. One (workflow-policy.ts:354) was wrong and is now killed. Ten had an inaccurate reason and were accepted again with the right one. The earlier comparison used inputs with several violations each, which hid single losses; it was redone with one change per input and exact results."
+
+[[finding]]
+  severity = "NOTE"
+  text = "Evidence: vitest run locally at 39d5bd8, 98 files, 2775 passed. CI run 48735680326 on 39d5bd8: all five jobs green on attempt 1; web e2e 146 and desktop e2e 37 passed on each OS, packaged e2e 18 passed 2 skipped on Linux, 16 and 4 on Windows, 12 and 8 on macOS."

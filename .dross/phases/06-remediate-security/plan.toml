@@ -1,4 +1,4 @@
-task_seq = 35
+task_seq = 36
 [phase]
 id = "06-remediate-security"
 
@@ -542,3 +542,14 @@ covers = ["c-9", "c-10", "c-11", "c-24", "c-25", "c-26", "c-27"]
 test_contract = ["if a script's entry block does nothing, its spawn spec (bad input exits 1) fails", "if repo-settings.ts accepts a ruleset with a partial bypass-actor match, an exclude or enabled: false, or prints the token, repo-settings.spec fails", "if a new alerts key is stored wrapped without a matching round trip, or a wrapped file is rewrapped on load, alerts-key.spec fails", "ranged Stryker over the lines listed reports none of the 50 as Survived, or the report proves the remaining one equivalent or killed outside Stryker's view by a hand-spliced run"]
 status = "done"
 depends_on = ["t-25"]
+
+[[task]]
+id = "t-36"
+wave = 11
+title = "Close the last verify gaps; policy reads every printf -v"
+files = ["scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts", "scripts/repo-settings.spec.ts", "scripts/audit-shipped.spec.ts", "scripts/verify-packaged.spec.ts"]
+description = "From the second verify (2026-12-11). One production fix: workflow-policy.ts reads only the first -v of a printf, but bash uses the last, so 'printf -v A -v PATH x' in a secret-bearing job sets PATH without being refused. Refuse any printf in a secret-bearing job whose -v targets are not all allowed, in both forms bash takes (-v NAME and -vNAME), and fail closed on a form it cannot read. No shipped workflow uses printf -v. The rest is spec only: repo-settings.ts 257 (an unexpected API reply must fail the check), audit-shipped.ts 64 (a report with an error key beside valid data), verify-packaged.ts 257 (a fuse wire one byte short with every required fuse present). Exact mutants: the BLOCKING findings in verify.toml. Size exception (5 files): three of them gain one case each."
+covers = ["c-8", "c-10", "c-11", "c-26"]
+test_contract = ["if workflow-policy.ts checks only one -v of a printf, a FORBIDDEN case with 'printf -v A -v PATH x' in a secret-bearing job fails; it is red on the old code", "if collect() returns no violation for an unexpected API reply (/rulesets 200 with a null body), repo-settings.spec fails on exit code 1", "if parseAudit accepts a report with an error key beside valid advisories and metadata, audit-shipped.spec's 'fails closed on' row, which also asserts the message, fails", "if verify-packaged.ts accepts a fuse wire one byte short with every required fuse present, verify-packaged.spec fails"]
+status = "pending"
+depends_on = ["t-34", "t-35"]
