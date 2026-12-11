@@ -1,0 +1,15 @@
+{
+	"name": "price-check-signing",
+	"private": true,
+	"description": "The release signing job's only toolchain: electron-builder, pinned to the root devDependency, installed with its own frozen lockfile and no scripts.",
+	"packageManager": "pnpm@10.33.4",
+	"dependencies": {
+		"electron-builder": "26.18.0"
+	},
+	"//resolutions": "The same security pins as ../pnpm-workspace.yaml's overrides, which --ignore-workspace leaves out here. tar: GHSA-7c32-79xj-j3jp and 22 more below 8.0.2; drop each line once that parent asks for tar 8. cross-spawn: GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f; drop once no parent's range allows less than 7.1.1.",
+	"resolutions": {
+		"app-builder-lib>tar": "~8.0.2",
+		"node-gyp>tar": "~8.0.2",
+		"cross-spawn@7": "^7.1.1"
+	}
+}

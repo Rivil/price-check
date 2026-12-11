@@ -23,17 +23,20 @@ regenerate the whole document from a scan of the code and git history.
 
 ### Access control
 
-Every request, /health included, must be addressed to a loopback Host (localhost or 127.0.0.1, any port) or gets a plain 403 before any route runs, and Kit's CSRF origin check rejects cross-origin form POSTs; there is no sign-in and no session. In the desktop app, a node:http wrapper listens on 127.0.0.1 only, on an OS-assigned port, 403s a non-loopback Host before any asset or route (/_app/immutable/* included), and hands the request on as plain http so the window's own form posts pass the origin check.
+Every request, /health included, must be addressed to a loopback Host (localhost or 127.0.0.1, any port) or gets a plain 403 before any route runs, and every POST, PUT, PATCH or DELETE must come from a page the server itself served (its Origin is exactly that Host over http) or gets a 403, under vite dev too; every response denies framing, and there is no sign-in. In the desktop app, a node:http wrapper listens on 127.0.0.1 only, on an OS-assigned port, 403s a non-loopback Host before any asset or route (/_app/immutable/* included), answers only requests carrying this launch's secret in the window's HttpOnly, SameSite=Strict session cookie (GET /health aside, for the readiness probe), and hands the request on as plain http so the window's own form posts pass the origin check.
 
-- isLoopbackHost — src/lib/server/local-request.ts:11
-- createLocalRequestHandle — src/lib/server/local-request.ts:28
-- handle — src/hooks.server.ts:37
+- isLoopbackHost — src/lib/server/local-request.ts:12
+- createLocalRequestHandle — src/lib/server/local-request.ts:56
+- handle — src/hooks.server.ts:74
 - ACTION_ENDPOINTS — e2e/action-endpoints.ts:9
-- startDesktopServer — src/desktop/server.ts:76
-- forcePlainHttp — src/desktop/server.ts:53
-- guard in the app window — e2e/desktop/guard.e2e.ts:105
+- startDesktopServer — src/desktop/server.ts:95
+- forcePlainHttp — src/desktop/server.ts:62
+- guard in the app window — e2e/desktop/guard.e2e.ts:188
+- isSameOrigin — src/lib/server/local-request.ts:30
+- isAuthorized — src/desktop/session-gate.ts:89
+- vite dev guard — e2e/dev-guard.e2e.ts:86
 
-_introduced accounts · 8be9d9c · extended health · a1e390e · extended 02-single-user · 7d337c3 · extended 03-desktop-shell · e6b1e47_
+_introduced accounts · 8be9d9c · extended health · a1e390e · extended 02-single-user · 7d337c3 · extended 03-desktop-shell · e6b1e47 · extended 06-remediate-security · bd18b99_
 
 ### Accessibility checks
 
@@ -47,36 +50,42 @@ _introduced app-design · 3f93e57_
 
 ### Alert channel credential encryption
 
-Channel settings are stored under AES-256-GCM with a dedicated ALERTS_ENCRYPTION_KEY bound to the channel kind; the server refuses to start without a valid key and names only the variable.
+Channel settings are stored under AES-256-GCM with a dedicated ALERTS_ENCRYPTION_KEY bound to the channel kind; the server refuses to start without a valid key and names only the variable. In the desktop app the key file is wrapped by the OS keychain (Electron safeStorage) where one is available, an unwrapped file from an earlier version is migrated in place to the same key, a file that cannot be decrypted is refused and left untouched, and the key is dropped from the main process's environment once the server has loaded it.
 
-- encryptSecret — src/lib/server/alerts/crypto.ts:70
-- init — src/hooks.server.ts:27
+- encryptSecret — src/lib/server/alerts/crypto.ts:71
+- init — src/hooks.server.ts:46
+- loadOrCreateAlertsKey — src/desktop/alerts-key.ts:280
+- loadAdapterHandler — src/desktop/server.ts:170
+- v0.1.5 key migrates — e2e/desktop/first-run.e2e.ts:144
 
-_introduced alert-channels · 70c444a_
+_introduced alert-channels · 70c444a · extended 06-remediate-security · cdbce85_
 
 ### Alert channel drivers
 
-Each channel type implements one driver contract (parse config, view, send) that reports text-free failure reasons; ntfy sends drops at priority 5 and failed checks at 2, without following redirects; Resend emails through the user's own key to api.resend.com only, classifying failures by status and error name, with a fixed domain hint on a 403 validation_error; SMTP logs in to the user's own server with TLS chosen by port (465 implicit, else required STARTTLS) and certificates always verified, maps failures from reply codes and error fields only (534/535 on AUTH adds an app-password hint), and destroys the socket when the overall deadline wins.
+Each channel type implements one driver contract (parse config, view, send) that reports text-free failure reasons; a secret field left blank keeps the saved one only for the destination it was saved for (the same SMTP host, port and username, or the same ntfy server); ntfy sends drops at priority 5 and failed checks at 2, without following redirects; Resend emails through the user's own key to api.resend.com only, classifying failures by status and error name, with a fixed domain hint on a 403 validation_error; SMTP logs in to the user's own server with TLS chosen by port (465 implicit, else required STARTTLS) and certificates always verified, maps failures from reply codes and error fields only (534/535 on AUTH adds an app-password hint), and destroys the socket when the overall deadline wins.
 
-- ChannelDriver — src/lib/server/alerts/channel.ts:69
+- ChannelDriver — src/lib/server/alerts/channel.ts:82
 - resendDriver — src/lib/server/alerts/resend.ts:96
-- smtpDriver — src/lib/server/alerts/smtp.ts:208
+- smtpDriver — src/lib/server/alerts/smtp.ts:236
 - startSmtpServer — src/lib/server/testing/smtp-server.ts:112
-- overall deadline — src/lib/server/alerts/smtp.spec.ts:308
+- overall deadline — src/lib/server/alerts/smtp.spec.ts:309
+- sameDestination — src/lib/server/alerts/smtp.ts:100
+- ntfyDriver — src/lib/server/alerts/ntfy.ts:165
 
-_introduced alert-channels · 31dc98b · extended resend-channel · 01c0e9b · extended smtp-channel · af1ed7b_
+_introduced alert-channels · 31dc98b · extended resend-channel · 01c0e9b · extended smtp-channel · af1ed7b · extended 06-remediate-security · 57bf5b7_
 
 ### Alert channel settings
 
-Account → Alerts shows one card per channel type (ntfy, Resend, SMTP) with per-kind routing, enable/disable, Send test with its failure reason and remove; a new card starts with its type's default routing (the email cards' recipient empty, SMTP's port 587), credentials are write-only, non-text form fields are ignored, and each card's messages show only in that card.
+Account → Alerts shows one card per channel type (ntfy, Resend, SMTP) with per-kind routing, enable/disable, Send test with its failure reason and remove; a new card starts with its type's default routing (the email cards' recipient empty, SMTP's port 587), credentials are write-only, a saved ntfy access token has its own Remove access token tick box, non-text form fields are ignored, and each card's messages show only in that card.
 
-- load — src/routes/account/alerts/+page.server.ts:52
-- channel-resend card — src/routes/account/alerts/+page.svelte:171
-- channel-smtp card — src/routes/account/alerts/+page.svelte:236
-- file token — src/routes/account/alerts/page.server.spec.ts:359
-- disabled channel keeps its topic — src/routes/account/alerts/page.svelte.spec.ts:44
+- load — src/routes/account/alerts/+page.server.ts:53
+- channel-resend card — src/routes/account/alerts/+page.svelte:209
+- channel-smtp card — src/routes/account/alerts/+page.svelte:274
+- file token — src/routes/account/alerts/page.server.spec.ts:394
+- disabled channel keeps its topic — src/routes/account/alerts/page.svelte.spec.ts:103
+- clear_token checkbox — src/routes/account/alerts/+page.svelte:197
 
-_introduced alert-channels · 2901b1c · extended resend-channel · bc62f8a · extended smtp-channel · 4e45454_
+_introduced alert-channels · 2901b1c · extended resend-channel · bc62f8a · extended smtp-channel · 4e45454 · extended 06-remediate-security · 39f8e36_
 
 ### Alert channels storage
 
@@ -86,6 +95,17 @@ One encrypted channel per kind with write-only secrets and per-watch, per-channe
 - saveChannel — src/lib/server/alerts/channels.ts:176
 
 _introduced alert-channels · d9672c0_
+
+### Amazon product pages
+
+A check reads the title, buy-box price and image of an amazon.co.uk product page into one typed outcome, treating the robot-check wall's wording as a wall only on a page that is not a product page; amzn.eu and amzn.to share links are followed to their product one hop at a time, over https only.
+
+- classifyProductPage — src/lib/server/shops/amazon/classify.ts:94
+- isBotWallPage — src/lib/server/shops/amazon/classify.ts:40
+- normaliseAmazonUrl — src/lib/server/shops/amazon/url.ts:53
+- resolveShortLink — src/lib/server/shops/amazon/short-link.ts:20
+
+_extended 06-remediate-security · 032feef_
 
 ### At-target price highlight
 
@@ -111,19 +131,54 @@ _introduced 05-release · 4a43cac · extended 05-release · 89db383_
 Every failed check and failed first add stores its own check_failure row atomically, and migration 0006 backfills each watch's current failure; failureHistory reads them newest first.
 
 - checkFailure — src/lib/server/db/check-failure.schema.ts:8
-- failureHistory — src/lib/server/checks.ts:154
+- failureHistory — src/lib/server/checks.ts:180
 
 _introduced price-chart · 042974d_
 
+### Check now
+
+The watch page's 'Check now' runs one live check at once and records it like any other; the watch is claimed before its fetch, so parallel requests make one fetch and the rest are refused until 15 minutes have passed.
+
+- checkNow — src/lib/server/checks.ts:147
+- CHECK_COOLDOWN_MS — src/lib/server/checks.ts:14
+- check action — src/routes/watches/[id]/+page.server.ts:42
+
+_extended 06-remediate-security · 54fbae1_
+
+### Content security policy
+
+Every page carries a strict Content-Security-Policy, under vite dev too: scripts come only from the app itself or carry its per-response nonce, images only from the app and Amazon's CDN, and no site may frame it; every desktop e2e launch fails on a violation in any window.
+
+- csp — vite.config.ts:21
+- strict CSP per page — e2e/security-headers.e2e.ts:36
+- recordCsp — e2e/desktop/launch.ts:393
+- dev runs under the CSP — e2e/dev-guard.e2e.ts:166
+
+_introduced 06-remediate-security · 4d61003_
+
 ### Continuous integration
 
-Public CI runs tests, typecheck, lint, the web e2e suite and the Electron desktop e2e suite on Linux, macOS and Windows (Linux under xvfb with the AppArmor user-namespace restriction lifted), with the Electron download cached before install; every PR also packages an unsigned app per OS, verifies its layout, runs the packaged smoke and, on Windows and Linux, the update e2e, and specs pin the workflows through a no-YAML-library line reader.
+Public CI runs tests, typecheck, lint, the web e2e suite and the Electron desktop e2e suite on Linux, macOS and Windows (Linux under xvfb with the AppArmor user-namespace restriction lifted), with the Electron download cached before install and a secret scan of the PR's full history ahead of the tests; every PR also packages an unsigned app per OS, verifies its layout and Electron fuses, runs the packaged smoke and, on Windows and Linux, the update e2e, and specs pin the workflows through a no-YAML-library line reader.
 
-- desktop e2e — .github/workflows/ci.yml:137
-- package step — .github/workflows/ci.yml:165
+- desktop e2e — .github/workflows/ci.yml:138
+- package step — .github/workflows/ci.yml:166
 - readWorkflow — scripts/workflow-reader.ts:164
+- verify fuses step — .github/workflows/ci.yml:221
+- gitleaks job — .github/workflows/ci.yml:59
+- gitleaks allowlist — .gitleaks.toml:54
 
-_introduced 03-desktop-shell · 79bbc38 · extended 05-release · 4152909_
+_introduced 03-desktop-shell · 79bbc38 · extended 05-release · 4152909 · extended 06-remediate-security · 697f21e_
+
+### Dependency checks
+
+An audit of both lockfiles, run weekly and when the app's dependencies change, fails on a high or critical advisory in anything that ships (production dependencies, Electron, SvelteKit, Svelte, adapter-node and the release signing toolchain) and on output it cannot read; a spec holds known-patched packages at or above their fixed versions.
+
+- classify — scripts/audit-shipped.ts:85
+- audit step — .github/workflows/audit.yml:40
+- patched versions — scripts/lockfile.spec.ts:79
+- advisory floors — scripts/lockfile.spec.ts:124
+
+_introduced 06-remediate-security · 188b9f2_
 
 ### Design tokens
 
@@ -136,12 +191,12 @@ _introduced app-design · ae4d978_
 
 ### Desktop app window
 
-The app window is sandboxed on the local origin and never leaves it: window.open is always denied, off-origin http(s) links open in the default browser, and off-origin navigations and redirects are prevented; showing the window restores it or creates a new one, optionally on a same-origin path (an off-app path falls back to the origin, and a live window is never reloaded without one).
+The app window is sandboxed on the local origin and never leaves it: window.open is always denied, off-origin http(s) links open in the default browser, and off-origin navigations and redirects are prevented; showing the window restores it or creates a new one, optionally on a same-origin path (an off-app path falls back to the origin, and a live window is never reloaded without one), and replaces a closing window whose page is already destroyed.
 
-- createMainWindow — src/desktop/window.ts:110
-- showWindow — src/desktop/window.ts:165
+- createMainWindow — src/desktop/window.ts:111
+- showWindow — src/desktop/window.ts:167
 
-_introduced 03-desktop-shell · 453d539 · extended 03-desktop-shell · 68af770 · extended 04-desktop-notify · b94c08d_
+_introduced 03-desktop-shell · 453d539 · extended 03-desktop-shell · 68af770 · extended 04-desktop-notify · b94c08d · extended 06-remediate-security · fc604d9_
 
 ### Desktop background running
 
@@ -165,12 +220,12 @@ _introduced 03-desktop-shell · 981d0d9 · extended 03-desktop-shell · 2674302_
 
 ### Desktop first launch
 
-A first launch on an empty userData dir opens the empty watchlist with no setup: the database lives in userData and a 32-byte alerts key is created once (0600 on POSIX) and never regenerated, so saved channel credentials survive relaunches.
+A first launch on an empty userData dir opens the empty watchlist with no setup: the database lives in userData and a 32-byte alerts key is created once (0600 on POSIX, wrapped by the OS keychain where one is available) and never regenerated, so saved channel credentials survive relaunches.
 
-- loadOrCreateAlertsKey — src/desktop/alerts-key.ts:97
+- loadOrCreateAlertsKey — src/desktop/alerts-key.ts:280
 - quitThroughApp — e2e/desktop/quit-relaunch.e2e.ts:47
 
-_introduced 03-desktop-shell · 40971db · extended 03-desktop-shell · 42f96b3_
+_introduced 03-desktop-shell · 40971db · extended 03-desktop-shell · 42f96b3 · extended 06-remediate-security · cdbce85_
 
 ### Desktop notifications
 
@@ -182,22 +237,24 @@ The desktop app shows price drops (and, when ticked, failed checks) as native no
 - createDesktopDriver — src/lib/server/alerts/desktop.ts:42
 - ensureChannel — src/lib/server/alerts/channels.ts:221
 - setUpDesktopAlerts — src/hooks.server.ts:24
-- runDesktop — src/desktop/lifecycle.ts:172
+- runDesktop — src/desktop/lifecycle.ts:344
 - KEPT_KINDS — src/routes/account/alerts/+page.server.ts:44
-- recordedNotifications — e2e/desktop/launch.ts:423
+- recordedNotifications — e2e/desktop/launch.ts:545
 - saveTicks — e2e/desktop/desktop-alerts.e2e.ts:87
 
 _introduced 04-desktop-notify · 3b59163 · extended 04-desktop-notify · 15c2572_
 
 ### Desktop packaging
 
-electron-builder packages one universal macOS app (dmg and zip), a per-user Windows x64 NSIS installer and a Linux x64 AppImage, with libsql's native binaries (both darwin arches) unpacked outside app.asar and the server run from app.asar.unpacked; local and PR packaging never publishes and signs only through a --sign credential gate.
+electron-builder packages one universal macOS app (dmg and zip), a per-user Windows x64 NSIS installer and a Linux x64 AppImage, with libsql's native binaries (both darwin arches) unpacked outside app.asar and the server run from app.asar.unpacked; local and PR packaging never publishes and signs only through a --sign credential gate; every build, signed or not, has the Electron fuses for running as plain Node, NODE_OPTIONS and command-line inspection off and asar integrity on, and the macOS app and its helpers are signed with allow-jit as their only entitlement.
 
-- supportedArchitectures — pnpm-workspace.yaml:7
-- builderConfig — scripts/package-desktop.ts:167
+- supportedArchitectures — pnpm-workspace.yaml:19
+- builderConfig — scripts/package-desktop.ts:206
 - serverCwdFor — src/desktop/app-paths.ts:40
+- ELECTRON_FUSES — scripts/package-desktop.ts:81
+- ENTITLEMENTS_PLIST — scripts/package-desktop.ts:78
 
-_introduced 05-release · bf9ebbc_
+_introduced 05-release · bf9ebbc · extended 06-remediate-security · 6ae574e_
 
 ### Docs checks
 
@@ -215,9 +272,9 @@ Playwright runs against a freshly migrated database seeded with one install's da
 - webServer — playwright.config.ts:12
 - SEEDED_DESIGN_TOPIC_URL — e2e/accounts.ts:24
 - chartFull — e2e/accounts.ts:181
-- startNodeServer — e2e/node-server.ts:80
-- startNodeServer.stop — e2e/node-server.ts:139
-- launchDesktop — e2e/desktop/launch.ts:310
+- startNodeServer — e2e/node-server.ts:98
+- startNodeServer.stop — e2e/node-server.ts:195
+- launchDesktop — e2e/desktop/launch.ts:430
 
 _introduced accounts · 62effc6 · extended app-design · 5944cfe · extended price-chart · 54fd517 · extended 02-single-user · 93a5f70 · extended 03-desktop-shell · 84ac028_
 
@@ -234,7 +291,7 @@ _extended 02-single-user · aa810e8_
 
 Every page shows a header with Watchlist and Alerts only (the current link marked with aria-current, no sign-in chrome) and a footer Source link to the public repo (AGPL-3.0 §13).
 
-- navItems — src/lib/nav.ts:29
+- navItems — src/lib/nav.ts:35
 - Main nav — src/routes/+layout.svelte:25
 - SiteFooter — src/lib/components/SiteFooter.svelte:9
 - source link on every page — src/routes/header.e2e.ts:48
@@ -252,28 +309,34 @@ _introduced health · 8bb016d_
 
 ### Packaged app checks
 
-verify-packaged checks a packaged build's app.asar file set, unpacked per-OS libsql, stamped versions and latest*.yml files, the macOS universal slices and signing, and the Windows per-user install and AUMID; the packaged smoke launches the real app on a guarded temp home and checks the empty watchlist, libsql outside asar, a watch persisting across relaunch and the x64 slice.
+verify-packaged checks a packaged build's app.asar file set, unpacked per-OS libsql, stamped versions and latest*.yml files, the Electron fuses in every slice, the macOS universal slices, signing and entitlements, and the Windows per-user install and AUMID; the packaged smoke launches the real app on a guarded temp home, drives it over Chromium remote debugging and a test-only control channel that no normal launch starts, and checks the empty watchlist, the alerts key file, libsql outside asar, that no Node inspector opens, a watch persisting across relaunch, the session gate and the x64 slice.
 
-- verifyLayout — scripts/verify-packaged.ts:493
-- verifyWin — scripts/verify-packaged.ts:190
+- verifyLayout — scripts/verify-packaged.ts:685
+- verifyWin — scripts/verify-packaged.ts:382
 - locate — scripts/packaged-app.ts:133
-- launchPackaged — e2e/packaged/launch-packaged.ts:290
+- launchPackaged — e2e/packaged/launch-packaged.ts:526
+- verifyFuses — scripts/verify-packaged.ts:287
+- forbiddenEntitlements — scripts/verify-packaged.ts:197
+- packAsar — scripts/verify-packaged.spec.ts:1033
+- startE2eControl — src/desktop/e2e-control.ts:190
+- startE2eControl wiring — src/desktop/main.ts:392
 
-_introduced 05-release · 5367b21 · extended 05-release · b0f3189_
+_introduced 05-release · 5367b21 · extended 05-release · b0f3189 · extended 06-remediate-security · a2cf2fb_
 
 ### Packaged update tests
 
-On Windows and Linux an installed build A updates from a 127.0.0.1-only feed serving a newer build B, and the test proves the download, one notification, install on quit and B's relaunch after A exits with its data intact, finding B by its own serving port; a failed step attaches the app's captured output and per-OS process state.
+On Windows and Linux an installed build A updates from a 127.0.0.1-only feed serving a newer build B, and the test proves the download, one notification, install on quit and B's relaunch after A exits with its data intact and its session gate on, finding B by its own serving port; a failed step attaches the app's captured output and per-OS process state.
 
-- packaged update — e2e/packaged/update.packaged.ts:370
+- packaged update — e2e/packaged/update.packaged.ts:386
 - startUpdateFeed — scripts/update-feed.ts:166
 - replaceExecutable — scripts/packaged-app.ts:184
 - servingPort — scripts/process-probe.ts:480
 - isAppImageApp — scripts/process-probe.ts:310
-- osState — e2e/packaged/update.packaged.ts:325
-- startOutputCapture — src/desktop/main.ts:119
+- osState — e2e/packaged/update.packaged.ts:341
+- startOutputCapture — src/desktop/main.ts:163
+- withControlHandOver — src/desktop/main.ts:224
 
-_introduced 05-release · be5d71a · extended 05-release · f3e92eb_
+_introduced 05-release · be5d71a · extended 05-release · f3e92eb · extended 06-remediate-security · d17e706_
 
 ### Price chart
 
@@ -299,12 +362,28 @@ _introduced push-alerts · extended alert-fixes · extended alert-channels · 5a
 
 ### Release publishing
 
-Pushing a v* tag on a main commit whose version matches package.json builds and smoke-tests all three OSes, then one gh-only job holding the workflow's sole contents: write publishes a single GitHub Release (a pre-release for -rc.N) with every artefact at once, refusing an existing release; any failed build, wrong tag or missing Apple credential publishes nothing.
+Pushing a v* tag on a main commit whose version matches package.json builds and smoke-tests all three OSes, then one gh-only job holding the workflow's sole contents: write publishes a single GitHub Release (a pre-release for -rc.N) with every artefact at once, refusing an existing release; the macOS app is built unsigned, signed and notarised by the one job that holds the Apple credentials, then verified and smoke-tested by another, and the signing job runs no project install, build or test code: it checks the build's sha256, then signs it with a separately pinned toolchain, while the workflow policy admits only listed commands there and a spec locks the job's exact text; any failed build, wrong tag or missing Apple credential publishes nothing.
 
 - checkReleaseTag — scripts/release-tag.ts:38
-- WRITE_SCOPE_ALLOWLIST — scripts/workflow-policy.ts:25
+- WRITE_SCOPE_ALLOWLIST — scripts/workflow-policy.ts:50
+- sign-macos job — .github/workflows/release.yml:120
+- sign-macos verified download — .github/workflows/release.yml:149
+- signingPackagerFactory — scripts/sign-mac.ts:70
+- checkSecretJobs — scripts/workflow-policy.ts:555
+- sign-macos text lock — scripts/release-workflow.spec.ts:588
 
-_introduced 05-release · 61c138b · extended 05-release · 0d932af_
+_introduced 05-release · 61c138b · extended 05-release · 0d932af · extended 06-remediate-security · d6b3a56_
+
+### Repository settings checks
+
+On every push to main and daily, a check reads the live GitHub settings that protect a release and fails unless the v* tag ruleset (only the admin role can create, move or delete those tags), the release environment, immutable releases and vulnerability alerts are as required; a setting it cannot read counts as a failure.
+
+- evaluate — scripts/repo-settings.ts:92
+- collect — scripts/repo-settings.ts:176
+- release tags ruleset — .github/rulesets/release-tags.json:1
+- release environment — .github/environments/release.json:1
+
+_introduced 06-remediate-security · 2303c71_
 
 ### Responsive layout
 

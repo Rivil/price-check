@@ -2,6 +2,18 @@ onlyBuiltDependencies:
   - electron
   - esbuild
 
+# Security pins for transitive dependencies. signing/package.json carries the same
+# ones for the release signing tree; scripts/lockfile.spec.ts holds both to the floors.
+overrides:
+  # GHSA-7c32-79xj-j3jp and 22 more in tar < 8.0.2 (symlink escapes on extract, DoS).
+  # Both parents ask for ^7.5. Drop each line once that parent asks for tar 8 itself.
+  app-builder-lib>tar: ~8.0.2
+  node-gyp>tar: ~8.0.2
+  # GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f (Windows command
+  # injection, fixed in 7.1.1). Stays on 7.x, as every parent asks. Drop it once no
+  # parent's range allows less than 7.1.1.
+  cross-spawn@7: ^7.1.1
+
 # The macOS release is one universal app, so both @libsql/darwin-* binaries must be
 # installed whatever the host's arch. libc stays at the host's own: no musl builds.
 supportedArchitectures:

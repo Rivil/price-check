@@ -1,10 +1,16 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { checkWorkflow, runPolicyCli, WRITE_SCOPE_ALLOWLIST } from './workflow-policy.ts';
+import {
+	checkWorkflow,
+	P8_TRAP,
+	runPolicyCli,
+	SIGNING_SECRETS,
+	WRITE_SCOPE_ALLOWLIST
+} from './workflow-policy.ts';
 
 const SHA = 'a'.repeat(40);
 
@@ -633,5 +639,880 @@ describe('edge layouts', () => {
 		]
 	] as const)('classifies job-level %s after indentless steps', (_name, perm, expected) => {
 		expect(report(steps(`    - run: echo hi\n${perm}`))).toEqual(expected);
+	});
+});
+
+// c-26 and c-15 (decision signing_job_split): what a job holding the signing secrets
+// may run, and the decoded .p8's cleanup. Fixtures pin every action, so the only
+// violations are the rule under test.
+describe('secret-bearing jobs', () => {
+	const PINNED = (action: string) => `${action}@${SHA}`;
+	const TOP = 'permissions:\n  contents: read\n';
+	const SECRET_ENV = SIGNING_SECRETS.map((n) => `          ${n}: \${{ secrets.${n} }}\n`).join('');
+	const block = (lines: string[]) => lines.map((l) => `          ${l}\n`).join('');
+	const SIGN_LINES = [
+		'set -euo pipefail',
+		'umask 077',
+		P8_TRAP,
+		`printf '%s' "$APPLE_API_KEY_P8_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"`,
+		'export APPLE_API_KEY="$RUNNER_TEMP/AuthKey.p8"',
+		'node scripts/sign-mac.ts --version "$RELEASE_VERSION" --app "dist-packaged/mac-universal/Price Check.app"'
+	];
+	/** release.yml's check of the downloaded tar before it unpacks it (SEC-18). */
+	const UNPACK_LINES = [
+		'set -euo pipefail',
+		'shopt -s nullglob dotglob',
+		'set -- "$RUNNER_TEMP/macos-unsigned"/*',
+		'test "$#" -eq 1',
+		'test "$1" = "$RUNNER_TEMP/macos-unsigned/mac-unsigned.tar"',
+		'test -f "$1"',
+		'test ! -L "$1"',
+		`printf '%s  %s\\n' "$UNSIGNED_SHA256" "$1" | shasum -a 256 -c --strict -`,
+		'mkdir -p dist-packaged',
+		'tar -xf "$RUNNER_TEMP/macos-unsigned/mac-unsigned.tar" -C dist-packaged'
+	];
+	const DOWNLOAD = (withLines: string) =>
+		`      - uses: ${PINNED('actions/download-artifact')}\n        with:\n${withLines}`;
+	const UNSIGNED_DOWNLOAD = DOWNLOAD(
+		'          name: macos-unsigned\n          path: ${{ runner.temp }}/macos-unsigned\n'
+	);
+	/** release.yml's sign-macos steps, `insert` spliced in after the sign step. */
+	const signSteps = (insert = '', signLines = SIGN_LINES, download = UNSIGNED_DOWNLOAD) =>
+		[
+			`      - uses: ${PINNED('actions/checkout')}\n        with:\n          persist-credentials: false\n`,
+			`      - uses: ${PINNED('pnpm/action-setup')}\n`,
+			`      - uses: ${PINNED('actions/setup-node')}\n        with:\n          node-version-file: .node-version\n`,
+			download,
+			`      - run: |\n${block(UNPACK_LINES)}        env:\n          UNSIGNED_SHA256: \${{ needs.build-macos.outputs.unsigned-sha256 }}\n`,
+			'      - run: pnpm install --dir signing --ignore-workspace --frozen-lockfile --ignore-scripts\n',
+			`      - name: sign and notarise\n        run: |\n${block(signLines)}        env:\n${SECRET_ENV}`,
+			insert,
+			'      - run: tar -cf mac-signed.tar -C dist-packaged .\n',
+			`      - uses: ${PINNED('actions/upload-artifact')}\n        with:\n          name: macos-signed\n          path: mac-signed.tar\n`
+		].join('');
+	const job = (steps: string, extra = '', top = '') =>
+		`name: release\non:\n  push:\n    tags: ['v*']\n${TOP}${top}jobs:\n  sign:\n    runs-on: macos-15\n${extra}    steps:\n${steps}`;
+	const report = (text: string) =>
+		checkWorkflow('release.yml', text).map((v) => [v.line, v.message]);
+	const lineOf = (text: string, needle: string) =>
+		text.split('\n').findIndex((l) => l.includes(needle)) + 1;
+	const REFUSED =
+		/^secret-bearing job 'sign'(?: may not run '|: cannot classify '| may not set PATH: )/;
+
+	it('names the five signing secrets', () => {
+		expect(SIGNING_SECRETS).toEqual([
+			'CSC_LINK',
+			'CSC_KEY_PASSWORD',
+			'APPLE_API_KEY_P8_BASE64',
+			'APPLE_API_KEY_ID',
+			'APPLE_API_ISSUER'
+		]);
+	});
+
+	it("accepts release.yml's sign-macos shape", () => {
+		expect(report(job(signSteps()))).toEqual([]);
+	});
+
+	describe('signing job isolation', () => {
+		const FORBIDDEN = [
+			// Root installs: anything but signing/, frozen, without scripts.
+			'pnpm install',
+			'pnpm install --frozen-lockfile',
+			'pnpm i --frozen-lockfile',
+			'pnpm install --dir signing --frozen-lockfile',
+			'pnpm install --dir signing --ignore-scripts',
+			'pnpm install --dir . --frozen-lockfile --ignore-scripts',
+			'pnpm install --dir signing --frozen-lockfile --ignore-scripts electron',
+			'pnpm install --dir signing --frozen-lockfile --ignore-scripts --dir .',
+			'pnpm --dir signing install --frozen-lockfile --ignore-scripts',
+			'pnpm install --filter signing --frozen-lockfile --ignore-scripts',
+			'pnpm rebuild --dir signing --frozen-lockfile --ignore-scripts',
+			// Build, package and test.
+			'pnpm build',
+			'pnpm run build',
+			'pnpm build:desktop',
+			'pnpm package:desktop --version "$RELEASE_VERSION" --sign',
+			'pnpm test',
+			'pnpm test:e2e',
+			'pnpm test:e2e:packaged',
+			'pnpm exec electron-builder',
+			'pnpm dlx electron-builder',
+			'npx electron-builder',
+			'npm ci',
+			'npm run build',
+			// node on anything but sign-mac.ts.
+			'node scripts/package-desktop.ts --version "$RELEASE_VERSION" --sign',
+			'node scripts/verify-packaged.ts mac x.app --signed',
+			'node ./scripts/sign-mac.ts',
+			'node --import ./x.ts scripts/sign-mac.ts',
+			'node -e 1',
+			// The same, hidden.
+			'FOO=1 pnpm build',
+			'set -e; pnpm build',
+			'true && npx electron-builder',
+			'echo hi | node scripts/packaged-app.ts exe dist-packaged',
+			'exe="$(node scripts/packaged-app.ts exe dist-packaged)"',
+			'x=`npm ci`',
+			'bash -c "pnpm build"',
+			'eval pnpm build',
+			"trap 'pnpm build' EXIT",
+			'tar -xf a.tar --to-command=node',
+			'tar -xf a.tar -C d --use-compress-program=node',
+			'tar -xf --to-command=node a.tar',
+			'tar --use-compress-program=node a.tar',
+			'tar -tf a.tar',
+			// shopt for globbing only, shasum in check mode only.
+			'shopt -s extdebug',
+			'shopt -s nullglob extdebug',
+			'shopt -u dotglob',
+			'shopt -s',
+			'shasum -a 256 mac-unsigned.tar',
+			'shasum -c -',
+			'shasum -a 1 -c -',
+			'shasum -a 256 -c --tag -',
+			'./shasum -a 256 -c sums.txt',
+			'if true; then pnpm build; fi',
+			'"pnpm" build',
+			'$PNPM build',
+			// bash assigns a printf's last -v, not its first.
+			'printf -v A -v PATH x',
+			// bash expands the first to PATH=x A=x and stores the second's fd in PATH.
+			'export {PATH,A}=x',
+			'echo {PATH}>f',
+			// $'…' ends at its second ', so the build is outside the quotes.
+			"echo $'\\'' ; pnpm build ; echo \\'",
+			'cat <<EOF',
+			'echo "unclosed'
+		];
+
+		/** Refused, and every violation on the command's own line (`if …; fi` gives three). */
+		const expectRefused = (text: string, line: string) => {
+			const at = text.split('\n').indexOf(line) + 1;
+			const out = report(text);
+			expect(at).toBeGreaterThan(0);
+			expect(out.length).toBeGreaterThan(0);
+			for (const [l] of out) expect(l).toBe(at);
+			expect(out[0][1]).toMatch(REFUSED);
+		};
+
+		it.each(FORBIDDEN)('reports %s as its own step', (cmd) => {
+			expectRefused(job(signSteps(`      - run: ${cmd}\n`)), `      - run: ${cmd}`);
+		});
+
+		it.each(FORBIDDEN)('reports %s inside the sign step', (cmd) => {
+			const lines = [...SIGN_LINES.slice(0, 3), cmd, ...SIGN_LINES.slice(3)];
+			expectRefused(job(signSteps('', lines)), `          ${cmd}`);
+		});
+
+		it('quotes the command it refuses, without its redirections', () => {
+			const text = job(signSteps('      - run: FOO=1 pnpm build:desktop > out.log 2>&1\n'));
+			expect(report(text)).toEqual([
+				[lineOf(text, 'FOO=1'), "secret-bearing job 'sign' may not run 'FOO=1 pnpm build:desktop'"]
+			]);
+		});
+
+		it('quotes a line it cannot split', () => {
+			const text = job(signSteps('      - run: x="$(npm ci)"\n'));
+			expect(report(text)).toEqual([
+				[lineOf(text, 'npm ci'), `secret-bearing job 'sign': cannot classify 'x="$(npm ci)"'`]
+			]);
+		});
+
+		it('reads a command continued over lines', () => {
+			const text = job(signSteps(`      - run: |\n${block(['echo a \\', '  && pnpm build'])}`));
+			expect(report(text)).toEqual([
+				[lineOf(text, 'echo a'), "secret-bearing job 'sign' may not run 'pnpm build'"]
+			]);
+		});
+
+		// Lines bash joins, or does not, differently from a reader that only looks for a
+		// trailing backslash: refused at the line that misleads, never read further.
+		const COMMENT = 'a backslash that ends a comment continues nothing';
+		const TRAILING = 'a backslash before trailing whitespace continues nothing';
+		const SPLIT = 'a continuation needs a space before its backslash';
+		const ASCII = 'a character outside printable ASCII';
+		const FORBIDDEN_JOINS: [string, string[], string][] = [
+			['a comment ending in a backslash', ['# note \\', 'pnpm build'], COMMENT],
+			['a comment ending in two backslashes', ['# note \\\\', 'echo a'], COMMENT],
+			['a trailing comment ending in a backslash', ['echo a # b \\', 'pnpm build'], COMMENT],
+			['a comment right after a separator', ['echo a;#b \\', 'pnpm build'], COMMENT],
+			['a backslash and a trailing space', ['echo a \\ ', 'pnpm build'], TRAILING],
+			['a backslash and a trailing tab', ['echo a \\\t', 'pnpm build'], TRAILING],
+			['a backslash and two trailing spaces', ['echo a \\  ', 'pnpm build'], TRAILING],
+			['a backslash and a trailing space and tab', ['echo a \\ \t', 'pnpm build'], TRAILING],
+			['a word split over an indented line', ['tr\\', '  ue'], SPLIT],
+			['a word split over an unindented line', ['tr\\', 'ue'], SPLIT],
+			['an escaped space before the backslash', ['FOO=\\ \\', '  npx'], SPLIT],
+			['an escaped backslash before the continuation', ['echo a \\\\\\', '  b'], SPLIT],
+			['a lone CR, a line break to YAML', ['echo a\rpnpm build'], ASCII],
+			['a no-break space before a #', ['\u00a0# a; pnpm build'], ASCII]
+		];
+
+		it.each(FORBIDDEN_JOINS)('refuses %s', (_name, lines, reason) => {
+			const text = job(signSteps(`      - run: |\n${block(lines)}`));
+			const at = text.split('\n').indexOf(`          ${lines[0]}`) + 1;
+			expect(report(text)).toEqual([
+				[at, `secret-bearing job 'sign': cannot classify '${lines[0].trim()}': ${reason}`]
+			]);
+		});
+
+		it.each(['', '            '])('ends a continued command at a blank line (%j)', (blank) => {
+			const body = `${block(['echo a \\'])}${blank}\n${block(['pnpm build'])}`;
+			const text = job(signSteps(`      - run: |\n${body}`));
+			expect(report(text)).toEqual([
+				[lineOf(text, '          pnpm build'), "secret-bearing job 'sign' may not run 'pnpm build'"]
+			]);
+		});
+
+		it.each([
+			['an indented argument', ['echo a \\', '  b']],
+			['an argument at the same indent', ['echo a \\', 'b']],
+			[
+				'several lines',
+				['node scripts/sign-mac.ts \\', '  --version 1.0.0 \\', '  --app "x y.app"']
+			],
+			['a tab before the backslash', ['echo a\t\\', '  b']],
+			['$# on the continued line', ['test "$#" -eq 1 \\', '  && echo one']],
+			['a comment after the last line', ['echo a \\', '  b # pnpm build']]
+		])('allows a continuation with %s', (_name, lines) => {
+			expect(report(job(signSteps(`      - run: |\n${block(lines)}`)))).toEqual([]);
+		});
+
+		it('allows a comment line with no backslash at its end', () => {
+			expect(report(job(signSteps(`      - run: |\n${block(['# a \\ b', 'echo a'])}`)))).toEqual(
+				[]
+			);
+		});
+
+		it.each([
+			['double quotes', 'echo "{PATH}" "${HOME}"'],
+			['single quotes', "echo '{a,b}'"]
+		])('allows braces in %s', (_name, cmd) => {
+			expect(report(job(signSteps(`      - run: |\n${block([cmd])}`)))).toEqual([]);
+		});
+
+		it('lets a job with no signing secret join lines any way', () => {
+			expect(report(job(`      - run: |\n${block(['# a \\', 'tr\\', '  ue {a,b}'])}`))).toEqual([]);
+		});
+
+		// In a block, so YAML's own quoting and comments leave the line to the shell reader.
+		it.each([
+			['a double-quoted program', '"pnpm" build', 'pnpm build'],
+			['escaped letters', 'pn\\pm \\build', 'pnpm build'],
+			['a backslash kept inside double quotes', '"pn\\pm" build', 'pn\\pm build'],
+			['words split by a tab', 'pnpm\tbuild', 'pnpm build'],
+			['a command after a finished redirection', 'echo hi >out.log; pnpm build', 'pnpm build'],
+			['a command between escaped quotes', "echo \\'; pnpm build; echo \\'", 'pnpm build'],
+			['a command after a # inside a word', 'echo a#; pnpm build', 'pnpm build'],
+			['a program path holding an =', './a=b', './a=b'],
+			['a program right before a redirection', 'npm>out.log', 'npm'],
+			['a program ending in a digit before a redirection', './x2>out.log', './x2'],
+			['a program starting with a digit before a redirection', '7z>out.log', '7z'],
+			['a two-digit fd before a redirection', 'pnpm build 10>out.log', 'pnpm build'],
+			['a two-digit fd after >&', 'pnpm build >&10', 'pnpm build']
+		])('reads %s as the shell does', (_name, cmd, refused) => {
+			const text = job(signSteps(`      - run: |\n${block([cmd])}`));
+			expect(report(text)).toEqual([
+				[lineOf(text, `          ${cmd}`), `secret-bearing job 'sign' may not run '${refused}'`]
+			]);
+		});
+
+		it.each([
+			['a backslash on the last line', 'pnpm build \\'],
+			['a >& to a file name', 'echo hi >&out1'],
+			['a redirection with no target before a separator', 'echo hi > ; pnpm'],
+			['a redirection with no target before another', 'echo hi > > out.log']
+		])('cannot classify %s', (_name, cmd) => {
+			const text = job(signSteps(`      - run: |\n${block([cmd])}`));
+			expect(report(text)).toEqual([
+				[lineOf(text, `          ${cmd}`), `secret-bearing job 'sign': cannot classify '${cmd}'`]
+			]);
+		});
+
+		it.each([
+			['an escaped separator', 'echo a\\; pnpm build'],
+			['a trailing shell comment', 'echo hi # ; pnpm build']
+		])('allows %s in a block run', (_name, cmd) => {
+			expect(report(job(signSteps(`      - run: |\n${block([cmd])}`)))).toEqual([]);
+		});
+
+		it.each([
+			['an empty line', `${block(['echo a'])}\n${block(['pnpm build'])}`, 'pnpm build'],
+			['a whitespace-only line', `${block(['echo a'])}  \n${block(['pnpm build'])}`, 'pnpm build'],
+			['an escaped trailing backslash', block(['echo a \\\\', 'pnpm build']), 'pnpm build'],
+			['a continuation into a separator', block(['echo a \\', '; pnpm build']), 'echo a']
+		])('reads a block run past %s', (_name, body, at) => {
+			const text = job(signSteps(`      - run: |\n${body}`));
+			expect(report(text)).toEqual([
+				[lineOf(text, `          ${at}`), "secret-bearing job 'sign' may not run 'pnpm build'"]
+			]);
+		});
+
+		it.each([
+			['after extra spaces past the dash', '      -   run: node -e 1\n'],
+			['as a later key of the step', '      - name: x\n        run: node -e 1\n']
+		])('reads a run: %s', (_name, step) => {
+			const text = job(signSteps(step));
+			expect(report(text)).toEqual([
+				[lineOf(text, 'node -e 1'), "secret-bearing job 'sign' may not run 'node -e 1'"]
+			]);
+		});
+
+		it('reports every refused command on a line', () => {
+			const text = job(signSteps('      - run: pnpm build; npm ci\n'));
+			expect(report(text)).toEqual([
+				[lineOf(text, 'npm ci'), "secret-bearing job 'sign' may not run 'pnpm build'"],
+				[lineOf(text, 'npm ci'), "secret-bearing job 'sign' may not run 'npm ci'"]
+			]);
+		});
+
+		it.each([
+			['--dir signing', 'pnpm install --dir signing --frozen-lockfile --ignore-scripts'],
+			['--dir=signing', 'pnpm install --dir=signing --frozen-lockfile --ignore-scripts'],
+			[
+				'the signing flags in another order',
+				'pnpm install --ignore-workspace --ignore-scripts --frozen-lockfile --dir signing'
+			],
+			['node scripts/sign-mac.ts with its arguments', 'node scripts/sign-mac.ts --version 1.0.0'],
+			['tar with no -C', 'tar -xf mac.tar'],
+			['tar -cf with members', 'tar -cf out.tar -C dist-packaged a b'],
+			['a comment', 'echo hi # pnpm build'],
+			['a quoted separator', "echo 'a; pnpm build'"],
+			['an escaped quote', 'echo "a \\" b"'],
+			['an fd redirection', 'echo hi >&2'],
+			['a redirection with no space', 'echo hi >out.log'],
+			['an assignment alone', 'FOO=bar'],
+			['shopt -s nullglob dotglob', 'shopt -s nullglob dotglob'],
+			['shopt -s dotglob', 'shopt -s dotglob'],
+			['shasum -c on stdin', `printf '%s  x\\n' "$S" | shasum -a 256 -c --strict -`],
+			['shasum -c on a list file', 'shasum -a 256 -c sums.txt']
+		])('allows %s', (_name, cmd) => {
+			expect(report(job(signSteps(`      - run: ${cmd}\n`)))).toEqual([]);
+		});
+
+		it.each(SIGNING_SECRETS)('treats a job naming only %s as secret-bearing', (name) => {
+			const steps = `      - run: pnpm build\n        env:\n          ${name}: \${{ secrets.${name} }}\n`;
+			const text = job(steps);
+			expect(report(text)).toEqual([
+				[lineOf(text, 'pnpm build'), "secret-bearing job 'sign' may not run 'pnpm build'"]
+			]);
+		});
+
+		it.each([
+			['an environment', '    environment: release\n', ''],
+			['an environment map', '    environment:\n      name: release\n', ''],
+			['secrets[…]', '', "        env:\n          K: ${{ secrets['CSC' + '_LINK'] }}\n"],
+			['secrets […]', '', "        env:\n          K: ${{ secrets ['CSC' + '_LINK'] }}\n"],
+			['toJSON(secrets)', '', '        env:\n          K: ${{ toJSON(secrets) }}\n'],
+			['toJSON( secrets)', '', '        env:\n          K: ${{ toJSON( secrets) }}\n'],
+			['toJSON(secrets )', '', '        env:\n          K: ${{ toJSON(secrets ) }}\n']
+		])('treats a job with %s as secret-bearing', (_name, extra, env) => {
+			const text = job(`      - run: pnpm build\n${env}`, extra);
+			expect(report(text)).toEqual([
+				[lineOf(text, 'pnpm build'), "secret-bearing job 'sign' may not run 'pnpm build'"]
+			]);
+		});
+
+		it('lets a job with no signing secret run anything', () => {
+			const steps = `      - run: pnpm install --frozen-lockfile && pnpm build && npx x\n        env:\n          GH_TOKEN: \${{ secrets.REPO_SETTINGS_TOKEN }}\n`;
+			expect(report(job(steps))).toEqual([]);
+		});
+
+		it('ignores a signing secret named only in a comment', () => {
+			const steps = '      # CSC_LINK is read by sign-macos only\n      - run: pnpm build\n';
+			expect(report(job(steps))).toEqual([]);
+		});
+
+		it('refuses a signing secret outside any job', () => {
+			const top = 'env:\n  CSC_LINK: ${{ secrets.CSC_LINK }}\n';
+			const text = job('      - run: echo hi\n', '', top);
+			expect(report(text)).toEqual([
+				[lineOf(text, 'CSC_LINK'), 'a signing secret outside a job cannot be confined to one job']
+			]);
+		});
+
+		it.each([
+			['another job', '  verify:\n    runs-on: macos-15\n    steps:\n      - run: pnpm build\n'],
+			['a top-level key', 'env:\n  FOO: bar\n']
+		])("keeps a signing secret on a job's last line inside it, before %s", (_name, next) => {
+			const steps =
+				'      - run: echo hi\n        env:\n          CSC_LINK: ${{ secrets.CSC_LINK }}\n';
+			expect(report(`${job(steps)}${next}`)).toEqual([]);
+		});
+
+		it('refuses a signing secret in an env: after the jobs block', () => {
+			const text = `${job('      - run: pnpm build\n')}env:\n  CSC_LINK: \${{ secrets.CSC_LINK }}\n`;
+			expect(report(text)).toEqual([
+				[lineOf(text, 'CSC_LINK'), 'a signing secret outside a job cannot be confined to one job']
+			]);
+		});
+
+		it.each([
+			['a local action', './.github/actions/x'],
+			['an unlisted action', PINNED('actions/github-script')]
+		])('refuses %s', (_name, ref) => {
+			const text = job(signSteps(`      - uses: ${ref}\n`));
+			expect(report(text)).toEqual([
+				[lineOf(text, `uses: ${ref}`), `secret-bearing job 'sign' may not use '${ref}'`]
+			]);
+		});
+
+		it('refuses pnpm/action-setup run_install', () => {
+			const step = `      - uses: ${PINNED('pnpm/action-setup')}\n        with:\n          run_install: true\n`;
+			const text = job(signSteps(step));
+			expect(report(text)).toEqual([
+				[
+					lineOf(text, 'run_install'),
+					"secret-bearing job 'sign' may not set run_install: it runs a root install"
+				]
+			]);
+		});
+
+		it.each(['secrets: inherit', 'secrets : inherit', 'secrets:  inherit'])(
+			'refuses a reusable workflow call with %s',
+			(secrets) => {
+				const text = `on: push\n${TOP}jobs:\n  sign:\n    uses: ${PINNED('o/r/.github/workflows/x.yml')}\n    ${secrets}\n`;
+				expect(report(text)).toEqual([
+					[lineOf(text, 'uses:'), "secret-bearing job 'sign' may not call a reusable workflow"]
+				]);
+			}
+		);
+
+		it.each([
+			['a step shell', '      - run: echo hi\n        shell: node {0}\n', '', 'shell: node'],
+			[
+				'a job defaults shell',
+				'',
+				'    defaults:\n      run:\n        shell: pwsh\n',
+				'shell: pwsh'
+			]
+		])('refuses %s other than bash', (_name, step, extra, needle) => {
+			const text = job(signSteps(step), extra);
+			expect(report(text)).toEqual([
+				[lineOf(text, needle), "secret-bearing job 'sign' runs only under bash"]
+			]);
+		});
+
+		it('refuses a flow-style job defaults shell and run', () => {
+			const text = job(signSteps(), '    defaults: { run: { shell: bash } }\n');
+			const line = lineOf(text, 'defaults:');
+			expect(report(text)).toEqual([
+				[line, "secret-bearing job 'sign': a shell the policy cannot classify"],
+				[line, "secret-bearing job 'sign': a run the policy cannot classify"]
+			]);
+		});
+
+		it('accepts a bash defaults shell in the job and the workflow', () => {
+			const top = 'defaults:\n  run:\n    shell: bash\n';
+			const extra = '    defaults:\n      run:\n        shell: bash\n';
+			expect(report(job(signSteps(), extra, top))).toEqual([]);
+		});
+
+		it.each([
+			['block', 'defaults:\n  run:\n    shell: pwsh\n'],
+			['flow', 'defaults: { run: { shell: bash } }\n']
+		])(
+			'refuses a %s workflow defaults shell it cannot accept, only beside a secret-bearing job',
+			(_name, top) => {
+				const text = job(signSteps(), '', top);
+				expect(report(text)).toEqual([
+					[lineOf(text, 'shell:'), 'a workflow with a secret-bearing job runs only under bash']
+				]);
+				expect(report(job('      - run: pnpm build\n', '', top))).toEqual([]);
+			}
+		);
+
+		it.each([
+			[
+				'a folded run',
+				'      - run: >\n          echo a\n          pnpm build\n',
+				'run: >',
+				'a folded run (>) cannot be classified'
+			],
+			[
+				'a folded run with a chomping indicator',
+				'      - run: >-\n          echo a\n          pnpm build\n',
+				'run: >-',
+				'a folded run (>) cannot be classified'
+			],
+			[
+				'an escaped double-quoted run',
+				'      - run: "echo hi\\npnpm build"\n',
+				'run: "echo',
+				'an escaped double-quoted run cannot be classified'
+			],
+			[
+				'a multi-line plain run',
+				'      - run: echo hi\n          pnpm build\n',
+				'          pnpm build',
+				'a multi-line plain run cannot be classified'
+			],
+			[
+				'a flow-style run',
+				'      - { run: pnpm build }\n',
+				'{ run:',
+				'a run the policy cannot classify'
+			]
+		])('cannot classify %s', (_name, step, needle, message) => {
+			const text = job(signSteps(step));
+			expect(report(text)).toEqual([
+				[lineOf(text, needle), `secret-bearing job 'sign': ${message}`]
+			]);
+		});
+
+		it('cannot classify a flow-style secret-bearing job', () => {
+			const text = `on: push\n${TOP}jobs:\n  sign: { runs-on: x, env: { K: "\${{ secrets.CSC_LINK }}" } }\n`;
+			expect(report(text)).toEqual([
+				[lineOf(text, 'sign:'), "secret-bearing job 'sign' in flow style cannot be classified"]
+			]);
+		});
+
+		it('confines the rules to the secret-bearing job', () => {
+			const other = (id: string) =>
+				`  ${id}:\n    runs-on: macos-15\n    steps:\n      - run: pnpm install --frozen-lockfile && pnpm build\n      - uses: ./.github/actions/x\n`;
+			const text = `name: release\non: push\n${TOP}jobs:\n${other('build')}  sign:\n    runs-on: macos-15\n    steps:\n${signSteps()}${other('verify')}`;
+			expect(report(text)).toEqual([]);
+		});
+	});
+
+	// t-19 review FLAG: an allowed command still loads other code if a loader variable
+	// is set beside it, by any route.
+	describe('loader variables and runner env files', () => {
+		const SETS = (name: string) =>
+			`secret-bearing job 'sign' may not set ${name}: it changes what node, bash, perl or the loader loads`;
+		const WRITES = "secret-bearing job 'sign' may not write $GITHUB_ENV or $GITHUB_PATH";
+
+		it.each([
+			['NODE_OPTIONS=--import=./x.ts node scripts/sign-mac.ts', [SETS('NODE_OPTIONS')]],
+			['export NODE_OPTIONS=--import=./x.ts', [SETS('NODE_OPTIONS')]],
+			['echo "NODE_OPTIONS=--import=./x.ts" >> "$GITHUB_ENV"', [WRITES]]
+		])('reports %s', (cmd, messages) => {
+			const text = job(signSteps(`      - run: ${cmd}\n`));
+			const line = text.split('\n').indexOf(`      - run: ${cmd}`) + 1;
+			expect(report(text)).toEqual(messages.map((m) => [line, m]));
+		});
+
+		it.each([
+			['PATH=./bin:$PATH node scripts/sign-mac.ts', 'PATH'],
+			['PATH+=:./bin', 'PATH'],
+			['export PATH="./bin:$PATH"', 'PATH'],
+			['FOO=1 export PATH=./bin', 'PATH'],
+			['export -n FOO BASH_ENV=./x.sh', 'BASH_ENV'],
+			['ENV=./x.sh', 'ENV'],
+			['NODE_PATH=./lib node scripts/sign-mac.ts', 'NODE_PATH'],
+			['NODE_EXTRA_CA_CERTS=./ca.pem node scripts/sign-mac.ts', 'NODE_EXTRA_CA_CERTS'],
+			['LD_PRELOAD=./x.so node scripts/sign-mac.ts', 'LD_PRELOAD'],
+			['LD_LIBRARY_PATH=./lib node scripts/sign-mac.ts', 'LD_LIBRARY_PATH'],
+			['DYLD_INSERT_LIBRARIES=./x.dylib node scripts/sign-mac.ts', 'DYLD_INSERT_LIBRARIES'],
+			["printf -v PATH '%s' ./bin", 'PATH'],
+			["printf -vNODE_OPTIONS '%s' x", 'NODE_OPTIONS'],
+			['printf -v A -v PATH x', 'PATH'],
+			['printf -vA -vPATH x', 'PATH'],
+			['printf -v A -vPATH x', 'PATH'],
+			['printf -vA -v PATH x', 'PATH'],
+			['printf -v A -v B -v PATH -- x', 'PATH'],
+			['printf -v PATH -v A x', 'PATH'],
+			['FOO=1 printf -v A -v PATH x', 'PATH'],
+			['PATH=./bin printf -v A x', 'PATH'],
+			// bash drops a redirection wherever it sits, so -v still follows printf.
+			['printf <in -v PATH x', 'PATH'],
+			['PERL5OPT=-Mx shasum -a 256 -c -', 'PERL5OPT'],
+			['export PERL5LIB=./lib', 'PERL5LIB'],
+			['PERLLIB=./lib shasum -a 256 -c -', 'PERLLIB'],
+			['set -e; export NODE_OPTIONS', 'NODE_OPTIONS']
+		])('reports %s as setting %s', (cmd, name) => {
+			const text = job(signSteps(`      - run: ${cmd}\n`));
+			const line = text.split('\n').indexOf(`      - run: ${cmd}`) + 1;
+			expect(report(text)).toEqual([[line, SETS(name)]]);
+		});
+
+		it.each([
+			['an array element', 'printf -v PATH[0] x'],
+			['an expanded target', 'printf -v $NAME x'],
+			['an expanded joined target', 'printf -v$NAME x'],
+			['a brace list', 'printf -v {A,-vPATH} x'],
+			['-v as a target', 'printf -v -v PATH x'],
+			['-v with no target', 'printf -v'],
+			['another option', 'printf -x -v PATH x'],
+			['another option after a good -v', 'printf -v A -x -v PATH x'],
+			['an expanded format', 'printf $ARGS PATH x'],
+			['a brace list as the format', 'printf {-v,PATH} x'],
+			['a tilde as the format', 'printf ~ x'],
+			['a format nullglob may drop', 'printf x* -v PATH x'],
+			['a ? glob as the format', 'printf ?vPATH x'],
+			['a bracket glob as the format', 'printf [-]vPATH x']
+		])('cannot classify a printf with %s', (_name, cmd) => {
+			const text = job(signSteps(`      - run: ${cmd}\n`));
+			const line = text.split('\n').indexOf(`      - run: ${cmd}`) + 1;
+			expect(report(text)).toEqual([[line, `secret-bearing job 'sign': cannot classify '${cmd}'`]]);
+		});
+
+		it.each([
+			['a tee', 'echo ./bin | tee -a "$GITHUB_PATH"'],
+			['a braced name', 'echo x >> "${GITHUB_ENV}"'],
+			['a GITHUB_PATH redirect', 'echo ./bin >> $GITHUB_PATH']
+		])('reports a runner env file write through %s', (_name, cmd) => {
+			const text = job(signSteps(`      - run: ${cmd}\n`));
+			const line = text.split('\n').indexOf(`      - run: ${cmd}`) + 1;
+			const out = report(text);
+			expect(out[0]).toEqual([line, WRITES]);
+			for (const [l] of out) expect(l).toBe(line);
+		});
+
+		it('reports a NODE_OPTIONS key in the sign step env', () => {
+			const env = '        env:\n          NODE_OPTIONS: --import=./x.ts\n';
+			const text = job(signSteps().replace('        env:\n', env));
+			expect(report(text)).toEqual([[lineOf(text, 'NODE_OPTIONS:'), SETS('NODE_OPTIONS')]]);
+		});
+
+		it.each([
+			['a job env key', '    env:\n      PATH: ./bin\n', 'PATH'],
+			['a flow-style env', '    env: { DYLD_LIBRARY_PATH: ./lib }\n', 'DYLD_LIBRARY_PATH'],
+			['a quoted key', '    env:\n      "BASH_ENV": ./x.sh\n', 'BASH_ENV']
+		])('reports %s', (_name, extra, name) => {
+			const text = job(signSteps(), extra);
+			expect(report(text)).toEqual([[lineOf(text, name), SETS(name)]]);
+		});
+
+		it('reports a workflow-level loader variable beside a secret-bearing job only', () => {
+			const top = 'env:\n  NODE_OPTIONS: --import=./x.ts\n';
+			const text = job(signSteps(), '', top);
+			expect(report(text)).toEqual([
+				[
+					lineOf(text, 'NODE_OPTIONS'),
+					'a workflow with a secret-bearing job may not set NODE_OPTIONS: it changes what node, bash, perl or the loader loads'
+				]
+			]);
+			expect(report(job('      - run: pnpm build\n', '', top))).toEqual([]);
+		});
+
+		it('lets a job with no signing secret set them', () => {
+			const steps =
+				'      - run: echo "PATH=x" >> "$GITHUB_ENV" && NODE_OPTIONS=x node a.js\n        env:\n          NODE_OPTIONS: x\n';
+			expect(report(job(steps))).toEqual([]);
+		});
+
+		it.each([
+			[
+				'a lowercase with: path',
+				`      - uses: ${PINNED('actions/upload-artifact')}\n        with:\n          path: x.tar\n`
+			],
+			['a name that only contains PATH', '      - run: MY_PATH=x\n'],
+			['an export of another name', '      - run: export APPLE_API_KEY_FILE="$RUNNER_TEMP/k"\n'],
+			['a printf -v of other names', "      - run: printf -v A -vMY_PATH '%s' x\n"],
+			['a -v after the printf format', "      - run: printf '%s' -v PATH\n"],
+			['a -v after --', '      - run: printf -- -v PATH\n'],
+			['a bare printf', '      - run: printf\n']
+		])('allows %s', (_name, step) => {
+			expect(report(job(signSteps(step)))).toEqual([]);
+		});
+	});
+
+	// SEC-18: a download with no path extracts over the checkout, where the artefact
+	// could replace scripts/sign-mac.ts before it runs with the secrets.
+	describe('artifact downloads', () => {
+		const NO_PATH =
+			"secret-bearing job 'sign': download-artifact with no path extracts into the workspace; give it a path under ${{ runner.temp }}";
+		const NOT_UNDER = (path: string) =>
+			`secret-bearing job 'sign': download-artifact path '${path}' is not a fresh dir under \${{ runner.temp }}`;
+
+		it('reports a download with no path at its uses: line', () => {
+			const text = job(signSteps('', SIGN_LINES, DOWNLOAD('          name: macos-unsigned\n')));
+			expect(report(text)).toEqual([[lineOf(text, 'download-artifact@'), NO_PATH]]);
+		});
+
+		it('reports a download with no with: at all', () => {
+			const text = job(
+				signSteps('', SIGN_LINES, `      - uses: ${PINNED('actions/download-artifact')}\n`)
+			);
+			expect(report(text)).toEqual([[lineOf(text, 'download-artifact@'), NO_PATH]]);
+		});
+
+		it('reports a flow-style with:, whose path it cannot read', () => {
+			const step = `      - uses: ${PINNED('actions/download-artifact')}\n        with: { name: x, path: \${{ runner.temp }}/x }\n`;
+			const text = job(signSteps('', SIGN_LINES, step));
+			expect(report(text)).toEqual([[lineOf(text, 'download-artifact@'), NO_PATH]]);
+		});
+
+		it("does not take the next step's path for the download's", () => {
+			const next = `      - uses: ${PINNED('actions/upload-artifact')}\n        with:\n          path: \${{ runner.temp }}/x\n`;
+			const text = job(signSteps('', SIGN_LINES, DOWNLOAD('          name: x\n') + next));
+			expect(report(text)).toEqual([[lineOf(text, 'download-artifact@'), NO_PATH]]);
+		});
+
+		it.each([
+			['the workspace', 'dist-packaged'],
+			['the workspace root', '.'],
+			['a literal $RUNNER_TEMP, which the action does not expand', '$RUNNER_TEMP/x'],
+			['a literal ${RUNNER_TEMP}', '${RUNNER_TEMP}/x'],
+			['runner.temp itself', '${{ runner.temp }}'],
+			['runner.temp with a trailing slash only', '${{ runner.temp }}/'],
+			['a .. segment', '${{ runner.temp }}/../work'],
+			['a trailing .. segment', '${{ runner.temp }}/x/..'],
+			['a . segment', '${{ runner.temp }}/.'],
+			['another context', '${{ github.workspace }}/x'],
+			['an expression in the dir name', '${{ runner.temp }}/${{ github.head_ref }}'],
+			['a workspace dir named before runner.temp', './${{ runner.temp }}/x'],
+			['an absolute path', '/tmp/x'],
+			['a block scalar', '|']
+		])('reports a path in %s', (_name, path) => {
+			const text = job(
+				signSteps('', SIGN_LINES, DOWNLOAD(`          name: x\n          path: ${path}\n`))
+			);
+			expect(report(text)).toEqual([[lineOf(text, `path: ${path}`), NOT_UNDER(path)]]);
+		});
+
+		it.each([
+			['a dir under runner.temp', '${{ runner.temp }}/macos-unsigned'],
+			['a nested dir', '${{ runner.temp }}/a/b_c.d'],
+			['no spaces in the braces', '${{runner.temp}}/x'],
+			['a quoted path', '"${{ runner.temp }}/x"']
+		])('accepts %s', (_name, path) => {
+			const text = job(
+				signSteps('', SIGN_LINES, DOWNLOAD(`          name: x\n          path: ${path}\n`))
+			);
+			expect(report(text)).toEqual([]);
+		});
+
+		it('reads the path when uses: is not the first key of the step', () => {
+			const step = (path: string) =>
+				`      - name: fetch\n        uses: ${PINNED('actions/download-artifact')}\n        with:\n          pattern: x-*\n          path: ${path}\n`;
+			expect(report(job(signSteps('', SIGN_LINES, step('${{ runner.temp }}/x'))))).toEqual([]);
+			const text = job(signSteps('', SIGN_LINES, step('out')));
+			expect(report(text)).toEqual([[lineOf(text, 'path: out'), NOT_UNDER('out')]]);
+		});
+
+		it('reads the path past an earlier step key that holds a dash', () => {
+			const step = `      - id: fetch\n        name: fetch - unsigned\n        uses: ${PINNED('actions/download-artifact')}\n        with:\n          path: \${{ runner.temp }}/x\n`;
+			expect(report(job(signSteps('', SIGN_LINES, step)))).toEqual([]);
+		});
+
+		it('reads the path of a with: before uses: that holds a nested list', () => {
+			const step = (path: string) =>
+				`      - with:\n          path: ${path}\n          extras:\n            - a\n        uses: ${PINNED('actions/download-artifact')}\n`;
+			expect(report(job(signSteps('', SIGN_LINES, step('${{ runner.temp }}/x'))))).toEqual([]);
+			const text = job(signSteps('', SIGN_LINES, step('out')));
+			expect(report(text)).toEqual([[lineOf(text, 'path: out'), NOT_UNDER('out')]]);
+		});
+
+		it("does not take the previous step's path for a download under a bare dash", () => {
+			const previous = `      - uses: ${PINNED('actions/upload-artifact')}\n        with:\n          path: \${{ runner.temp }}/x\n`;
+			const step = `      -\n        uses: ${PINNED('actions/download-artifact')}\n`;
+			const text = job(signSteps('', SIGN_LINES, previous + step));
+			expect(report(text)).toEqual([[lineOf(text, 'download-artifact@'), NO_PATH]]);
+		});
+
+		it.each([
+			['nested deeper in with:', 'with:\n          opts:\n            path:'],
+			['in env:, not with:', 'env:\n          path:']
+		])('does not count a path %s', (_name, keys) => {
+			const step = `      - uses: ${PINNED('actions/download-artifact')}\n        ${keys} \${{ runner.temp }}/x\n`;
+			const text = job(signSteps('', SIGN_LINES, step));
+			expect(report(text)).toEqual([[lineOf(text, 'download-artifact@'), NO_PATH]]);
+		});
+
+		it('holds every download in the job to it', () => {
+			const text = job(signSteps(DOWNLOAD('          name: other\n')));
+			const second =
+				text.split('\n').lastIndexOf(`      - uses: ${PINNED('actions/download-artifact')}`) + 1;
+			expect(report(text)).toEqual([[second, NO_PATH]]);
+		});
+
+		it('lets a job with no signing secret download anywhere', () => {
+			const steps = `${DOWNLOAD('          name: x\n')}      - run: pnpm build\n`;
+			expect(report(job(steps))).toEqual([]);
+		});
+	});
+
+	describe('p8 cleanup', () => {
+		const WRITE = `printf '%s' "$KEY" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"`;
+		/** A job with no signing secret, so only the p8 rule applies. */
+		const plain = (steps: string) =>
+			`on: push\n${TOP}jobs:\n  build:\n    runs-on: macos-15\n    steps:\n${steps}`;
+		const step = (lines: string[]) => `      - run: |\n${block(lines)}`;
+		const NEEDS = `a step that writes a .p8 key needs ${P8_TRAP} first`;
+		const BEFORE = `${P8_TRAP} must come before the step's first .p8 use`;
+		const ONLY = (path: string) =>
+			`the .p8 cleanup trap removes $RUNNER_TEMP/AuthKey.p8 only, not ${path}`;
+
+		it('accepts the trap set before the write', () => {
+			const lines = ['set -eu', P8_TRAP, WRITE, 'export K="$RUNNER_TEMP/AuthKey.p8"'];
+			expect(report(plain(step(lines)))).toEqual([]);
+		});
+
+		it('reports a write with no trap', () => {
+			const text = plain(step(['set -eu', WRITE]));
+			expect(report(text)).toEqual([[lineOf(text, 'base64 --decode'), NEEDS]]);
+		});
+
+		it('reports an inline write with no trap', () => {
+			const text = plain(`      - run: ${WRITE}\n`);
+			expect(report(text)).toEqual([[lineOf(text, 'base64 --decode'), NEEDS]]);
+		});
+
+		it('reports a trap set after the write', () => {
+			const text = plain(step([WRITE, P8_TRAP]));
+			expect(report(text)).toEqual([[lineOf(text, 'base64 --decode'), BEFORE]]);
+		});
+
+		it('reports a trap set in an earlier step', () => {
+			const text = plain(step([P8_TRAP]) + step([WRITE]));
+			expect(report(text)).toEqual([[lineOf(text, 'base64 --decode'), NEEDS]]);
+		});
+
+		it('reports a trap for another file', () => {
+			const text = plain(step([`trap 'rm -f "$RUNNER_TEMP/Other.p8"' EXIT`, WRITE]));
+			expect(report(text)).toEqual([
+				[lineOf(text, 'Other.p8'), NEEDS],
+				[lineOf(text, 'Other.p8'), ONLY('$RUNNER_TEMP/Other.p8')]
+			]);
+		});
+
+		it('reports a key written anywhere the trap does not remove', () => {
+			const text = plain(step([P8_TRAP, 'printf x > key.p8']));
+			expect(report(text)).toEqual([[lineOf(text, 'key.p8'), ONLY('key.p8')]]);
+		});
+
+		it.each(['trap - EXIT', 'true;trap - EXIT', 'true && trap - EXIT'])(
+			'reports %s as a later trap that replaces the cleanup',
+			(line) => {
+				const text = plain(step([P8_TRAP, WRITE, line]));
+				expect(report(text)).toEqual([
+					[lineOf(text, line), 'a later trap replaces the .p8 cleanup']
+				]);
+			}
+		);
+
+		it('does not take the word trap in an argument for a later trap', () => {
+			expect(report(plain(step([P8_TRAP, WRITE, 'echo the trap is set'])))).toEqual([]);
+		});
+
+		it('ignores a step that names no .p8 file', () => {
+			expect(report(plain(step(['echo "$APPLE_API_KEY_P8_LENGTH"'])))).toEqual([]);
+		});
+
+		it("holds release.yml's sign step to it", () => {
+			const untrapped = SIGN_LINES.filter((l) => l !== P8_TRAP);
+			const text = job(signSteps('', untrapped));
+			expect(report(text)).toEqual([[lineOf(text, 'base64 --decode'), NEEDS]]);
+		});
+	});
+});
+
+describe('shipped workflows clean', () => {
+	const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+	it('pnpm ci:policy runs this checker', () => {
+		const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
+			scripts: Record<string, string>;
+		};
+		expect(pkg.scripts['ci:policy']).toBe('node scripts/workflow-policy.ts');
+	});
+
+	it('exits 0 on .github/workflows', () => {
+		const script = fileURLToPath(new URL('./workflow-policy.ts', import.meta.url));
+		const res = spawnSync(process.execPath, [script], { cwd: ROOT, encoding: 'utf8' });
+		expect(res.stderr).toMatch(/workflow file\(s\), 0 violation\(s\)\n$/);
+		expect(res.status).toBe(0);
 	});
 });
