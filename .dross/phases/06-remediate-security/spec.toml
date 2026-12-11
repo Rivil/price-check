@@ -75,7 +75,7 @@ new = [".dross/security/x/report.md", "e2e-control.ts", "sign-mac.ts", "repo-set
 
 [[criteria]]
   id = "c-18"
-  text = "A fresh /dross-secure run on the phase branch reports no new medium-or-higher findings. Each of SEC-01..17 is marked resolved or dismissed in .dross/security/state.toml."
+  text = "A fresh /dross-secure run on the phase branch reports no new medium-or-higher findings, other than any Michal has accepted in a locked decision. Each of SEC-01..17 is marked resolved or dismissed in .dross/security/state.toml."
 
 [[criteria]]
   id = "c-19"
@@ -150,6 +150,20 @@ new = [".dross/security/x/report.md", "e2e-control.ts", "sign-mac.ts", "repo-set
   locked = true
 
 [[decisions]]
+  key = "release_credential_risk_v0_2"
+  choice = "Accept SEC-28 for v0.2. release_env_reviewer stands: no required reviewer is added."
+  why = "Michal, 2026-12-10. Reasoning is in the private audit report. Raise it again before the app is shared widely."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "update_signature_later"
+  choice = "Accept SEC-27 for v0.2. Verifying a signature on Windows and Linux updates is planned as its own work in a later milestone."
+  why = "Michal, 2026-12-10. Windows builds are already unsigned by choice, few installs are affected, and it needs a signing key kept off GitHub."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
   key = "sec12_output_capture_seam"
   choice = "Accept SEC-12: PRICE_CHECK_E2E_OUTPUT_CAPTURE stays honoured in packaged builds."
   why = "The packaged update e2e tests drive the real release artefacts and need it. Setting a session env var already requires same-user control, and the captured stream is key-redacted JSON lines."
@@ -169,3 +183,43 @@ new = [".dross/security/x/report.md", "e2e-control.ts", "sign-mac.ts", "repo-set
   class = "concurrency"
   outcome = "covered"
   criteria = ["c-4", "c-21"]
+
+[[deferred]]
+  id = "3c436e3367ccc39d"
+  text = "Linux: start at login keeps pointing at the old AppImage after an update renames it; rewrite a stale, still-enabled autostart entry on launch"
+  why = "Found by the t-25 review 2026-12-10, from code only. v0.2 promises Linux updates work"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  id = "e8d8c2339f05cb59"
+  text = "README Ubuntu steps: lead with a per-app option or a temporary setting, warn before the commands, say how to undo; drop the stale 'packaging is in progress' line; mention start at login"
+  why = "t-25 docs review 2026-12-10"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  id = "521608a31d1f59c5"
+  text = "Commit the 7-day minimumReleaseAge to both install trees, and run the dependency audit on PRs that touch signing/ or pnpm-workspace.yaml"
+  why = "SEC-23, SEC-26"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  id = "2a2a7edfac5ed464"
+  text = "Small hardening: fixed SMTP client name, stop passing TLS and body-limit variables to the server, unpack only native binaries from asar, 0700 userData, createTray survives an unreadable autostart file"
+  why = "SEC-22, SEC-29, SEC-37, SEC-38 and the t-25 review"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  id = "4a6a6ef113564ff2"
+  text = "Cap shop response size and parse time, and record the check attempt before fetching so a bad page cannot repeat at launch; check redirects per hop; use a monotonic clock for the fetch gap"
+  why = "SEC-30, SEC-40, SEC-41. Must land before v0.3 fetches arbitrary shops"
+  target = "08-browser-fallback"
+
+[[deferred]]
+  id = "2e794cbe2207c1ee"
+  text = "Verify a signature on Windows and Linux updates before installing"
+  why = "SEC-27, accepted for v0.2 (decision update_signature_later)"
+
+[[deferred]]
+  id = "214590a0e4958203"
+  text = "Revisit release credentials before the app is shared widely"
+  why = "SEC-28, accepted for v0.2 (decision release_credential_risk_v0_2)"

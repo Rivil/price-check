@@ -519,4 +519,4 @@ On the branch head, run pnpm test:unit --run, pnpm lint, pnpm check, pnpm test:e
 '''
 covers        = ["c-18", "c-19"]
 test_contract = ["if the fresh /dross-secure run's reconcile reports any new or regressed finding at medium or higher, the task fails and opens a remediation task", "if any of SEC-01..SEC-17 is missing from .dross/security/state.toml, or has a status other than resolved or dismissed, the task fails", "if `git ls-files .dross/security` prints anything, the task fails", "c-19: if dev-guard.e2e 'dev still works in a browser' or the packaged e2e is red with the session gate and fuses both in place, c-19 fails; each command's output is read before anything is reported green", "if the 3 moderate css-what 6.2.2 advisories are not recorded in .dross/security/state.toml as accepted, with the reason in t-31, the task fails"]
-status        = "pending"
+status        = "done"
