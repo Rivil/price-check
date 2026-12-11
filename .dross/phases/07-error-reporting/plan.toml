@@ -401,7 +401,7 @@ test_contract = [
   '''if failure() is called from JavaScript without a stage and does not throw, types.spec fails''',
   '''if any assertion about reasons, messages, alerts or recorded rows had to change beyond adding a stage, the diff review rejects it; the full unit suite is observed green''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-20"

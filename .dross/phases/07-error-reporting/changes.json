@@ -178,6 +178,32 @@
         }
       ]
     },
+    "t-19": {
+      "files": [
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/types.spec.ts",
+        "src/lib/server/shops/registry.spec.ts",
+        "src/lib/server/shops/check-command.spec.ts",
+        "src/lib/server/alerts/alerts.spec.ts",
+        "src/lib/server/alerts/desktop.spec.ts",
+        "src/lib/server/alerts/live.spec.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/scheduler.spec.ts",
+        "src/lib/server/watches.spec.ts",
+        "src/routes/page.server.spec.ts",
+        "src/routes/watches/[id]/page.server.spec.ts"
+      ],
+      "commit": "7042275",
+      "completed_at": "2026-12-11T12:38:39.52133Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "failure",
+          "loc": "src/lib/server/shops/types.ts:135",
+          "what": "every failed check must say the stage it reached or it does not compile"
+        }
+      ]
+    },
     "t-20": {
       "files": [
         "src/desktop/server.ts",
@@ -709,6 +735,27 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "`pnpm ci:policy` exiting 0 on the real workflows is an observed contract line that this review could not run. Reading the code finds no violation in the shipped release.yml or ci.yml, and the new spec asserts zero violations for both.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-19": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "The stage is still not stored: the insert(checkFailure) calls at src/lib/server/checks.ts:65 and src/lib/server/watches.ts:204 omit it. checks.spec.ts:150 and watches.spec.ts:450 now pass stage 'wall' and still expect stage: null in the row. This task's record does not claim persistence and forbids changing recorded-row assertions, so nothing is needed here, but the task that stores the stage must update both inserts and both assertions.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The same STAGES reason-to-stage map is written out in both checks.spec.ts and watches.spec.ts. Both are typed Record\u003cFailureReason, AdapterStage\u003e, so a new reason fails to compile in each rather than drifting silently.",
           "resolution": "non-blocking, left"
         }
       ]
