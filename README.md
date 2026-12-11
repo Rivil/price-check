@@ -1,6 +1,6 @@
 # price-check
 
-A desktop app that watches Amazon product prices for you and sends a notification when one drops to your target price. Every check runs on your own computer, from your own internet connection. There's no account to make and no service in the middle.
+A desktop app that watches Amazon product prices for you and sends a notification when one drops to your target price. Every check runs on your own computer, from your own internet connection. There's no account to make and no service in the middle. The one thing the app can send to its developer is an error report, and only if you say yes: see [Error reports](#error-reports).
 
 amazon.co.uk first. The shop integration is pluggable, so other shops can follow.
 
@@ -47,6 +47,16 @@ The AppImage runs on 64-bit Intel and AMD PCs (x86_64).
 ### Updates
 
 The app downloads new releases in the background and tells you when one is ready. Choose **Restart to update** from its tray or menu bar icon, or let it install the next time you quit. Closing the window keeps it running in the tray or menu bar, so your prices keep getting checked.
+
+## Error reports
+
+Error reports are off until you say yes. The app asks once, in its window, with two buttons: **Send reports** and **Don't send**. Until you answer, nothing is sent.
+
+If you say yes and something goes wrong, the app sends a report to its developer. It includes what went wrong and where in the app's code, the app version, and your operating system and processor type. For a failed check, it also includes the shop and the product ID, which shows what you're tracking. It never includes your alert settings, passwords or page contents. The developer's server sees your IP address when a report arrives, but is set not to store it. Nothing is sent when nothing goes wrong.
+
+To change your answer, open **Settings**. A copy you build yourself from this source never asks and never sends: its Settings page says reports aren't available in this build.
+
+To pass on the same details yourself instead, choose **Save diagnostics to a file** in Settings. You can also save them from the error the app shows when it can't start. The file holds the recent errors with the same details a report would, and saving it sends nothing.
 
 ## Development
 

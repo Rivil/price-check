@@ -278,6 +278,28 @@ Playwright runs against a freshly migrated database seeded with one install's da
 
 _introduced accounts · 62effc6 · extended app-design · 5944cfe · extended price-chart · 54fd517 · extended 02-single-user · 93a5f70 · extended 03-desktop-shell · 84ac028_
 
+### Error reports
+
+The desktop app sends an error report only with the user's consent, asked once on a card in the app window (two equal buttons, the locked wording) and changed in Settings; main keeps the answer in a JSON file in userData, and anything it cannot read counts as not given. The report path runs in main: an uncaught exception or unhandled rejection in main, an unexpected server error and a scheduler error (through the globalThis report bridge), a page error (posted to /reports/page-error with the session cookie), an updater error, and a check that failed as blocked, parse_failed or fetch_failed each go to the one reporter. It builds the event from allowlisted fields only, with no message and frames rebuilt as app-relative paths, keeps it for the diagnostics file, and sends it only when the build has an address, the answer is yes and the daily limits have room: one envelope over one connection, dropped without a retry when it cannot be delivered. The address is added to the main bundle at build time in release builds only; a build without one never asks or sends, and an override for tests counts only unpackaged and on loopback. The same diagnostics can be saved from Settings or from the startup error, whatever the answer, and saving sends nothing.
+
+- resolveReportAddress — src/desktop/report-address.ts:88
+- createReporter — src/desktop/reporter.ts:70
+- reporter wiring — src/desktop/main.ts:382
+- errorEvent — src/desktop/report-event.ts:253
+- reportFrames — src/desktop/report-frames.ts:177
+- createReportClient — src/desktop/report-client.ts:44
+- createReportConsent — src/desktop/report-consent.ts:171
+- createReportLimits — src/desktop/report-limits.ts:207
+- createReportLog — src/desktop/report-log.ts:238
+- publishReportBridge — src/lib/server/report-bridge.ts:49
+- handleError — src/hooks.server.ts:85
+- page errors — src/routes/reports/page-error/+server.ts:15
+- diagnostics download — src/routes/reports/diagnostics/+server.ts:10
+- Settings — src/routes/settings/+page.server.ts:18
+- showStartupError — src/desktop/startup-error.ts:90
+
+_introduced 07-error-reporting · b34b3c4 · extended 07-error-reporting · d987b1e_
+
 ### Failed-check alerts
 
 A failed check tells every enabled failures channel in parallel, every time, with no claim and no retry; a channel this install's key cannot decrypt is logged by kind and skipped while the others are still told, and the check never fails.
@@ -289,14 +311,15 @@ _extended 02-single-user · aa810e8_
 
 ### Header and footer
 
-Every page shows a header with Watchlist and Alerts only (the current link marked with aria-current, no sign-in chrome) and a footer Source link to the public repo (AGPL-3.0 §13).
+Every page shows a header with Watchlist, Alerts and Settings (the current link marked with aria-current, no sign-in chrome), below it the consent card asking about error reports while that question is unanswered in a build that can send, and a footer Source link to the public repo (AGPL-3.0 §13).
 
 - navItems — src/lib/nav.ts:35
 - Main nav — src/routes/+layout.svelte:25
+- ReportConsent in the layout — src/routes/+layout.svelte:42
 - SiteFooter — src/lib/components/SiteFooter.svelte:9
 - source link on every page — src/routes/header.e2e.ts:48
 
-_introduced app-design · 2f29576 · extended 02-single-user · 32275bd_
+_introduced app-design · 2f29576 · extended 02-single-user · 32275bd · extended 07-error-reporting · aaa7098_
 
 ### Health probe
 
@@ -309,12 +332,15 @@ _introduced health · 8bb016d_
 
 ### Packaged app checks
 
-verify-packaged checks a packaged build's app.asar file set, unpacked per-OS libsql, stamped versions and latest*.yml files, the Electron fuses in every slice, the macOS universal slices, signing and entitlements, and the Windows per-user install and AUMID; the packaged smoke launches the real app on a guarded temp home, drives it over Chromium remote debugging and a test-only control channel that no normal launch starts, and checks the empty watchlist, the alerts key file, libsql outside asar, that no Node inspector opens, a watch persisting across relaunch, the session gate and the x64 slice.
+verify-packaged checks a packaged build's app.asar file set, unpacked per-OS libsql, stamped versions and latest*.yml files, the Electron fuses in every slice, the macOS universal slices, signing and entitlements, and the Windows per-user install and AUMID; the packaged smoke launches the real app on a guarded temp home, drives it over Chromium remote debugging and a test-only control channel that no normal launch starts, and checks the empty watchlist, the alerts key file, libsql outside asar, that no Node inspector opens, a watch persisting across relaunch, the session gate and the x64 slice. Every launch also points the app at its own fake report server on loopback, which a packaged app ignores; the smoke never answers the question about reports, accepts only "no address" (no card, Settings says not available) or "address" (the card, unanswered), requires the first on a pull request, finds no consent file and no connection to any fake server at the end and no address-shaped string in the app's output (shown with each one replaced), and checks a server error's frames in the diagnostics of the real packaged layout.
 
 - verifyLayout — scripts/verify-packaged.ts:685
 - verifyWin — scripts/verify-packaged.ts:382
 - locate — scripts/packaged-app.ts:133
-- launchPackaged — e2e/packaged/launch-packaged.ts:526
+- launchPackaged — e2e/packaged/launch-packaged.ts:592
+- withoutReportAddresses — e2e/packaged/launch-packaged.ts:412
+- report state — e2e/packaged/smoke.packaged.ts:349
+- packaged server frames — e2e/packaged/smoke.packaged.ts:442
 - verifyFuses — scripts/verify-packaged.ts:287
 - forbiddenEntitlements — scripts/verify-packaged.ts:197
 - packAsar — scripts/verify-packaged.spec.ts:1033
