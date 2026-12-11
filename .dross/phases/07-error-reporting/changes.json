@@ -101,6 +101,22 @@
           "what": "picks the built-in report address or a loopback test override and never falls back from a bad override"
         }
       ]
+    },
+    "t-8": {
+      "files": [
+        "src/desktop/testing/report-server.ts",
+        "src/desktop/testing/report-server.spec.ts"
+      ],
+      "commit": "687206b",
+      "completed_at": "2026-12-11T10:34:17.746956Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "startReportServer",
+          "loc": "src/desktop/testing/report-server.ts:79",
+          "what": "test-only loopback server that records every connection and raw byte the app sends"
+        }
+      ]
     }
   },
   "reviews": {
@@ -274,6 +290,27 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The trackedFiles helper now uses ls-files -z, which also makes the existing removed-artefacts scan cover non-ASCII file names. The reason is commented.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-8": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "src/desktop/testing/report-server.ts events(): a complete request followed on the same connection by a truncated but so far valid second request head (e.g. 'POST /api') may go unreported. 'requested' is already true, and the server closes after its first answer, so the parser may never refuse the leftover bytes. The doc comment says events() throws on anything that is not a complete envelope. The bytes are still in connections[].raw, which the header comment names as the place to search for markers.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/boundary.spec.ts has no assertion that main.ts or other shipped desktop modules never import src/desktop/testing. It holds today (no non-spec desktop module does), but the spec staying green does not prove it.",
           "resolution": "non-blocking, left"
         }
       ]

@@ -193,7 +193,7 @@ test_contract = [
   '''if each mode does not behave as named (429, 500, 302 plus a count when the target is requested, hang, drop), report-server.spec fails''',
   '''if close() does not resolve while a hang request is open, report-server.spec fails by timeout''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-9"
@@ -747,7 +747,7 @@ id            = "t-34"
 wave          = 8
 depends_on    = ["t-2", "t-14", "t-20", "t-21", "t-22", "t-25", "t-27", "t-30", "t-31", "t-32", "t-33", "t-39", "t-40"]
 title         = "Wire the reporter into main"
-files         = ["src/desktop/main.ts", "src/desktop/main.spec.ts"]
+files         = ["src/desktop/main.ts", "src/desktop/main.spec.ts", "src/desktop/boundary.spec.ts"]
 description   = '''
 The first commit in which the app can send, so it comes after everything that asks, limits, filters and proves it.
 Early in main.ts, with the other read-and-delete variables and before serverEnv: address = resolveReportAddress({ baked: the define constant, guarded by typeof for tests, isPackaged: app.isPackaged, env: process.env }). Then the consent, limits and log stores from desktopPaths and one createReporter, client null without an address. All of it is synchronous and cannot throw: a broken store must not stop the app. The reporter is built before the server has a port, so its context gets pageOrigin: () => serverOrigin, the variable main already sets once the server is up, and serverCwd: SERVER_CWD.
@@ -764,6 +764,7 @@ test_contract = [
   '''if an unreadable store, or a report server that hangs, changes the startup call order or delays quit, main.spec fails''',
   '''if quitting while a 'no' is being written does not wait for it, or a write that never ends delays quit by more than about 1 second, main.spec 'quit keeps the last answer' fails''',
   '''if a late startup failure is not in the diagnostics offered by its dialog, or is sent, main.spec fails''',
+  '''if any non-spec module under src, outside src/desktop/testing itself, imports src/desktop/testing, boundary.spec 'test helpers never ship' fails (red-proved with a planted import)''',
   '''if the existing desktop and packaged suites are not observed green in PR CI on all three systems, the task is not done''',
   '''if a page error posted after startup reaches the fake report server without an _app/... frame, main.spec 'page origin is read live' fails''',
 ]
