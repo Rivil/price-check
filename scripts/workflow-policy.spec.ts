@@ -1139,6 +1139,8 @@ describe('secret-bearing jobs', () => {
 			['printf -v PATH -v A x', 'PATH'],
 			['FOO=1 printf -v A -v PATH x', 'PATH'],
 			['PATH=./bin printf -v A x', 'PATH'],
+			// bash drops a redirection wherever it sits, so -v still follows printf.
+			['printf <in -v PATH x', 'PATH'],
 			['PERL5OPT=-Mx shasum -a 256 -c -', 'PERL5OPT'],
 			['export PERL5LIB=./lib', 'PERL5LIB'],
 			['PERLLIB=./lib shasum -a 256 -c -', 'PERLLIB'],
