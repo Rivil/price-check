@@ -175,3 +175,7 @@ new = ["report-consent.json", "report-limits.json", "report-log.json", "report-f
   text = "Dependency alerts before the v0.2 release: main has 28 open Dependabot alerts. On this branch SvelteKit, ws and cross-spawn are already at fixed versions; build and test tools are still behind: esbuild 0.18.20 (fixed 0.25.0), minimatch 9.0.9 and 10.2.6 (fixed 11.0.8), qs 6.15.1 (fixed 6.16.1). Check again after v0.2 reaches main"
   why = "v0.2 success criterion: no new medium or higher findings; all alerts on this branch are development dependencies"
   target = "10-release-v0-2"
+
+[[deferred]]
+  text = "withReports in e2e/desktop/report-consent.e2e.ts: if desktop.close() throws in its finally block, server.close() and the userData removal are skipped, leaving a port and a temp folder on the CI runner"
+  why = "t-35 review flag; CI runners are thrown away, so nothing outlives the job"

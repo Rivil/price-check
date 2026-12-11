@@ -749,7 +749,7 @@ report-consent.e2e.ts, against the t-8 fake server: a fresh install asks, and ea
 '''
 covers        = ["c-1", "c-2", "c-3", "c-11", "c-13"]
 test_contract = ["if the card is missing on a fresh or v0.1.5 profile, or returns after either answer and a relaunch, report-consent.e2e (desktop) fails", "if a login launch opens a window or stores an answer, it fails", "if an error in main after withdrawing, without a restart, opens a connection to the fake server, it fails; the same error before withdrawing must arrive", "if the saved file is not the diagnostics JSON, or saving it without consent opens a connection, it fails", "if the launcher starts with a non-loopback reportAddress, with the build variable set, or with an address-shaped string in the bundle (a temp copy built for the case), harness.e2e fails", "observed: test (linux), (macos) and (windows) green in PR CI", "if an error thrown in the real window, with consent, does not reach the fake server exactly once with source 'page' and at least one _app/ frame, or its message is anywhere in the request bytes, report-consent.e2e (desktop) fails: only there does the post go through the session cookie"]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-36"

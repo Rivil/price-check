@@ -484,6 +484,23 @@
         }
       ]
     },
+    "t-35": {
+      "files": [
+        "e2e/desktop/launch.ts",
+        "e2e/desktop/harness.e2e.ts",
+        "e2e/desktop/report-consent.e2e.ts"
+      ],
+      "commit": "8725367",
+      "completed_at": "2026-12-11T21:31:54.878416Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "assertNoRealReportAddress",
+          "loc": "e2e/desktop/launch.ts:252",
+          "what": "refuses a desktop test launch when the build variable is set or the bundle holds an address"
+        }
+      ]
+    },
     "t-39": {
       "files": [
         "src/desktop/rejection-observer.ts",
@@ -1330,6 +1347,34 @@
           "severity": "NOTE",
           "criterion": "c-1",
           "text": "received(server, 0) calls settled() right after the errors are triggered, and the report server's own header says settled() cannot see a connection not yet opened. Each zero-count case relies on a paired consented run seeing its connections in time; the pairing makes this sound but timing-dependent",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-35": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "The task description calls the login launch '--hidden', but the test uses LOGIN_LAUNCH_ARG, which is '--login-launch' (src/desktop/login-item.ts:24). Using the real constant is correct; only the record's wording is out of date.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "In withReports (e2e/desktop/report-consent.e2e.ts), if desktop.close() throws in the finally block, server.close() and rmSync(userData) are skipped, which can leave a temp directory and a listening port behind.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "assertNoRealReportAddress reads and regex-scans the whole of dist-desktop/main.js on every launchDesktop call. That is cheap enough, but it is repeated work across the suite.",
           "resolution": "non-blocking, left"
         }
       ]
