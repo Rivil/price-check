@@ -203,7 +203,7 @@ title         = "Add the globalThis report bridge"
 files         = ["src/lib/server/report-bridge.ts", "src/lib/server/report-bridge.spec.ts"]
 description   = '''
 Same pattern as notify-bridge.ts: a Symbol.for('price-check.reports') slot on globalThis that main publishes and the server reads. No electron, $app or db import.
-Types: ReportStatus = { available: boolean; answer: 'unset' | 'yes' | 'no' }; ReportErrorSource = 'main' | 'server' | 'page' | 'scheduler' | 'updater'; SettledCheck = { ok: true; watchId: string } | { ok: false; watchId: string | null; shop?: string; productId?: string; reason: FailureReason; stage?: string }; ReportBridge = { status(): ReportStatus; setAnswer(answer: 'yes' | 'no'): Promise<boolean>; reportError(source, error: unknown): void; checkSettled(check: SettledCheck): void; diagnostics(): string }.
+Types: ReportStatus = { available: boolean; answer: 'unset' | 'yes' | 'no' }; ReportErrorSource = 'main' | 'server' | 'page' | 'scheduler' | 'updater'; SettledCheck = { ok: true; watchId: string } | { ok: false; watchId: string | null; shop?: string; productId?: string; reason: FailureReason; stage?: AdapterStage }; ReportBridge = { status(): ReportStatus; setAnswer(answer: 'yes' | 'no'): Promise<boolean>; reportError(source, error: unknown): void; checkSettled(check: SettledCheck): void; diagnostics(): string }.
 SettledCheck has no message, title or URL on purpose. Exports publishReportBridge, readReportBridge (undefined outside the app) and two helpers for producers, reportError(source, error) and reportCheckSettled(check), which do nothing without a bridge, return void, and swallow anything the bridge throws, so no producer can be broken by reporting. Nothing publishes the bridge before t-34.
 '''
 covers        = ["c-4", "c-5", "c-10", "c-13"]
@@ -212,7 +212,7 @@ test_contract = [
   '''if a bridge published by a second copy of the module (vi.resetModules) is not found, report-bridge.spec fails: main and server are separate bundles''',
   '''if readReportBridge() is not undefined before publishing, report-bridge.spec fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-10"
@@ -701,7 +701,7 @@ depends_on    = ["t-9", "t-24"]
 title         = "Report settled checks and failed adds"
 files         = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts", "src/lib/server/watches.ts", "src/lib/server/watches.spec.ts"]
 description   = '''
-DueWatch gains shop and productId; dueWatches and checkNow's returning() select them. checkWatch calls reportCheckSettled after recordCheck and before the alert hooks, so every caller (scheduler, check now) is covered without changing: { ok: true, watchId } or { ok: false, watchId, shop, productId, reason, stage }. It is never awaited, and the message is never passed.
+DueWatch gains shop and productId; dueWatches and checkNow's returning() select them. checkWatch calls reportCheckSettled after recordCheck and before the alert hooks, so every caller (scheduler, check now) is covered without changing: { ok: true, watchId } or { ok: false, watchId, shop, productId, reason, stage }. It is never awaited, and the message is never passed: build the object field by field, because a spread CheckFailure compiles with its message included. A test with a marker in the failure's message checks what the bridge received.
 addWatch: a first check that succeeds reports nothing. A failed one that is kept is reported once after the insert, with the new watch's id, so the scheduler failing the same way later is the same streak. A failed one that is refused is passed with watchId null. Its shop and productId come from the URL when that named the product, else from result.product, which the adapter sets for a short link that resolved and then failed (t-11). Only a link that never led to a product is passed without them. The add itself is still refused as today, and product goes nowhere else. The reporter drops the four other kinds. A check that throws is the scheduler's or the server's error, as today.
 '''
 covers        = ["c-5", "c-9", "c-10"]

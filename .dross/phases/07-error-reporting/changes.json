@@ -117,6 +117,22 @@
           "what": "test-only loopback server that records every connection and raw byte the app sends"
         }
       ]
+    },
+    "t-9": {
+      "files": [
+        "src/lib/server/report-bridge.ts",
+        "src/lib/server/report-bridge.spec.ts"
+      ],
+      "commit": "d4e71ff",
+      "completed_at": "2026-12-11T10:38:19.653977Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "publishReportBridge",
+          "loc": "src/lib/server/report-bridge.ts:49",
+          "what": "hands server errors and settled checks to main's reporter without ever breaking the caller"
+        }
+      ]
     }
   },
   "reviews": {
@@ -311,6 +327,26 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "src/desktop/boundary.spec.ts has no assertion that main.ts or other shipped desktop modules never import src/desktop/testing. It holds today (no non-spec desktop module does), but the spec staying green does not prove it.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-9": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "SettledCheck bars message, title and URL only through excess-property checks on object literals; a spread CheckFailure (with message and product) still type-checks, as the comment in report-bridge.ts says. The producer and main-side tasks must build the object, and the event, field by field.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The @ts-expect-error cases in report-bridge.spec.ts are enforced only by svelte-check (pnpm check). Under vitest alone, 'a settled check has no message, title or URL' only asserts an array length.",
           "resolution": "non-blocking, left"
         }
       ]
