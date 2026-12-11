@@ -271,6 +271,24 @@
         }
       ]
     },
+    "t-24": {
+      "files": [
+        "src/lib/server/checks.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/watches.ts",
+        "src/lib/server/watches.spec.ts"
+      ],
+      "commit": "9cdced9",
+      "completed_at": "2026-12-11T13:34:12.026862Z",
+      "landmarks": [
+        {
+          "feature": "Check failure history",
+          "symbol": "recordCheck",
+          "loc": "src/lib/server/checks.ts:49",
+          "what": "stores the stage a failed check reached with its failure row"
+        }
+      ]
+    },
     "t-25": {
       "files": [
         "src/desktop/startup-error.ts",
@@ -864,6 +882,28 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "In diagnostics.server.spec.ts, afterEach runs its assertions before vi.restoreAllMocks(). If one fails, the fetch and console spies are not restored and later tests may fail in cascade. It only affects how clear a failure is, not whether one is detected.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-24": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "The source scan in src/lib/server/checks.spec.ts only sees .insert(checkFailure) calls, including schema.checkFailure and import aliases. A raw SQL insert into check_failure, or a table held in a local variable, would not be caught. No such non-spec code exists today, and the contract only claims insert(checkFailure).",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "Both stage tests also drive each reason with the 'adapter' stage, so deriving the stage from the reason instead of storing the check's own would fail.",
           "resolution": "non-blocking, left"
         }
       ]

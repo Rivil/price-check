@@ -512,7 +512,7 @@ test_contract = [
   '''if failureHistory drops, reorders or changes a row whose stage is null, checks.spec 'failures from before stages still list' fails''',
   '''if a third place inserts into check_failure without a stage, checks.spec's source scan over src/lib/server (every insert(checkFailure) names stage in its values, specs aside) fails''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-25"
