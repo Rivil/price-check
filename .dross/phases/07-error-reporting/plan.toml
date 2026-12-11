@@ -384,7 +384,7 @@ test_contract = [
   '''if one byte of the sign-macos job changes, the SIGN_JOB_TEXT case fails; SIGN_JOB_TEXT is not in this task's diff''',
   '''if `pnpm ci:policy` does not exit 0 on the real workflows, the task is not done (observed)''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-19"

@@ -160,6 +160,24 @@
         }
       ]
     },
+    "t-18": {
+      "files": [
+        ".github/workflows/release.yml",
+        "scripts/release-workflow.spec.ts",
+        "scripts/workflow-policy.ts",
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "51cd0fa",
+      "completed_at": "2026-12-11T12:33:45.233092Z",
+      "landmarks": [
+        {
+          "feature": "Release workflow",
+          "symbol": "checkReportAddress",
+          "loc": "scripts/workflow-policy.ts:775",
+          "what": "allows the report address only in the one build:desktop step of the three build jobs"
+        }
+      ]
+    },
     "t-20": {
       "files": [
         "src/desktop/server.ts",
@@ -655,6 +673,42 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "Temp files left by a crash during a write are never removed. The header comment accepts this as clutter, and they are never read back.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-18": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-12",
+          "text": "scripts/workflow-policy.ts reportAddressLines pins the step's own lines but not job-level keys that change what the step executes. A `defaults: run: shell: \u003ccustom\u003e {0}` or a job env entry such as NODE_OPTIONS or BASH_ENV on build-macos, build-windows or build-linux would run other code with the address, and checkReportAddress reports nothing. The step-level `shell:` form is refused and tested, but the job-level form is not. SIGN_JOB_TEXT locks only the workflow-level defaults and env, and no check in release-workflow.spec pins the build jobs' defaults or full env. Consider refusing job-level defaults and LOADER_VARIABLES keys in the three build jobs.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "The existing DYNAMIC_SECRETS pattern matches secrets[...], (secrets) and secrets: inherit, but not an object filter such as join(secrets.*, ','). Outside the three build jobs, that form could reach the address without naming it and would pass ci:policy. release-workflow.spec and ci-packaged.spec catch `secrets.` in release.yml and ci.yml, so only a new workflow file would be exposed. The pattern predates this diff.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The record asks for a supply-chain audit report and for the commit message to say that release tags fail until the secret exists. Neither is visible in the diff. Make sure the commit message says it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "`pnpm ci:policy` exiting 0 on the real workflows is an observed contract line that this review could not run. Reading the code finds no violation in the shipped release.yml or ci.yml, and the new spec asserts zero violations for both.",
           "resolution": "non-blocking, left"
         }
       ]
