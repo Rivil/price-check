@@ -125,6 +125,25 @@
         }
       ]
     },
+    "t-16": {
+      "files": [
+        "src/lib/server/shops/registry.ts",
+        "src/lib/server/shops/registry.spec.ts",
+        "src/lib/server/shops/registry-extensibility.spec.ts",
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts"
+      ],
+      "commit": "2a38a24",
+      "completed_at": "2026-12-11T11:36:04.892495Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "crashed",
+          "loc": "src/lib/server/shops/registry.ts:37",
+          "what": "one way to build the failure for an adapter that throws with stage adapter"
+        }
+      ]
+    },
     "t-25": {
       "files": [
         "src/desktop/startup-error.ts",
@@ -481,6 +500,19 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The extended 'schema matches snapshot' check in src/lib/server/db/migrate.spec.ts:735 compares name, type, nullability and whether a default exists. It does not compare default values, indexes or foreign keys, so drift in those still depends on running pnpm db:generate by hand.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-16": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/shops/amazon/adapter.ts now imports a runtime value from ../registry.ts. There is no cycle today because registry.ts imports only types.ts, but one would appear if registry.ts ever imported an adapter.",
           "resolution": "non-blocking, left"
         }
       ]
