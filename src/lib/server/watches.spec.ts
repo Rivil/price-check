@@ -429,7 +429,8 @@ describe('addWatch', () => {
 				watchId: added.ok ? added.watch.id : '',
 				reason: 'blocked',
 				message: 'captcha',
-				checkedAt: NOW
+				checkedAt: NOW,
+				stage: null
 			}
 		]);
 

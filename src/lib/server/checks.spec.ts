@@ -124,7 +124,14 @@ describe('recordCheck', () => {
 		const { lastCheckedAt } = await stored('w1');
 		expect(lastCheckedAt).toEqual(NOW);
 		expect(await failures('w1')).toEqual([
-			{ id: 'p1', watchId: 'w1', reason: 'blocked', message: 'captcha', checkedAt: lastCheckedAt }
+			{
+				id: 'p1',
+				watchId: 'w1',
+				reason: 'blocked',
+				message: 'captcha',
+				checkedAt: lastCheckedAt,
+				stage: null
+			}
 		]);
 	});
 
