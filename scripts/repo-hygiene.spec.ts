@@ -1,11 +1,23 @@
 // Pins spec c-7: the container/server deployment artefacts are gone and nothing
 // tracked still points at them. Also pins 06 c-17: raw /dross-secure findings under
-// .dross/security/ are ignored and never tracked in this public repo.
+// .dross/security/ are ignored and never tracked in this public repo. And 07 c-12: no
+// tracked file holds a report address.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	writeFileSync
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { REPORT_ADDRESS_SHAPE } from '../src/desktop/report-address.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -29,8 +41,9 @@ const root = git ?? join(here, '..');
 function trackedFiles(): string[] {
 	let files: string[];
 	try {
-		files = execFileSync('git', ['-C', root, 'ls-files'], { encoding: 'utf8' })
-			.split('\n')
+		// -z: without it git quotes a non-ASCII name, and the scans skip it as missing.
+		files = execFileSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8' })
+			.split('\0')
 			.filter(Boolean);
 	} catch {
 		files = [];
@@ -118,5 +131,69 @@ describe('audit findings', () => {
 			.split('\n')
 			.filter(Boolean);
 		expect(tracked).toEqual([]);
+	});
+});
+
+/**
+ * Fails if any of `files` (relative to `dir`) holds a report address. It names the
+ * files only: CI logs are public, so a failure must not print what it found.
+ */
+function expectNoReportAddress(dir: string, files: string[]): void {
+	const hits = files.filter((file) => {
+		const path = join(dir, file);
+		// Tracked but deleted in the work tree: nothing to read.
+		return existsSync(path) && REPORT_ADDRESS_SHAPE.test(readFileSync(path, 'utf8'));
+	});
+	expect(hits, 'tracked files holding a report address').toEqual([]);
+}
+
+describe('report address', () => {
+	let dir: string;
+	beforeEach(() => {
+		dir = mkdtempSync(join(tmpdir(), 'repo-hygiene-'));
+	});
+	afterEach(() => {
+		rmSync(dir, { recursive: true, force: true });
+	});
+
+	// No exemptions, unlike the scan above: .dross, fixtures and this file included.
+	it('no report address tracked', () => {
+		expectNoReportAddress(root, trackedFiles());
+	});
+
+	it.skipIf(!git)('the scan covers .dross, the workflows and the docs', () => {
+		const files = trackedFiles();
+		for (const file of ['.dross/rules.toml', '.github/workflows/ci.yml', 'README.md'])
+			expect(files).toContain(file);
+	});
+
+	// Built from parts, so this file never matches its own scan.
+	const key = '0f'.repeat(16);
+	const host = 'planted.invalid';
+	const sample = (path: string) => ['https://', key, '@', host, path].join('');
+
+	it.each([
+		['.dross/phases/x/plan.toml', `why = "${sample('/42')}"`],
+		['.github/workflows/x.yml', `  ADDRESS: ${sample('/42')}`],
+		['docs/prefixed.md', `Reports go to ${sample('/some/prefix/42')}.`],
+		['data/escaped.json', `{"a":"${sample('/42').replaceAll('/', '\\/')}"}`],
+		['fixtures/minified.html', `${'<a href="/x/1">'.repeat(50_000)}${sample('/42')}`],
+		['bin/blob.png', `\x89PNG\0\0${sample('/42')}\0`]
+	])('an address in %s fails the scan, which names the file and not the match', (file, text) => {
+		mkdirSync(dirname(join(dir, file)), { recursive: true });
+		writeFileSync(join(dir, file), text);
+		writeFileSync(join(dir, 'clean.txt'), 'https://example.com/a/42');
+
+		let message = '';
+		try {
+			expectNoReportAddress(dir, ['clean.txt', file, 'deleted.txt']);
+		} catch (error) {
+			// The failure is what this test is about; its text is checked below.
+			message = String(error) + JSON.stringify(error);
+		}
+		expect(message).toContain(file);
+		expect(message).not.toContain('clean.txt');
+		expect(message).not.toContain(key);
+		expect(message).not.toContain(host);
 	});
 });
