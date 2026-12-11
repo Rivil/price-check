@@ -77,6 +77,8 @@
 	}
 
 	a {
+		/* A target as high as its line: at least 24 px. */
+		display: inline-block;
 		text-decoration: none;
 	}
 

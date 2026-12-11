@@ -1,4 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test';
+import { REPORT_SETTINGS } from '../lib/report-copy.ts';
 import { contrastRatio } from '../lib/styles/tokens.ts';
 import { tabWalk, type Scheme } from '../../e2e/a11y.ts';
 import { SEEDED_WATCHES } from '../../e2e/accounts.ts';
@@ -15,6 +16,7 @@ const PAGES: { name: string; path: string; status: number }[] = [
 	{ name: '/', path: '/', status: 200 },
 	{ name: '/watches/layoutLong', path: `/watches/${SEEDED_WATCHES.layoutLong.id}`, status: 200 },
 	{ name: '/account/alerts', path: '/account/alerts', status: 200 },
+	{ name: '/settings', path: '/settings', status: 200 },
 	{ name: '404 page', path: '/no-such-page', status: 404 }
 ];
 
@@ -59,7 +61,14 @@ for (const scheme of schemes) {
 				expect(order.lastIndexOf('main'), 'Source comes after the last main control').toBeLessThan(
 					sourceAt
 				);
-				if (status === 200) {
+				if (name === '/settings') {
+					// This server has no report bridge, so the page is one line of text and the walk
+					// is the header and the footer.
+					await expect(page.locator('main [role="status"]')).toHaveText(
+						REPORT_SETTINGS.unavailable
+					);
+					expect(order.includes('main'), 'nothing to choose or save without a bridge').toBe(false);
+				} else if (status === 200) {
 					expect(order.includes('main'), 'not vacuous: main has controls').toBe(true);
 				}
 

@@ -3,7 +3,7 @@
  * without rendering the layout.
  */
 
-export type NavHref = '/' | '/account/alerts';
+export type NavHref = '/' | '/account/alerts' | '/settings';
 
 export type NavItem = {
 	label: string;
@@ -14,7 +14,8 @@ export type NavItem = {
 
 const ITEMS: { label: string; href: NavHref }[] = [
 	{ label: 'Watchlist', href: '/' },
-	{ label: 'Alerts', href: '/account/alerts' }
+	{ label: 'Alerts', href: '/account/alerts' },
+	{ label: 'Settings', href: '/settings' }
 ];
 
 /**

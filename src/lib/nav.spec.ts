@@ -14,10 +14,11 @@ const pageFileFor = (href: string) =>
 	fileURLToPath(new URL(`../routes${href.replace(/\/$/, '')}/+page.svelte`, import.meta.url));
 
 describe('items', () => {
-	it('Watchlist and Alerts, in that order, and nothing else', () => {
+	it('Watchlist, Alerts and Settings, in that order, and nothing else', () => {
 		expect(links(navItems({ pathname: '/' }))).toStrictEqual([
 			['Watchlist', '/'],
-			['Alerts', '/account/alerts']
+			['Alerts', '/account/alerts'],
+			['Settings', '/settings']
 		]);
 	});
 
@@ -40,7 +41,9 @@ describe('current link', () => {
 		['/', 'Watchlist'],
 		['/account/alerts', 'Alerts'],
 		['/account/alerts/', 'Alerts'],
-		['/account/alerts//', 'Alerts']
+		['/account/alerts//', 'Alerts'],
+		['/settings', 'Settings'],
+		['/settings/', 'Settings']
 	])('%s marks only %s', (pathname, label) => {
 		expect(currentOf(pathname)).toStrictEqual([label]);
 	});
@@ -56,13 +59,15 @@ describe('current link', () => {
 		'/account/password',
 		'/admin/users',
 		'/login',
-		'/accounts/alerts'
+		'/accounts/alerts',
+		'/settings/reports',
+		'/account/settings'
 	])('%s marks nothing (exact match only)', (pathname) => {
 		expect(currentOf(pathname)).toStrictEqual([]);
 	});
 
 	it('no path ever marks two items', () => {
-		for (const pathname of ['/', '//', '/account/alerts', '/x']) {
+		for (const pathname of ['/', '//', '/account/alerts', '/settings', '/x']) {
 			expect(currentOf(pathname).length, pathname).toBeLessThanOrEqual(1);
 		}
 	});
