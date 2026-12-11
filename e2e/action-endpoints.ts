@@ -13,6 +13,7 @@ export const ACTION_ENDPOINTS: readonly ActionEndpoint[] = [
 	['/account/alerts', 'disable'],
 	['/account/alerts', 'remove'],
 	['/account/alerts', 'test'],
+	['/settings', 'reports'],
 	['/watches/[id]', 'target'],
 	['/watches/[id]', 'check'],
 	['/watches/[id]', 'delete']

@@ -58,7 +58,12 @@ describe('report copy', () => {
 			unset: "You haven't answered yet.",
 			yes: 'Reports are on.',
 			no: 'Reports are off.',
-			saveFailed: "Your answer couldn't be saved. Please try again."
+			saveFailed: "Your answer couldn't be saved. Please try again.",
+			diagnostics:
+				"The file lists recent errors and their times: what went wrong and where in the app's " +
+				'code, the app version, and your operating system and processor type. For a failed ' +
+				'check, it also includes the shop and the product ID, which shows what ' +
+				"you're tracking. Saving it sends nothing."
 		});
 	});
 });

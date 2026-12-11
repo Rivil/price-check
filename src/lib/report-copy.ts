@@ -17,11 +17,19 @@ export const CONSENT_BODY =
 
 export const CONSENT_BUTTONS = { yes: 'Send reports', no: "Don't send" };
 
-/** The Settings page's line for each state, and for an answer that was not saved. */
+/**
+ * The Settings page's line for each state, for an answer that was not saved, and for what
+ * the diagnostics file holds.
+ */
 export const REPORT_SETTINGS = {
 	unavailable: "Error reports aren't available in this build.",
 	unset: "You haven't answered yet.",
 	yes: 'Reports are on.',
 	no: 'Reports are off.',
-	saveFailed: "Your answer couldn't be saved. Please try again."
+	saveFailed: "Your answer couldn't be saved. Please try again.",
+	diagnostics:
+		'The file lists recent errors and their times: what went wrong and where in the ' +
+		"app's code, the app version, and your operating system and processor type. For a " +
+		'failed check, it also includes the shop and the product ID, which shows what ' +
+		"you're tracking. Saving it sends nothing."
 };
