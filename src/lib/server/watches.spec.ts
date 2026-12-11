@@ -447,7 +447,7 @@ describe('addWatch', () => {
 				reason: 'blocked',
 				message: 'captcha',
 				checkedAt: NOW,
-				stage: null
+				stage: 'wall'
 			}
 		]);
 
@@ -458,6 +458,31 @@ describe('addWatch', () => {
 			deps(ok('B0FINEADD1')).deps
 		);
 		expect(await failures()).toHaveLength(1);
+	});
+
+	it('the first failure records its stage', async () => {
+		const kept: FailureReason[] = ['blocked', 'fetch_failed', 'parse_failed', 'unavailable'];
+		let n = 0;
+		for (const reason of kept) {
+			// The kind's usual stage, then one usual for no kind: the stage is the
+			// check's own, never worked out from the reason.
+			for (const stage of [STAGES[reason], 'adapter'] as const) {
+				const added = await addWatch(
+					h.db,
+					{ url: `https://www.amazon.co.uk/dp/B0STAGE00${n++}`, target: '' },
+					deps(failure(reason, `${reason} message`, stage)).deps
+				);
+
+				const watchId = added.ok ? added.watch.id : 'not added';
+				expect(
+					await h.db
+						.select({ reason: checkFailure.reason, stage: checkFailure.stage })
+						.from(checkFailure)
+						.where(eq(checkFailure.watchId, watchId)),
+					`${reason} in ${stage}`
+				).toEqual([{ reason, stage }]);
+			}
+		}
 	});
 
 	it('rejected add', async () => {

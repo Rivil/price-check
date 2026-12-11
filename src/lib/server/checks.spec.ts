@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
+import ts from 'typescript';
 import {
 	CHECK_COOLDOWN_MS,
 	COOLDOWN_MESSAGE,
@@ -147,9 +148,29 @@ describe('recordCheck', () => {
 				reason: 'blocked',
 				message: 'captcha',
 				checkedAt: lastCheckedAt,
-				stage: null
+				stage: 'wall'
 			}
 		]);
+	});
+
+	it('records the stage', async () => {
+		for (const reason of Object.keys(STAGES) as FailureReason[]) {
+			await addWatchRow(reason);
+			// The kind's usual stage, then one usual for no kind: the stage is the
+			// check's own, never worked out from the reason.
+			for (const stage of [STAGES[reason], 'adapter'] as const) {
+				const id = newId();
+				await recordCheck(h.db, reason, failure(reason, 'message', stage), NOW, () => id);
+
+				expect(
+					await h.db
+						.select({ reason: checkFailure.reason, stage: checkFailure.stage })
+						.from(checkFailure)
+						.where(eq(checkFailure.id, id)),
+					`${reason} in ${stage}`
+				).toEqual([{ reason, stage }]);
+			}
+		}
 	});
 
 	it('consecutive failures', async () => {
@@ -593,6 +614,148 @@ describe('failureHistory', () => {
 			{ reason: 'blocked', message: 'other watch', checkedAt: ago(1 * HOUR) }
 		]);
 		expect(await failureHistory(h.db, 'missing')).toEqual([]);
+	});
+
+	it('failures from before stages still list', async () => {
+		await addWatchRow('w1');
+		const row = (
+			id: string,
+			checkedAt: Date,
+			message: string | null,
+			stage: AdapterStage | null
+		) => ({ id, watchId: 'w1', reason: 'blocked', message, checkedAt, stage });
+		// Rows without a stage before, between and at the same time as rows with one.
+		await h.db
+			.insert(checkFailure)
+			.values([
+				row('a', ago(4 * HOUR), 'oldest', null),
+				row('b', ago(2 * HOUR), 'same time, staged', 'wall'),
+				row('c', ago(2 * HOUR), null, null),
+				row('d', ago(3 * HOUR), 'staged', 'landing'),
+				row('e', ago(1 * HOUR), 'newest', null)
+			]);
+
+		// Strict: a listed failure has these three keys and no stage, not even undefined.
+		expect(await failureHistory(h.db, 'w1')).toStrictEqual([
+			{ reason: 'blocked', message: 'newest', checkedAt: ago(1 * HOUR) },
+			{ reason: 'blocked', message: null, checkedAt: ago(2 * HOUR) },
+			{ reason: 'blocked', message: 'same time, staged', checkedAt: ago(2 * HOUR) },
+			{ reason: 'blocked', message: 'staged', checkedAt: ago(3 * HOUR) },
+			{ reason: 'blocked', message: 'oldest', checkedAt: ago(4 * HOUR) }
+		]);
+	});
+});
+
+// The stage column is nullable, so the type checker accepts an insert that leaves
+// it out. This scan does not: every insert(checkFailure) in the server's sources
+// must name the stage in its values.
+describe('check_failure inserts', () => {
+	// Stryker disable all: import.meta.glob needs literal args for Vite's static transform
+	const sources = import.meta.glob<string>(
+		['/src/lib/server/**/*.{ts,js}', '!**/*.{spec,test,e2e}.{ts,js}'],
+		{ query: '?raw', import: 'default', eager: true }
+	);
+	// Stryker restore all
+
+	/** Whether every row these values can hold names a stage; unreadable values do not. */
+	function namesStage(values: ts.Expression | undefined): boolean {
+		if (values === undefined) return false;
+		if (ts.isParenthesizedExpression(values)) return namesStage(values.expression);
+		if (ts.isArrayLiteralExpression(values)) return values.elements.every(namesStage);
+		if (ts.isConditionalExpression(values)) {
+			// Stryker's sandbox holds instrumented sources: mutated ? {} : (covered, { ... }).
+			const instrumented = values.condition.getText().startsWith('stryMutAct_');
+			return (instrumented || namesStage(values.whenTrue)) && namesStage(values.whenFalse);
+		}
+		if (ts.isBinaryExpression(values) && values.operatorToken.kind === ts.SyntaxKind.CommaToken) {
+			return namesStage(values.right);
+		}
+		if (!ts.isObjectLiteralExpression(values)) return false;
+		return values.properties.some((p) => {
+			if (p.name?.getText() !== 'stage') return false;
+			if (ts.isPropertyAssignment(p)) {
+				return !['null', 'undefined'].includes(p.initializer.getText());
+			}
+			return ts.isShorthandPropertyAssignment(p);
+		});
+	}
+
+	/** Every insert(checkFailure) in a source, in order: does it name the stage? */
+	function failureInserts(source: string): boolean[] {
+		const file = ts.createSourceFile('x.ts', source, ts.ScriptTarget.Latest, true);
+		const tables = new Set(['checkFailure']);
+		const found: boolean[] = [];
+		const visit = (node: ts.Node): void => {
+			// import { checkFailure as other }
+			if (ts.isImportSpecifier(node) && node.propertyName?.text === 'checkFailure') {
+				tables.add(node.name.text);
+			}
+			if (
+				ts.isCallExpression(node) &&
+				ts.isPropertyAccessExpression(node.expression) &&
+				node.expression.name.text === 'insert' &&
+				node.arguments.length > 0
+			) {
+				const table = node.arguments[0];
+				// checkFailure, or schema.checkFailure
+				const name = ts.isPropertyAccessExpression(table) ? table.name.text : table.getText();
+				if (tables.has(name)) {
+					const values = node.parent;
+					const call = values.parent;
+					found.push(
+						ts.isPropertyAccessExpression(values) &&
+							values.name.text === 'values' &&
+							ts.isCallExpression(call) &&
+							namesStage(call.arguments[0])
+					);
+				}
+			}
+			ts.forEachChild(node, visit);
+		};
+		visit(file);
+		return found;
+	}
+
+	it('the scan tells an insert with a stage from one without', () => {
+		for (const staged of [
+			'db.insert(checkFailure).values({ id, stage: result.stage });',
+			'await tx\n\t.insert(checkFailure)\n\t.values({ ...first, stage });',
+			'db.insert(schema.checkFailure).values([{ id, stage }, { id, stage: s }]);',
+			'db.insert(checkFailure).values(a ? { stage } : { id, stage });',
+			'db.insert(checkFailure).values(stryMutAct_9fa48("1") ? {} : (stryCov_9fa48("1"), { stage }));'
+		]) {
+			expect(failureInserts(staged), staged).toEqual([true]);
+		}
+		for (const stageless of [
+			'db.insert(checkFailure).values({ id, reason: result.reason });',
+			'db.insert(checkFailure).values({ id, stage: null });',
+			'db.insert(checkFailure).values({ id, stage: undefined });',
+			'db.insert(checkFailure).values({ id /* stage: result.stage */ });',
+			'db.insert(checkFailure).values({ id, message: "stage: wall" });',
+			'db.insert(checkFailure).values([{ id, stage }, { id }]);',
+			'db.insert(checkFailure).values(a ? { id } : { id, stage });',
+			'db.insert(checkFailure).values(row);',
+			'db.insert(checkFailure).select(rows);',
+			'db.insert(schema.checkFailure).values({ id });',
+			"import { checkFailure as f } from './schema.ts';\ndb.insert(f).values({ id });"
+		]) {
+			expect(failureInserts(stageless), stageless).toEqual([false]);
+		}
+		expect(failureInserts('db.insert(pricePoint).values({ id });')).toEqual([]);
+		expect(failureInserts('// db.insert(checkFailure).values({ id })')).toEqual([]);
+	});
+
+	it('every insert names the stage', () => {
+		const inserts = Object.entries(sources).flatMap(([path, source]) =>
+			failureInserts(source).map((staged) => ({ path, staged }))
+		);
+
+		// The two known places are seen, so the scan reads real sources.
+		const paths = inserts.map(({ path }) => path);
+		expect(paths).toContain('/src/lib/server/checks.ts');
+		expect(paths).toContain('/src/lib/server/watches.ts');
+		expect(paths.filter((path) => /\.spec\.ts$/.test(path))).toEqual([]);
+		expect(inserts.filter(({ staged }) => !staged)).toEqual([]);
 	});
 });
 

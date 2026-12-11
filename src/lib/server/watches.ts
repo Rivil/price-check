@@ -200,9 +200,12 @@ async function insert(
 		const first = { id: crypto.randomUUID(), watchId: values.id, checkedAt };
 		const history = result.ok
 			? db.insert(pricePoint).values({ ...first, pricePence: result.pricePence })
-			: db
-					.insert(checkFailure)
-					.values({ ...first, reason: result.reason, message: result.message });
+			: db.insert(checkFailure).values({
+					...first,
+					reason: result.reason,
+					message: result.message,
+					stage: result.stage
+				});
 		const [[row]] = await db.batch([db.insert(watch).values(values).returning(), history]);
 		return { ok: true, watch: row };
 	} catch (error) {

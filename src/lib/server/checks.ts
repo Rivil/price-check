@@ -42,8 +42,9 @@ export function checkIntervalFromEnv(env: Record<string, string | undefined>): n
  * Applies one check's result to a watch. A success updates what the check saw,
  * clears the watch's current failure and appends a history point; a failure
  * records the reason, message and time on the watch and appends a failure row,
- * keeping the last known price (failure_keeps_price). Rows are never cleared: a
- * later success leaves the failures before it in the history.
+ * which also keeps the stage the check failed in, leaving the last known price
+ * (failure_keeps_price). Rows are never cleared: a later success leaves the
+ * failures before it in the history.
  */
 export async function recordCheck(
 	db: Db,
@@ -67,7 +68,8 @@ export async function recordCheck(
 				watchId,
 				reason: result.reason,
 				message: result.message,
-				checkedAt
+				checkedAt,
+				stage: result.stage
 			});
 		});
 		return;
@@ -176,7 +178,10 @@ export function priceHistory(db: Db, watchId: string): Promise<HistoryPoint[]> {
 
 export type FailurePoint = { reason: string; message: string | null; checkedAt: Date };
 
-/** A watch's failed checks, newest first; empty for an unknown watch. */
+/**
+ * A watch's failed checks, newest first; empty for an unknown watch. The stage is
+ * recorded but not listed, so failures from before stages were kept read the same.
+ */
 export function failureHistory(db: Db, watchId: string): Promise<FailurePoint[]> {
 	return db
 		.select({
