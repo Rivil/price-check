@@ -223,14 +223,6 @@
   reason = "Equivalent: a saved token implies a previous config, an unparsable origin never equals a parsed one, and JSON.stringify drops an undefined click or priority."
 
 [[category]]
-  name = "wp-input-redirect"
-  reason = "Laxer only on a redirection directly after a target-less one ('> <in') or a trailing '<', which bash rejects as a syntax error, so nothing runs; elsewhere the '<' stays in the word and the check refuses more. 24,291-workflow differential run, exact violations compared."
-
-[[category]]
-  name = "wp-printf-late-v"
-  reason = "Laxer only on a printf whose -v comes after the format string, which bash prints or ignores instead of assigning (checked in bash 3.2 and 5.2). A real -v is an option before the format and is still read. 24,291-workflow differential run."
-
-[[category]]
   name = "vp-unknown-fuse-text"
   reason = "Display text of an undefined fuse byte. It decides nothing about a required fuse, which is compared by its byte; it can only hide that two slices hold different undefined bytes in a fuse the app does not require."
 
@@ -269,6 +261,18 @@
 [[category]]
   name = "wp-null-word"
   reason = "Equivalent: with no word pending the digit test reads 'null' and fails, then endWord() does nothing."
+
+[[category]]
+  name = "wp-dummy-name"
+  reason = "Equivalent: the dummy is added to a list of names that is only filtered for loader variables, and 'Stryker was here' is never one. 36,483-workflow differential run: no difference."
+
+[[category]]
+  name = "wp-missing-operand"
+  reason = "Equivalent: with no operand the next line tests the text 'undefined', which matches nothing in the pattern, so the same names are returned. 36,483-workflow differential run: no difference."
+
+[[category]]
+  name = "wp-unanchored-operand"
+  reason = "Refuses more, never less: without the anchor a format holding a dash, dollar, tilde or brace anywhere is also refused. 36,483-workflow differential run: no refused workflow passed."
 
 [[accepted]]
   key = "6d1a8890f4b5d82a"
@@ -6427,33 +6431,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "02eb2adcbc2b7f53"
-  file = "scripts/workflow-policy.ts"
-  op = "ConditionalExpression"
-  text = "} else if (c === '<' || c === '>') {"
-  line = 370
-  category = "wp-input-redirect"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "6cfde0530dea2a00"
-  file = "scripts/workflow-policy.ts"
-  op = "StringLiteral"
-  text = "} else if (c === '<' || c === '>') {"
-  line = 370
-  category = "wp-input-redirect"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "011d7e47845c4e66"
-  file = "scripts/workflow-policy.ts"
-  op = "StringLiteral"
-  text = "const v = args.findIndex((a) => a.startsWith('-v'));"
-  line = 406
-  category = "wp-printf-late-v"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "983cfb9c87bd155a"
   file = "scripts/verify-packaged.ts"
   op = "ConditionalExpression"
@@ -6721,4 +6698,40 @@
   text = "if (word !== null && /^\\d+$/.test(word)) word = null;"
   line = 372
   category = "wp-null-word"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "bd689ed8c72a175d"
+  file = "scripts/workflow-policy.ts"
+  op = "ArrayDeclaration"
+  text = "const names: string[] = [];"
+  line = 401
+  category = "wp-dummy-name"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e0c2945218ed707d"
+  file = "scripts/workflow-policy.ts"
+  op = "ArrayDeclaration"
+  text = "for (const name of (names ?? []).filter(isLoaderVariable))"
+  line = 653
+  category = "wp-dummy-name"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "e5d20f7040649094"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (operand === undefined || operand === '--') return names;"
+  line = 409
+  category = "wp-missing-operand"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "a6e815da7f12b688"
+  file = "scripts/workflow-policy.ts"
+  op = "Regex"
+  text = "return /^[-$~{]|[*?[]/.test(operand) ? null : names;"
+  line = 410
+  category = "wp-unanchored-operand"
   accepted_in = "06-remediate-security"
