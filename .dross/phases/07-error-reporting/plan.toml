@@ -174,7 +174,7 @@ test_contract = [
   '''if a key that is not 32 hex characters is accepted, report-address.spec fails''',
   '''if any tracked file gains an address-shaped string, a path-prefixed one included, repo-hygiene.spec 'no report address tracked' fails and its message holds the path but not the string''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-8"

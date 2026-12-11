@@ -84,6 +84,23 @@
           "what": "allows one report per failure streak and a few per day and saves each count before the send"
         }
       ]
+    },
+    "t-7": {
+      "files": [
+        "src/desktop/report-address.ts",
+        "src/desktop/report-address.spec.ts",
+        "scripts/repo-hygiene.spec.ts"
+      ],
+      "commit": "ff9ab27",
+      "completed_at": "2026-12-11T10:25:40.966095Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "resolveReportAddress",
+          "loc": "src/desktop/report-address.ts:88",
+          "what": "picks the built-in report address or a loopback test override and never falls back from a bad override"
+        }
+      ]
     }
   },
   "reviews": {
@@ -228,6 +245,35 @@
           "severity": "NOTE",
           "criterion": "c-10",
           "text": "reserve() and a streak-clearing succeeded() do synchronous write and fsync calls on the Electron main process. The task record requires reserve to be synchronous, and the daily caps and the early return in succeeded() keep these writes rare.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-7": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "src/desktop/report-address.ts: the endpoint keeps the path prefix verbatim, so a malformed address that repeats its own key as a prefix segment (https://KEY@host/KEY/42) would give an endpoint containing the key. This is not a realistic Sentry address, and no test covers it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "scripts/repo-hygiene.spec.ts: expectNoReportAddress decodes every file as UTF-8, so an address in a UTF-16 file would be missed. The limits listed in the REPORT_ADDRESS_SHAPE comment do not mention this.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The trackedFiles helper now uses ls-files -z, which also makes the existing removed-artefacts scan cover non-ASCII file names. The reason is commented.",
           "resolution": "non-blocking, left"
         }
       ]
