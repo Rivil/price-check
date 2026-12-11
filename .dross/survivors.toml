@@ -116,7 +116,7 @@
 
 [[category]]
   name = "wp-harmless-args"
-  reason = "workflow-policy: admits only arguments that run nothing new: an extra signal on the pinned cleanup trap, tar's -C value, another shasum option, or defaults.run.working-directory."
+  reason = "workflow-policy: admits only arguments that run nothing new: an extra signal on the pinned cleanup trap, tar's -C value or another shasum option."
 
 [[category]]
   name = "audit-redundant-pair"
@@ -4140,15 +4140,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "8fedf2b44183e99a"
-  file = "scripts/workflow-policy.ts"
-  op = "StringLiteral"
-  text = "return { style: 'inline', escaped, lines: [{ line: entry.line, text: unquote(value) }] };"
-  line = 287
-  category = "wp-equivalent-06"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "7d4a11224af35f91"
   file = "scripts/workflow-policy.ts"
   op = "StringLiteral"
@@ -4407,33 +4398,6 @@
   text = "} else if (key === 'run' && last === '-') {"
   line = 559
   category = "wp-stricter"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "bbcaa0e43120a9c1"
-  file = "scripts/workflow-policy.ts"
-  op = "ConditionalExpression"
-  text = "} else if (key === 'run' && last === 'defaults' && valueOf(entry).trim() === '') {"
-  line = 561
-  category = "wp-harmless-args"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "1d5ae3d4a43c0e54"
-  file = "scripts/workflow-policy.ts"
-  op = "LogicalOperator"
-  text = "} else if (key === 'run' && last === 'defaults' && valueOf(entry).trim() === '') {"
-  line = 561
-  category = "wp-harmless-args"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "f2dbc692adae4092"
-  file = "scripts/workflow-policy.ts"
-  op = "MethodExpression"
-  text = "} else if (key === 'run' && last === 'defaults' && valueOf(entry).trim() === '') {"
-  line = 561
-  category = "wp-harmless-args"
   accepted_in = "06-remediate-security"
 
 [[accepted]]
@@ -6738,4 +6702,31 @@
   text = "'exit'"
   line = 270
   category = "wp-empty-program"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "84d1c1135f3aa011"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "return { style: 'inline', escaped, lines: [{ line: entry.line, text, raw: text }] };"
+  line = 294
+  category = "wp-equivalent-06"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f23469b9a44a5bec"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "} else if (c === '{' || (c === '$' && line[i + 1] === \"'\")) {"
+  line = 395
+  category = "wp-stricter"
+  accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "f2dbc692adae4092"
+  file = "scripts/workflow-policy.ts"
+  op = "MethodExpression"
+  text = "} else if (key === 'run' && last === 'defaults' && valueOf(entry).trim() === '') {"
+  line = 609
+  category = "wp-equivalent-06"
   accepted_in = "06-remediate-security"

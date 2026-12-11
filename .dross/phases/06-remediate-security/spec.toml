@@ -223,3 +223,32 @@ new = [".dross/security/x/report.md", "e2e-control.ts", "sign-mac.ts", "repo-set
   id = "214590a0e4958203"
   text = "Revisit release credentials before the app is shared widely"
   why = "SEC-28, accepted for v0.2 (decision release_credential_risk_v0_2)"
+
+[[deferred]]
+  id = "ce55e59d5603ceaf"
+  text = "workflow-policy.ts: test that a job-level defaults.run in any spelling other than a plain block map is refused"
+  why = "06 fifth verify 2026-12-11, missing test"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  id = "92f88ef22c4a76ea"
+  text = "workflow-policy.ts: in secret-bearing jobs, refuse shell expansions that do more than read a variable, refuse container: and services:, and restrict the working directory and unpack target"
+  why = "06 fifth verify 2026-12-11. release.yml's signing job is covered by its text lock; no shipped workflow uses these"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  id = "e26de6fc5e2a0c31"
+  text = "workflow-policy.ts: split workflow lines as YAML does, or refuse unusual line breaks, in every workflow"
+  why = "06 fifth verify 2026-12-11. The lock already refuses them in release.yml"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  id = "072ed8f8b2acbb94"
+  text = "Observe a green repo-settings run on main (c-9): needs the REPO_SETTINGS_TOKEN secret from Michal and the workflow on main"
+  why = "c-9 cannot be met before the v0.2 merge to main"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  id = "4b77389350e1e8b7"
+  text = "ARCHITECTURE.md: about 20 symbol lines in entries phase 06 didn't touch point at the wrong line"
+  why = "Found while folding in phase 06's landmarks"

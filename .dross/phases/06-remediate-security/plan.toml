@@ -1,4 +1,4 @@
-task_seq = 38
+task_seq = 39
 [phase]
 id = "06-remediate-security"
 
@@ -575,3 +575,14 @@ covers = ["c-26"]
 test_contract = ["if any line of the sign-macos job is added, removed or changed, including a comment or a continuation, release-workflow.spec's lock fails; shown by a case that inserts a line into a copy of the text", "if workflow-policy.ts accepts a comment ending in a backslash followed by 'pnpm build', a backslash plus trailing space or tab followed by 'pnpm build', or 'tr\\' followed by an indented 'ue', a FORBIDDEN case per form fails; each is red on the old code", "if workflow-policy.ts accepts 'export {PATH,A}=x' or 'echo {PATH}>f' in a secret-bearing job, a FORBIDDEN case fails; each is red on the old code", "if an ordinary continuation is refused, an allowed case fails, and ci:policy reports 0 violations on the shipped workflows"]
 status = "done"
 depends_on = ["t-37"]
+
+[[task]]
+id = "t-39"
+wave = 14
+title = "Signing lock refuses tabs and unusual whitespace in release.yml"
+files = ["scripts/release-workflow.spec.ts"]
+description = "Spec only. Fifth verify (2026-12-11): the lock decides where the sign-macos block ends by its own idea of a blank line, which differs from YAML's when a line holds whitespace other than spaces, so lines added after the job's last line can escape the comparison. Make expectSignJobLocked refuse any character in release.yml other than a newline and printable ASCII (after CRLF normalisation), which replaces the current list of line breaks. release.yml has none today. Keep LOCK_REASON as the failure message. Also make sure a line of spaces only, at any indent, does not end the block early. Don't change release.yml or workflow-policy.ts."
+covers = ["c-26"]
+test_contract = ["if the lock ignores a step added after the job's last line behind a whitespace-only line holding a tab, a release-workflow.spec case fails; it is red on the old lock", "if the lock ignores a tab-indented line, or a step behind a line of spaces at any indent, a release-workflow.spec case fails", "the existing lone CR, NEL and Unicode line separator cases still fail the lock, and the unchanged release.yml, LF or CRLF, still passes"]
+status = "pending"
+depends_on = ["t-38"]
