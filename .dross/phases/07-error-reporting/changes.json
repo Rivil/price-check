@@ -501,6 +501,22 @@
         }
       ]
     },
+    "t-36": {
+      "files": [
+        "e2e/desktop/report-sources.e2e.ts",
+        "e2e/desktop/seed-child.ts"
+      ],
+      "commit": "faf8139",
+      "completed_at": "2026-12-11T22:39:26.433812Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "failInMain",
+          "loc": "e2e/desktop/report-sources.e2e.ts:195",
+          "what": "makes main's own showWindow path throw so the real app reports a main error"
+        }
+      ]
+    },
     "t-37": {
       "files": [
         "e2e/packaged/launch-packaged.ts",
@@ -1393,6 +1409,43 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "assertNoRealReportAddress reads and regex-scans the whole of dist-desktop/main.js on every launchDesktop call. That is cheap enough, but it is repeated work across the suite.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-36": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "The description says a server that hangs does not slow startup, but the hang test only launches against the hanging server and relies on firstPage's 30s timeout. Nothing is sent at startup, so this can only fail if startup itself breaks. There is no tighter startup limit, unlike PAGE_LIMIT_MS and QUIT_LIMIT_MS for pages and quitting (e2e/desktop/report-sources.e2e.ts:738-742).",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "QUIT_LIMIT_MS equals SHUTDOWN_DEADLINE_MS (6s), and the report client's timeout is 10s. If quitting did wait for the report, the app would still exit at its own forced deadline. The test catches that only because its timer starts slightly before the app's before-quit deadline does, which is a narrow margin on a slow CI runner (e2e/desktop/report-sources.e2e.ts:154, 550-565).",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-14",
+          "text": "The quiet test ends with a positive control: the same install relaunches with its consent kept, raises an error and must deliver it. So zero connections cannot mean that reporting was simply off.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In seed-child.ts, the 'drop' op builds raw SQL from a payload checked against /^[a-z_]+$/, so nothing can be injected into the statement.",
           "resolution": "non-blocking, left"
         }
       ]

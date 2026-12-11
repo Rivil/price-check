@@ -756,7 +756,7 @@ id            = "t-36"
 wave          = 10
 depends_on    = ["t-35"]
 title         = "Test error sources in the real app"
-files         = ["e2e/desktop/report-sources.e2e.ts"]
+files         = ["e2e/desktop/report-sources.e2e.ts", "e2e/desktop/seed-child.ts"]
 description   = '''
 Observed in PR CI only (windows). Launches with reportAddress at the fake server and consent given by clicking "Send reports".
 Raises in the real process: an unhandled rejection in main, an error in the page, and an unexpected server error. An error thrown directly by evaluate has no stack in the app's files, so make the app's own code fail, without a production seam: in main, replace from the test an Electron method that a listener in main.ts calls and then emit that event from a timer; in the page, replace history.pushState with one that throws and click a nav link; on the server, drop a table through a second connection to the test's database and load the page. An uncaught exception in main opens Electron's modal dialog, which would block the suite: raise it only with the dialog's showErrorBox replaced from the test through electronApp.evaluate, and assert that it was called. A failed check uses the launcher's existing 'unsupported-only' scheduler mode, which makes no request (r-01) and must send nothing; the three reported kinds are covered in t-33 without a shop.
@@ -772,7 +772,7 @@ test_contract = [
   '''observed: test (linux), (macos) and (windows) green in PR CI''',
   '''if an unhandled rejection in main does not leave UnhandledPromiseRejectionWarning in the app's stderr and process.exitCode 1 with the app still running, report-sources.e2e fails (t-39's baseline in the real Electron)''',
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-37"
