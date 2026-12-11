@@ -442,6 +442,18 @@
       "commit": "0d2bad77ef00dc304aeca62ec063798814fb4f38",
       "completed_at": "2026-12-11T07:13:53.868912Z"
     },
+    "t-35": {
+      "files": [
+        "scripts/audit-shipped.spec.ts",
+        "scripts/repo-settings.spec.ts",
+        "scripts/sign-mac.spec.ts",
+        "src/desktop/alerts-key.spec.ts",
+        "src/desktop/e2e-control.spec.ts"
+      ],
+      "commit": "fe0152361c821c7d2cfb912516c97b0261d65272",
+      "completed_at": "2026-12-11T07:21:27.298866Z",
+      "notes": "28 killed in ranged Stryker, 18 killed by hand-spliced runs in a copy, 4 equivalent (audit-shipped 93:39, repo-settings 248:7 true and 277:3 left true, sign-mac 174:10)"
+    },
     "t-4": {
       "files": [
         "src/lib/server/local-request.ts",
@@ -1688,6 +1700,35 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The second test_contract line (ranged Stryker reports none of the 64 as Survived, or the remaining one is proved equivalent) is the result of a run, not something the diff can show. This review traced the listed branches by hand and did not confirm the Stryker result.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-35": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "scripts/repo-settings.ts:248 is in the task's listed ranges, but no case serves an immutable-releases 200 whose JSON body is null. The optional chaining in `(immutable.body as ...)?.enabled` is therefore unprotected: without it the result changes from 'immutable releases are off' to 'the settings check failed unexpectedly'. Both fail closed. If that mutant is among the 50, add a `['a null body', null]` row to the it.each at scripts/repo-settings.spec.ts:274.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The fourth test_contract line (ranged Stryker reports none of the 50 as Survived, or a hand-spliced run kills them) cannot be confirmed from the diff. The spawn specs pass an explicit env without Stryker's active-mutant variable, so mutants only the child process can kill may still show as Survived. The hand-spliced evidence needs to be recorded with the task.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-26",
+          "text": "The 'takes an existing .app directory' spawn case in scripts/sign-mac.spec.ts loads the real electron-builder through loadBuilderFrom(SIGNING_DIR). Without signing/node_modules it resolves to the root devDependency, so it depends on the root install. The invalid version stops it before build().",
           "resolution": "non-blocking, left"
         }
       ]
