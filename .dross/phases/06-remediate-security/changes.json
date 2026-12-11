@@ -472,6 +472,15 @@
       "commit": "c788862af3e3be79680f49bc75e6114d0120a470",
       "completed_at": "2026-12-11T07:56:48.622332Z"
     },
+    "t-38": {
+      "files": [
+        "scripts/workflow-policy.ts",
+        "scripts/workflow-policy.spec.ts",
+        "scripts/release-workflow.spec.ts"
+      ],
+      "commit": "5204ba3251e38333c123087e35825cfef79cbde0",
+      "completed_at": "2026-12-11T08:18:25.630363Z"
+    },
     "t-4": {
       "files": [
         "src/lib/server/local-request.ts",
@@ -1768,6 +1777,28 @@
     "t-37": {
       "outcome": "pass",
       "rounds": 1
+    },
+    "t-38": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-26",
+          "text": "scripts/workflow-policy.ts shellCommands: an unquoted ${VAR} in a secret-bearing job is now refused too. This is deliberate and documented in the file header, but the violation only says \"cannot classify '\u003cline\u003e'\" with no reason, unlike the misreadReason refusals, so an author has to read the header to learn to quote it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-26",
+          "text": "The diff also refuses non-printable-ASCII characters and $'...' quoting, and makes a blank line end a continuation. The task record does not list these, but they fit its 'prefer refusing too much' instruction and each has a test.",
+          "resolution": "non-blocking, left"
+        }
+      ]
     },
     "t-4": {
       "outcome": "pass",
