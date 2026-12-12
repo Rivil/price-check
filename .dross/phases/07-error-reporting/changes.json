@@ -3,6 +3,7 @@
   "pr": 18,
   "base": "milestone/v0.2",
   "base_commit": "4b0c9783dd406416f9f9a3146c184c77be3ef57e",
+  "status": "shipped",
   "tasks": {
     "t-1": {
       "files": [
