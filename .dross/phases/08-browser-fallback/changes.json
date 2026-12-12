@@ -106,6 +106,22 @@
           "what": "FIFO lane shared across bundles; one browser phase at a time"
         }
       ]
+    },
+    "t-8": {
+      "files": [
+        "src/desktop/browser-policy.ts",
+        "src/desktop/browser-policy.spec.ts"
+      ],
+      "commit": "8bd4962",
+      "completed_at": "2026-12-12T21:48:23.094095Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "createBrowserPolicy",
+          "loc": "src/desktop/browser-policy.ts:150",
+          "what": "fail-closed allow-list for the hidden browser's requests, navigations, permissions and downloads"
+        }
+      ]
     }
   },
   "reviews": {
@@ -247,6 +263,33 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "withBrowser has no time limit of its own; the doc comment says each load inside fn must carry its own via the signal, which the bridge's load options require",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-8": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The description says 'xhr/fetch', but Electron has no 'fetch' resource type (node_modules/electron/electron.d.ts:23952 lists mainFrame..other, and fetch() arrives as 'xhr'). So src/desktop/browser-policy.ts allowing only 'xhr' is right, and the spec treating a literal 'fetch' as unlisted is harmless.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'every hop is checked' test drives two onBeforeRequest calls on the fake session. It would catch per-navigation caching, but it relies on Electron really sending a new onBeforeRequest for each redirect. The will-redirect listener covers the same thing as a second check.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The tests are thorough: host look-alikes, userinfo, IDN and punycode, loopback forms, strict test-origin parsing with a fixed error message that doesn't repeat the value, and compile-time checks that the real Session and WebContents fit the structural types.",
           "resolution": "non-blocking, left"
         }
       ]
