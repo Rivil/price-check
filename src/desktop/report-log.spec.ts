@@ -243,6 +243,20 @@ describe('same fields as a report', () => {
 		expect(warn).not.toHaveBeenCalled();
 	});
 
+	it('keeps the browser stage, now and after a restart', async () => {
+		const event = checkEvent({ ...FAILURE, stage: 'browser' }, context());
+		const log = opened();
+		log.add(event);
+		await log.flush();
+
+		for (const [entry] of [errorsIn(log), errorsIn(opened())] as ReportEvent[][]) {
+			expect(entry.tags.stage).toBe('browser');
+			expect(entry.fingerprint).toEqual(['check', 'amazon-uk', 'blocked', 'browser']);
+			expect(entry).toStrictEqual(withoutId(event));
+		}
+		expect(warn).not.toHaveBeenCalled();
+	});
+
 	it('every key of a report but the event id, and no other', () => {
 		const log = opened();
 		for (const [, event] of events) log.add(event);

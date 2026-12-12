@@ -68,8 +68,23 @@ describe('failure', () => {
 			'landing',
 			'offer',
 			'parse',
-			'adapter'
+			'adapter',
+			'browser'
 		]);
+	});
+
+	it('browser stage: taken, and a near miss is not', () => {
+		expect(failure('blocked', 'captcha in the browser', 'browser')).toStrictEqual({
+			ok: false,
+			reason: 'blocked',
+			message: 'captcha in the browser',
+			stage: 'browser'
+		});
+		for (const stage of ['browsr', 'Browser', 'browser ']) {
+			expect(() => failure('blocked', 'why', stage as AdapterStage)).toThrow(
+				`unknown adapter stage: ${stage}`
+			);
+		}
 	});
 
 	it('allows a product but never a price or any other key', () => {

@@ -10,6 +10,7 @@ import {
 	REPORTED_KINDS,
 	type ReportContext
 } from './report-event.ts';
+import { reportStreakKey } from './report-limits.ts';
 
 const ORIGIN = 'http://127.0.0.1:4321';
 const ID = '0123456789abcdef0123456789abcdef';
@@ -393,6 +394,23 @@ describe('a failed check', () => {
 		expect(print({ shop: 'other' })).not.toEqual(print({}));
 		expect(print({ reason: 'parse_failed' })).not.toEqual(print({}));
 		expect(print({ stage: 'landing' })).not.toEqual(print({}));
+	});
+
+	it('browser stage is tagged', () => {
+		const event = checkEvent({ ...FAILURE, stage: 'browser' }, context());
+		expect(event.tags.stage).toBe('browser');
+		expect(event.fingerprint).toEqual(['check', 'amazon-uk', 'blocked', 'browser']);
+	});
+
+	it('a wall and then the browser are two streaks of one watch, not one', () => {
+		// The key as the reporter names it, from what the event tagged.
+		const keyOf = (stage: Failure['stage']) => {
+			const { tags } = checkEvent({ ...FAILURE, stage }, context());
+			return reportStreakKey('watch-marker', tags.kind ?? 'unknown', tags.stage ?? 'unknown');
+		};
+		const keys = [keyOf('wall'), keyOf('browser')];
+		expect(keys).toEqual(['watch-marker|blocked|wall', 'watch-marker|blocked|browser']);
+		expect(new Set(keys).size).toBe(2);
 	});
 });
 

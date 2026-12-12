@@ -73,7 +73,9 @@ export const ADAPTER_STAGES = [
 	/** The title or price was not found. */
 	'parse',
 	/** The adapter threw. */
-	'adapter'
+	'adapter',
+	/** The retry in the app's bundled browser, or what that browser was refused. */
+	'browser'
 ] as const;
 
 export type AdapterStage = (typeof ADAPTER_STAGES)[number];
