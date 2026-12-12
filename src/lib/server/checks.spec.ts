@@ -18,9 +18,20 @@ import {
 } from './checks.ts';
 import { checkFailure, pricePoint, watch } from './db/schema.ts';
 import { publishReportBridge, type ReportBridge } from './report-bridge.ts';
-import { amazonAdapter } from './shops/amazon/adapter.ts';
+import type { BrowserBridge, BrowserPage } from './browser-bridge.ts';
+import { amazonAdapter, createAmazonAdapter } from './shops/amazon/adapter.ts';
+import recordedPlain from './shops/amazon/fixtures/recorded-plain.html?raw';
+import recordedWall from './shops/amazon/fixtures/recorded-captcha-continue.html?raw';
+import { clickThroughUrl } from './shops/amazon/wall.ts';
 import { createShopRegistry } from './shops/registry.ts';
-import { failure, type AdapterStage, type CheckResult, type FailureReason } from './shops/types.ts';
+import {
+	failure,
+	type AdapterStage,
+	type CheckResult,
+	type FailureReason,
+	type ShopClient,
+	type ShopResponse
+} from './shops/types.ts';
 import { createTestDb, type TestDb } from './testing/test-db.ts';
 import { addWatch } from './watches.ts';
 
@@ -401,6 +412,71 @@ describe('checkWatch', () => {
 			newId
 		});
 		expect(afterFailure).toHaveBeenLastCalledWith('w3', blocked);
+	});
+
+	it('a browser success is a normal check', async () => {
+		const ASIN = 'B0TESTPLN1';
+		const canonicalUrl = `https://www.amazon.co.uk/dp/${ASIN}`;
+		const pageUrl = `${canonicalUrl}?psc=1`;
+		const submitUrl = clickThroughUrl(recordedWall) as string;
+		await addWatchRow('w1', {
+			productId: ASIN,
+			canonicalUrl,
+			lastCheckedAt: NOW,
+			lastCheckReason: 'blocked',
+			lastCheckMessage: 'Amazon served a robot-check (captcha) page',
+			checkStartedAt: NOW
+		});
+		// The plain path walls after its one click; the browser then gets the product page.
+		const replies: Record<string, ShopResponse[]> = {
+			[pageUrl]: [0, 1].map(() => ({
+				status: 200,
+				url: pageUrl,
+				headers: new Headers(),
+				body: recordedWall
+			})),
+			[submitUrl]: [
+				{ status: 302, url: submitUrl, headers: new Headers({ location: '/' }), body: null }
+			]
+		};
+		const client: ShopClient = {
+			request: vi.fn(async (url: string) => {
+				const reply = replies[url]?.shift();
+				if (reply === undefined) throw new Error(`unexpected request to ${url}`);
+				return reply;
+			}),
+			slot: (_url, task) => task(new AbortController().signal)
+		};
+		const load = vi.fn(async (url: string): Promise<BrowserPage> => ({
+			url,
+			status: 200,
+			html: recordedPlain
+		}));
+		const browser: BrowserBridge = { load };
+		const registry = createShopRegistry([createAmazonAdapter()]);
+		const due = { id: 'w1', shop: 'amazon-uk', productId: ASIN, canonicalUrl };
+
+		const result = await checkWatch(h.db, due, {
+			check: (url) => registry.check(url, { client, browser }),
+			now: () => NOW,
+			newId
+		});
+
+		const title = 'Tassimo Kenco Americano Grande XL Coffee Pods x16 (Pack of 5, Total 80 Drinks)';
+		expect(result).toMatchObject({ ok: true, productId: ASIN, title, pricePence: 1899 });
+		expect(load).toHaveBeenCalledOnce();
+		expect(await stored('w1')).toMatchObject({
+			title,
+			pricePence: 1899,
+			lastCheckedAt: NOW,
+			lastCheckReason: null,
+			lastCheckMessage: null,
+			checkStartedAt: null
+		});
+		expect(await points('w1')).toEqual([
+			{ id: 'p1', watchId: 'w1', pricePence: 1899, checkedAt: NOW }
+		]);
+		expect(await failures('w1')).toEqual([]);
 	});
 
 	it('default clock and id', async () => {

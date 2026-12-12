@@ -1,6 +1,7 @@
 // The shop-adapter contract. Imported by the adapter:check CLI, so it runs under
 // Node type stripping: no $app/* or $env/* imports, explicit .ts extensions,
 // erasable syntax only.
+import type { BrowserBridge } from '../browser-bridge.ts';
 
 /**
  * The HTTP client an adapter is handed. Declared here, not imported from
@@ -26,9 +27,25 @@ export type ShopResponse = {
 	body: string | null;
 };
 
+export type ShopSlotOptions = {
+	/** Past this the task's signal aborts and the slot rejects with kind 'timeout'. */
+	timeoutMs: number;
+};
+
 export type ShopClient = {
 	/** Rejects with an Error carrying a ShopClientErrorKind as `kind` (see clientErrorKind). */
 	request(url: string, options?: ShopRequestOptions): Promise<ShopResponse>;
+	/**
+	 * One turn on the same queue and per-host gap as request() that runs `task`, such
+	 * as a browser page load, instead of a request. The task's own rejection is passed
+	 * on as it is. Optional: a client without it (the adapter:check CLI's tap) gives a
+	 * check no browser.
+	 */
+	slot?<T>(
+		url: string,
+		task: (signal: AbortSignal) => Promise<T>,
+		options: ShopSlotOptions
+	): Promise<T>;
 };
 
 /** timeout, network, a body over the size cap, or a redirect hop the client refused. */
@@ -129,7 +146,11 @@ export type CheckFailure = {
 
 export type CheckResult = CheckSuccess | CheckFailure;
 
-export type CheckDeps = { client: ShopClient };
+export type CheckDeps = {
+	client: ShopClient;
+	/** The desktop app's fallback browser; absent outside Electron, where a wall stays blocked. */
+	browser?: BrowserBridge;
+};
 
 /** A product named from its URL alone, with no request made. */
 export type ProductIdentity = { productId: string; canonicalUrl: string };
