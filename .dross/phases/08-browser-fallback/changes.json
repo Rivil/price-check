@@ -91,6 +91,24 @@
         }
       ]
     },
+    "t-14": {
+      "files": [
+        "src/desktop/server.ts",
+        "src/desktop/server.spec.ts",
+        "src/desktop/lifecycle.ts",
+        "src/desktop/lifecycle.spec.ts"
+      ],
+      "commit": "aa4f054",
+      "completed_at": "2026-12-12T22:58:41.326803Z",
+      "landmarks": [
+        {
+          "feature": "Desktop lifecycle",
+          "symbol": "BROWSER_STOP_MS",
+          "loc": "src/desktop/lifecycle.ts:80",
+          "what": "quit stops the fallback browser first, bounded at 1 s, before the scheduler and server drain"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -399,6 +417,26 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "load() lets a later load wait up to ABORT_GRACE_MS behind an aborted turn instead of rejecting it, which delivers the t-10 'no overlap' note. 'the next load never overlaps one still stopping' and 'stops a load waiting behind one still stopping' cover it.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-14": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "settlesWithin leaves a stopBrowser that is still running after BROWSER_STOP_MS to finish on its own. Promise.race has already attached a handler, so a late rejection is not an unhandled rejection, and the timeout is logged as 'the browser did not stop'.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'quit during a load' control test (no stopBrowser) shows the drain would run its full SCHEDULER_DRAIN_MS without the new step, so the main c-8 test is not passing vacuously.",
           "resolution": "non-blocking, left"
         }
       ]
