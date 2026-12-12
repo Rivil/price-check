@@ -17,7 +17,10 @@
 // on loopback once each with consent and never without; a packaged app ignores the test
 // override; neither a broken store nor a server that hangs changes startup or quitting;
 // quitting waits, at most REPORT_FILES_WAIT_MS, for the last answer and the recent
-// errors; a startup failure is offered in the diagnostics and never sent. The reporter,
+// errors; a startup failure is offered in the diagnostics and never sent, and a failed
+// save of it is told as one; an updater log line without an error sends nothing; a sent
+// event carries main's own app version, OS and architecture; the limits and the answer
+// hold across two launches on one userData, the answer across an update too. The reporter,
 // its stores and its client are the real ones, on a temp userData. Only the consent and
 // log stores' file system can be swapped, to hold a write.
 //
@@ -37,6 +40,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReportBridge } from '#lib/server/report-bridge.ts';
 import { removeTempDir } from '#lib/server/testing/temp-dir.ts';
 import { parseCaptureRecords } from '../../scripts/process-probe.ts';
+import { APP_ID } from './app-id.ts';
 import { REPORT_CONSENT_FILE_NAME, REPORT_LOG_FILE_NAME } from './app-paths.ts';
 import type { DesktopOutcome, LifecycleDeps, LifecycleUpdates } from './lifecycle.ts';
 import type { CaptureProcess } from './main.ts';
@@ -77,6 +81,8 @@ const h = vi.hoisted(() => ({
 	/** The real servers started, closed after each test. */
 	servers: [] as { origin: string; close(): Promise<void> }[],
 	isPackaged: false,
+	/** What app.getVersion() answers. */
+	appVersion: '0.2.2',
 	appData: '',
 	documents: '',
 	/** Every app.on listener, in the order it was added: main's own and runDesktop's. */
@@ -87,6 +93,8 @@ const h = vi.hoisted(() => ({
 	atExit: null as (() => void) | null,
 	/** The buttons the startup error's message box answers with, in turn; then Quit. */
 	choices: [] as number[],
+	/** What each message box showed below its title. */
+	messageDetails: [] as string[],
 	/** The file name the save dialog answers with, in the Documents folder; null cancels. */
 	saveAs: null as string | null,
 	saveDialogs: [] as unknown[],
@@ -99,7 +107,9 @@ const h = vi.hoisted(() => ({
 	/** True while observeRejections runs. */
 	inObserver: false,
 	/** The process each observeRejections call got. */
-	observed: [] as unknown[]
+	observed: [] as unknown[],
+	/** The log main handed each createUpdater. */
+	updaterLogs: [] as { error(message: string, error?: unknown): void }[]
 }));
 
 const ORIGIN = 'http://127.0.0.1:43210';
@@ -134,7 +144,7 @@ vi.mock('electron', () => {
 			return h.isPackaged;
 		},
 		getPath: (name: string) => (name === 'documents' ? h.documents : h.appData),
-		getVersion: () => '0.2.2',
+		getVersion: () => h.appVersion,
 		isReady: () => true,
 		setPath() {},
 		requestSingleInstanceLock: () => true,
@@ -157,8 +167,9 @@ vi.mock('electron', () => {
 		BrowserWindow: FakeWindow,
 		dialog: {
 			showErrorBox: () => h.log.push('showErrorBox'),
-			showMessageBoxSync: () => {
+			showMessageBoxSync: (options: { detail: string }) => {
 				h.log.push('showMessageBoxSync');
+				h.messageDetails.push(options.detail);
 				return h.choices.shift() ?? 0;
 			},
 			showSaveDialogSync: (options: unknown) => {
@@ -248,6 +259,16 @@ vi.mock('./tray.ts', () => ({
 		return { setUpdateReady() {} };
 	}
 }));
+vi.mock('./updater.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('./updater.ts')>();
+	return {
+		...real,
+		createUpdater: (input: Parameters<typeof real.createUpdater>[0]) => {
+			h.updaterLogs.push(input.log);
+			return real.createUpdater(input);
+		}
+	};
+});
 vi.mock('./rejection-observer.ts', async (importOriginal) => {
 	const real = await importOriginal<typeof import('./rejection-observer.ts')>();
 	return {
@@ -316,6 +337,13 @@ type MainSetup = {
 	prepare?(userData: string): void;
 	/** For launchMain: the alerts key, else a fixed one. */
 	loadKey?: () => Promise<Buffer>;
+	/** What app.getVersion() answers, else 0.2.2. */
+	appVersion?: string;
+	/** A userData an earlier import made: the next launch of the same install. */
+	userData?: string;
+	/** process.platform and process.arch while main loads, else the real ones. */
+	platform?: NodeJS.Platform;
+	arch?: NodeJS.Architecture;
 };
 
 type Imported = {
@@ -348,14 +376,20 @@ async function importMain(setup: MainSetup = {}): Promise<Imported> {
 	h.exits.length = 0;
 	h.observed.length = 0;
 
-	const root = mkdtempSync(join(tmpdir(), 'main-spec-'));
-	cleanups.push(() => removeTempDir(root));
+	// A reused userData is <root>/appData/price-check, and its root goes with the import
+	// that made it.
+	const root =
+		setup.userData === undefined
+			? mkdtempSync(join(tmpdir(), 'main-spec-'))
+			: dirname(dirname(setup.userData));
+	if (setup.userData === undefined) cleanups.push(() => removeTempDir(root));
 	h.appData = join(root, 'appData');
 	h.documents = join(root, 'Documents');
 	const userData = join(h.appData, 'price-check');
 	mkdirSync(userData, { recursive: true });
-	mkdirSync(h.documents);
+	mkdirSync(h.documents, { recursive: true });
 	h.isPackaged = setup.packaged ?? false;
+	h.appVersion = setup.appVersion ?? '0.2.2';
 	// Unpackaged, main reads it; packaged, it is ignored and lands in the same folder.
 	setEnv('PRICE_CHECK_USER_DATA', userData);
 	setEnv(REPORT_OVERRIDE_ENV, setup.override);
@@ -387,16 +421,59 @@ async function importMain(setup: MainSetup = {}): Promise<Imported> {
 			return real(event, listener);
 		}) as never);
 	});
-	// The updater's interval (packaged only), captured at load, then never run.
-	vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+	// Only for the load itself: main reads both once, at module load.
+	const restoreProcess = [
+		overrideProcess('platform', setup.platform),
+		overrideProcess('arch', setup.arch)
+	];
+	// The updater's interval (packaged only), captured at load, then never run. A clock
+	// pinClock set stays where it is, through the load and after it.
+	const pinnedAt = clockPinned ? Date.now() : null;
+	vi.useFakeTimers(
+		pinnedAt === null
+			? { toFake: ['setInterval', 'clearInterval'] }
+			: { toFake: ['setInterval', 'clearInterval', 'Date'], now: pinnedAt }
+	);
 	try {
 		vi.resetModules();
 		const main = await import('./main.ts');
 		return { main, registrations, userData };
 	} finally {
 		vi.useRealTimers();
+		if (pinnedAt !== null) vi.useFakeTimers({ toFake: ['Date'], now: pinnedAt });
 		for (const spy of spies) spy.mockRestore();
+		for (const restore of restoreProcess) restore();
 	}
+}
+
+/** True while a test has pinned the clock: importMain then keeps it pinned. */
+let clockPinned = false;
+
+/**
+ * Stops Date at `at` for this test, and moves it there again if already stopped. Only
+ * Date is faked: timers and promises run for real.
+ */
+function pinClock(at: string): void {
+	if (!clockPinned) {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		clockPinned = true;
+		cleanups.push(() => {
+			vi.useRealTimers();
+			clockPinned = false;
+		});
+	}
+	vi.setSystemTime(new Date(at));
+}
+
+/** Gives process[name] `value` until the returned function puts the real one back. */
+function overrideProcess(name: 'platform' | 'arch', value: string | undefined): () => void {
+	if (value === undefined) return () => {};
+	const real = Object.getOwnPropertyDescriptor(process, name);
+	Object.defineProperty(process, name, { value, configurable: true, enumerable: true });
+	return () => {
+		if (real) Object.defineProperty(process, name, real);
+		else delete (process as unknown as Record<string, unknown>)[name];
+	};
 }
 
 const {
@@ -1283,4 +1360,151 @@ describe('main.ts wiring of the error reports', () => {
 		expect(publishedReports().diagnostics()).not.toContain(MARKER);
 		await received(server, 0);
 	});
+});
+
+describe('main.ts wiring of the startup dialog and the updater log', () => {
+	it('a failed save of the diagnostics is told as one, and logged by its code only', async () => {
+		const consoleError = quiet();
+		h.choices = [SAVE_DIAGNOSTICS];
+		// The save dialog answers with a folder that does not exist.
+		h.saveAs = 'no-such-folder/diagnostics.json';
+		h.messageDetails.length = 0;
+		cleanups.push(() => {
+			h.choices = [];
+			h.saveAs = null;
+		});
+		const run = await launchMain({ loadKey: () => Promise.reject(new KeyProbeError(MARKER)) });
+		expect(await run.outcome).toBe('failed');
+		await exited();
+
+		// Shown again, with the notice, after the save failed; then Quit.
+		expect(h.log.filter((entry) => entry === 'showMessageBoxSync')).toHaveLength(2);
+		expect(h.log.at(-1)).toBe('exit 1');
+		expect(h.messageDetails[1]).toContain('could not be saved there');
+		expect(consoleError).toHaveBeenCalledWith(
+			'desktop startup: saving the diagnostics failed (ENOENT)'
+		);
+		const printed = consoleError.mock.calls.map((args) => format(...args));
+		expect(printed.filter((text) => text.includes('no-such-folder'))).toEqual([]);
+	});
+
+	it('an updater log line without an error reports nothing; one with an error is sent', async () => {
+		const consoleError = quiet();
+		const server = await reportServer();
+		h.updaterLogs.length = 0;
+		await importMain({ packaged: true, baked: server.address, answer: 'yes' });
+		expect(h.updaterLogs).toHaveLength(1);
+		const [log] = h.updaterLogs;
+
+		// As the updater logs a notification that was not shown: a message, no error.
+		log.error('update notification for 0.3.0: denied');
+		expect(consoleError).toHaveBeenCalledWith(
+			'[updater] update notification for 0.3.0: denied',
+			''
+		);
+		log.error('updater error', new UpdaterProbeError(MARKER));
+		const events = await received(server, 1);
+		expect(events.map(sourceAndType)).toEqual(['updater UpdaterProbeError']);
+	});
+
+	it.each([
+		['packaged', true, APP_ID],
+		['unpackaged', false, process.execPath]
+	] as const)('on Windows, %s, main hands runDesktop its app id', async (_name, packaged, id) => {
+		const before = h.deps.length;
+		await importMain({ platform: 'win32', packaged });
+		expect(h.deps).toHaveLength(before + 1);
+		expect((h.deps.at(-1) as LifecycleDeps).appUserModelId).toBe(id);
+	});
+});
+
+describe('main.ts report context and stores across launches', () => {
+	/** A system and an architecture both listed in report-event.ts, other than this one's. */
+	const otherPlatform = process.platform === 'linux' ? 'darwin' : 'linux';
+	const otherArch = process.arch === 'x64' ? 'arm64' : 'x64';
+
+	it.each([
+		['this machine', undefined, undefined],
+		['another machine', otherPlatform, otherArch]
+	] as const)(
+		"a sent event carries main's own app version, OS and architecture: %s",
+		async (_name, platform, arch) => {
+			quiet();
+			const server = await reportServer();
+			const run = await importMain({
+				override: server.address,
+				answer: 'yes',
+				appVersion: '0.2.7',
+				platform,
+				arch
+			});
+			// After the load: main took both then, not when the report is made.
+			throwUncaught(run, new UncaughtProbeError(MARKER));
+			const [event] = await received(server, 1);
+			expect(event.release).toBe('price-check@0.2.7');
+			expect(event.tags).toMatchObject({
+				source: 'main',
+				os: platform ?? process.platform,
+				arch: arch ?? process.arch
+			});
+		}
+	);
+
+	it.each([
+		// The last minute of the same UTC day: the counts carry over.
+		['the same UTC day', '2026-12-12T23:59:00.000Z', 1],
+		// Past midnight UTC: a new day, with every count back at zero.
+		['the next UTC day', '2026-12-13T00:01:00.000Z', 3]
+	] as const)(
+		"main's limits keep their counts across two launches on one userData: %s",
+		async (_name, secondLaunch, sent) => {
+			quiet();
+			pinClock('2026-12-12T12:00:00.000Z');
+			const server = await reportServer();
+			const first = await importMain({ override: server.address, answer: 'yes' });
+			// At most 3 a day from one source: the fourth stays unsent.
+			for (let i = 0; i < 4; i++) throwUncaught(first, new UncaughtProbeError(MARKER));
+			await received(server, 3);
+
+			pinClock(secondLaunch);
+			const second = await launchMain({ override: server.address, userData: first.userData });
+			expect(await second.outcome).toBe('started');
+			throwUncaught(second, new UncaughtProbeError(MARKER));
+			rejectUnhandled(second, new RejectionProbeError(MARKER));
+			// Another source has its own count: this launch can send whatever the day.
+			expect(await postPageError(ORIGIN)).toBe(204);
+			const events = await received(server, 3 + sent);
+			const mainSent = sent === 1 ? [] : ['main RejectionProbeError', 'main UncaughtProbeError'];
+			expect(events.slice(3).map(sourceAndType).sort()).toEqual([...mainSent, 'page TypeError']);
+			expect(events.slice(0, 3).map((event) => event.timestamp)).toEqual(
+				Array(3).fill('2026-12-12T12:00:00.000Z')
+			);
+		}
+	);
+
+	it.each(['yes', 'no'] as const)(
+		"the answer '%s' holds, and is not asked again, after a launch with a new app version",
+		async (answer) => {
+			quiet();
+			const server = await reportServer();
+			const first = await launchMain({ override: server.address, appVersion: '0.2.2' });
+			expect(await first.outcome).toBe('started');
+			expect(publishedReports().status()).toEqual({ available: true, answer: 'unset' });
+			expect(await publishedReports().setAnswer(answer)).toBe(true);
+
+			const second = await launchMain({
+				override: server.address,
+				userData: first.userData,
+				appVersion: '0.3.0'
+			});
+			expect(await second.outcome).toBe('started');
+			// The window asks only while the answer is 'unset' (routes/+layout.server.ts).
+			expect(publishedReports().status()).toEqual({ available: true, answer });
+			throwUncaught(second, new UncaughtProbeError(MARKER));
+			const events = await received(server, answer === 'yes' ? 1 : 0);
+			expect(events.map((event) => event.release)).toEqual(
+				answer === 'yes' ? ['price-check@0.3.0'] : []
+			);
+		}
+	);
 });
