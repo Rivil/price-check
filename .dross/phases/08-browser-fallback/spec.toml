@@ -40,7 +40,7 @@ new = ["browser-bridge.ts", "browser-fetcher.ts", "browser-mode.ts", "browser-po
 
 [[decisions]]
   key = "browser_after_wall"
-  choice = "After a bot wall, checks go straight to the browser for the next 24 hours, then try the plain fetch again. The 24-hour state is kept in memory only, not across restarts."
+  choice = "After a bot wall, checks go straight to the browser for the next 24 hours, then try the plain fetch again. Only a wall on a plain fetch starts the 24 hours; a wall the browser meets during them does not restart them. The 24-hour state is kept in memory only, not across restarts."
   why = "Michal, 2026-12-12: one request per check while Amazon walls, instead of a plain fetch that walls followed by the browser; a run of walled plain fetches looks most like a bot."
   locked = true
   reversibility = "reversible"
@@ -78,3 +78,13 @@ new = ["browser-bridge.ts", "browser-fetcher.ts", "browser-mode.ts", "browser-po
   text = "Solve a real captcha on the device, and when that fails, notify the user and show it in an app window so checks resume once it is solved; a watch shows blocked only while a captcha waits for the user"
   why = "v0.2 success criterion 2's captcha half; phase 08 stops at recording blocked at the browser stage"
   target = "09-captcha-solving"
+
+[[deferred]]
+  text = "SEC-41's other half: a system clock set back leaves watch.last_checked_at in the future, so the watch is not due until the clock catches up"
+  why = "found by the 08 planner; c-7 covers only the fetch gap's clock"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  text = "Adding a watch that queues behind several browser checks can outlast Node's 300 s request timeout, so the add form gets a dropped connection"
+  why = "found by the 08 planner; c-8 queues browser loads one at a time, at up to 60 s each"
+  target = "10-release-v0-2"
