@@ -11,6 +11,11 @@ export type ShopRequestOptions = {
 	method?: 'GET' | 'HEAD';
 	headers?: Record<string, string>;
 	redirect?: 'follow' | 'manual' | 'error';
+	/**
+	 * Whether a followed redirect hop may be requested, given its absolute URL.
+	 * Default: the request URL's host only. A hop that isn't https: is refused first.
+	 */
+	allowRedirect?: (url: string) => boolean;
 	readBody?: boolean;
 };
 
@@ -22,16 +27,27 @@ export type ShopResponse = {
 };
 
 export type ShopClient = {
-	/** Rejects with an Error carrying `kind: 'timeout' | 'network'` (see clientErrorKind). */
+	/** Rejects with an Error carrying a ShopClientErrorKind as `kind` (see clientErrorKind). */
 	request(url: string, options?: ShopRequestOptions): Promise<ShopResponse>;
 };
 
-export type ShopClientErrorKind = 'timeout' | 'network';
+/** timeout, network, a body over the size cap, or a redirect hop the client refused. */
+export type ShopClientErrorKind = 'timeout' | 'network' | 'too_large' | 'redirect_refused';
+
+const CLIENT_ERROR_KINDS = {
+	timeout: true,
+	network: true,
+	too_large: true,
+	redirect_refused: true
+} satisfies Record<ShopClientErrorKind, true>;
 
 /** The kind of a client rejection, read structurally so fakes need not import ClientError. */
 export function clientErrorKind(error: unknown): ShopClientErrorKind | null {
 	if (!(error instanceof Error) || !('kind' in error)) return null;
-	return error.kind === 'timeout' || error.kind === 'network' ? error.kind : null;
+	const { kind } = error;
+	return typeof kind === 'string' && Object.hasOwn(CLIENT_ERROR_KINDS, kind)
+		? (kind as ShopClientErrorKind)
+		: null;
 }
 
 export type FailureReason =

@@ -2,19 +2,22 @@
 // under Node type stripping: no $app/* or $env/* imports, explicit .ts
 // extensions, erasable syntax only.
 import { fileURLToPath } from 'node:url';
+import { parse, type HTMLElement } from 'node-html-parser';
+import { guardedParse, PageTooLarge, ParseTimeout, type GuardOptions } from '../parse-guard.ts';
 import { crashed } from '../registry.ts';
 import {
 	clientErrorKind,
 	failure,
+	type CheckFailure,
 	type CheckResult,
 	type ShopAdapter,
 	type ShopClient,
 	type ShopResponse
 } from '../types.ts';
-import { classifyProductPage, isBotWall } from './classify.ts';
+import { classifyParsedPage, isBotWallRoot } from './classify.ts';
 import { resolveShortLink } from './short-link.ts';
 import { canonicalAmazonUrl, normaliseAmazonUrl } from './url.ts';
-import { clickThroughUrl, createCookieJar, type CookieJar } from './wall.ts';
+import { clickThroughFrom, createCookieJar, type CookieJar } from './wall.ts';
 
 export const AMAZON_UK = 'amazon-uk';
 
@@ -28,11 +31,20 @@ export const REQUEST_HEADERS: Record<string, string> = {
 
 const AMAZON_UK_HOST = /^(?:www\.|smile\.)?amazon\.co\.uk$/;
 
+/**
+ * An amazon.co.uk URL over https, with no port or credentials. Every redirect hop
+ * of a product request is checked against it, and so is where the page landed: an
+ * http: page is never read (SEC-40).
+ */
 function isAmazonUk(href: string): boolean {
 	try {
 		const url = new URL(href);
 		return (
-			(url.protocol === 'https:' || url.protocol === 'http:') && AMAZON_UK_HOST.test(url.hostname)
+			url.protocol === 'https:' &&
+			AMAZON_UK_HOST.test(url.hostname) &&
+			url.port === '' &&
+			url.username === '' &&
+			url.password === ''
 		);
 	} catch {
 		return false;
@@ -45,9 +57,9 @@ function isAmazonUk(href: string): boolean {
  * amazon.co.uk page would report its price under the wrong ASIN.
  */
 function landing(href: string, asin: string): 'requested' | 'other-page' | 'off-site' {
+	if (!isAmazonUk(href)) return 'off-site';
 	const target = normaliseAmazonUrl(href);
-	if (target.kind === 'product' && target.asin === asin) return 'requested';
-	return isAmazonUk(href) ? 'other-page' : 'off-site';
+	return target.kind === 'product' && target.asin === asin ? 'requested' : 'other-page';
 }
 
 /**
@@ -64,10 +76,63 @@ function requestHeaders(jar: CookieJar): Record<string, string> {
 	return cookie === null ? REQUEST_HEADERS : { ...REQUEST_HEADERS, cookie };
 }
 
+/**
+ * A hop refused by isAmazonUk rejects the request, so cookies are only ever stored
+ * from a response the hop check allowed.
+ */
 async function fetchPage(url: string, client: ShopClient, jar: CookieJar): Promise<ShopResponse> {
-	const response = await client.request(url, { method: 'GET', headers: requestHeaders(jar) });
+	const response = await client.request(url, {
+		method: 'GET',
+		headers: requestHeaders(jar),
+		allowRedirect: isAmazonUk
+	});
 	jar.store(response.headers);
 	return response;
+}
+
+/** What a rejected product page or wall request is reported as. */
+function requestFailure(error: unknown): CheckFailure {
+	switch (clientErrorKind(error)) {
+		case 'timeout':
+			return failure('fetch_failed', 'product page request timed out', 'request');
+		case 'too_large':
+			return failure('fetch_failed', 'product page too large', 'request');
+		case 'redirect_refused':
+			return failure('fetch_failed', 'product page redirected off amazon.co.uk', 'landing');
+		default:
+			return failure('fetch_failed', 'product page request failed (network error)', 'request');
+	}
+}
+
+type FetchedPage = { ok: true; response: ShopResponse; root: HTMLElement };
+
+/**
+ * One product page request and its body, parsed once under the size cap and the
+ * parse time limit. Any other throw from the parse is a bug and passes through.
+ */
+async function loadPage(
+	url: string,
+	client: ShopClient,
+	jar: CookieJar,
+	guard: GuardOptions
+): Promise<FetchedPage | CheckFailure> {
+	let response: ShopResponse;
+	try {
+		response = await fetchPage(url, client, jar);
+	} catch (error) {
+		return requestFailure(error);
+	}
+	try {
+		return { ok: true, response, root: guardedParse(response.body ?? '', parse, guard) };
+	} catch (error) {
+		if (error instanceof PageTooLarge) {
+			return failure('fetch_failed', 'product page too large', 'request');
+		}
+		if (error instanceof ParseTimeout) {
+			return failure('parse_failed', 'product page took too long to read', 'parse');
+		}
+		throw error;
+	}
 }
 
 /** Submits the wall's form; a redirect means it took. The redirect itself isn't followed. */
@@ -91,29 +156,31 @@ async function checkProduct(
 	asin: string,
 	canonicalUrl: string,
 	client: ShopClient,
-	jar: CookieJar
+	jar: CookieJar,
+	guard: GuardOptions
 ): Promise<CheckResult> {
 	// Only the product page URL: tracking params and slugs never reach Amazon.
 	const pageUrl = productPageUrl(asin);
-	let response;
-	try {
-		response = await fetchPage(pageUrl, client, jar);
-		// One attempt only: a wall that comes back is reported as blocked below.
-		const submitUrl = clickThroughUrl(response.body ?? '');
-		if (submitUrl !== null && (await submitWall(submitUrl, pageUrl, client, jar))) {
-			response = await fetchPage(pageUrl, client, jar);
+	let page = await loadPage(pageUrl, client, jar, guard);
+	if (!page.ok) return page;
+	// One attempt only: a wall that comes back is reported as blocked below.
+	const submitUrl = clickThroughFrom(page.root);
+	if (submitUrl !== null) {
+		let cleared: boolean;
+		try {
+			cleared = await submitWall(submitUrl, pageUrl, client, jar);
+		} catch (error) {
+			return requestFailure(error);
 		}
-	} catch (error) {
-		const kind = clientErrorKind(error);
-		if (kind === 'timeout') {
-			return failure('fetch_failed', 'product page request timed out', 'request');
+		if (cleared) {
+			page = await loadPage(pageUrl, client, jar, guard);
+			if (!page.ok) return page;
 		}
-		return failure('fetch_failed', 'product page request failed (network error)', 'request');
 	}
 
-	const body = response.body ?? '';
+	const { response, root } = page;
 	// Amazon serves its robot check with a 200 or a 503: look before mapping the status.
-	if (isBotWall(body)) {
+	if (isBotWallRoot(root)) {
 		return failure('blocked', 'Amazon served a robot-check (captcha) page', 'wall');
 	}
 	if (response.status === 404) {
@@ -130,21 +197,29 @@ async function checkProduct(
 		return failure('fetch_failed', 'product page redirected to a different page', 'landing');
 	}
 
-	const page = classifyProductPage(body);
-	if (!page.ok) return page;
+	const outcome = classifyParsedPage(root);
+	if (!outcome.ok) return outcome;
 	return {
 		ok: true,
 		shop: AMAZON_UK,
 		productId: asin,
 		canonicalUrl,
-		title: page.title,
-		pricePence: page.pricePence,
-		imageUrl: page.imageUrl
+		title: outcome.title,
+		pricePence: outcome.pricePence,
+		imageUrl: outcome.imageUrl
 	};
 }
 
+export type AmazonAdapterOptions = {
+	/** The page size cap and parse time limit. Default: parse-guard's own. */
+	guard?: GuardOptions;
+};
+
 /** An adapter with its own cookie jar, so a cleared wall stays cleared between its checks. */
-export function createAmazonAdapter(jar: CookieJar = createCookieJar()): ShopAdapter {
+export function createAmazonAdapter(
+	jar: CookieJar = createCookieJar(),
+	{ guard = {} }: AmazonAdapterOptions = {}
+): ShopAdapter {
 	return {
 		id: AMAZON_UK,
 		fixturesDir: fileURLToPath(new URL('./fixtures/', import.meta.url)),
@@ -164,7 +239,7 @@ export function createAmazonAdapter(jar: CookieJar = createCookieJar()): ShopAda
 			const target = normaliseAmazonUrl(url.href);
 			if (target.kind === 'unsupported') return failure('unsupported', 'unsupported URL', 'url');
 			if (target.kind === 'product') {
-				return checkProduct(target.asin, target.canonicalUrl, client, jar);
+				return checkProduct(target.asin, target.canonicalUrl, client, jar, guard);
 			}
 
 			const resolved = await resolveShortLink(target.url, client);
@@ -173,7 +248,7 @@ export function createAmazonAdapter(jar: CookieJar = createCookieJar()): ShopAda
 			// was. A crash too: left to the registry, it would lose the product.
 			let result: CheckResult;
 			try {
-				result = await checkProduct(resolved.asin, resolved.canonicalUrl, client, jar);
+				result = await checkProduct(resolved.asin, resolved.canonicalUrl, client, jar, guard);
 			} catch (error) {
 				result = crashed(error);
 			}
