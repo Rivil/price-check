@@ -867,4 +867,4 @@ files = ["scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts"]
 description = "Amend after the first verify (fail): scripts/workflow-policy.ts:785:54 (EqualityOperator) survived; with it, a secret on a build job's last line escapes the no-secret check. Add a workflow-policy.spec case that fails under the mutant, and fix the check if a last-line secret passes today."
 covers = ["c-12"]
 test_contract = ["if the workflow-policy.ts:785 mutant is applied, workflow-policy.spec fails", "if a secret on the last line of a build job's step passes the no-secret check, workflow-policy.spec fails"]
-status = "pending"
+status = "done"

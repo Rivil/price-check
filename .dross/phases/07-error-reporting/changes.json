@@ -678,6 +678,21 @@
         }
       ]
     },
+    "t-47": {
+      "files": [
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "985ebd0",
+      "completed_at": "2026-12-12T11:32:03.905347Z",
+      "landmarks": [
+        {
+          "feature": "Release workflow policy",
+          "symbol": "checkReportAddress",
+          "loc": "scripts/workflow-policy.ts:775",
+          "what": "report-address confinement now pinned on each build job's last line"
+        }
+      ]
+    },
     "t-5": {
       "files": [
         "src/desktop/report-consent.ts",
@@ -1915,6 +1930,28 @@
           "severity": "NOTE",
           "criterion": "c-4",
           "text": "The updater-log test reaches the real log closure by wrapping createUpdater in a vi.mock pass-through, so it tests main's own closure rather than a copy of it.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-47": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "scripts/workflow-policy.ts is unchanged; the existing `\u003c=` at line 785 already catches a last-line secret, so only the spec needed new cases, as the description allows",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "both refuse and accept cases run for every build job, with and without the file cut after the job; under the `\u003c` mutant the refuse case loses its report and the accept case gains a 'misplaced' report",
           "resolution": "non-blocking, left"
         }
       ]
