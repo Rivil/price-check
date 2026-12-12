@@ -17,6 +17,25 @@
           "what": "phase 08's verify output path row"
         }
       ]
+    },
+    "t-3": {
+      "files": [
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/types.spec.ts",
+        "src/desktop/report-event.spec.ts",
+        "src/desktop/report-log.spec.ts",
+        "src/lib/server/db/check-failure.schema.spec.ts"
+      ],
+      "commit": "324faf3",
+      "completed_at": "2026-12-12T21:06:44.071616Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "ADAPTER_STAGES",
+          "loc": "src/lib/server/shops/types.ts:60",
+          "what": "closed stage list now ends with browser, shared by reports, diagnostics and check_failure"
+        }
+      ]
     }
   },
   "reviews": {
@@ -43,6 +62,26 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "test_contract is met by the existing 'every phase allowlisted' test in scripts/gitleaks-config.spec.ts:57-75, which checks paths for the exact anchored string per phase with a spec.toml; the added .gitleaks.toml row matches it exactly",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-3": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "report-event.ts and the check_failure $type derive their stage set from ADAPTER_STAGES, so the one-line types.ts edit covers every consumer; the specs pin 'browser' explicitly rather than only through the list",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "streak test builds keys with reportStreakKey from the event's tags rather than driving the real reporter; it still fails if the browser stage were tagged 'unknown' or merged with 'wall'",
           "resolution": "non-blocking, left"
         }
       ]

@@ -50,7 +50,7 @@ test_contract = [
   "if a check_failure row inserted with stage 'browser' does not read back as 'browser', check-failure.schema.spec 'stage' fails; the spec asserts 'browser' explicitly as well as iterating ADAPTER_STAGES, so the loop cannot pass vacuously",
   "if a watch that fails 'blocked' at 'wall' and then at 'browser' gets one streak key instead of two, report-event.spec fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-4"
