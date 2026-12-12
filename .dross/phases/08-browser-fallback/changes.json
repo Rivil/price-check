@@ -88,6 +88,24 @@
           "what": "nullable claim time for a check in progress (migration 0013)"
         }
       ]
+    },
+    "t-7": {
+      "files": [
+        "src/lib/server/browser-bridge.ts",
+        "src/lib/server/browser-bridge.spec.ts",
+        "src/lib/server/shops/amazon/browser-mode.ts",
+        "src/lib/server/shops/amazon/browser-mode.spec.ts"
+      ],
+      "commit": "6a0fd13",
+      "completed_at": "2026-12-12T21:38:28.514806Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "withBrowser",
+          "loc": "src/lib/server/browser-bridge.ts:52",
+          "what": "FIFO lane shared across bundles; one browser phase at a time"
+        }
+      ]
     }
   },
   "reviews": {
@@ -202,6 +220,33 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The 0012-\u003e0013 upgrade test also checks the new column's pragma row (nullable, no default), that the other tables are unchanged, that the foreign keys are intact, and that a relaunch changes nothing.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-7": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "browser-bridge.spec 'a page is a loaded page or a refusal' is checked only at compile time: the @ts-expect-error lines are enforced by pnpm check, not by vitest, so the test's runtime assertion (length 7) cannot fail",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "the spec makes separate module copies with a '?bundle=' query import instead of report-bridge.spec's pattern; expect(server).not.toBe(main) guards that the copies really are distinct",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "withBrowser has no time limit of its own; the doc comment says each load inside fn must carry its own via the signal, which the bridge's load options require",
           "resolution": "non-blocking, left"
         }
       ]

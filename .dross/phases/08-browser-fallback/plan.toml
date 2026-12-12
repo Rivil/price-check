@@ -134,7 +134,7 @@ test_contract = [
   "if a fresh memory (a restart) starts browser-first, 'starts with plain fetch' fails (decision browser_after_wall: memory only)",
   "if browser-bridge.ts gains a value import, or imports electron or $app/*, its 'type-only imports' check fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-8"
