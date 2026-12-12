@@ -46,9 +46,14 @@ export function checkIntervalFromEnv(env: Record<string, string | undefined>): n
  * records the reason, message and time on the watch and appends a failure row,
  * which also keeps the stage the check failed in, leaving the last known price
  * (failure_keeps_price). Either way the watch's claim (check_started_at) is
- * cleared in the same transaction, so a check is never both recorded and still
+ * cleared in the same batch, so a check is never both recorded and still
  * unfinished. Rows are never cleared: a later success leaves the failures before
  * it in the history.
+ *
+ * Each write is one db.batch, never an interactive transaction: libsql 0.17
+ * hands a transaction its own native connection and never closes it, so every
+ * transaction would leave a connection open that closing the client cannot
+ * reach. A batch runs all or nothing on the client's shared connection.
  */
 export async function recordCheck(
 	db: Db,
@@ -58,8 +63,8 @@ export async function recordCheck(
 	newId: () => string = () => crypto.randomUUID()
 ): Promise<void> {
 	if (!result.ok) {
-		await db.transaction(async (tx) => {
-			await tx
+		await db.batch([
+			db
 				.update(watch)
 				.set({
 					lastCheckedAt: checkedAt,
@@ -67,20 +72,20 @@ export async function recordCheck(
 					lastCheckMessage: result.message,
 					checkStartedAt: null
 				})
-				.where(eq(watch.id, watchId));
-			await tx.insert(checkFailure).values({
+				.where(eq(watch.id, watchId)),
+			db.insert(checkFailure).values({
 				id: newId(),
 				watchId,
 				reason: result.reason,
 				message: result.message,
 				checkedAt,
 				stage: result.stage
-			});
-		});
+			})
+		]);
 		return;
 	}
-	await db.transaction(async (tx) => {
-		await tx
+	await db.batch([
+		db
 			.update(watch)
 			.set({
 				title: result.title,
@@ -91,11 +96,9 @@ export async function recordCheck(
 				lastCheckMessage: null,
 				checkStartedAt: null
 			})
-			.where(eq(watch.id, watchId));
-		await tx
-			.insert(pricePoint)
-			.values({ id: newId(), watchId, pricePence: result.pricePence, checkedAt });
-	});
+			.where(eq(watch.id, watchId)),
+		db.insert(pricePoint).values({ id: newId(), watchId, pricePence: result.pricePence, checkedAt })
+	]);
 }
 
 /** A watch to check. Shop and product id are there for its error report. */
@@ -247,35 +250,42 @@ export async function settleUnfinishedChecks(
 	db: Db,
 	newId: () => string = () => crypto.randomUUID()
 ): Promise<number> {
-	return db.transaction(async (tx) => {
-		const unfinished = await tx
-			.select({ id: watch.id, startedAt: watch.checkStartedAt })
-			.from(watch)
-			.where(isNotNull(watch.checkStartedAt));
-		for (const { id, startedAt } of unfinished) {
-			await tx
-				.update(watch)
-				.set({
-					lastCheckedAt: startedAt,
-					lastCheckReason: 'fetch_failed',
-					lastCheckMessage: UNFINISHED_MESSAGE,
-					checkStartedAt: null
-				})
-				.where(eq(watch.id, id));
-			await tx.insert(checkFailure).values({
-				id: newId(),
-				watchId: id,
-				reason: 'fetch_failed',
-				message: UNFINISHED_MESSAGE,
-				// Never null: only claimed watches were selected.
-				checkedAt: startedAt!,
-				// A check that never finished has no stage: the one null the
-				// check_failure insert scan in checks.spec allows.
-				stage: null
-			});
-		}
-		return unfinished.length;
-	});
+	// The read runs before the batch, outside it. That is safe because of the
+	// claim: a claimed watch is written only by the check holding its claim, and
+	// that check died with the last run. Launch settles before the scheduler starts
+	// and before the first request (hooks.server.ts init), so no new check can
+	// claim or record a watch between this read and the batch.
+	const unfinished = await db
+		.select({ id: watch.id, startedAt: watch.checkStartedAt })
+		.from(watch)
+		.where(isNotNull(watch.checkStartedAt));
+	// One batch for every watch: each failure row lands with its watch's cleared
+	// claim, or none do.
+	const [first, ...rest] = unfinished.flatMap(({ id, startedAt }) => [
+		db
+			.update(watch)
+			.set({
+				lastCheckedAt: startedAt,
+				lastCheckReason: 'fetch_failed',
+				lastCheckMessage: UNFINISHED_MESSAGE,
+				checkStartedAt: null
+			})
+			.where(eq(watch.id, id)),
+		db.insert(checkFailure).values({
+			id: newId(),
+			watchId: id,
+			reason: 'fetch_failed',
+			message: UNFINISHED_MESSAGE,
+			// Never null: only claimed watches were selected.
+			checkedAt: startedAt!,
+			// A check that never finished has no stage: the one null the
+			// check_failure insert scan in checks.spec allows.
+			stage: null
+		})
+	]);
+	if (first === undefined) return 0;
+	await db.batch([first, ...rest]);
+	return unfinished.length;
 }
 
 export type HistoryPoint = { pricePence: number; checkedAt: Date };

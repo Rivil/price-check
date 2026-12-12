@@ -910,6 +910,147 @@ describe('unfinished checks', () => {
 	});
 });
 
+describe('all-or-nothing writes', () => {
+	type Write = { table: 'watch' | 'price_point' | 'check_failure'; op: 'UPDATE' | 'INSERT' };
+
+	/**
+	 * Makes SQLite itself refuse one kind of write, optionally only for rows
+	 * matching when, so one statement of a batch really fails part-way through.
+	 */
+	async function refuse({ table, op }: Write, when?: string) {
+		await h.db.$client.execute(
+			`CREATE TRIGGER refuse BEFORE ${op} ON ${table}${when === undefined ? '' : ` WHEN ${when}`}
+			BEGIN SELECT RAISE(ABORT, 'refused write'); END`
+		);
+	}
+	const allow = () => h.db.$client.execute('DROP TRIGGER refuse');
+
+	/** Every row the writes could touch, to compare before and after. */
+	const snapshot = async () => ({
+		watches: await h.db.select().from(watch),
+		points: await h.db.select().from(pricePoint),
+		failures: await h.db.select().from(checkFailure)
+	});
+
+	/** The messages along a rejection's cause chain: drizzle wraps the driver's error. */
+	async function rejection(promise: Promise<unknown>): Promise<string> {
+		const error = await promise.then(
+			() => null,
+			(e: unknown) => e
+		);
+		const messages: string[] = [];
+		for (let e: unknown = error; e instanceof Error; e = e.cause) messages.push(e.message);
+		return messages.join(' <- ');
+	}
+
+	it("a check's writes are all or nothing", async () => {
+		const startedAt = ago(60_000);
+		await addWatchRow('w1', { lastCheckedAt: startedAt, checkStartedAt: startedAt });
+		const cases: { result: CheckResult; writes: Write[] }[] = [
+			{
+				result: ok(1799),
+				writes: [
+					{ table: 'watch', op: 'UPDATE' },
+					{ table: 'price_point', op: 'INSERT' }
+				]
+			},
+			{
+				result: failure('blocked', 'captcha', 'wall'),
+				writes: [
+					{ table: 'watch', op: 'UPDATE' },
+					{ table: 'check_failure', op: 'INSERT' }
+				]
+			}
+		];
+		const before = await snapshot();
+
+		// Whichever statement fails, first or last, nothing of the check lands: no
+		// history row without the watch's fields and cleared claim, nor the reverse.
+		for (const { result, writes } of cases) {
+			for (const write of writes) {
+				const label = `${result.ok ? 'success' : 'failure'}, ${write.op} ${write.table} refused`;
+				await refuse(write);
+				expect(await rejection(recordCheck(h.db, 'w1', result, NOW, newId)), label).toMatch(
+					'refused write'
+				);
+				await allow();
+				expect(await snapshot(), label).toEqual(before);
+			}
+		}
+
+		// The triggers are gone, so the same writes land, claim cleared.
+		await recordCheck(h.db, 'w1', failure('blocked', 'captcha', 'wall'), NOW, newId);
+		await recordCheck(h.db, 'w1', ok(1799), NOW, newId);
+		expect(await stored('w1')).toMatchObject({ pricePence: 1799, checkStartedAt: null });
+		expect(await points('w1')).toHaveLength(1);
+		expect(await failures('w1')).toHaveLength(1);
+	});
+
+	it('settling is all or nothing', async () => {
+		for (const [id, startedAt] of [
+			['w1', ago(HOUR)],
+			['w2', ago(2 * HOUR)]
+		] as const) {
+			await addWatchRow(id, { lastCheckedAt: startedAt, checkStartedAt: startedAt });
+		}
+		const before = await snapshot();
+
+		// Refused for every watch, or only for the second one settled: either way
+		// no watch gets its failure row without its cleared claim, or the reverse.
+		const refusals: [Write, string | undefined][] = [
+			[{ table: 'watch', op: 'UPDATE' }, undefined],
+			[{ table: 'check_failure', op: 'INSERT' }, undefined],
+			[{ table: 'watch', op: 'UPDATE' }, "NEW.id = 'w2'"],
+			[{ table: 'check_failure', op: 'INSERT' }, "NEW.watch_id = 'w2'"],
+			[{ table: 'watch', op: 'UPDATE' }, "NEW.id = 'w1'"],
+			[{ table: 'check_failure', op: 'INSERT' }, "NEW.watch_id = 'w1'"]
+		];
+		for (const [write, when] of refusals) {
+			const label = `${write.op} ${write.table} refused${when === undefined ? '' : ` when ${when}`}`;
+			await refuse(write, when);
+			expect(await rejection(settleUnfinishedChecks(h.db, newId)), label).toMatch('refused write');
+			await allow();
+			expect(await snapshot(), label).toEqual(before);
+		}
+
+		expect(await settleUnfinishedChecks(h.db, newId)).toBe(2);
+		for (const id of ['w1', 'w2']) {
+			expect(await stored(id), id).toMatchObject({
+				lastCheckReason: 'fetch_failed',
+				checkStartedAt: null
+			});
+			expect(await failures(id), id).toMatchObject([{ reason: 'fetch_failed', stage: null }]);
+		}
+	});
+
+	// libsql 0.17 gives each interactive transaction a native connection of its
+	// own and never closes it, out of reach of client.close(). Counting open file
+	// handles is platform-specific; the client's public transaction() is not, and
+	// no check, failure or settling may call it.
+	it('checks never open a connection the client cannot close', async () => {
+		const opened = vi.spyOn(h.db.$client, 'transaction');
+		await addWatchRow('due', { lastCheckedAt: ago(7 * HOUR) });
+		await addWatchRow('manual');
+		await addWatchRow('hung', { lastCheckedAt: ago(HOUR), checkStartedAt: ago(HOUR) });
+
+		await checkDue(h.db, dueOf('due'), 6 * HOUR, {
+			check: async () => ok(),
+			now: () => NOW,
+			newId
+		});
+		await checkNow(h.db, 'manual', {
+			check: async () => failure('blocked', 'captcha', 'wall'),
+			now: () => NOW,
+			newId
+		});
+		expect(await settleUnfinishedChecks(h.db, newId)).toBe(1);
+
+		expect(await points('due')).toHaveLength(1);
+		expect(await failures('manual')).toHaveLength(1);
+		expect(opened).not.toHaveBeenCalled();
+	});
+});
+
 describe('reports', () => {
 	const REPORTS_KEY = Symbol.for('price-check.reports');
 	/** Planted where a report must never look: the watch's title, URL and image, and the failure's message. */
@@ -1385,6 +1526,73 @@ describe('check_failure inserts', () => {
 		);
 		expect(paths.filter((path) => /\.spec\.ts$/.test(path))).toEqual([]);
 		expect(inserts.filter(({ staged }) => !staged)).toEqual([]);
+	});
+});
+
+// libsql 0.17 leaks a native connection per interactive transaction (see
+// recordCheck), so the server writes with db.batch only. This scan keeps it so:
+// no transaction() call anywhere in the server's sources.
+describe('no interactive transactions', () => {
+	// Stryker disable all: import.meta.glob needs literal args for Vite's static transform
+	const sources = import.meta.glob<string>(
+		['/src/lib/server/**/*.{ts,js}', '!**/*.{spec,test,e2e}.{ts,js}'],
+		{ query: '?raw', import: 'default', eager: true }
+	);
+	// Stryker restore all
+
+	/** How many calls of a method named transaction the source makes; comments and strings are not calls. */
+	function transactionCalls(source: string): number {
+		const file = ts.createSourceFile('source.ts', source, ts.ScriptTarget.Latest, true);
+		let calls = 0;
+		const visit = (node: ts.Node) => {
+			if (ts.isCallExpression(node)) {
+				const callee = node.expression;
+				if (
+					(ts.isPropertyAccessExpression(callee) && callee.name.text === 'transaction') ||
+					(ts.isElementAccessExpression(callee) &&
+						ts.isStringLiteralLike(callee.argumentExpression) &&
+						callee.argumentExpression.text === 'transaction')
+				) {
+					calls++;
+				}
+			}
+			ts.forEachChild(node, visit);
+		};
+		visit(file);
+		return calls;
+	}
+
+	it('the scan sees a transaction call however it is written', () => {
+		for (const call of [
+			'await db.transaction(async (tx) => {});',
+			'return db\n\t.transaction(async (tx) => tx.select());',
+			'await this.db.transaction(fn, { behavior: "immediate" });',
+			"await db['transaction'](fn);",
+			'await db.$client.transaction("write");',
+			'const x = a ? db.transaction(fn) : null;'
+		]) {
+			expect(transactionCalls(call), call).toBe(1);
+		}
+		for (const notCall of [
+			'// never db.transaction(fn): it leaks a connection',
+			'const why = "db.transaction( leaks";',
+			'await db.batch([a, b]);',
+			'const transaction = 1;'
+		]) {
+			expect(transactionCalls(notCall), notCall).toBe(0);
+		}
+	});
+
+	it('the server never calls transaction()', () => {
+		// The scan reads real sources: checks.ts is there.
+		expect(Object.keys(sources)).toContain('/src/lib/server/checks.ts');
+		expect(Object.keys(sources).filter((path) => /\.(spec|test|e2e)\.(ts|js)$/.test(path))).toEqual(
+			[]
+		);
+		const calls = Object.entries(sources)
+			.map(([path, source]) => ({ path, calls: transactionCalls(source) }))
+			.filter(({ calls }) => calls > 0);
+		expect(calls).toEqual([]);
 	});
 });
 
