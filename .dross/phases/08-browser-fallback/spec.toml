@@ -1,3 +1,5 @@
+new = ["browser-bridge.ts", "browser-fetcher.ts", "browser-mode.ts", "browser-policy.ts", "browser-seam.ts", "0013_snapshot.json"]
+
 [phase]
   id = "08-browser-fallback"
   title = "Retry walled checks in the app's bundled browser"
