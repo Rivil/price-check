@@ -2,5 +2,50 @@
   "phase": "08-browser-fallback",
   "base": "milestone/v0.2",
   "base_commit": "6c6b6044cb836cd92b2d0132cba6994d90580a77",
-  "tasks": {}
+  "tasks": {
+    "t-1": {
+      "files": [
+        ".gitleaks.toml"
+      ],
+      "commit": "866a42c",
+      "completed_at": "2026-12-12T20:45:23.337217Z",
+      "landmarks": [
+        {
+          "feature": "Secret scanning",
+          "symbol": "tests.json allowlist",
+          "loc": ".gitleaks.toml:89",
+          "what": "phase 08's verify output path row"
+        }
+      ]
+    }
+  },
+  "reviews": {
+    "t-1": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "Undeclared file: package.json version bumped 0.2.2 -\u003e 0.2.3, but the task only lists .gitleaks.toml. scripts/ci-packaged.spec.ts reads package.json version (build B is the next patch), so confirm the bump is intended in this commit and not a separate release step.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The new 08 row matches the exact string gitleaks-config.spec.ts:73 builds from the phase directory name, and it passes the anchored exact-path check at lines 42-47.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "test_contract is met by the existing 'every phase allowlisted' test in scripts/gitleaks-config.spec.ts:57-75, which checks paths for the exact anchored string per phase with a spec.toml; the added .gitleaks.toml row matches it exactly",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    }
+  }
 }
