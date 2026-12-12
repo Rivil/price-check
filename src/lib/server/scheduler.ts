@@ -1,7 +1,7 @@
 // The in-process re-check scheduler (decisions in_process_scheduler, due_based_ticks):
 // every tick runs one pass over the watches that are due, one check at a time.
 // Nothing is scheduled per watch, so a restart loses nothing.
-import { checkIntervalFromEnv, checkWatch, dueWatches, type DueWatch } from './checks.ts';
+import { checkDue, checkIntervalFromEnv, dueWatches, type DueWatch } from './checks.ts';
 import { liveAfterFailure, liveAfterSuccess } from './alerts/live.ts';
 import type { Db } from './db/client.ts';
 import { formatError } from './error-log.ts';
@@ -140,9 +140,10 @@ export function startScheduler({
 	const intervalMs = checkIntervalFromEnv(env);
 	const scheduler = createScheduler({
 		due: (now) => dueWatches(db, now, intervalMs),
-		// A scheduled check can send its owner a price-drop or failed-check alert.
+		// Each watch is claimed before its fetch, so one Check now took since the
+		// listing is skipped. A scheduled check can send a price-drop or failed-check alert.
 		checkOne: (watch) =>
-			checkWatch(db, watch, {
+			checkDue(db, watch, intervalMs, {
 				check,
 				afterSuccess: liveAfterSuccess(db),
 				afterFailure: liveAfterFailure(db)
