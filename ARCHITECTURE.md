@@ -128,12 +128,16 @@ _introduced 05-release · 4a43cac · extended 05-release · 89db383_
 
 ### Check failure history
 
-Every failed check and failed first add stores its own check_failure row atomically, and migration 0006 backfills each watch's current failure; failureHistory reads them newest first.
+Every failed check and failed first add stores its own check_failure row atomically, with the adapter stage it failed in (from a closed list, set where the failure is created; migration 0012 adds the column, so older rows keep no stage and still list), and migration 0006 backfills each watch's current failure; failureHistory reads them newest first.
 
-- checkFailure — src/lib/server/db/check-failure.schema.ts:8
-- failureHistory — src/lib/server/checks.ts:180
+- checkFailure — src/lib/server/db/check-failure.schema.ts:9
+- recordCheck — src/lib/server/checks.ts:50
+- ADAPTER_STAGES — src/lib/server/shops/types.ts:60
+- failure — src/lib/server/shops/types.ts:135
+- crashed — src/lib/server/shops/registry.ts:37
+- failureHistory — src/lib/server/checks.ts:215
 
-_introduced price-chart · 042974d_
+_introduced price-chart · 042974d · extended 07-error-reporting · bc7a633_
 
 ### Check now
 
@@ -211,12 +215,13 @@ _introduced 03-desktop-shell · 40cba9a · extended 03-desktop-shell · e7f79f2_
 
 ### Desktop build
 
-esbuild bundles the Electron main process to dist-desktop/main.js and refuses any $app, libsql or drizzle-orm/libsql import, so the server stays in the adapter-node build.
+esbuild bundles the Electron main process to dist-desktop/main.js and refuses any $app, libsql or drizzle-orm/libsql import, so the server stays in the adapter-node build; the error-report address is baked in through a define (an empty string without one), a release build run with --require-address fails naming only the variable, and the address is never printed.
 
-- buildDesktop — scripts/build-desktop.ts:80
-- REFUSED — scripts/build-desktop.ts:34
+- buildDesktop — scripts/build-desktop.ts:105
+- runCli — scripts/build-desktop.ts:137
+- REFUSED — scripts/build-desktop.ts:52
 
-_introduced 03-desktop-shell · 981d0d9 · extended 03-desktop-shell · 2674302_
+_introduced 03-desktop-shell · 981d0d9 · extended 03-desktop-shell · 2674302 · extended 07-error-reporting · 3dc84e4_
 
 ### Desktop first launch
 
@@ -297,8 +302,13 @@ The desktop app sends an error report only with the user's consent, asked once o
 - diagnostics download — src/routes/reports/diagnostics/+server.ts:10
 - Settings — src/routes/settings/+page.server.ts:18
 - showStartupError — src/desktop/startup-error.ts:90
+- observeRejections — src/desktop/rejection-observer.ts:76
+- isObject — src/lib/page-errors.ts:46
+- CONSENT_BODY — src/lib/report-copy.ts:10
+- startReportServer — src/desktop/testing/report-server.ts:79
+- nothing without consent — src/desktop/report-sources.spec.ts:660
 
-_introduced 07-error-reporting · b34b3c4 · extended 07-error-reporting · d987b1e_
+_introduced 07-error-reporting · b34b3c4 · extended 07-error-reporting · d987b1e · aac47a2_
 
 ### Failed-check alerts
 
@@ -313,7 +323,7 @@ _extended 02-single-user · aa810e8_
 
 Every page shows a header with Watchlist, Alerts and Settings (the current link marked with aria-current, no sign-in chrome), below it the consent card asking about error reports while that question is unanswered in a build that can send, and a footer Source link to the public repo (AGPL-3.0 §13).
 
-- navItems — src/lib/nav.ts:35
+- navItems — src/lib/nav.ts:36
 - Main nav — src/routes/+layout.svelte:25
 - ReportConsent in the layout — src/routes/+layout.svelte:42
 - SiteFooter — src/lib/components/SiteFooter.svelte:9
@@ -388,17 +398,18 @@ _introduced push-alerts · extended alert-fixes · extended alert-channels · 5a
 
 ### Release publishing
 
-Pushing a v* tag on a main commit whose version matches package.json builds and smoke-tests all three OSes, then one gh-only job holding the workflow's sole contents: write publishes a single GitHub Release (a pre-release for -rc.N) with every artefact at once, refusing an existing release; the macOS app is built unsigned, signed and notarised by the one job that holds the Apple credentials, then verified and smoke-tested by another, and the signing job runs no project install, build or test code: it checks the build's sha256, then signs it with a separately pinned toolchain, while the workflow policy admits only listed commands there and a spec locks the job's exact text; any failed build, wrong tag or missing Apple credential publishes nothing.
+Pushing a v* tag on a main commit whose version matches package.json builds and smoke-tests all three OSes, then one gh-only job holding the workflow's sole contents: write publishes a single GitHub Release (a pre-release for -rc.N) with every artefact at once, refusing an existing release; the macOS app is built unsigned, signed and notarised by the one job that holds the Apple credentials, then verified and smoke-tested by another, and the signing job runs no project install, build or test code: it checks the build's sha256, then signs it with a separately pinned toolchain, while the workflow policy admits only listed commands there and a spec locks the job's exact text; the error-report address secret reaches only the build:desktop step of the three build jobs, and the policy refuses it, or any other secret, anywhere else in those jobs; any failed build, wrong tag or missing Apple credential publishes nothing.
 
 - checkReleaseTag — scripts/release-tag.ts:38
 - WRITE_SCOPE_ALLOWLIST — scripts/workflow-policy.ts:50
 - sign-macos job — .github/workflows/release.yml:120
 - sign-macos verified download — .github/workflows/release.yml:149
 - signingPackagerFactory — scripts/sign-mac.ts:70
-- checkSecretJobs — scripts/workflow-policy.ts:555
+- checkSecretJobs — scripts/workflow-policy.ts:561
+- checkReportAddress — scripts/workflow-policy.ts:775
 - sign-macos text lock — scripts/release-workflow.spec.ts:588
 
-_introduced 05-release · 61c138b · extended 05-release · 0d932af · extended 06-remediate-security · d6b3a56_
+_introduced 05-release · 61c138b · extended 05-release · 0d932af · extended 06-remediate-security · d6b3a56 · extended 07-error-reporting · 51cd0fa_
 
 ### Repository settings checks
 
