@@ -8672,33 +8672,6 @@
   reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
 
 [[accepted]]
-  key = "d13b9af2f1afd163"
-  file = "src/lib/page-errors.ts"
-  op = "BlockStatement"
-  text = "if ((typeof error === 'object' && error !== null) || typeof error === 'function') {"
-  line = 76
-  accepted_in = "07-error-reporting"
-  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
-
-[[accepted]]
-  key = "34d635360ed6e8ff"
-  file = "src/lib/page-errors.ts"
-  op = "EqualityOperator"
-  text = "if ((typeof error === 'object' && error !== null) || typeof error === 'function') {"
-  line = 76
-  accepted_in = "07-error-reporting"
-  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
-
-[[accepted]]
-  key = "860ccb233284e7c4"
-  file = "src/lib/page-errors.ts"
-  op = "LogicalOperator"
-  text = "if ((typeof error === 'object' && error !== null) || typeof error === 'function') {"
-  line = 76
-  accepted_in = "07-error-reporting"
-  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
-
-[[accepted]]
   key = "c64a75f5e437a88e"
   file = "src/lib/page-errors.ts"
   op = "ConditionalExpression"
@@ -9570,3 +9543,399 @@
   line = 34
   accepted_in = "07-error-reporting"
   reason = "equivalent: before is undefined only without a bridge, which short-circuits first"
+
+[[accepted]]
+  key = "27adf403d73abead"
+  file = "src/lib/page-errors.ts"
+  op = "ArrowFunction"
+  text = "const isObject = (value: unknown): value is object => Object(value) === value;"
+  line = 46
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "54b1ad01b215a5af"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "const isObject = (value: unknown): value is object => Object(value) === value;"
+  line = 46
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "db82fb2e9096b64f"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "const isObject = (value: unknown): value is object => Object(value) === value;"
+  line = 46
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "7388749ed59dda71"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 76
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "84d4007d8473c273"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (isObject(error)) {"
+  line = 78
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "b6fcb590402147ea"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "if (isObject(error)) {"
+  line = 78
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "eb53d27355e4c62b"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 101
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "ab0e58c0aadf1800"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 115
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "961e04d1857fadb3"
+  file = "src/desktop/rejection-observer.ts"
+  op = "ConditionalExpression"
+  text = "return typeof reason === 'object' && reason !== null && Object.hasOwn(reason, 'stack');"
+  line = 68
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: with reason !== null forced true, a null reason reaches Object.hasOwn(null, 'stack'), which throws inside the try before warning.stack is set, and the catch prints the same 'null' as the guarded path"
+
+[[accepted]]
+  key = "f2f187b31f1ee709"
+  file = "src/desktop/report-limits.ts"
+  op = "BlockStatement"
+  text = "function syncDir(dir: string, fs: LimitsFs): void {"
+  line = 157
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "8c03dcbee654a87c"
+  file = "src/desktop/report-limits.ts"
+  op = "ConditionalExpression"
+  text = "if (process.platform === 'win32') return;"
+  line = 158
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "28773761b0a0f9a5"
+  file = "src/desktop/report-limits.ts"
+  op = "EqualityOperator"
+  text = "if (process.platform === 'win32') return;"
+  line = 158
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "96a67ec083b27058"
+  file = "src/desktop/report-limits.ts"
+  op = "StringLiteral"
+  text = "if (process.platform === 'win32') return;"
+  line = 158
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "af663b8114adc8fd"
+  file = "src/desktop/report-limits.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 159
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "3223ad888666ea1e"
+  file = "src/desktop/report-limits.ts"
+  op = "StringLiteral"
+  text = "const fd = fs.openSync(dir, 'r');"
+  line = 160
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "83397728b1dbe9f5"
+  file = "src/desktop/report-limits.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 161
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "9bf6a1e549cc95a5"
+  file = "src/desktop/report-limits.ts"
+  op = "BlockStatement"
+  text = "} finally {"
+  line = 163
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "6a8b9f9b308582ee"
+  file = "src/desktop/report-consent.ts"
+  op = "StringLiteral"
+  text = "if (process.platform === 'win32') return;"
+  line = 99
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "f8b2a371ab6c480d"
+  file = "src/desktop/report-consent.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 100
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "9a03c1274e2015c3"
+  file = "src/desktop/report-consent.ts"
+  op = "StringLiteral"
+  text = "const handle = await fs.open(dir, 'r');"
+  line = 101
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "bfd3df2368610877"
+  file = "src/desktop/report-consent.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 102
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "2dc7573392dd6634"
+  file = "src/desktop/report-consent.ts"
+  op = "BlockStatement"
+  text = "} finally {"
+  line = 104
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "d4fe6a4c0fbb8df6"
+  file = "src/desktop/report-log.ts"
+  op = "BlockStatement"
+  text = "async function syncDir(dir: string, fs: LogFs): Promise<void> {"
+  line = 198
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "666b62d7c2ad52f5"
+  file = "src/desktop/report-log.ts"
+  op = "ConditionalExpression"
+  text = "if (process.platform === 'win32') return;"
+  line = 199
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "29eb93ee855ed789"
+  file = "src/desktop/report-log.ts"
+  op = "EqualityOperator"
+  text = "if (process.platform === 'win32') return;"
+  line = 199
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "001ae766a53bb623"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "if (process.platform === 'win32') return;"
+  line = 199
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "64f085825f10d241"
+  file = "src/desktop/report-log.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 200
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "e2fe331b1ef4fde6"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "const handle = await fs.open(dir, 'r');"
+  line = 201
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "22ff8d068a87a6c0"
+  file = "src/desktop/report-log.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 202
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "932a8dfcdef6c4e1"
+  file = "src/desktop/report-log.ts"
+  op = "BlockStatement"
+  text = "} finally {"
+  line = 204
+  accepted_in = "07-error-reporting"
+  reason = "durability only: syncDir fsyncs the folder after a rename so it survives a power cut, which no test can observe without fault injection. Each mutant skips that sync (never or always on win32, an invalid open flag the catch swallows, an emptied try) or leaves the folder handle open, at most one descriptor per write; the file contents and every reported outcome are unchanged"
+
+[[accepted]]
+  key = "94227ff3c63d897f"
+  file = "src/desktop/report-limits.ts"
+  op = "StringLiteral"
+  text = "fs.writeFileSync(fd, contents, 'utf8');"
+  line = 178
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: Node treats an empty encoding string as none given, so writeFile still writes the string as UTF-8 (the default) and readFileSync returns a Buffer that JSON.parse reads through toString() as UTF-8"
+
+[[accepted]]
+  key = "670732999125f1fb"
+  file = "src/desktop/report-consent.ts"
+  op = "StringLiteral"
+  text = "await handle.writeFile(JSON.stringify({ version: VERSION, answer }), 'utf8');"
+  line = 127
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: Node treats an empty encoding string as none given, so writeFile still writes the string as UTF-8 (the default) and readFileSync returns a Buffer that JSON.parse reads through toString() as UTF-8"
+
+[[accepted]]
+  key = "d0a01507da18d95e"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "contents = fs.readFileSync(file, 'utf8');"
+  line = 173
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: Node treats an empty encoding string as none given, so writeFile still writes the string as UTF-8 (the default) and readFileSync returns a Buffer that JSON.parse reads through toString() as UTF-8"
+
+[[accepted]]
+  key = "2a34a6d073ea3382"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "await handle.writeFile(contents, 'utf8');"
+  line = 219
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: Node treats an empty encoding string as none given, so writeFile still writes the string as UTF-8 (the default) and readFileSync returns a Buffer that JSON.parse reads through toString() as UTF-8"
+
+[[accepted]]
+  key = "8bfdff5a73856fd2"
+  file = "src/desktop/report-limits.ts"
+  op = "StringLiteral"
+  text = "const emptyState = (): State => ({ day: '', total: 0, perKind: new Map(), streaks: new Set() });"
+  line = 124
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: an empty state's day is only compared with today's UTC date, which neither '' nor the dummy equals; reserve stores today in its place and succeeded returns before saving a state with no streaks, so the dummy day is never written"
+
+[[accepted]]
+  key = "3adc28572750eddf"
+  file = "src/desktop/report-limits.ts"
+  op = "ConditionalExpression"
+  text = "if (streakKey !== null && state.streaks.has(streakKey)) return false;"
+  line = 273
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: streaks holds only strings (load refuses a file with any other key, reserve adds only a non-null streakKey), so with the null guard forced true state.streaks.has(null) is false, as the guard gave"
+
+[[accepted]]
+  key = "92394d4b743eacbb"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "return { name: type, code, message: '', stack: ['Error', ...lines].join('\\n') };"
+  line = 104
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: errorLike's message is empty, and report-frames cuts the header by its exact text: with an empty first line the name is '', the header is '', and the frames after it are the same ones 'Error' gives, so the rebuilt entry compares equal"
+
+[[accepted]]
+  key = "8614408fb8ba90d4"
+  file = "src/desktop/report-log.ts"
+  op = "BooleanLiteral"
+  text = "const failure = { ok: false, watchId: null, reason: kind, stage, shop, productId: asin };"
+  line = 127
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: the object goes only to checkEvent, which reads reason, stage, shop and productId and never ok (ok: false is there for the type), so the rebuilt event is the same"
+
+[[accepted]]
+  key = "60938d3b22633e4d"
+  file = "src/lib/server/shops/amazon/adapter.ts"
+  op = "ConditionalExpression"
+  text = "if (response.status < 200 || response.status > 299) {"
+  line = 122
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: the shop client is fetch, which never settles with a status below 200 (1xx responses are interim), so status < 200 is never true; inherited, not a line this phase changed"
+
+[[accepted]]
+  key = "d4cc4ffb38be7699"
+  file = "src/lib/server/shops/amazon/adapter.ts"
+  op = "ConditionalExpression"
+  text = "if (target.kind === 'unsupported') return failure('unsupported', 'unsupported URL', 'url');"
+  line = 165
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: an unsupported target then falls through to resolveShortLink(target.url), whose own guard (short-link.ts:23) normalises the missing url to unsupported and returns the identical failure('unsupported', 'unsupported URL', 'url')"
+
+[[accepted]]
+  key = "667288917fdc7d94"
+  file = "src/lib/server/shops/amazon/adapter.ts"
+  op = "StringLiteral"
+  text = "if (target.kind === 'unsupported') return failure('unsupported', 'unsupported URL', 'url');"
+  line = 165
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: an unsupported target then falls through to resolveShortLink(target.url), whose own guard (short-link.ts:23) normalises the missing url to unsupported and returns the identical failure('unsupported', 'unsupported URL', 'url')"
+
+[[accepted]]
+  key = "f27f42d56191b11b"
+  file = "src/lib/server/shops/registry.ts"
+  op = "OptionalChaining"
+  text = "identity = adapter.identify?.(url) ?? null;"
+  line = 93
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: an adapter without identify makes adapter.identify(url) throw a TypeError, which the surrounding catch turns into identity = null, the same as ?.() ?? null; inherited"
+
+[[accepted]]
+  key = "3ba6c07f575f8942"
+  file = "src/lib/server/db/check-failure.schema.ts"
+  op = "StringLiteral"
+  text = ".references(() => watch.id, { onDelete: 'cascade' }),"
+  line = 15
+  accepted_in = "07-error-reporting"
+  reason = "no runtime effect: onDelete is read only by drizzle-kit generate; the live cascade comes from committed migration 0006"
+
+[[accepted]]
+  key = "afe460e147e72f8c"
+  file = "src/lib/server/db/check-failure.schema.ts"
+  op = "StringLiteral"
+  text = "message: text('message'),"
+  line = 17
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: sqliteTable fills an empty column name from its key, so text('') under this key names the same column"
