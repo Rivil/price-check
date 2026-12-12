@@ -32,7 +32,7 @@ test_contract = [
   "if the PR targets anything but milestone/v0.2, no workflow starts and `gh pr checks` lists nothing, so the task is not done",
   "observed: static, gitleaks, test (linux), (macos) and (windows) green in PR CI on the t-1 commit; that run is the baseline later e2e failures are compared against",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-3"
