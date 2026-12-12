@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { gzipSync } from 'node:zlib';
 import {
 	ClientError,
+	MAX_PAGE_BYTES,
+	MAX_REDIRECT_HOPS,
 	clientConfigFromEnv,
 	createRateLimitedClient,
 	getSharedClient,
+	type ClientErrorKind,
 	type FetchLike
 } from './http-client.ts';
 
@@ -213,6 +219,8 @@ describe('createRateLimitedClient', () => {
 		expect(response.headers.get('location')).toBe(CO_UK);
 		expect(response.url).toBe(SHORT);
 		expect(cancel).toHaveBeenCalledOnce();
+		// A 'manual' caller gets the 3xx itself: its Location is never requested.
+		expect(calls).toHaveLength(1);
 		expect(calls[0].init.redirect).toBe('manual');
 		expect(calls[0].init.method).toBe('GET');
 		expect(calls[0].init.headers).toEqual({ 'accept-language': 'en-GB' });
@@ -227,7 +235,8 @@ describe('createRateLimitedClient', () => {
 
 		expect((await pending).body).toBe('body');
 		expect(calls[0].init.method).toBe('GET');
-		expect(calls[0].init.redirect).toBe('follow');
+		// The client follows redirects itself, one checked hop at a time.
+		expect(calls[0].init.redirect).toBe('manual');
 	});
 
 	it('default gap', async () => {
@@ -318,7 +327,7 @@ describe('createRateLimitedClient', () => {
 	});
 
 	it('redirect-only without a body', async () => {
-		const { fetch } = fakeFetch(
+		const { fetch, calls } = fakeFetch(
 			() => new Response(null, { status: 302, headers: { location: CO_UK } })
 		);
 		const client = createRateLimitedClient({ fetch });
@@ -329,6 +338,7 @@ describe('createRateLimitedClient', () => {
 
 		expect(response.status).toBe(302);
 		expect(response.body).toBeNull();
+		expect(calls).toHaveLength(1);
 	});
 
 	it('invalid url', async () => {
@@ -431,6 +441,575 @@ describe('createRateLimitedClient', () => {
 			message: 'invalid URL: not a url'
 		});
 		expect(bad.cause).toBeInstanceOf(TypeError);
+	});
+});
+
+/** Resolves to the rejection's ClientError kind, or fails the test if it resolved. */
+async function rejectionKind(promise: Promise<unknown>): Promise<ClientErrorKind> {
+	const error = await promise.then(
+		() => new Error('expected a rejection'),
+		(e: unknown) => e
+	);
+	expect(error).toBeInstanceOf(ClientError);
+	return (error as ClientError).kind;
+}
+
+const KB64 = 64 * 1024;
+
+/**
+ * A body handed over in chunks, read on demand only (highWaterMark 0), so
+ * `pulled` is exactly what the client asked for. No Content-Length is declared.
+ */
+function chunkedBody(chunks: Iterable<Uint8Array>) {
+	const iterator = chunks[Symbol.iterator]();
+	const stats = { pulled: 0, bytes: 0 };
+	const cancel = vi.fn();
+	const stream = new ReadableStream<Uint8Array>(
+		{
+			pull(controller) {
+				const next = iterator.next();
+				if (next.done) {
+					controller.close();
+					return;
+				}
+				stats.pulled += 1;
+				stats.bytes += next.value.byteLength;
+				controller.enqueue(next.value);
+			},
+			cancel
+		},
+		{ highWaterMark: 0 }
+	);
+	return { stream, stats, cancel };
+}
+
+/** 10 MB by default: twice the cap, so a client that ignores it reads to the end and fails fast. */
+function* repeat(chunk: Uint8Array, times = (2 * MAX_PAGE_BYTES) / chunk.byteLength) {
+	for (let i = 0; i < times; i++) yield chunk;
+}
+
+describe('body size cap', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(0);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it('MAX_PAGE_BYTES is 5 MB', () => {
+		expect(MAX_PAGE_BYTES).toBe(5 * 1024 * 1024);
+	});
+
+	it('stops reading at the cap', async () => {
+		const { stream, stats, cancel } = chunkedBody(repeat(new Uint8Array(KB64).fill(97)));
+		const { fetch } = fakeFetch(() => new Response(stream));
+		const client = createRateLimitedClient({ fetch });
+
+		const pending = rejectionKind(client.request(CO_UK));
+		await vi.runAllTimersAsync();
+
+		expect(await pending).toBe('too_large');
+		expect(cancel).toHaveBeenCalledOnce();
+		// At most one chunk past the cap is ever read.
+		expect(stats.bytes).toBeGreaterThan(MAX_PAGE_BYTES);
+		expect(stats.bytes).toBeLessThanOrEqual(MAX_PAGE_BYTES + KB64);
+	});
+
+	it('the cap is inclusive', async () => {
+		const chunk = new Uint8Array(KB64).fill(97);
+		const exact = chunkedBody(repeat(chunk, MAX_PAGE_BYTES / KB64));
+		const over = chunkedBody([...repeat(chunk, MAX_PAGE_BYTES / KB64), new Uint8Array([97])]);
+		// Under 5 M characters, over 5 MB: the cap counts UTF-8 bytes, not characters.
+		const multibyte = 'é'.repeat(MAX_PAGE_BYTES / 2 + 1);
+		expect(multibyte.length).toBeLessThan(MAX_PAGE_BYTES);
+		const wide = chunkedBody([new TextEncoder().encode(multibyte)]);
+		const bodies = [exact.stream, over.stream, wide.stream];
+		const { fetch } = fakeFetch(() => new Response(bodies.shift()));
+		const client = createRateLimitedClient({ fetch, minGapMs: 1, jitterMs: 0 });
+
+		const atCap = client.request('https://a.example/1');
+		const pastCap = rejectionKind(client.request('https://b.example/2'));
+		const wideKind = rejectionKind(client.request('https://c.example/3'));
+		await vi.runAllTimersAsync();
+
+		expect((await atCap).body).toHaveLength(MAX_PAGE_BYTES);
+		expect(await pastCap).toBe('too_large');
+		expect(await wideKind).toBe('too_large');
+	});
+
+	it('decodes UTF-8 split across chunks', async () => {
+		const bytes = new TextEncoder().encode('£1.99 – café');
+		// Split inside the two-byte '£' and inside the three-byte '–'.
+		const { stream } = chunkedBody([bytes.slice(0, 1), bytes.slice(1, 8), bytes.slice(8)]);
+		const { fetch } = fakeFetch(() => new Response(stream));
+		const client = createRateLimitedClient({ fetch });
+
+		const pending = client.request(CO_UK);
+		await vi.runAllTimersAsync();
+
+		expect((await pending).body).toBe('£1.99 – café');
+	});
+
+	it('an empty body reads as an empty string', async () => {
+		const { fetch } = fakeFetch(() => new Response(null, { status: 204 }));
+		const client = createRateLimitedClient({ fetch });
+
+		const pending = client.request(CO_UK);
+		await vi.runAllTimersAsync();
+
+		expect((await pending).body).toBe('');
+	});
+
+	it('a declared size over the cap is never read', async () => {
+		const { stream, stats, cancel } = chunkedBody(repeat(new Uint8Array(KB64)));
+		const { fetch } = fakeFetch(
+			() => new Response(stream, { headers: { 'content-length': String(6 * 1024 * 1024) } })
+		);
+		const client = createRateLimitedClient({ fetch });
+
+		const pending = rejectionKind(client.request(CO_UK));
+		await vi.runAllTimersAsync();
+
+		expect(await pending).toBe('too_large');
+		expect(stats.pulled).toBe(0);
+		expect(cancel).toHaveBeenCalledOnce();
+	});
+
+	it('a declared size at the cap is read', async () => {
+		const { stream } = chunkedBody([new Uint8Array([111, 107])]);
+		const { fetch } = fakeFetch(
+			() => new Response(stream, { headers: { 'content-length': String(MAX_PAGE_BYTES) } })
+		);
+		const client = createRateLimitedClient({ fetch });
+
+		const pending = client.request(CO_UK);
+		await vi.runAllTimersAsync();
+
+		expect((await pending).body).toBe('ok');
+	});
+
+	it('readBody false never reads, whatever the size', async () => {
+		const { stream, stats, cancel } = chunkedBody(repeat(new Uint8Array(KB64)));
+		const { fetch } = fakeFetch(
+			() => new Response(stream, { headers: { 'content-length': String(6 * 1024 * 1024) } })
+		);
+		const client = createRateLimitedClient({ fetch });
+
+		const pending = client.request(CO_UK, { readBody: false });
+		await vi.runAllTimersAsync();
+
+		expect((await pending).body).toBeNull();
+		expect(stats.pulled).toBe(0);
+		expect(cancel).toHaveBeenCalledOnce();
+	});
+
+	it('too_large does not wedge the queue', async () => {
+		const { stream } = chunkedBody(repeat(new Uint8Array(KB64)));
+		const { fetch } = fakeFetch((url) =>
+			url === CO_UK ? new Response(stream) : new Response('next')
+		);
+		const client = createRateLimitedClient({ fetch });
+
+		const first = rejectionKind(client.request(CO_UK));
+		const second = client.request(SHORT);
+		await vi.runAllTimersAsync();
+
+		expect(await first).toBe('too_large');
+		expect((await second).body).toBe('next');
+	});
+});
+
+describe('decompressed cap', () => {
+	let server: Server | undefined;
+	afterEach(async () => {
+		server?.closeAllConnections();
+		await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
+		server = undefined;
+	});
+
+	it('decompressed cap', async () => {
+		// A gzip bomb served over loopback only (r-01): small on the wire, 20 MB inflated.
+		const bomb = gzipSync(Buffer.alloc(20 * 1024 * 1024, '<p>price</p>'));
+		expect(bomb.byteLength).toBeLessThan(MAX_PAGE_BYTES);
+		server = createServer((_req, res) => {
+			res.writeHead(200, {
+				'content-type': 'text/html',
+				'content-encoding': 'gzip',
+				'content-length': String(bomb.byteLength)
+			});
+			res.end(bomb);
+		});
+		await new Promise<void>((resolve) => server?.listen(0, '127.0.0.1', resolve));
+		const { port } = server.address() as AddressInfo;
+
+		// Counts what the client reads of the inflated body, chunk by chunk.
+		let read = 0;
+		let largestChunk = 0;
+		const countingFetch: FetchLike = async (input, init) => {
+			const response = await globalThis.fetch(input, init);
+			const reader = response.body?.getReader();
+			const counted = new ReadableStream<Uint8Array>(
+				{
+					async pull(controller) {
+						const next = await reader?.read();
+						if (!next || next.done) {
+							controller.close();
+							return;
+						}
+						read += next.value.byteLength;
+						largestChunk = Math.max(largestChunk, next.value.byteLength);
+						controller.enqueue(next.value);
+					},
+					cancel: (reason) => reader?.cancel(reason)
+				},
+				{ highWaterMark: 0 }
+			);
+			return new Response(counted, { status: response.status, headers: response.headers });
+		};
+		const client = createRateLimitedClient({ fetch: countingFetch, timeoutMs: 10_000 });
+
+		const kind = await rejectionKind(client.request(`http://127.0.0.1:${port}/dp/B0ABC12345`));
+
+		expect(kind).toBe('too_large');
+		expect(read).toBeGreaterThan(MAX_PAGE_BYTES);
+		expect(read).toBeLessThanOrEqual(MAX_PAGE_BYTES + largestChunk);
+	});
+});
+
+describe('redirect hops', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(0);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	const redirect = (status: number, location?: string) =>
+		new Response(null, { status, headers: location === undefined ? {} : { location } });
+
+	/** A fake fetch answering from a URL -> response table; anything else is a 404. */
+	function routes(table: Record<string, () => Response>) {
+		return fakeFetch((url) => (table[url] ?? (() => new Response('missing', { status: 404 })))());
+	}
+
+	it('every hop is checked', async () => {
+		const { fetch, calls } = routes({
+			'https://www.amazon.co.uk/dp/B0ABC12345': () =>
+				redirect(301, 'https://www.amazon.co.uk/dp/B0DEF67890'),
+			'https://www.amazon.co.uk/dp/B0DEF67890': () =>
+				redirect(302, 'https://elsewhere.example/landing'),
+			'https://elsewhere.example/landing': () => new Response('off-site')
+		});
+		const client = createRateLimitedClient({ fetch });
+
+		const pending = rejectionKind(client.request(CO_UK));
+		await vi.runAllTimersAsync();
+
+		expect(await pending).toBe('redirect_refused');
+		expect(calls.map((call) => call.url)).toEqual([
+			'https://www.amazon.co.uk/dp/B0ABC12345',
+			'https://www.amazon.co.uk/dp/B0DEF67890'
+		]);
+	});
+
+	it('allowRedirect decides each hop', async () => {
+		const { fetch, calls } = routes({
+			'https://www.amazon.co.uk/dp/B0ABC12345': () =>
+				redirect(301, 'https://amazon.co.uk/dp/B0ABC12345'),
+			'https://amazon.co.uk/dp/B0ABC12345': () =>
+				redirect(302, 'https://www.amazon.co.uk/dp/B0ABC12345?th=1'),
+			'https://www.amazon.co.uk/dp/B0ABC12345?th=1': () => new Response('landed')
+		});
+		const allowRedirect = vi.fn((url: string) => new URL(url).hostname.endsWith('amazon.co.uk'));
+		const client = createRateLimitedClient({ fetch });
+
+		const pending = client.request(CO_UK, { allowRedirect });
+		await vi.runAllTimersAsync();
+		const response = await pending;
+
+		expect(response.body).toBe('landed');
+		expect(allowRedirect.mock.calls.map(([url]) => url)).toEqual([
+			'https://amazon.co.uk/dp/B0ABC12345',
+			'https://www.amazon.co.uk/dp/B0ABC12345?th=1'
+		]);
+		expect(calls).toHaveLength(3);
+
+		// The same chain, refused at its first hop: the refused URL is never requested.
+		const refusing = routes({
+			'https://www.amazon.co.uk/dp/B0ABC12345': () =>
+				redirect(301, 'https://amazon.co.uk/dp/B0ABC12345')
+		});
+		const strict = createRateLimitedClient({ fetch: refusing.fetch });
+		const refused = rejectionKind(strict.request(CO_UK, { allowRedirect: () => false }));
+		await vi.runAllTimersAsync();
+		expect(await refused).toBe('redirect_refused');
+		expect(refusing.calls).toHaveLength(1);
+	});
+
+	it('no hop to http', async () => {
+		for (const allowRedirect of [undefined, () => true]) {
+			const { fetch, calls } = routes({
+				'https://www.amazon.co.uk/dp/B0ABC12345': () =>
+					redirect(301, 'http://www.amazon.co.uk/dp/B0ABC12345')
+			});
+			const client = createRateLimitedClient({ fetch });
+
+			const pending = rejectionKind(client.request(CO_UK, { allowRedirect }));
+			await vi.runAllTimersAsync();
+
+			expect(await pending, String(allowRedirect)).toBe('redirect_refused');
+			expect(calls).toHaveLength(1);
+		}
+	});
+
+	it('at most five hops', async () => {
+		expect(MAX_REDIRECT_HOPS).toBe(5);
+		const hop = (n: number) => `https://www.amazon.co.uk/hop/${n}`;
+		const chain = (redirects: number) => {
+			const table: Record<string, () => Response> = {};
+			for (let n = 0; n < redirects; n++) table[hop(n)] = () => redirect(302, hop(n + 1));
+			table[hop(redirects)] = () => new Response('end');
+			return routes(table);
+		};
+
+		const five = chain(5);
+		const fiveClient = createRateLimitedClient({ fetch: five.fetch });
+		const followed = fiveClient.request(hop(0));
+		await vi.runAllTimersAsync();
+		expect((await followed).body).toBe('end');
+		expect(five.calls).toHaveLength(6);
+
+		const six = chain(6);
+		const sixClient = createRateLimitedClient({ fetch: six.fetch });
+		const refused = rejectionKind(sixClient.request(hop(0)));
+		await vi.runAllTimersAsync();
+		expect(await refused).toBe('redirect_refused');
+		// The sixth redirect's target is never requested.
+		expect(six.calls.map((call) => call.url)).toEqual([0, 1, 2, 3, 4, 5].map(hop));
+	});
+
+	it('a relative Location resolves against the current hop', async () => {
+		const { fetch, calls } = routes({
+			'https://www.amazon.co.uk/x/y': () => redirect(301, '/p/q'),
+			'https://www.amazon.co.uk/p/q': () => redirect(302, 'r?s=1'),
+			'https://www.amazon.co.uk/p/r?s=1': () => new Response('resolved')
+		});
+		const client = createRateLimitedClient({ fetch });
+
+		const pending = client.request('https://www.amazon.co.uk/x/y');
+		await vi.runAllTimersAsync();
+
+		expect((await pending).body).toBe('resolved');
+		expect(calls.map((call) => call.url)).toEqual([
+			'https://www.amazon.co.uk/x/y',
+			'https://www.amazon.co.uk/p/q',
+			'https://www.amazon.co.uk/p/r?s=1'
+		]);
+	});
+
+	it('a redirect without a usable Location is refused', async () => {
+		for (const location of [undefined, '', '   ', 'https://']) {
+			const { fetch, calls } = routes({ [CO_UK]: () => redirect(302, location) });
+			const client = createRateLimitedClient({ fetch });
+
+			const pending = rejectionKind(client.request(CO_UK));
+			await vi.runAllTimersAsync();
+
+			expect(await pending, String(location)).toBe('redirect_refused');
+			expect(calls).toHaveLength(1);
+		}
+	});
+
+	it('every redirect status is followed; other 3xx are returned', async () => {
+		for (const status of [301, 302, 303, 307, 308]) {
+			const { fetch, calls } = routes({
+				[CO_UK]: () => redirect(status, '/dp/B0DEF67890'),
+				'https://www.amazon.co.uk/dp/B0DEF67890': () => new Response('landed')
+			});
+			const client = createRateLimitedClient({ fetch });
+			const pending = client.request(CO_UK);
+			await vi.runAllTimersAsync();
+			expect((await pending).body, String(status)).toBe('landed');
+			expect(calls).toHaveLength(2);
+		}
+		const { fetch, calls } = routes({ [CO_UK]: () => redirect(304, '/dp/B0DEF67890') });
+		const client = createRateLimitedClient({ fetch });
+		const pending = client.request(CO_UK);
+		await vi.runAllTimersAsync();
+		expect((await pending).status).toBe(304);
+		expect(calls).toHaveLength(1);
+	});
+
+	it('a hop keeps the method and headers and cancels the 3xx body', async () => {
+		const cancel = vi.fn();
+		const { fetch, calls } = routes({
+			[CO_UK]: () =>
+				new Response(new ReadableStream({ cancel }), {
+					status: 301,
+					headers: { location: '/dp/B0DEF67890' }
+				}),
+			'https://www.amazon.co.uk/dp/B0DEF67890': () => new Response('landed')
+		});
+		const client = createRateLimitedClient({ fetch });
+
+		const pending = client.request(CO_UK, { method: 'HEAD', headers: { accept: 'text/html' } });
+		await vi.runAllTimersAsync();
+		await pending;
+
+		expect(cancel).toHaveBeenCalledOnce();
+		expect(calls[1].init.method).toBe('HEAD');
+		expect(calls[1].init.headers).toEqual({ accept: 'text/html' });
+	});
+
+	it('never follow blindly', async () => {
+		const { fetch, calls } = routes({
+			[CO_UK]: () => redirect(301, '/dp/B0DEF67890'),
+			'https://www.amazon.co.uk/dp/B0DEF67890': () => new Response('landed'),
+			[SHORT]: () => redirect(301, CO_UK)
+		});
+		const client = createRateLimitedClient({ fetch, minGapMs: 1, jitterMs: 0 });
+
+		const all = Promise.all([
+			client.request(CO_UK),
+			client.request(CO_UK, { redirect: 'follow' }),
+			client.request(CO_UK, { readBody: false }),
+			client.request(SHORT, { redirect: 'manual', readBody: false })
+		]);
+		await vi.runAllTimersAsync();
+		await all;
+
+		expect(calls).toHaveLength(7);
+		for (const call of calls) expect(call.init.redirect, call.url).not.toBe('follow');
+	});
+
+	it('url is the landing hop', async () => {
+		const { fetch } = routes({
+			[CO_UK]: () => redirect(301, '/dp/B0DEF67890?psc=1'),
+			'https://www.amazon.co.uk/dp/B0DEF67890?psc=1': () => new Response('landed')
+		});
+		const client = createRateLimitedClient({ fetch });
+
+		const pending = client.request(CO_UK);
+		await vi.runAllTimersAsync();
+		const response = await pending;
+
+		expect(response.url).toBe('https://www.amazon.co.uk/dp/B0DEF67890?psc=1');
+		expect(response.status).toBe(200);
+	});
+
+	it('one deadline for the chain', async () => {
+		const hop = (n: number) => `https://www.amazon.co.uk/hop/${n}`;
+		const slowRedirect = (to: string) => async () => {
+			await delay(2000);
+			return redirect(302, to);
+		};
+		const { fetch, calls } = fakeFetch(async (url, init) => {
+			if (url === hop(0)) return slowRedirect(hop(1))();
+			if (url === hop(1)) return slowRedirect(hop(2))();
+			// The last hop never answers before its signal aborts.
+			return new Promise<Response>((_, reject) =>
+				init.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+			);
+		});
+		const client = createRateLimitedClient({ fetch, timeoutMs: 3000 });
+		let rejectedAt = -1;
+
+		const pending = rejectionKind(
+			client.request(hop(0)).finally(() => {
+				rejectedAt = Date.now();
+			})
+		);
+		await vi.runAllTimersAsync();
+
+		expect(await pending).toBe('timeout');
+		// One 3000ms deadline for every hop together, not one per hop.
+		expect(rejectedAt).toBe(3000);
+		expect(calls.map((call) => call.url)).toEqual([hop(0), hop(1)]);
+		expect(calls.every((call) => call.init.signal === calls[0].init.signal)).toBe(true);
+	});
+
+	it('redirect_refused does not wedge the queue', async () => {
+		const { fetch } = routes({
+			[CO_UK]: () => redirect(302, 'https://elsewhere.example/'),
+			[SHORT]: () => new Response('next')
+		});
+		const client = createRateLimitedClient({ fetch });
+
+		const first = rejectionKind(client.request(CO_UK));
+		const second = client.request(SHORT);
+		await vi.runAllTimersAsync();
+
+		expect(await first).toBe('redirect_refused');
+		expect((await second).body).toBe('next');
+	});
+
+	it('every host a chain visits waits out its gap', async () => {
+		const { fetch, calls } = routes({
+			'https://a.example/1': () => redirect(302, 'https://b.example/2'),
+			'https://b.example/2': () => new Response('b'),
+			'https://b.example/3': () => new Response('b again')
+		});
+		const client = createRateLimitedClient({ fetch, minGapMs: 5000, jitterMs: 0 });
+
+		const all = Promise.all([
+			client.request('https://a.example/1', { allowRedirect: () => true }),
+			client.request('https://b.example/3')
+		]);
+		await vi.runAllTimersAsync();
+		await all;
+
+		expect(calls.map((call) => [call.url, call.at])).toEqual([
+			['https://a.example/1', 0],
+			['https://b.example/2', 0],
+			['https://b.example/3', 5000]
+		]);
+	});
+});
+
+describe('monotonic gap', () => {
+	// Only Date is faked: the client's default clock must be performance.now, which a
+	// system clock change does not move.
+	beforeEach(() => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		vi.setSystemTime(10 * 3600_000);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	/** Two same-host requests with the system clock jumping by shiftMs between them. */
+	async function twoRequests(shiftMs: number) {
+		const sleep = vi.fn<(ms: number) => Promise<void>>(async () => {});
+		const { fetch } = fakeFetch((url) => new Response(url));
+		const client = createRateLimitedClient({
+			fetch,
+			sleep,
+			random: () => 0,
+			minGapMs: 5000,
+			jitterMs: 2000
+		});
+		await client.request(CO_UK);
+		vi.setSystemTime(Date.now() + shiftMs);
+		await client.request(CO_UK);
+		return sleep;
+	}
+
+	it('a clock set back does not stretch the gap', async () => {
+		const sleep = await twoRequests(-3600_000);
+
+		expect(sleep).toHaveBeenCalledOnce();
+		expect(sleep.mock.calls[0][0]).toBeGreaterThan(4000);
+		expect(sleep.mock.calls[0][0]).toBeLessThanOrEqual(5000);
+	});
+
+	it('a clock set forward does not shorten the gap', async () => {
+		const sleep = await twoRequests(3600_000);
+
+		expect(sleep).toHaveBeenCalledOnce();
+		expect(sleep.mock.calls[0][0]).toBeGreaterThan(4000);
+		expect(sleep.mock.calls[0][0]).toBeLessThanOrEqual(5000);
 	});
 });
 
