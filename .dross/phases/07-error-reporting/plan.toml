@@ -847,7 +847,7 @@ files = ["src/desktop/rejection-observer.ts", "src/desktop/rejection-observer.sp
 description = "Amend after the first verify (fail): 4 mutants at src/desktop/rejection-observer.ts:68 survived; with them, a function rejected with its own stack prints differently from Node's own warning. Add rejection-observer.spec cases that compare with Node's real output for such values, and fail under each mutant. Fix the code if it differs from Node today. Report any mutant you judge equivalent, with the reason."
 covers = ["c-4"]
 test_contract = ["if any rejection-observer.ts:68 mutant is applied, rejection-observer.spec fails, except those reported as equivalent with a reason", "if the warning printed for a rejected function, or another non-Error value with a stack property, differs from Node's own, rejection-observer.spec fails"]
-status = "pending"
+status = "done"
 
 [[task]]
 id = "t-46"

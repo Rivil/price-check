@@ -648,6 +648,21 @@
         }
       ]
     },
+    "t-45": {
+      "files": [
+        "src/desktop/rejection-observer.spec.ts"
+      ],
+      "commit": "e3939b8",
+      "completed_at": "2026-12-12T10:49:05.347429Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "hasOwnStack",
+          "loc": "src/desktop/rejection-observer.ts:67",
+          "what": "decides when a reason's own stack is printed, pinned to Node's output"
+        }
+      ]
+    },
     "t-5": {
       "files": [
         "src/desktop/report-consent.ts",
@@ -1835,6 +1850,34 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "Symbols, registered or not, are posted again each time they are reported, and the new test pins this down. A non-registered symbol has identity and could go in the WeakSet, but treating every primitive alike matches report()'s doc comment.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-45": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-4",
+          "text": "Mutant `reason !== null` -\u003e `true` at src/desktop/rejection-observer.ts:68 still survives and is equivalent: Object.hasOwn(null, 'stack') throws inside the try before warning.stack is assigned, and the catch prints the same 'null'. The task asks for equivalent mutants to be reported with a reason, but the diff has no such report, not even a code comment, so I can't confirm it was made.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The new in-process test's comment says the behaviour was seen in Node 24.14.0, while the child comparisons use whichever Node runs the tests, not Electron's 24.23.0. That is stated honestly, but nothing checks the pinned behaviour against 24.23.0.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "No production code changed. The existing hasOwnStack already matches Node's isErrorLike for functions and null-prototype objects, as the new child scenarios check against the no-listener baseline.",
           "resolution": "non-blocking, left"
         }
       ]
