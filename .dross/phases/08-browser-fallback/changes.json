@@ -128,6 +128,23 @@
         }
       ]
     },
+    "t-16": {
+      "files": [
+        "src/desktop/main.ts",
+        "src/desktop/main.spec.ts",
+        "src/desktop/boundary.spec.ts"
+      ],
+      "commit": "c3d249f",
+      "completed_at": "2026-12-12T23:24:38.002401Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "browserFetcher",
+          "loc": "src/desktop/main.ts:417",
+          "what": "main's one fallback browser: bridge to the server, stopped first at quit, gated under the e2e seam"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -476,6 +493,33 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "'one check holds the browser' uses a slot that runs its task at once, so it isolates withBrowser as the serialising mechanism rather than the client queue",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-16": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "browserGate (src/desktop/main.ts) adds an abort listener to each held load's signal and never removes it once the gate opens; it only runs under the seam and each signal belongs to one check, but a removeEventListener after release would be tidier",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Under the seam the server gets a gated wrapper, not the fetcher itself, so the desktop e2e suite drives a slightly different object than a real launch. The header documents this, and a real launch is tested to get the fetcher itself",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The test_contract line 'test (linux), (macos) and (windows) green in PR CI' cannot be checked from the diff; it rests on the PR CI run after commit",
           "resolution": "non-blocking, left"
         }
       ]
