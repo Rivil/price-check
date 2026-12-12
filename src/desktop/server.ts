@@ -22,6 +22,7 @@
 // Runs in the Electron main bundle: no $app/* imports, no electron import.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { publishBrowserBridge, type BrowserBridge } from '#lib/server/browser-bridge.ts';
 import { isLoopbackHost } from '#lib/server/local-request.ts';
 import { publishNotifier, type DesktopNotifier } from '#lib/server/notify-bridge.ts';
 import { publishReportBridge, type ReportBridge } from '#lib/server/report-bridge.ts';
@@ -176,6 +177,11 @@ export type ServerBridges = {
 	notifier: DesktopNotifier;
 	/** Published on the report bridge, where the server's error reports find it. */
 	reports?: ReportBridge;
+	/**
+	 * Published on the browser bridge, where the Amazon adapter finds the fallback
+	 * browser. None published (outside Electron), a bot wall stays recorded as blocked.
+	 */
+	browser?: BrowserBridge;
 };
 
 /** The server's alerts key variable: main drops it once the handler has loaded. */
@@ -192,6 +198,8 @@ const ALERTS_KEY_ENV = 'ALERTS_ENCRYPTION_KEY';
  * server's startup decides whether to register the desktop driver by whether one is
  * there, so one published after the import would never be seen. So is the report
  * bridge, when there is one: the startup can already fail in ways worth reporting.
+ * So is the browser bridge, when there is one: the adapter reads it on each check, and
+ * published first, no check the server runs from its startup on can find it missing.
  *
  * Once the import settles, whether it resolved or threw, ALERTS_ENCRYPTION_KEY is
  * deleted from process.env (SEC-11): Kit's init hook has taken the key by then, and
@@ -202,7 +210,7 @@ export async function loadAdapterHandler(
 	env: Record<string, string>,
 	moduleUrl: string,
 	appRoot: string,
-	{ notifier, reports }: ServerBridges
+	{ notifier, reports, browser }: ServerBridges
 ): Promise<NodeHandler> {
 	for (const name of Object.keys(process.env)) {
 		if (!(name in env)) delete process.env[name];
@@ -211,6 +219,7 @@ export async function loadAdapterHandler(
 	process.chdir(appRoot);
 	publishNotifier(notifier);
 	if (reports) publishReportBridge(reports);
+	if (browser) publishBrowserBridge(browser);
 	let mod: { handler?: unknown };
 	try {
 		mod = (await import(/* @vite-ignore */ moduleUrl)) as { handler?: unknown };

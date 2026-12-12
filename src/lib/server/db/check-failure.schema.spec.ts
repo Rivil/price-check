@@ -63,7 +63,9 @@ describe('check_failure table', () => {
 			.from(checkFailure);
 		expect(Object.fromEntries(rows.map((row) => [row.id, row.stage]))).toEqual({
 			f0: null,
-			...Object.fromEntries(ADAPTER_STAGES.map((stage) => [`f-${stage}`, stage]))
+			...Object.fromEntries(ADAPTER_STAGES.map((stage) => [`f-${stage}`, stage])),
+			// Named as well, so that the list cannot drop it and the loop still pass.
+			'f-browser': 'browser'
 		});
 
 		// @ts-expect-error -- the stage is sent in reports, so free text must not compile

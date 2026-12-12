@@ -32,6 +32,16 @@
 // suite's build would have baked it in) or when the bundle holds anything of the
 // address's shape (REPORT_ADDRESS_SHAPE, tested as a boolean). Every refusal names
 // the variable or the file and never the value: the CI log is public.
+//
+// The fallback browser (08-browser-fallback c-4, r-01): a launch with browserOrigin sets
+// PRICE_CHECK_E2E_BROWSER_ORIGIN, so the unpackaged app's fallback browser loads only
+// that origin and refuses every Amazon host (src/desktop/browser-seam.ts). The launcher
+// refuses anything but exactly http://127.0.0.1:<port>, through the seam's own check,
+// before anything starts. With it set, the launch also passes Chromium's
+// --host-resolver-rules (HOST_RESOLVER_RULES), so every host but 127.0.0.1 resolves to
+// NOTFOUND: a page's preconnect and DNS prefetch open connections that the policy's
+// onBeforeRequest never sees, and those must not reach a real host either. Without
+// browserOrigin neither the variable nor the switch is passed.
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
@@ -42,6 +52,7 @@ import { fileURLToPath } from 'node:url';
 import { _electron, type ElectronApplication, type Page } from '@playwright/test';
 import { defaultRegistry } from '../../src/lib/server/shops/index.ts';
 import { DB_FILE_NAME, KEY_FILE_NAME } from '../../src/desktop/app-paths.ts';
+import { BROWSER_TEST_ORIGIN_ENV, takeBrowserTestOrigin } from '../../src/desktop/browser-seam.ts';
 import {
 	E2E_NOTIFICATIONS_KEY,
 	E2E_NOTIFY_ENV,
@@ -61,7 +72,14 @@ export const REPO_ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)
 const SEED_CHILD = join(REPO_ROOT, 'e2e', 'desktop', 'seed-child.ts');
 export const MAIN_JS = join(REPO_ROOT, 'dist-desktop', 'main.js');
 export const HANDLER_JS = join(REPO_ROOT, 'build', 'handler.js');
-export { DB_FILE_NAME, E2E_NOTIFY_ENV, KEY_FILE_NAME, REPORT_ADDRESS_ENV, REPORT_OVERRIDE_ENV };
+export {
+	BROWSER_TEST_ORIGIN_ENV,
+	DB_FILE_NAME,
+	E2E_NOTIFY_ENV,
+	KEY_FILE_NAME,
+	REPORT_ADDRESS_ENV,
+	REPORT_OVERRIDE_ENV
+};
 
 /** The only variables taken from this process: enough to run Electron on every OS. */
 export const INHERITED_ENV = [
@@ -91,6 +109,17 @@ export function electronArgs(extra: string[] = []): string[] {
  */
 export function platformSwitches(platform: NodeJS.Platform = process.platform): string[] {
 	return platform === 'darwin' ? ['--use-mock-keychain'] : [];
+}
+
+/**
+ * Chromium's host resolver rules for a launch with browserOrigin: every host resolves to
+ * NOTFOUND except 127.0.0.1, so nothing a fixture page names can be connected to.
+ */
+export const HOST_RESOLVER_RULES = 'MAP * ~NOTFOUND , EXCLUDE 127.0.0.1';
+
+/** The switches a launch with `browserOrigin` adds after platformSwitches; none without. */
+export function browserSwitches(browserOrigin: string | undefined): string[] {
+	return browserOrigin === undefined ? [] : [`--host-resolver-rules=${HOST_RESOLVER_RULES}`];
 }
 
 /**
@@ -227,7 +256,26 @@ export type DesktopEnvInput = {
 	 * default: the app then has no report address and never asks.
 	 */
 	reportAddress?: string;
+	/**
+	 * The fallback browser's fixture origin, exactly http://127.0.0.1:<port>, set as
+	 * BROWSER_TEST_ORIGIN_ENV. Unset by default: no browser load may then happen at all.
+	 */
+	browserOrigin?: string;
 };
+
+/**
+ * Throws unless `origin` is exactly http://127.0.0.1:<port>, by the seam's own check, so
+ * the launcher and the app accept the same values. The message never quotes the origin.
+ */
+export function assertLoopbackBrowserOrigin(origin: string): void {
+	try {
+		takeBrowserTestOrigin({ [BROWSER_TEST_ORIGIN_ENV]: origin }, false);
+	} catch {
+		throw new Error(
+			`launchDesktop: refused, browserOrigin (${BROWSER_TEST_ORIGIN_ENV}) is not exactly http://127.0.0.1:<port>`
+		);
+	}
+}
 
 /**
  * Throws unless `address` is a report address whose reports go to 127.0.0.1. The app
@@ -279,9 +327,11 @@ export function desktopEnv({
 	scheduler = 'disabled',
 	notify,
 	caFile,
-	reportAddress
+	reportAddress,
+	browserOrigin
 }: DesktopEnvInput): Record<string, string> {
 	if (reportAddress !== undefined) assertLoopbackReportAddress(reportAddress);
+	if (browserOrigin !== undefined) assertLoopbackBrowserOrigin(browserOrigin);
 	const env: Record<string, string> = {};
 	for (const name of INHERITED_ENV) {
 		const value = process.env[name];
@@ -294,6 +344,7 @@ export function desktopEnv({
 	if (notify !== undefined) env[E2E_NOTIFY_ENV] = notify;
 	if (caFile !== undefined) env.NODE_EXTRA_CA_CERTS = caFile;
 	if (reportAddress !== undefined) env[REPORT_OVERRIDE_ENV] = reportAddress;
+	if (browserOrigin !== undefined) env[BROWSER_TEST_ORIGIN_ENV] = browserOrigin;
 	return env;
 }
 
@@ -328,6 +379,8 @@ export type LaunchOptions = {
 	caFile?: string;
 	/** A fake report server on 127.0.0.1 (see DesktopEnvInput.reportAddress). */
 	reportAddress?: string;
+	/** The fallback browser's fixture origin on 127.0.0.1 (see DesktopEnvInput.browserOrigin). */
+	browserOrigin?: string;
 	/**
 	 * The bundle the report address check reads; MAIN_JS by default. Electron always runs
 	 * MAIN_JS (package.json main): only harness.e2e sets this, to a temp copy built with
@@ -347,6 +400,8 @@ export type DesktopApp = {
 	env: Record<string, string>;
 	/** The arguments handed to electron.launch, before platformSwitches. */
 	args: string[];
+	/** The switches handed to electron.launch after args: platformSwitches, then browserSwitches. */
+	switches: string[];
 	/** Everything the app wrote to stdout and stderr so far. */
 	output(): string;
 	/** CSP violations every window has reported so far, as '<directive> <blocked URI>'. */
@@ -507,6 +562,7 @@ export async function launchDesktop(options: LaunchOptions = {}): Promise<Deskto
 	// Before any dir is made or anything starts (see the header).
 	assertNoRealReportAddress(process.env, options.bundle ?? MAIN_JS);
 	if (options.reportAddress !== undefined) assertLoopbackReportAddress(options.reportAddress);
+	if (options.browserOrigin !== undefined) assertLoopbackBrowserOrigin(options.browserOrigin);
 	const scheduler = options.scheduler ?? 'disabled';
 	const owned: string[] = [];
 	const own = (prefix: string) => {
@@ -531,12 +587,14 @@ export async function launchDesktop(options: LaunchOptions = {}): Promise<Deskto
 			scheduler,
 			notify: options.notify,
 			caFile: options.caFile,
-			reportAddress: options.reportAddress
+			reportAddress: options.reportAddress,
+			browserOrigin: options.browserOrigin
 		});
 		const args = electronArgs(options.args);
+		const switches = [...platformSwitches(), ...browserSwitches(options.browserOrigin)];
 
 		app = await _electron.launch({
-			args: [...args, ...platformSwitches()],
+			args: [...args, ...switches],
 			cwd,
 			env,
 			// Keep Chromium's sandbox on Linux too: Playwright would otherwise add --no-sandbox.
@@ -573,6 +631,7 @@ export async function launchDesktop(options: LaunchOptions = {}): Promise<Deskto
 			port,
 			env,
 			args,
+			switches,
 			output,
 			close,
 			cspViolations: () => [...csp.violations],
@@ -665,13 +724,13 @@ export type SecondInstance = {
 };
 
 /**
- * Starts the app again on `first`'s userData and env, outside Playwright, as a user
- * relaunching it would. The single-instance lock should make it exit at once.
+ * Starts the app again on `first`'s userData, env and switches, outside Playwright, as a
+ * user relaunching it would. The single-instance lock should make it exit at once.
  */
 export function spawnSecondInstance(first: DesktopApp, args: string[] = []): SecondInstance {
 	assertBuilt();
 	const binary = createRequire(import.meta.url)('electron') as string;
-	const child = spawn(binary, [...electronArgs(args), ...platformSwitches()], {
+	const child = spawn(binary, [...electronArgs(args), ...first.switches], {
 		cwd: first.cwd,
 		env: first.env,
 		stdio: ['ignore', 'pipe', 'pipe']

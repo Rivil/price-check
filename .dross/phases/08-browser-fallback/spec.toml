@@ -1,0 +1,90 @@
+new = ["browser-bridge.ts", "browser-fetcher.ts", "browser-mode.ts", "browser-policy.ts", "browser-seam.ts", "0013_snapshot.json"]
+
+[phase]
+  id = "08-browser-fallback"
+  title = "Retry walled checks in the app's bundled browser"
+  milestone = "v0.2"
+
+[[criteria]]
+  id = "c-1"
+  text = "When a plain fetch gets one of Amazon's bot walls, the same check retries once in the app's bundled browser. If the browser gets the product page, the check records its price as a normal successful check. Proven against the recorded wall page followed by a product page."
+
+[[criteria]]
+  id = "c-2"
+  text = "If the browser lands on Amazon's button-only 'continue shopping' wall, it presses the button once, the same as the plain fetch does today. If it lands on a real captcha, nothing is typed or submitted: the check is recorded as blocked at a new 'browser' stage, which error reports and saved diagnostics also show."
+
+[[criteria]]
+  id = "c-3"
+  text = "The fallback browser is never shown on screen, never takes focus and makes no sound. It loads one page at a time and shares the plain fetch's gap between Amazon requests. A load that takes longer than 60 seconds is abandoned and the check fails as fetch_failed."
+
+[[criteria]]
+  id = "c-4"
+  text = "The fallback browser opens only amazon.co.uk pages. It refuses moves to other sites, pop-ups, downloads, and permission requests such as camera, location or notifications. It has no access to the app's own pages or the app's own cookies."
+
+[[criteria]]
+  id = "c-5"
+  text = "The browser retry exists only in the desktop app. When the server runs outside Electron, as in development and the web tests, a bot wall is still recorded as blocked, as it is today."
+
+[[criteria]]
+  id = "c-6"
+  text = "A shop page is refused once it passes a size cap (for example 5 MB) or a parse time limit. The plain fetch checks every redirect step, not only the last one, against the allowed hosts. Both apply to the browser's page as well."
+  deferred = ["4a6a6ef113564ff2"]
+
+[[criteria]]
+  id = "c-7"
+  text = "A check's attempt is recorded before the page is fetched, so a page that crashes or hangs the app shows as a failed check after a restart and is not fetched again at every launch. The gap between Amazon requests uses a clock that a system time change can't shorten."
+
+[[criteria]]
+  id = "c-8"
+  text = "Checks that need the browser at the same time (a scheduled check, Check now, adding a watch) queue for the one browser and run one after another. A quit or update during a browser load ends that check as a failed attempt with no partial price saved, and the app still quits within its usual time."
+
+[[decisions]]
+  key = "browser_after_wall"
+  choice = "After a bot wall, checks go straight to the browser for the next 24 hours, then try the plain fetch again. Only a wall on a plain fetch starts the 24 hours; a wall the browser meets during them does not restart them. The 24-hour state is kept in memory only, not across restarts."
+  why = "Michal, 2026-12-12: one request per check while Amazon walls, instead of a plain fetch that walls followed by the browser; a run of walled plain fetches looks most like a bot."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "browser_cookies"
+  choice = "The fallback browser keeps its Amazon cookies, wall clearance included, on disk in a browser store of its own, apart from the app's own cookies. Nothing is signed in."
+  why = "Michal, 2026-12-12: a cleared wall stays cleared after a restart; the cookies hold no account data."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "button_wall_click"
+  choice = "The browser presses the button-only 'continue shopping' wall once, as the plain fetch has since quick 0.3.3.2. A real captcha is never typed into or submitted in this phase."
+  why = "Michal accepted the button-only click on 2026-11-06; solving real captchas is phase 09's, under its own decision."
+  locked = true
+  reversibility = "reversible"
+
+[[edges]]
+  class = "concurrency"
+  outcome = "covered"
+  criteria = ["c-8"]
+
+[[edges]]
+  class = "boundary"
+  outcome = "covered"
+  criteria = ["c-3", "c-6"]
+
+[[edges]]
+  class = "adjacency"
+  outcome = "covered"
+  criteria = ["c-2"]
+
+[[deferred]]
+  text = "Solve a real captcha on the device, and when that fails, notify the user and show it in an app window so checks resume once it is solved; a watch shows blocked only while a captcha waits for the user"
+  why = "v0.2 success criterion 2's captcha half; phase 08 stops at recording blocked at the browser stage"
+  target = "09-captcha-solving"
+
+[[deferred]]
+  text = "SEC-41's other half: a system clock set back leaves watch.last_checked_at in the future, so the watch is not due until the clock catches up"
+  why = "found by the 08 planner; c-7 covers only the fetch gap's clock"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  text = "Adding a watch that queues behind several browser checks can outlast Node's 300 s request timeout, so the add form gets a dropped connection"
+  why = "found by the 08 planner; c-8 queues browser loads one at a time, at up to 60 s each"
+  target = "10-release-v0-2"

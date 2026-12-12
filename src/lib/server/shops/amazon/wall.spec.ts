@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { clickThroughUrl, createCookieJar } from './wall.ts';
+import { parse } from 'node-html-parser';
+import { clickThroughFrom, clickThroughUrl, createCookieJar } from './wall.ts';
 
 const fixtures = Object.fromEntries(
 	Object.entries(
@@ -51,6 +52,31 @@ describe('clickThroughUrl', () => {
 	it('refuses a page with no such form', () => {
 		expect(clickThroughUrl('')).toBeNull();
 		expect(clickThroughUrl(form('method="get" action="/s"'))).toBeNull();
+	});
+});
+
+describe('clickThroughFrom', () => {
+	it('agrees with clickThroughUrl on every fixture and form', () => {
+		const samples = [
+			...Object.values(fixtures),
+			form(WALL),
+			form('method="GET" action="/errors/validateCaptcha"'),
+			form(WALL, '<input type="text" name="field-keywords">'),
+			form('method="get" action="https://evil.example/validateCaptcha"'),
+			''
+		];
+		for (const html of samples) {
+			expect(clickThroughFrom(parse(html)), html.slice(0, 60)).toBe(clickThroughUrl(html));
+		}
+		expect(clickThroughFrom(parse(fixtures['recorded-captcha-continue']))).toMatch(
+			/^https:\/\/www\.amazon\.co\.uk\/errors_page\/validateCaptcha\?/
+		);
+	});
+
+	it('reads the root it is given, not the page it came from', () => {
+		const root = parse(fixtures['recorded-captcha-continue']);
+		root.querySelector('form[action*="validateCaptcha"]')?.remove();
+		expect(clickThroughFrom(root)).toBeNull();
 	});
 });
 

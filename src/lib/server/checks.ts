@@ -1,7 +1,8 @@
 // Re-checking watches: applying a check's result, choosing which watches are due,
-// "Check now", and the price and failure history those checks build. Shop
+// claiming one before its fetch, "Check now", settling the checks a crash or hang
+// left unfinished, and the price and failure history those checks build. Shop
 // access is injected (check), so nothing here can reach the network on its own (r-01).
-import { and, asc, desc, eq, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import type { Db } from './db/client.ts';
 import { checkFailure, pricePoint, watch } from './db/schema.ts';
 import { reportCheckSettled, type SettledCheck } from './report-bridge.ts';
@@ -44,8 +45,15 @@ export function checkIntervalFromEnv(env: Record<string, string | undefined>): n
  * clears the watch's current failure and appends a history point; a failure
  * records the reason, message and time on the watch and appends a failure row,
  * which also keeps the stage the check failed in, leaving the last known price
- * (failure_keeps_price). Rows are never cleared: a later success leaves the
- * failures before it in the history.
+ * (failure_keeps_price). Either way the watch's claim (check_started_at) is
+ * cleared in the same batch, so a check is never both recorded and still
+ * unfinished. Rows are never cleared: a later success leaves the failures before
+ * it in the history.
+ *
+ * Each write is one db.batch, never an interactive transaction: libsql 0.17
+ * hands a transaction its own native connection and never closes it, so every
+ * transaction would leave a connection open that closing the client cannot
+ * reach. A batch runs all or nothing on the client's shared connection.
  */
 export async function recordCheck(
 	db: Db,
@@ -55,28 +63,29 @@ export async function recordCheck(
 	newId: () => string = () => crypto.randomUUID()
 ): Promise<void> {
 	if (!result.ok) {
-		await db.transaction(async (tx) => {
-			await tx
+		await db.batch([
+			db
 				.update(watch)
 				.set({
 					lastCheckedAt: checkedAt,
 					lastCheckReason: result.reason,
-					lastCheckMessage: result.message
+					lastCheckMessage: result.message,
+					checkStartedAt: null
 				})
-				.where(eq(watch.id, watchId));
-			await tx.insert(checkFailure).values({
+				.where(eq(watch.id, watchId)),
+			db.insert(checkFailure).values({
 				id: newId(),
 				watchId,
 				reason: result.reason,
 				message: result.message,
 				checkedAt,
 				stage: result.stage
-			});
-		});
+			})
+		]);
 		return;
 	}
-	await db.transaction(async (tx) => {
-		await tx
+	await db.batch([
+		db
 			.update(watch)
 			.set({
 				title: result.title,
@@ -84,13 +93,12 @@ export async function recordCheck(
 				pricePence: result.pricePence,
 				lastCheckedAt: checkedAt,
 				lastCheckReason: null,
-				lastCheckMessage: null
+				lastCheckMessage: null,
+				checkStartedAt: null
 			})
-			.where(eq(watch.id, watchId));
-		await tx
-			.insert(pricePoint)
-			.values({ id: newId(), watchId, pricePence: result.pricePence, checkedAt });
-	});
+			.where(eq(watch.id, watchId)),
+		db.insert(pricePoint).values({ id: newId(), watchId, pricePence: result.pricePence, checkedAt })
+	]);
 }
 
 /** A watch to check. Shop and product id are there for its error report. */
@@ -103,23 +111,54 @@ const DUE_COLUMNS = {
 	canonicalUrl: watch.canonicalUrl
 };
 
+/** Whether a watch is due at now: never checked, or last checked at least intervalMs before. */
+function dueAt(now: Date, intervalMs: number) {
+	return or(
+		isNull(watch.lastCheckedAt),
+		lte(watch.lastCheckedAt, new Date(now.getTime() - intervalMs))
+	);
+}
+
 /**
  * Every watch whose last check is at least intervalMs old, whatever that check's
  * outcome: never-checked first, then oldest-checked first.
  */
 export function dueWatches(db: Db, now: Date, intervalMs: number): Promise<DueWatch[]> {
-	const cutoff = new Date(now.getTime() - intervalMs);
 	return db
 		.select(DUE_COLUMNS)
 		.from(watch)
-		.where(or(isNull(watch.lastCheckedAt), lte(watch.lastCheckedAt, cutoff)))
+		.where(dueAt(now, intervalMs))
 		.orderBy(sql`${watch.lastCheckedAt} IS NOT NULL`, asc(watch.lastCheckedAt), asc(watch.id));
+}
+
+/**
+ * One scheduled check of a watch dueWatches listed. The watch is claimed first,
+ * with one conditional UPDATE setting last_checked_at and check_started_at to now,
+ * only while it is still due: between the listing and here a Check now may have
+ * claimed it, and then no row comes back and no request is made (null). The
+ * check is recorded at the claim's time, as Check now records its own.
+ */
+export async function checkDue(
+	db: Db,
+	due: DueWatch,
+	intervalMs: number,
+	deps: CheckDeps
+): Promise<CheckResult | null> {
+	const now = (deps.now ?? (() => new Date()))();
+	const [claimed] = await db
+		.update(watch)
+		.set({ lastCheckedAt: now, checkStartedAt: now })
+		.where(and(eq(watch.id, due.id), dueAt(now, intervalMs)))
+		.returning(DUE_COLUMNS);
+	if (claimed === undefined) return null;
+	return checkWatch(db, claimed, { ...deps, now: () => now });
 }
 
 /**
  * One check of one watch, recorded like any other, then handed to error reports
  * before the alert hooks run. The report is never awaited: whatever the bridge
- * does, the check, its rows and its alerts are the same.
+ * does, the check, its rows and its alerts are the same. The watch must already
+ * be claimed (checkDue, checkNow): this does not claim it again.
  */
 export async function checkWatch(db: Db, due: DueWatch, deps: CheckDeps): Promise<CheckResult> {
 	const result = await deps.check(due.canonicalUrl);
@@ -170,11 +209,11 @@ export type CheckNowResult =
 
 /**
  * "Check now" on one watch, refused within the cooldown. The watch is claimed
- * with one conditional UPDATE before the fetch, setting last_checked_at to the
- * attempt time, so parallel calls cannot both pass the cooldown and the
- * scheduler does not see the watch as due while its fetch is in flight. The
- * claim stands whatever the fetch does: a failure is recorded at the same time,
- * and a check that throws still holds the cooldown.
+ * with one conditional UPDATE before the fetch, setting last_checked_at and
+ * check_started_at to the attempt time, so parallel calls cannot both pass the
+ * cooldown and the scheduler does not see the watch as due while its fetch is in
+ * flight. The claim stands whatever the fetch does: a failure is recorded at the
+ * same time, and a check that throws still holds the cooldown.
  */
 export async function checkNow(db: Db, watchId: string, deps: CheckDeps): Promise<CheckNowResult> {
 	const now = (deps.now ?? (() => new Date()))();
@@ -184,7 +223,7 @@ export async function checkNow(db: Db, watchId: string, deps: CheckDeps): Promis
 	);
 	const [claimed] = await db
 		.update(watch)
-		.set({ lastCheckedAt: now })
+		.set({ lastCheckedAt: now, checkStartedAt: now })
 		.where(and(eq(watch.id, watchId), claimable))
 		.returning(DUE_COLUMNS);
 	if (claimed === undefined) {
@@ -193,6 +232,60 @@ export async function checkNow(db: Db, watchId: string, deps: CheckDeps): Promis
 	}
 	const result = await checkWatch(db, claimed, { ...deps, now: () => now });
 	return { kind: 'checked', result };
+}
+
+/** What a check the app never saw finish is recorded as. */
+export const UNFINISHED_MESSAGE = 'the check did not finish';
+
+/**
+ * Run once at launch, before the scheduler starts: every watch still claimed
+ * (check_started_at set) had a check that crashed or hung the app, or was cut off
+ * by a quit. Each gets one fetch_failed failure at the time it was claimed, with
+ * no stage, and its last-check fields say so; its claim is cleared. Its
+ * last_checked_at stays the claim's time, so it is not fetched again at once.
+ * Nothing is sent: no alert and no error report, for a check whose outcome no one
+ * saw. Returns how many were settled.
+ */
+export async function settleUnfinishedChecks(
+	db: Db,
+	newId: () => string = () => crypto.randomUUID()
+): Promise<number> {
+	// The read runs before the batch, outside it. That is safe because of the
+	// claim: a claimed watch is written only by the check holding its claim, and
+	// that check died with the last run. Launch settles before the scheduler starts
+	// and before the first request (hooks.server.ts init), so no new check can
+	// claim or record a watch between this read and the batch.
+	const unfinished = await db
+		.select({ id: watch.id, startedAt: watch.checkStartedAt })
+		.from(watch)
+		.where(isNotNull(watch.checkStartedAt));
+	// One batch for every watch: each failure row lands with its watch's cleared
+	// claim, or none do.
+	const [first, ...rest] = unfinished.flatMap(({ id, startedAt }) => [
+		db
+			.update(watch)
+			.set({
+				lastCheckedAt: startedAt,
+				lastCheckReason: 'fetch_failed',
+				lastCheckMessage: UNFINISHED_MESSAGE,
+				checkStartedAt: null
+			})
+			.where(eq(watch.id, id)),
+		db.insert(checkFailure).values({
+			id: newId(),
+			watchId: id,
+			reason: 'fetch_failed',
+			message: UNFINISHED_MESSAGE,
+			// Never null: only claimed watches were selected.
+			checkedAt: startedAt!,
+			// A check that never finished has no stage: the one null the
+			// check_failure insert scan in checks.spec allows.
+			stage: null
+		})
+	]);
+	if (first === undefined) return 0;
+	await db.batch([first, ...rest]);
+	return unfinished.length;
 }
 
 export type HistoryPoint = { pricePence: number; checkedAt: Date };

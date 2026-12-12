@@ -4,6 +4,8 @@ import ts from 'typescript';
 import {
 	CHECK_COOLDOWN_MS,
 	COOLDOWN_MESSAGE,
+	UNFINISHED_MESSAGE,
+	checkDue,
 	checkIntervalFromEnv,
 	checkNow,
 	checkWatch,
@@ -11,12 +13,27 @@ import {
 	failureHistory,
 	priceHistory,
 	recordCheck,
+	settleUnfinishedChecks,
 	type CheckDeps
 } from './checks.ts';
 import { checkFailure, pricePoint, watch } from './db/schema.ts';
 import { publishReportBridge, type ReportBridge } from './report-bridge.ts';
-import { failure, type AdapterStage, type CheckResult, type FailureReason } from './shops/types.ts';
+import type { BrowserBridge, BrowserPage } from './browser-bridge.ts';
+import { amazonAdapter, createAmazonAdapter } from './shops/amazon/adapter.ts';
+import recordedPlain from './shops/amazon/fixtures/recorded-plain.html?raw';
+import recordedWall from './shops/amazon/fixtures/recorded-captcha-continue.html?raw';
+import { clickThroughUrl } from './shops/amazon/wall.ts';
+import { createShopRegistry } from './shops/registry.ts';
+import {
+	failure,
+	type AdapterStage,
+	type CheckResult,
+	type FailureReason,
+	type ShopClient,
+	type ShopResponse
+} from './shops/types.ts';
 import { createTestDb, type TestDb } from './testing/test-db.ts';
+import { addWatch } from './watches.ts';
 
 const HOUR = 60 * 60 * 1000;
 const NOW = new Date('2026-11-02T12:00:00.000Z');
@@ -397,6 +414,71 @@ describe('checkWatch', () => {
 		expect(afterFailure).toHaveBeenLastCalledWith('w3', blocked);
 	});
 
+	it('a browser success is a normal check', async () => {
+		const ASIN = 'B0TESTPLN1';
+		const canonicalUrl = `https://www.amazon.co.uk/dp/${ASIN}`;
+		const pageUrl = `${canonicalUrl}?psc=1`;
+		const submitUrl = clickThroughUrl(recordedWall) as string;
+		await addWatchRow('w1', {
+			productId: ASIN,
+			canonicalUrl,
+			lastCheckedAt: NOW,
+			lastCheckReason: 'blocked',
+			lastCheckMessage: 'Amazon served a robot-check (captcha) page',
+			checkStartedAt: NOW
+		});
+		// The plain path walls after its one click; the browser then gets the product page.
+		const replies: Record<string, ShopResponse[]> = {
+			[pageUrl]: [0, 1].map(() => ({
+				status: 200,
+				url: pageUrl,
+				headers: new Headers(),
+				body: recordedWall
+			})),
+			[submitUrl]: [
+				{ status: 302, url: submitUrl, headers: new Headers({ location: '/' }), body: null }
+			]
+		};
+		const client: ShopClient = {
+			request: vi.fn(async (url: string) => {
+				const reply = replies[url]?.shift();
+				if (reply === undefined) throw new Error(`unexpected request to ${url}`);
+				return reply;
+			}),
+			slot: (_url, task) => task(new AbortController().signal)
+		};
+		const load = vi.fn(async (url: string): Promise<BrowserPage> => ({
+			url,
+			status: 200,
+			html: recordedPlain
+		}));
+		const browser: BrowserBridge = { load };
+		const registry = createShopRegistry([createAmazonAdapter()]);
+		const due = { id: 'w1', shop: 'amazon-uk', productId: ASIN, canonicalUrl };
+
+		const result = await checkWatch(h.db, due, {
+			check: (url) => registry.check(url, { client, browser }),
+			now: () => NOW,
+			newId
+		});
+
+		const title = 'Tassimo Kenco Americano Grande XL Coffee Pods x16 (Pack of 5, Total 80 Drinks)';
+		expect(result).toMatchObject({ ok: true, productId: ASIN, title, pricePence: 1899 });
+		expect(load).toHaveBeenCalledOnce();
+		expect(await stored('w1')).toMatchObject({
+			title,
+			pricePence: 1899,
+			lastCheckedAt: NOW,
+			lastCheckReason: null,
+			lastCheckMessage: null,
+			checkStartedAt: null
+		});
+		expect(await points('w1')).toEqual([
+			{ id: 'p1', watchId: 'w1', pricePence: 1899, checkedAt: NOW }
+		]);
+		expect(await failures('w1')).toEqual([]);
+	});
+
 	it('default clock and id', async () => {
 		await addWatchRow('w1');
 		const before = Date.now();
@@ -565,6 +647,410 @@ describe('checkNow', () => {
 	});
 });
 
+describe('unfinished checks', () => {
+	const INTERVAL = 6 * HOUR;
+	/** A check that never settles, as a page that hangs the app does. */
+	const hung = () => vi.fn<CheckDeps['check']>(() => new Promise<CheckResult>(() => {}));
+	/** What a quit or update does to a browser load in flight. */
+	const aborted = () => new DOMException('The operation was aborted.', 'AbortError');
+
+	/** A due watch whose scheduled check hangs, then the app restarts and settles. */
+	async function hangThenRelaunch() {
+		await addWatchRow('w1', { lastCheckedAt: ago(7 * HOUR) });
+		const check = hung();
+		void checkDue(h.db, dueOf('w1'), INTERVAL, { check, now: () => NOW, newId });
+		await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+		// The process dies here: nothing after check() runs. Launch settles first.
+		expect(await settleUnfinishedChecks(h.db, newId)).toBe(1);
+		return check;
+	}
+
+	it('attempt first', async () => {
+		await addWatchRow('due', { lastCheckedAt: ago(7 * HOUR) });
+		await addWatchRow('manual', { lastCheckedAt: ago(HOUR) });
+		const seen: Record<string, unknown> = {};
+		const check = vi.fn<CheckDeps['check']>(async (url) => {
+			const id = url.slice(url.lastIndexOf('/') + 1);
+			const { lastCheckedAt, checkStartedAt } = await stored(id);
+			seen[id] = { lastCheckedAt, checkStartedAt };
+			return ok();
+		});
+
+		await checkDue(h.db, dueOf('due'), INTERVAL, { check, now: () => NOW, newId });
+		await checkNow(h.db, 'manual', { check, now: () => NOW, newId });
+
+		expect(check).toHaveBeenCalledTimes(2);
+		expect(seen).toEqual({
+			due: { lastCheckedAt: NOW, checkStartedAt: NOW },
+			manual: { lastCheckedAt: NOW, checkStartedAt: NOW }
+		});
+	});
+
+	it('a hung check is not fetched again at launch', async () => {
+		const check = await hangThenRelaunch();
+
+		expect(await dueWatches(h.db, NOW, INTERVAL)).toEqual([]);
+		expect(check).toHaveBeenCalledOnce();
+	});
+
+	it('a hung check shows as failed', async () => {
+		await hangThenRelaunch();
+
+		expect(await failures('w1')).toEqual([
+			{
+				id: expect.any(String),
+				watchId: 'w1',
+				reason: 'fetch_failed',
+				message: UNFINISHED_MESSAGE,
+				checkedAt: NOW,
+				stage: null
+			}
+		]);
+		expect(await stored('w1')).toMatchObject({
+			pricePence: 2500,
+			lastCheckedAt: NOW,
+			lastCheckReason: 'fetch_failed',
+			lastCheckMessage: UNFINISHED_MESSAGE,
+			checkStartedAt: null
+		});
+		expect(await points('w1')).toEqual([]);
+		// Settled once: a second launch finds nothing to settle.
+		expect(await settleUnfinishedChecks(h.db, newId)).toBe(0);
+		expect(await failures('w1')).toHaveLength(1);
+	});
+
+	it('settling touches only unfinished watches', async () => {
+		const startedAt = ago(HOUR);
+		await addWatchRow('w1', { lastCheckedAt: startedAt, checkStartedAt: startedAt });
+		await addWatchRow('w2');
+		await recordCheck(h.db, 'w2', failure('blocked', 'captcha', 'wall'), ago(2 * HOUR), newId);
+		const before = await stored('w2');
+
+		expect(await settleUnfinishedChecks(h.db, newId)).toBe(1);
+
+		expect(await failures('w1')).toMatchObject([{ checkedAt: startedAt, stage: null }]);
+		expect(await stored('w2')).toEqual(before);
+		expect(await failures('w2')).toHaveLength(1);
+	});
+
+	it('the scheduler skips a watch Check now holds', async () => {
+		await addWatchRow('w1', { lastCheckedAt: ago(7 * HOUR) });
+		const [listed] = await dueWatches(h.db, NOW, INTERVAL);
+		expect(listed).toEqual(dueOf('w1'));
+		let release!: (result: CheckResult) => void;
+		const check = vi.fn<CheckDeps['check']>(
+			() => new Promise<CheckResult>((resolve) => (release = resolve))
+		);
+		const manual = checkNow(h.db, 'w1', { check, now: () => NOW, newId });
+		await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+
+		// The pass reaches the watch it listed while Check now's fetch is in flight.
+		expect(await checkDue(h.db, listed, INTERVAL, { check, now: () => NOW, newId })).toBeNull();
+		expect(check).toHaveBeenCalledOnce();
+
+		release(ok(1234));
+		expect(await manual).toEqual({ kind: 'checked', result: ok(1234) });
+		expect(await points('w1')).toHaveLength(1);
+	});
+
+	it('a scheduled claim holds off a second pass', async () => {
+		await addWatchRow('w1', { lastCheckedAt: ago(7 * HOUR) });
+		const check = hung();
+		const deps: CheckDeps = { check, now: () => NOW, newId };
+		void checkDue(h.db, dueOf('w1'), INTERVAL, deps);
+		await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+
+		expect(await checkDue(h.db, dueOf('w1'), INTERVAL, deps)).toBeNull();
+		// A watch that is not due is never claimed, so no request either.
+		await addWatchRow('fresh', { lastCheckedAt: ago(HOUR) });
+		expect(await checkDue(h.db, dueOf('fresh'), INTERVAL, deps)).toBeNull();
+		expect((await stored('fresh')).checkStartedAt).toBeNull();
+		expect(check).toHaveBeenCalledOnce();
+	});
+
+	it('check now still checks', async () => {
+		await addWatchRow('w1');
+		const check = vi.fn<CheckDeps['check']>(async () => ok(1234));
+
+		expect(await checkNow(h.db, 'w1', { check, now: () => NOW, newId })).toEqual({
+			kind: 'checked',
+			result: ok(1234)
+		});
+		expect(check).toHaveBeenCalledExactlyOnceWith('https://www.amazon.co.uk/dp/w1');
+		expect(await stored('w1')).toMatchObject({
+			pricePence: 1234,
+			lastCheckedAt: NOW,
+			checkStartedAt: null
+		});
+	});
+
+	it('a scheduled check records at its claim and clears it', async () => {
+		await addWatchRow('w1', { lastCheckedAt: ago(7 * HOUR) });
+		await addWatchRow('w2', { lastCheckedAt: ago(7 * HOUR) });
+
+		expect(
+			await checkDue(h.db, dueOf('w1'), INTERVAL, {
+				check: async () => ok(1500),
+				now: () => NOW,
+				newId
+			})
+		).toEqual(ok(1500));
+		const blocked = failure('blocked', 'captcha', 'wall');
+		expect(
+			await checkDue(h.db, dueOf('w2'), INTERVAL, {
+				check: async () => blocked,
+				now: () => NOW,
+				newId
+			})
+		).toEqual(blocked);
+
+		expect(await stored('w1')).toMatchObject({
+			pricePence: 1500,
+			lastCheckedAt: NOW,
+			checkStartedAt: null
+		});
+		expect(await points('w1')).toMatchObject([{ checkedAt: NOW }]);
+		expect(await stored('w2')).toMatchObject({ lastCheckReason: 'blocked', checkStartedAt: null });
+		expect(await failures('w2')).toMatchObject([{ checkedAt: NOW, stage: 'wall' }]);
+	});
+
+	it('success clears the attempt', async () => {
+		const startedAt = ago(60_000);
+		await addWatchRow('w1', { lastCheckedAt: startedAt, checkStartedAt: startedAt });
+		await h.db
+			.insert(pricePoint)
+			.values({ id: 'taken', watchId: 'w1', pricePence: 2500, checkedAt: ago(HOUR) });
+
+		// The point's insert fails after the watch's update, so the whole write rolls back.
+		await expect(recordCheck(h.db, 'w1', ok(1799), NOW, () => 'taken')).rejects.toThrow();
+		expect(await stored('w1')).toMatchObject({
+			pricePence: 2500,
+			lastCheckedAt: startedAt,
+			checkStartedAt: startedAt
+		});
+
+		await recordCheck(h.db, 'w1', ok(1799), NOW, newId);
+		expect(await stored('w1')).toMatchObject({
+			pricePence: 1799,
+			lastCheckedAt: NOW,
+			checkStartedAt: null
+		});
+	});
+
+	it('a failure clears the attempt', async () => {
+		const startedAt = ago(60_000);
+		await addWatchRow('w1', { lastCheckedAt: startedAt, checkStartedAt: startedAt });
+		await h.db.insert(checkFailure).values({
+			id: 'taken',
+			watchId: 'w1',
+			reason: 'blocked',
+			message: 'captcha',
+			checkedAt: ago(HOUR),
+			stage: 'wall'
+		});
+
+		const blocked = failure('blocked', 'captcha', 'wall');
+		await expect(recordCheck(h.db, 'w1', blocked, NOW, () => 'taken')).rejects.toThrow();
+		expect(await stored('w1')).toMatchObject({
+			lastCheckedAt: startedAt,
+			checkStartedAt: startedAt
+		});
+
+		await recordCheck(h.db, 'w1', blocked, NOW, newId);
+		expect(await stored('w1')).toMatchObject({ lastCheckedAt: NOW, checkStartedAt: null });
+	});
+
+	it('no partial price', async () => {
+		await addWatchRow('due', { lastCheckedAt: ago(7 * HOUR) });
+		await addWatchRow('manual');
+		const check = vi.fn<CheckDeps['check']>(async () => {
+			throw aborted();
+		});
+		const deps: CheckDeps = { check, now: () => NOW, newId };
+
+		await expect(checkDue(h.db, dueOf('due'), INTERVAL, deps)).rejects.toThrow('aborted');
+		await expect(checkNow(h.db, 'manual', deps)).rejects.toThrow('aborted');
+
+		for (const id of ['due', 'manual']) {
+			expect(await points(id), id).toEqual([]);
+			expect(await stored(id), id).toMatchObject({ pricePence: 2500, checkStartedAt: NOW });
+		}
+		// The next launch ends each as a failed attempt, still with no price.
+		expect(await settleUnfinishedChecks(h.db, newId)).toBe(2);
+		for (const id of ['due', 'manual']) {
+			expect(await points(id), id).toEqual([]);
+			expect(await failures(id), id).toMatchObject([{ reason: 'fetch_failed', stage: null }]);
+		}
+		expect(await h.db.select().from(pricePoint)).toEqual([]);
+	});
+
+	it('a hung add leaves nothing', async () => {
+		const registry = createShopRegistry([amazonAdapter]);
+		const check = hung();
+		void addWatch(
+			h.db,
+			{ url: 'https://www.amazon.co.uk/dp/B0ABC12345', target: '' },
+			{ identify: (url) => registry.identify(url), check, now: () => NOW, newId }
+		);
+		await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+
+		expect(await settleUnfinishedChecks(h.db, newId)).toBe(0);
+		expect(await h.db.select().from(watch)).toEqual([]);
+		expect(await h.db.select().from(checkFailure)).toEqual([]);
+		expect(await h.db.select().from(pricePoint)).toEqual([]);
+	});
+
+	it('default id', async () => {
+		await addWatchRow('w1', { lastCheckedAt: NOW, checkStartedAt: NOW });
+
+		await settleUnfinishedChecks(h.db);
+
+		const [row] = await failures('w1');
+		expect(row.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+	});
+});
+
+describe('all-or-nothing writes', () => {
+	type Write = { table: 'watch' | 'price_point' | 'check_failure'; op: 'UPDATE' | 'INSERT' };
+
+	/**
+	 * Makes SQLite itself refuse one kind of write, optionally only for rows
+	 * matching when, so one statement of a batch really fails part-way through.
+	 */
+	async function refuse({ table, op }: Write, when?: string) {
+		await h.db.$client.execute(
+			`CREATE TRIGGER refuse BEFORE ${op} ON ${table}${when === undefined ? '' : ` WHEN ${when}`}
+			BEGIN SELECT RAISE(ABORT, 'refused write'); END`
+		);
+	}
+	const allow = () => h.db.$client.execute('DROP TRIGGER refuse');
+
+	/** Every row the writes could touch, to compare before and after. */
+	const snapshot = async () => ({
+		watches: await h.db.select().from(watch),
+		points: await h.db.select().from(pricePoint),
+		failures: await h.db.select().from(checkFailure)
+	});
+
+	/** The messages along a rejection's cause chain: drizzle wraps the driver's error. */
+	async function rejection(promise: Promise<unknown>): Promise<string> {
+		const error = await promise.then(
+			() => null,
+			(e: unknown) => e
+		);
+		const messages: string[] = [];
+		for (let e: unknown = error; e instanceof Error; e = e.cause) messages.push(e.message);
+		return messages.join(' <- ');
+	}
+
+	it("a check's writes are all or nothing", async () => {
+		const startedAt = ago(60_000);
+		await addWatchRow('w1', { lastCheckedAt: startedAt, checkStartedAt: startedAt });
+		const cases: { result: CheckResult; writes: Write[] }[] = [
+			{
+				result: ok(1799),
+				writes: [
+					{ table: 'watch', op: 'UPDATE' },
+					{ table: 'price_point', op: 'INSERT' }
+				]
+			},
+			{
+				result: failure('blocked', 'captcha', 'wall'),
+				writes: [
+					{ table: 'watch', op: 'UPDATE' },
+					{ table: 'check_failure', op: 'INSERT' }
+				]
+			}
+		];
+		const before = await snapshot();
+
+		// Whichever statement fails, first or last, nothing of the check lands: no
+		// history row without the watch's fields and cleared claim, nor the reverse.
+		for (const { result, writes } of cases) {
+			for (const write of writes) {
+				const label = `${result.ok ? 'success' : 'failure'}, ${write.op} ${write.table} refused`;
+				await refuse(write);
+				expect(await rejection(recordCheck(h.db, 'w1', result, NOW, newId)), label).toMatch(
+					'refused write'
+				);
+				await allow();
+				expect(await snapshot(), label).toEqual(before);
+			}
+		}
+
+		// The triggers are gone, so the same writes land, claim cleared.
+		await recordCheck(h.db, 'w1', failure('blocked', 'captcha', 'wall'), NOW, newId);
+		await recordCheck(h.db, 'w1', ok(1799), NOW, newId);
+		expect(await stored('w1')).toMatchObject({ pricePence: 1799, checkStartedAt: null });
+		expect(await points('w1')).toHaveLength(1);
+		expect(await failures('w1')).toHaveLength(1);
+	});
+
+	it('settling is all or nothing', async () => {
+		for (const [id, startedAt] of [
+			['w1', ago(HOUR)],
+			['w2', ago(2 * HOUR)]
+		] as const) {
+			await addWatchRow(id, { lastCheckedAt: startedAt, checkStartedAt: startedAt });
+		}
+		const before = await snapshot();
+
+		// Refused for every watch, or only for the second one settled: either way
+		// no watch gets its failure row without its cleared claim, or the reverse.
+		const refusals: [Write, string | undefined][] = [
+			[{ table: 'watch', op: 'UPDATE' }, undefined],
+			[{ table: 'check_failure', op: 'INSERT' }, undefined],
+			[{ table: 'watch', op: 'UPDATE' }, "NEW.id = 'w2'"],
+			[{ table: 'check_failure', op: 'INSERT' }, "NEW.watch_id = 'w2'"],
+			[{ table: 'watch', op: 'UPDATE' }, "NEW.id = 'w1'"],
+			[{ table: 'check_failure', op: 'INSERT' }, "NEW.watch_id = 'w1'"]
+		];
+		for (const [write, when] of refusals) {
+			const label = `${write.op} ${write.table} refused${when === undefined ? '' : ` when ${when}`}`;
+			await refuse(write, when);
+			expect(await rejection(settleUnfinishedChecks(h.db, newId)), label).toMatch('refused write');
+			await allow();
+			expect(await snapshot(), label).toEqual(before);
+		}
+
+		expect(await settleUnfinishedChecks(h.db, newId)).toBe(2);
+		for (const id of ['w1', 'w2']) {
+			expect(await stored(id), id).toMatchObject({
+				lastCheckReason: 'fetch_failed',
+				checkStartedAt: null
+			});
+			expect(await failures(id), id).toMatchObject([{ reason: 'fetch_failed', stage: null }]);
+		}
+	});
+
+	// libsql 0.17 gives each interactive transaction a native connection of its
+	// own and never closes it, out of reach of client.close(). Counting open file
+	// handles is platform-specific; the client's public transaction() is not, and
+	// no check, failure or settling may call it.
+	it('checks never open a connection the client cannot close', async () => {
+		const opened = vi.spyOn(h.db.$client, 'transaction');
+		await addWatchRow('due', { lastCheckedAt: ago(7 * HOUR) });
+		await addWatchRow('manual');
+		await addWatchRow('hung', { lastCheckedAt: ago(HOUR), checkStartedAt: ago(HOUR) });
+
+		await checkDue(h.db, dueOf('due'), 6 * HOUR, {
+			check: async () => ok(),
+			now: () => NOW,
+			newId
+		});
+		await checkNow(h.db, 'manual', {
+			check: async () => failure('blocked', 'captcha', 'wall'),
+			now: () => NOW,
+			newId
+		});
+		expect(await settleUnfinishedChecks(h.db, newId)).toBe(1);
+
+		expect(await points('due')).toHaveLength(1);
+		expect(await failures('manual')).toHaveLength(1);
+		expect(opened).not.toHaveBeenCalled();
+	});
+});
+
 describe('reports', () => {
 	const REPORTS_KEY = Symbol.for('price-check.reports');
 	/** Planted where a report must never look: the watch's title, URL and image, and the failure's message. */
@@ -710,6 +1196,29 @@ describe('reports', () => {
 			checkWatch(h.db, dueOf('w1'), { check, ...hooks, now: () => NOW, newId: () => 'p1' })
 		).rejects.toThrow();
 		expect(order.slice(reported)).toEqual(['check']);
+	});
+
+	it('settling sends nothing', async () => {
+		const bridge = publishFake();
+		// An alert would leave through fetch (ntfy): stubbed, so nothing can go out.
+		const fetch = vi.fn(async () => new Response('{}', { status: 200 }));
+		vi.stubGlobal('fetch', fetch);
+		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			await addMarkedRow('w1', { lastCheckedAt: ago(HOUR), checkStartedAt: ago(HOUR) });
+
+			expect(await settleUnfinishedChecks(h.db, newId)).toBe(1);
+
+			expect(await failures('w1')).toHaveLength(1);
+			// Not a new failure for reports, nor an alert: no one saw that check's outcome.
+			expect(bridge.checkSettled).not.toHaveBeenCalled();
+			expect(bridge.reportError).not.toHaveBeenCalled();
+			expect(fetch).not.toHaveBeenCalled();
+			expect(consoleError).not.toHaveBeenCalled();
+		} finally {
+			consoleError.mockRestore();
+			vi.unstubAllGlobals();
+		}
 	});
 
 	it('a broken bridge changes nothing about the check', async () => {
@@ -863,8 +1372,12 @@ describe('failureHistory', () => {
 
 // The stage column is nullable, so the type checker accepts an insert that leaves
 // it out. This scan does not: every insert(checkFailure) in the server's sources
-// must name the stage in its values.
+// must name the stage in its values. One insert is let through with a literal
+// null, and only that one: settling a check that never finished, which has no stage.
 describe('check_failure inserts', () => {
+	/** The one function whose insert may write `stage: null`, a check with no stage. */
+	const NULL_STAGE_FUNCTION = 'settleUnfinishedChecks';
+
 	// Stryker disable all: import.meta.glob needs literal args for Vite's static transform
 	const sources = import.meta.glob<string>(
 		['/src/lib/server/**/*.{ts,js}', '!**/*.{spec,test,e2e}.{ts,js}'],
@@ -872,27 +1385,41 @@ describe('check_failure inserts', () => {
 	);
 	// Stryker restore all
 
-	/** Whether every row these values can hold names a stage; unreadable values do not. */
-	function namesStage(values: ts.Expression | undefined): boolean {
+	/**
+	 * Whether every row these values can hold names a stage; unreadable values do
+	 * not. A literal null counts only when nullAllowed (the one exception above).
+	 */
+	function namesStage(values: ts.Expression | undefined, nullAllowed = false): boolean {
+		const inner = (v: ts.Expression | undefined) => namesStage(v, nullAllowed);
 		if (values === undefined) return false;
-		if (ts.isParenthesizedExpression(values)) return namesStage(values.expression);
-		if (ts.isArrayLiteralExpression(values)) return values.elements.every(namesStage);
+		if (ts.isParenthesizedExpression(values)) return inner(values.expression);
+		if (ts.isArrayLiteralExpression(values)) return values.elements.every((v) => inner(v));
 		if (ts.isConditionalExpression(values)) {
 			// Stryker's sandbox holds instrumented sources: mutated ? {} : (covered, { ... }).
 			const instrumented = values.condition.getText().startsWith('stryMutAct_');
-			return (instrumented || namesStage(values.whenTrue)) && namesStage(values.whenFalse);
+			return (instrumented || inner(values.whenTrue)) && inner(values.whenFalse);
 		}
 		if (ts.isBinaryExpression(values) && values.operatorToken.kind === ts.SyntaxKind.CommaToken) {
-			return namesStage(values.right);
+			return inner(values.right);
 		}
 		if (!ts.isObjectLiteralExpression(values)) return false;
 		return values.properties.some((p) => {
 			if (p.name?.getText() !== 'stage') return false;
 			if (ts.isPropertyAssignment(p)) {
-				return !['null', 'undefined'].includes(p.initializer.getText());
+				const value = p.initializer.getText();
+				if (value === 'null') return nullAllowed;
+				return value !== 'undefined';
 			}
 			return ts.isShorthandPropertyAssignment(p);
 		});
+	}
+
+	/** The name of the nearest function declaration around a node, if any. */
+	function enclosingFunction(node: ts.Node): string | undefined {
+		for (let at = node.parent; at !== undefined; at = at.parent) {
+			if (ts.isFunctionDeclaration(at)) return at.name?.text;
+		}
+		return undefined;
 	}
 
 	/** Every insert(checkFailure) in a source, in order: does it name the stage? */
@@ -921,7 +1448,7 @@ describe('check_failure inserts', () => {
 						ts.isPropertyAccessExpression(values) &&
 							values.name.text === 'values' &&
 							ts.isCallExpression(call) &&
-							namesStage(call.arguments[0])
+							namesStage(call.arguments[0], enclosingFunction(node) === NULL_STAGE_FUNCTION)
 					);
 				}
 			}
@@ -960,6 +1487,30 @@ describe('check_failure inserts', () => {
 		expect(failureInserts('// db.insert(checkFailure).values({ id })')).toEqual([]);
 	});
 
+	it('only settling may write a null stage', () => {
+		const insert = (values: string) => `await tx.insert(checkFailure).values(${values});`;
+		const inside = (name: string, body: string) =>
+			`async function ${name}(db) {\n\tawait db.transaction(async (tx) => {\n\t\t${body}\n\t});\n}`;
+
+		// The exception: a literal null inside settleUnfinishedChecks, even in a callback.
+		expect(failureInserts(inside(NULL_STAGE_FUNCTION, insert('{ id, stage: null }')))).toEqual([
+			true
+		]);
+		// It covers a literal null only: a missing or undefined stage there is still caught.
+		for (const values of ['{ id }', '{ id, stage: undefined }', '[{ id, stage: null }, { id }]']) {
+			expect(failureInserts(inside(NULL_STAGE_FUNCTION, insert(values))), values).toEqual([false]);
+		}
+		// A second, unmarked null in the same source is still caught, as is one at top level
+		// or in a function named like it.
+		const source = [
+			inside(NULL_STAGE_FUNCTION, insert('{ id, stage: null }')),
+			inside('recordCheck', insert('{ id, stage: null }')),
+			insert('{ id, stage: null }'),
+			inside(`${NULL_STAGE_FUNCTION}Again`, insert('{ id, stage: null }'))
+		].join('\n');
+		expect(failureInserts(source)).toEqual([true, false, false, false]);
+	});
+
 	it('every insert names the stage', () => {
 		const inserts = Object.entries(sources).flatMap(([path, source]) =>
 			failureInserts(source).map((staged) => ({ path, staged }))
@@ -969,8 +1520,79 @@ describe('check_failure inserts', () => {
 		const paths = inserts.map(({ path }) => path);
 		expect(paths).toContain('/src/lib/server/checks.ts');
 		expect(paths).toContain('/src/lib/server/watches.ts');
+		// The null-stage exception is not dead: settling still writes its literal null.
+		expect(sources['/src/lib/server/checks.ts']).toMatch(
+			new RegExp(`function ${NULL_STAGE_FUNCTION}\\b[\\s\\S]*stage: null`)
+		);
 		expect(paths.filter((path) => /\.spec\.ts$/.test(path))).toEqual([]);
 		expect(inserts.filter(({ staged }) => !staged)).toEqual([]);
+	});
+});
+
+// libsql 0.17 leaks a native connection per interactive transaction (see
+// recordCheck), so the server writes with db.batch only. This scan keeps it so:
+// no transaction() call anywhere in the server's sources.
+describe('no interactive transactions', () => {
+	// Stryker disable all: import.meta.glob needs literal args for Vite's static transform
+	const sources = import.meta.glob<string>(
+		['/src/lib/server/**/*.{ts,js}', '!**/*.{spec,test,e2e}.{ts,js}'],
+		{ query: '?raw', import: 'default', eager: true }
+	);
+	// Stryker restore all
+
+	/** How many calls of a method named transaction the source makes; comments and strings are not calls. */
+	function transactionCalls(source: string): number {
+		const file = ts.createSourceFile('source.ts', source, ts.ScriptTarget.Latest, true);
+		let calls = 0;
+		const visit = (node: ts.Node) => {
+			if (ts.isCallExpression(node)) {
+				const callee = node.expression;
+				if (
+					(ts.isPropertyAccessExpression(callee) && callee.name.text === 'transaction') ||
+					(ts.isElementAccessExpression(callee) &&
+						ts.isStringLiteralLike(callee.argumentExpression) &&
+						callee.argumentExpression.text === 'transaction')
+				) {
+					calls++;
+				}
+			}
+			ts.forEachChild(node, visit);
+		};
+		visit(file);
+		return calls;
+	}
+
+	it('the scan sees a transaction call however it is written', () => {
+		for (const call of [
+			'await db.transaction(async (tx) => {});',
+			'return db\n\t.transaction(async (tx) => tx.select());',
+			'await this.db.transaction(fn, { behavior: "immediate" });',
+			"await db['transaction'](fn);",
+			'await db.$client.transaction("write");',
+			'const x = a ? db.transaction(fn) : null;'
+		]) {
+			expect(transactionCalls(call), call).toBe(1);
+		}
+		for (const notCall of [
+			'// never db.transaction(fn): it leaks a connection',
+			'const why = "db.transaction( leaks";',
+			'await db.batch([a, b]);',
+			'const transaction = 1;'
+		]) {
+			expect(transactionCalls(notCall), notCall).toBe(0);
+		}
+	});
+
+	it('the server never calls transaction()', () => {
+		// The scan reads real sources: checks.ts is there.
+		expect(Object.keys(sources)).toContain('/src/lib/server/checks.ts');
+		expect(Object.keys(sources).filter((path) => /\.(spec|test|e2e)\.(ts|js)$/.test(path))).toEqual(
+			[]
+		);
+		const calls = Object.entries(sources)
+			.map(([path, source]) => ({ path, calls: transactionCalls(source) }))
+			.filter(({ calls }) => calls > 0);
+		expect(calls).toEqual([]);
 	});
 });
 

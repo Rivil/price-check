@@ -29,15 +29,12 @@ export const BOT_WALL_TEXT = [
 const PRICE_RANGE =
 	'#corePrice_feature_div .a-price-range, #corePriceDisplay_desktop_feature_div .a-price-range, #apex_desktop .a-price-range';
 
-function root(html: string): HTMLElement {
-	return parse(html);
-}
-
 /**
- * A validateCaptcha form marks a wall on any page. The wall's phrases count only
- * when the page is not a product page (no #productTitle).
+ * Whether the parsed page is Amazon's captcha / robot-check wall. A validateCaptcha
+ * form marks a wall on any page; the wall's phrases count only when the page is not
+ * a product page (no #productTitle).
  */
-function isBotWallPage(page: HTMLElement): boolean {
+export function isBotWallRoot(page: HTMLElement): boolean {
 	if (page.querySelector('form[action*="validateCaptcha"]') !== null) return true;
 	if (page.querySelector('#productTitle') !== null) return false;
 	const text = page.text;
@@ -46,7 +43,7 @@ function isBotWallPage(page: HTMLElement): boolean {
 
 /** Whether the body is Amazon's captcha / robot-check wall, whatever the HTTP status. */
 export function isBotWall(html: string): boolean {
-	return isBotWallPage(root(html));
+	return isBotWallRoot(parse(html));
 }
 
 function classNames(element: HTMLElement): string[] {
@@ -87,14 +84,17 @@ function offersOnlyBuyingOptions(page: HTMLElement): boolean {
 	return /see all buying options/i.test(page.querySelector('#buybox')?.text ?? '');
 }
 
+/** classifyParsedPage over the raw html. */
+export function classifyProductPage(html: string): PageOutcome {
+	return classifyParsedPage(parse(html));
+}
+
 /**
  * Fixed precedence: blocked → variant_required → unavailable → ok → parse_failed.
  * A failure never carries a price, even when the page shows one elsewhere.
  */
-export function classifyProductPage(html: string): PageOutcome {
-	const page = root(html);
-
-	if (isBotWallPage(page)) {
+export function classifyParsedPage(page: HTMLElement): PageOutcome {
+	if (isBotWallRoot(page)) {
 		return failure('blocked', 'Amazon served a robot-check (captcha) page', 'wall');
 	}
 	if (needsVariant(page)) return failure('variant_required', VARIANT_MESSAGE, 'offer');

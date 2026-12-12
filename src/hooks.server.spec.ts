@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { channelKinds } from '#lib/server/alerts/channels.ts';
 import type { DesktopDeps } from '#lib/server/alerts/desktop.ts';
-import { notifyChannel, watch } from '#lib/server/db/schema.ts';
+import { checkFailure, notifyChannel, watch } from '#lib/server/db/schema.ts';
 import { publishNotifier, type DesktopNotifier } from '#lib/server/notify-bridge.ts';
 import { publishReportBridge, type ReportBridge } from '#lib/server/report-bridge.ts';
 import { createTestDb, type TestDb } from '#lib/server/testing/test-db.ts';
@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
 	installErrors: [] as unknown[],
 	order: [] as string[],
 	migrateDb: vi.fn(),
+	settleUnfinishedChecks: vi.fn(),
 	startScheduler: vi.fn(),
 	publishRuntime: vi.fn(),
 	checkUrl: vi.fn(async (url: string) => ({ ok: false, reason: 'blocked', message: url }))
@@ -41,6 +42,11 @@ vi.mock('$app/env', () => ({
 	}
 }));
 vi.mock('#lib/server/db/migrate.ts', () => ({ migrateDb: mocks.migrateDb }));
+// The real module but for settling, which records its step (a test can run the real one).
+vi.mock('#lib/server/checks.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/server/checks.ts')>();
+	return { ...real, settleUnfinishedChecks: mocks.settleUnfinishedChecks };
+});
 vi.mock('$app/env/private', () => ({
 	CHECK_INTERVAL_HOURS: '12',
 	SCHEDULER_DISABLED: '',
@@ -107,6 +113,13 @@ beforeEach(() => {
 		await new Promise((done) => setTimeout(done, 5));
 		mocks.order.push('migrated');
 	});
+	mocks.settleUnfinishedChecks.mockReset().mockImplementation(async () => {
+		// Sooner than migrateDb's tick, so settling alongside or ahead of it shows in the
+		// order; still a later tick, so a scheduler started without waiting for it shows too.
+		await new Promise((done) => setTimeout(done, 1));
+		mocks.order.push('settled');
+		return 0;
+	});
 	mocks.startScheduler.mockReset().mockImplementation(() => {
 		mocks.order.push('scheduler');
 		return null;
@@ -133,15 +146,17 @@ describe('hooks.server', () => {
 		await hooks.init();
 
 		expect(mocks.migrateDb).toHaveBeenCalledExactlyOnceWith(mocks.db);
-		expect(mocks.order).toEqual(['key', 'migrated', 'scheduler', 'published']);
+		expect(mocks.order).toEqual(['key', 'migrated', 'settled', 'scheduler', 'published']);
 	});
 
 	it('order', async () => {
 		const hooks = await import('./hooks.server.ts');
 		await hooks.init();
 
-		// No legacy-channel backfill step any more: key, migrate, scheduler, then publish.
-		expect(mocks.order).toEqual(['key', 'migrated', 'scheduler', 'published']);
+		// No legacy-channel backfill step any more: key, migrate, settle what the last run
+		// left unfinished, scheduler, then publish.
+		expect(mocks.order).toEqual(['key', 'migrated', 'settled', 'scheduler', 'published']);
+		expect(mocks.settleUnfinishedChecks).toHaveBeenCalledExactlyOnceWith(mocks.db);
 		expect(mocks.setAlertsKey).toHaveBeenCalledOnce();
 		const [key] = mocks.setAlertsKey.mock.calls[0] as [Buffer];
 		expect(Buffer.isBuffer(key)).toBe(true);
@@ -168,6 +183,7 @@ describe('hooks.server', () => {
 			if (key) expect(error!.message, key).not.toContain(key);
 			expect(mocks.setAlertsKey).not.toHaveBeenCalled();
 			expect(mocks.migrateDb).not.toHaveBeenCalled();
+			expect(mocks.settleUnfinishedChecks).not.toHaveBeenCalled();
 			expect(mocks.startScheduler).not.toHaveBeenCalled();
 			expect(mocks.publishRuntime).not.toHaveBeenCalled();
 			expect(mocks.order).toEqual([]);
@@ -182,6 +198,7 @@ describe('hooks.server', () => {
 		await expect(hooks.init()).resolves.toBeUndefined();
 		expect(mocks.setAlertsKey).not.toHaveBeenCalled();
 		expect(mocks.migrateDb).not.toHaveBeenCalled();
+		expect(mocks.settleUnfinishedChecks).not.toHaveBeenCalled();
 	});
 
 	it('init does not migrate while building', async () => {
@@ -199,6 +216,7 @@ describe('hooks.server', () => {
 		const hooks = await import('./hooks.server.ts');
 
 		await expect(hooks.init()).rejects.toThrow('migration broke');
+		expect(mocks.settleUnfinishedChecks).not.toHaveBeenCalled();
 		expect(mocks.startScheduler).not.toHaveBeenCalled();
 		expect(mocks.publishRuntime).not.toHaveBeenCalled();
 	});
@@ -300,7 +318,14 @@ describe('hooks.server desktop alerts', () => {
 		const hooks = await import('./hooks.server.ts');
 		await hooks.init();
 
-		expect(mocks.order).toEqual(['key', 'migrated', 'desktop', 'scheduler', 'published']);
+		expect(mocks.order).toEqual([
+			'key',
+			'migrated',
+			'settled',
+			'desktop',
+			'scheduler',
+			'published'
+		]);
 		expect(mocks.installDesktop).toHaveBeenCalledOnce();
 		const [db, key, given] = mocks.installDesktop.mock.calls[0] as unknown[];
 		expect(db).toBe(h.db);
@@ -318,7 +343,32 @@ describe('hooks.server desktop alerts', () => {
 		expect(mocks.installDesktop).not.toHaveBeenCalled();
 		expect(channelKinds()).not.toContain('desktop');
 		expect(await storedKinds()).toEqual([]);
-		expect(mocks.order).toEqual(['key', 'migrated', 'scheduler', 'published']);
+		expect(mocks.order).toEqual(['key', 'migrated', 'settled', 'scheduler', 'published']);
+	});
+
+	it('init settles a check the last run left unfinished', async () => {
+		const real =
+			await vi.importActual<typeof import('#lib/server/checks.ts')>('#lib/server/checks.ts');
+		mocks.settleUnfinishedChecks.mockImplementationOnce(real.settleUnfinishedChecks);
+		const claimedAt = new Date('2026-11-02T12:00:00.000Z');
+		await h.db.insert(watch).values({
+			id: 'w1',
+			shop: 'amazon-uk',
+			productId: 'B0W1000000',
+			canonicalUrl: 'https://www.amazon.co.uk/dp/B0W1000000',
+			lastCheckedAt: claimedAt,
+			checkStartedAt: claimedAt
+		});
+		const hooks = await import('./hooks.server.ts');
+		await hooks.init();
+
+		expect(mocks.settleUnfinishedChecks).toHaveBeenCalledExactlyOnceWith(h.db);
+		expect(await h.db.select().from(watch)).toMatchObject([
+			{ id: 'w1', checkStartedAt: null, lastCheckReason: 'fetch_failed' }
+		]);
+		expect(await h.db.select().from(checkFailure)).toMatchObject([
+			{ watchId: 'w1', reason: 'fetch_failed', checkedAt: claimedAt, stage: null }
+		]);
 	});
 
 	it('watchExists answers from the watch table', async () => {
@@ -365,7 +415,7 @@ describe('hooks.server desktop alerts', () => {
 		}
 
 		// The scheduler still starts and main still gets its controls.
-		expect(mocks.order).toEqual(['key', 'migrated', 'scheduler', 'published']);
+		expect(mocks.order).toEqual(['key', 'migrated', 'settled', 'scheduler', 'published']);
 		expect((await published()).requestPass).toBe(controls.requestPass);
 		// installDesktop undid its registration, so no driver without a row.
 		expect(channelKinds()).not.toContain('desktop');

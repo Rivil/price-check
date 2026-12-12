@@ -3,6 +3,7 @@ import { building } from '$app/env';
 import { ALERTS_ENCRYPTION_KEY, CHECK_INTERVAL_HOURS, SCHEDULER_DISABLED } from '$app/env/private';
 import { alertsKey, parseAlertsKey, setAlertsKey } from '#lib/server/alerts/crypto.ts';
 import { installDesktop } from '#lib/server/alerts/desktop.ts';
+import { settleUnfinishedChecks } from '#lib/server/checks.ts';
 import { db } from '#lib/server/db/index.ts';
 import { migrateDb } from '#lib/server/db/migrate.ts';
 import { formatError } from '#lib/server/error-log.ts';
@@ -38,8 +39,9 @@ async function setUpDesktopAlerts(): Promise<void> {
  * Loads the alert-credentials key first — without a valid ALERTS_ENCRYPTION_KEY
  * the server refuses to start, naming the variable but never its value (decision
  * encryption_key) — then brings the database up to date before the first request
- * (a fresh volume has no tables), sets up desktop alerts when running in the app,
- * then re-checks due watches in the background.
+ * (a fresh volume has no tables), settles the checks the last run left unfinished
+ * (a crash, hang or quit mid-fetch) before the scheduler could see them, sets up
+ * desktop alerts when running in the app, then re-checks due watches in the background.
  * Last, it publishes the scheduler and database controls for the desktop main
  * process (resume runs a pass, quit stops the scheduler and closes the db); with
  * the scheduler off, requestPass and stop are no-ops, so main never needs to know.
@@ -48,6 +50,7 @@ export const init: ServerInit = async () => {
 	if (!building) {
 		setAlertsKey(parseAlertsKey(ALERTS_ENCRYPTION_KEY));
 		await migrateDb(db);
+		await settleUnfinishedChecks(db);
 		await setUpDesktopAlerts();
 	}
 	const scheduler: SchedulerControls = startScheduler({

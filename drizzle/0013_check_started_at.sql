@@ -1,0 +1,1 @@
+ALTER TABLE `watch` ADD `check_started_at` integer;
