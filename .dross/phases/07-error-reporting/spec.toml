@@ -183,3 +183,8 @@ new = ["report-consent.json", "report-limits.json", "report-log.json", "report-f
 [[deferred]]
   text = "report-sources.e2e hang test: the quit limit equals the app's own forced exit (SHUTDOWN_DEADLINE_MS, 6 s), so a quit that waited for a report is caught only by a narrow margin; startup against a hanging server is bounded only by the launcher's 30 s. Tighten both once CI timings are known"
   why = "t-36 review flags; tightening before the first CI run risked false failures on slow runners"
+
+[[deferred]]
+  text = "Observe the first tagged release run of the report-address path: build:desktop --require-address with the repo secret, in each of the three build jobs, and no address in any log or artefact"
+  why = "07 verify FLAG on c-12; c-12 is proven by build-desktop, workflow-policy and release-workflow specs and the t-38 local build, but only a v* tag runs the real path, and the first is v0.2.0-rc.1"
+  target = "10-release-v0-2"

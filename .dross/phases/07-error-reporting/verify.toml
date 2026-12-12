@@ -1,7 +1,7 @@
 [verify]
   phase = "07-error-reporting"
   generated_at = 2026-12-12T13:04:18.377608Z
-  verdict = "partial"
+  verdict = "pass"
   finalized = true
   finalized_at = 2026-12-12T13:12:53.47536Z
   measured_commit = "a3f6e22fadf5c3ff17e5aa81f6f8da01addcfed3"
@@ -357,12 +357,12 @@
   text = "skipped src/routes/watches/[id]/page.server.spec.ts: test file"
 
 [[finding]]
-  severity = "FLAG"
-  text = "c-12: no v* tag has run the new release path (build:desktop --require-address with the secret); the first is the v0.2 release. Carried over from the first verify."
+  severity = "NOTE"
+  text = "c-12: no v* tag has run the new release path (build:desktop --require-address with the secret); the first is the v0.2 release. Carried over from the first verify as a FLAG; downgraded by the coordinator after verify 2: c-12's text (address added at build time, only build:desktop of the three build jobs receives it, the policy check asserts it, a build without it fails naming only the variable) is proven by build-desktop.spec, workflow-policy.spec, release-workflow.spec and the t-38 local --require-address build. Observing the first tagged run is deferred to 10-release-v0-2 (spec.toml [[deferred]])."
 
 [[finding]]
-  severity = "FLAG"
-  text = "Desktop and web e2e evidence is PR CI run 48969177420 at a3f6e22 (all jobs green): desktop 56/56 and web 192/192 passed on Linux, macOS and Windows. Both use the dot reporter, so a single title's pass is read from the counts (56 run, 56 passed; none failed, flaky or skipped), not seen by name. Packaged titles are listed and were read per OS ('report state' and 'packaged server frames' ✓ on all three). Desktop/packaged suites were not run on this Mac (they open windows)."
+  severity = "NOTE"
+  text = "Downgraded from FLAG by the coordinator after verify 2: a dot-reporter count of 56 run, 56 passed, none failed, flaky or skipped means every title passed. Desktop and web e2e evidence is PR CI run 48969177420 at a3f6e22 (all jobs green): desktop 56/56 and web 192/192 passed on Linux, macOS and Windows. Both use the dot reporter, so a single title's pass is read from the counts (56 run, 56 passed; none failed, flaky or skipped), not seen by name. Packaged titles are listed and were read per OS ('report state' and 'packaged server frames' ✓ on all three). Desktop/packaged suites were not run on this Mac (they open windows)."
 
 [[finding]]
   severity = "NOTE"
