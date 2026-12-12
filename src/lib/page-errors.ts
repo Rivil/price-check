@@ -42,6 +42,8 @@ const LOCATION = /^(.+):([1-9]\d{0,4}):([1-9]\d{0,4})$/;
 const SCRIPT_PATH = /^\/_app\/[\w./-]+\.js$/;
 
 const seen = new WeakSet<WeakKey>();
+// Every object, functions included. Not by typeof: document.all is one that says 'undefined'.
+const isObject = (value: unknown): value is object => Object(value) === value;
 let posts = 0;
 let installed = false;
 
@@ -73,7 +75,7 @@ export function report(error: unknown): void {
 async function send(error: unknown): Promise<void> {
 	try {
 		if (posts >= MAX_POSTS) return;
-		if ((typeof error === 'object' && error !== null) || typeof error === 'function') {
+		if (isObject(error)) {
 			if (seen.has(error)) return;
 			seen.add(error);
 		}

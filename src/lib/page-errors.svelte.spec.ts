@@ -142,6 +142,30 @@ describe('what is posted', () => {
 		expect(fetched).toHaveBeenCalledTimes(2);
 	});
 
+	it.each([
+		['error', `new Error('a')`],
+		['plain object', `{}`],
+		['function', `function () {}`],
+		['array', `[]`]
+	])('the same %s is posted once, whoever sees it', async (_kind, expression) => {
+		run(`window.same = (${expression})`);
+		await uncaught(`throw window.same`);
+		await uncaught(`Promise.reject(window.same)`, 'unhandledrejection');
+		win.report(run('window.same'));
+		win.report(run('window.same'));
+		expect(fetched).toHaveBeenCalledTimes(1);
+
+		win.report(run(`(${expression})`));
+		expect(fetched).toHaveBeenCalledTimes(2);
+	});
+
+	it('document.all is posted once: an object, though typeof calls it undefined', async () => {
+		// Thrown, it is lost like null (event.error == null), so it comes as a rejection.
+		await uncaught(`Promise.reject(document.all)`, 'unhandledrejection');
+		win.report(run('document.all'));
+		expect(fetched).toHaveBeenCalledTimes(1);
+	});
+
 	it('goes to our own endpoint, with the cookie, and outlives the page', () => {
 		win.report(run(`new Error('a')`));
 		expect(fetched).toHaveBeenCalledExactlyOnceWith('/reports/page-error', {
@@ -453,6 +477,23 @@ describe('a value that is not an error', () => {
 		await uncaught(`throw '${MARKER}'`);
 		await uncaught(`Promise.reject()`, 'unhandledrejection');
 		expect(bodies().map((body) => JSON.parse(body))).toEqual([BLANK, BLANK, BLANK]);
+	});
+
+	it.each([
+		['text', `'a'`],
+		['number', '1'],
+		['bigint', '1n'],
+		['boolean', 'true'],
+		['symbol', `Symbol('a')`],
+		['registered symbol', `Symbol.for('a')`],
+		['null', 'null'],
+		['undefined', 'undefined']
+	])('the same %s is posted each time it is reported, up to 10', (_kind, expression) => {
+		const value = run(`(${expression})`);
+		for (let i = 0; i < 10; i++) win.report(value);
+		expect(bodies().map((body) => JSON.parse(body))).toEqual(Array(10).fill(BLANK));
+		win.report(value);
+		expect(fetched).toHaveBeenCalledTimes(10);
 	});
 
 	it.each(['name', 'message', 'stack'])('a %s that throws when read', async (key) => {
