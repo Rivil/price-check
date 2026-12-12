@@ -663,6 +663,21 @@
         }
       ]
     },
+    "t-46": {
+      "files": [
+        "src/desktop/main.spec.ts"
+      ],
+      "commit": "6f35933",
+      "completed_at": "2026-12-12T11:17:11.4199Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "reporter",
+          "loc": "src/desktop/main.ts:382",
+          "what": "main's one reporter; its context, limits and consent are now pinned across launches in main.spec"
+        }
+      ]
+    },
     "t-5": {
       "files": [
         "src/desktop/report-consent.ts",
@@ -1878,6 +1893,28 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "No production code changed. The existing hasOwnStack already matches Node's isErrorLike for functions and null-prototype objects, as the new child scenarios check against the no-listener baseline.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-46": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "'not asked again' after an update (c-2) is shown through reports.status() staying non-'unset', because the window asks only while the answer is 'unset' (per the test's comment, in routes/+layout.server.ts). No test renders the window or checks that the prompt is absent.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The updater-log test reaches the real log closure by wrapping createUpdater in a vi.mock pass-through, so it tests main's own closure rather than a copy of it.",
           "resolution": "non-blocking, left"
         }
       ]

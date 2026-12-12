@@ -857,7 +857,7 @@ files = ["src/desktop/main.ts", "src/desktop/main.spec.ts"]
 description = "Amend after the first verify (fail). Survivors: main.ts:486 (BlockStatement: a failed save of the startup diagnostics looks like success), main.ts:529 (an updater log call without an error would be reported), main.ts:656 (ObjectLiteral, inherited from phase 04: the Windows app id is lost). Add main.spec cases that fail under each. Fix main.ts only if a survivor shows a real bug. Also close three verify FLAGs in main.spec: a sent event carries main's real app version, os and arch (c-5); main's own limits store holds across two launches on one userData (c-9); and a consent answer holds after a launch with a different app version (c-2, across updates). main.spec mocks electron, so it runs locally."
 covers = ["c-2", "c-4", "c-5", "c-9", "c-11"]
 test_contract = ["if main.ts:486, :529 or :656's mutant is applied, main.spec fails", "if a sent event lacks main's app version, os or arch tag, main.spec fails", "if main's limits store forgets its counts across two launches on one userData, main.spec fails", "if a consent answer is lost or asked again after a launch with a different app version, main.spec fails"]
-status = "pending"
+status = "done"
 
 [[task]]
 id = "t-47"
