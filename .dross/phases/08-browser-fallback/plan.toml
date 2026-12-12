@@ -225,7 +225,7 @@ test_contract = [
   "if any recorded fixture's result changes, the existing fixture specs in adapter.spec, classify.spec, wall.spec and fixtures/fixtures.spec fail",
   "if clientErrorKind returns null for 'too_large' or 'redirect_refused', types.spec fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-13"

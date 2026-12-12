@@ -53,6 +53,28 @@
         }
       ]
     },
+    "t-12": {
+      "files": [
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts",
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/types.spec.ts",
+        "src/lib/server/shops/amazon/classify.ts",
+        "src/lib/server/shops/amazon/classify.spec.ts",
+        "src/lib/server/shops/amazon/wall.ts",
+        "src/lib/server/shops/amazon/wall.spec.ts"
+      ],
+      "commit": "ae54ffe",
+      "completed_at": "2026-12-12T22:31:56.877643Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "loadPage",
+          "loc": "src/lib/server/shops/amazon/adapter.ts:113",
+          "what": "hop-checked plain fetch, parsed once through the size and time guard"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -278,6 +300,34 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The check_failure insert scan now allows a literal null stage only inside settleUnfinishedChecks, and its own test pins that exception down.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-12": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-6",
+          "text": "requestFailure's default arm (src/lib/server/shops/amazon/adapter.ts, requestFailure) maps both 'network' and a null kind (any non-client throw, e.g. a bug in jar.store) to 'product page request failed (network error)'; this mislabelling was already there before this change, but a non-client error could be told apart or rethrown",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "the fake client now follows Location hops through allowRedirect as the real client does, and a separate spec runs the real createRateLimitedClient, so the hop check is tested both ways",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "the old 'other-page' table test dropped its http://www.amazon.co.uk case; this follows SEC-40, and 'no http landing' now asserts that case is off-site",
           "resolution": "non-blocking, left"
         }
       ]
