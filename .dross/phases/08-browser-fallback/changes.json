@@ -109,6 +109,25 @@
         }
       ]
     },
+    "t-15": {
+      "files": [
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts",
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/index.ts",
+        "src/lib/server/checks.spec.ts"
+      ],
+      "commit": "232d2a3",
+      "completed_at": "2026-12-12T23:10:31.239405Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "checkInBrowser",
+          "loc": "src/lib/server/shops/amazon/adapter.ts:299",
+          "what": "one browser retry for a walled check, inside the browser lane; a browser wall is blocked at 'browser'"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -437,6 +456,26 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The 'quit during a load' control test (no stopBrowser) shows the drain would run its full SCHEDULER_DRAIN_MS without the new step, so the main c-8 test is not passing vacuously.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-15": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "browserLoadFailure (src/lib/server/shops/amazon/adapter.ts) maps every non-timeout rejection, including a non-ClientError bug thrown inside bridge.load, to fetch_failed 'browser page load failed' and drops the cause with no log; a bridge defect would be indistinguishable from a network-style failure (surfaced as a check failure, so not a swallowed error)",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "'one check holds the browser' uses a slot that runs its task at once, so it isolates withBrowser as the serialising mechanism rather than the client queue",
           "resolution": "non-blocking, left"
         }
       ]
