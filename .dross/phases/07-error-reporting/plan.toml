@@ -817,4 +817,4 @@ preconditions = [
   { run = '''gh api "repos/{owner}/{repo}/commits/$(git rev-parse HEAD)/check-runs?per_page=100" --jq '[.check_runs[]|select(.name|IN("static","gitleaks","test (linux)","test (macos)","test (windows)"))]|([.[]|select(.conclusion=="success").name]|unique|length)-([.[]|select(.conclusion!="success")]|length)' ''', min = 5, timeout = "60s", why = "All five required checks are green on the branch head. A commit that is not pushed, or a check that is missing, running or failed, refuses." },
   { run = "find .dross/security/07-error-reporting.michal-go-ahead -mmin -240 | wc -l", min = 1, why = "Michal has agreed to the time, within the last four hours, for both reports. Only the coordinator creates this empty file, after Michal says so." },
 ]
-status        = "pending"
+status        = "done"
