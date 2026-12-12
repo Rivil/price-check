@@ -966,6 +966,273 @@ describe('redirect hops', () => {
 			['https://b.example/3', 5000]
 		]);
 	});
+
+	it("a hop to another host waits out that host's gap", async () => {
+		const { fetch, calls } = fakeFetch((url, init) => {
+			if (url === 'https://a.example/1') return redirect(302, 'https://b.example/2');
+			if (url === 'https://a.example/3') return redirect(302, 'https://b.example/4');
+			if (url === 'https://b.example/4') {
+				return new Promise<Response>((_, reject) =>
+					init.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+				);
+			}
+			return new Response(url);
+		});
+		// The gap is longer than the deadline: a hop's wait must not count toward it.
+		const client = createRateLimitedClient({ fetch, minGapMs: 5000, jitterMs: 0, timeoutMs: 3000 });
+		const allowRedirect = () => true;
+		let hungAt = -1;
+
+		const first = client.request('https://b.example/0');
+		const landed = client.request('https://a.example/1', { allowRedirect });
+		const again = client.request('https://b.example/6');
+		const hung = rejectionKind(
+			client.request('https://a.example/3', { allowRedirect }).finally(() => {
+				hungAt = Date.now();
+			})
+		);
+		await vi.runAllTimersAsync();
+
+		await first;
+		await again;
+		expect((await landed).body).toBe('https://b.example/2');
+		expect(await hung).toBe('timeout');
+		expect(calls.map((call) => [call.url, call.at])).toEqual([
+			['https://b.example/0', 0],
+			['https://a.example/1', 0],
+			['https://b.example/2', 5000],
+			['https://b.example/6', 10000],
+			['https://a.example/3', 10000],
+			['https://b.example/4', 15000]
+		]);
+		// The deadline still holds for the hop itself: 3000ms of request time, plus the wait.
+		expect(hungAt).toBe(18000);
+	});
+
+	it('a hop to a host the chain already reached does not wait again', async () => {
+		const { fetch, calls } = routes({
+			[CO_UK]: () => redirect(301, '/dp/B0DEF67890'),
+			'https://www.amazon.co.uk/dp/B0DEF67890': () => new Response('landed')
+		});
+		// A second jitter draw for the hop would add 2000ms.
+		const client = createRateLimitedClient({
+			fetch,
+			minGapMs: 5000,
+			jitterMs: 2000,
+			random: sequence([0, 1])
+		});
+
+		const both = Promise.all([client.request(CO_UK), client.request(CO_UK)]);
+		await vi.runAllTimersAsync();
+		await both;
+
+		expect(calls.map((call) => call.at)).toEqual([0, 0, 5000, 5000]);
+	});
+});
+
+describe('slot', () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+		vi.setSystemTime(0);
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	/** A slot task spy recording when each run starts and how many overlap. */
+	function fakeTasks() {
+		const starts: { name: string; at: number }[] = [];
+		let inFlight = 0;
+		let maxInFlight = 0;
+		const task =
+			(name: string, ms: number) =>
+			async (signal: AbortSignal): Promise<string> => {
+				expect(signal).toBeInstanceOf(AbortSignal);
+				starts.push({ name, at: Date.now() });
+				inFlight += 1;
+				maxInFlight = Math.max(maxInFlight, inFlight);
+				try {
+					await delay(ms);
+					return name;
+				} finally {
+					inFlight -= 1;
+				}
+			};
+		return { task, starts, maxInFlight: () => maxInFlight };
+	}
+
+	it('browser and fetch share the gap', async () => {
+		const { fetch, calls } = fakeFetch(async () => {
+			await delay(1000);
+			return new Response('page');
+		});
+		const { task, starts } = fakeTasks();
+		const client = createRateLimitedClient({ fetch, minGapMs: 5000, jitterMs: 0 });
+
+		const all = Promise.all([
+			client.request(CO_UK),
+			client.slot(CO_UK, task('browser', 2000), { timeoutMs: 60_000 }),
+			client.request(CO_UK)
+		]);
+		await vi.runAllTimersAsync();
+		const [, loaded] = await all;
+
+		expect(loaded).toBe('browser');
+		// The request settles at 1000, so the slot starts at 6000; it settles at 8000.
+		expect(starts).toEqual([{ name: 'browser', at: 6000 }]);
+		expect(calls.map((call) => call.at)).toEqual([0, 13000]);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it('one page at a time', async () => {
+		const { task, starts, maxInFlight } = fakeTasks();
+		const client = createRateLimitedClient({ minGapMs: 5000, jitterMs: 0 });
+
+		// Different hosts, so no gap separates them: only the queue does.
+		const all = Promise.all([
+			client.slot('https://a.example/1', task('a', 300), { timeoutMs: 60_000 }),
+			client.slot('https://b.example/2', task('b', 100), { timeoutMs: 60_000 }),
+			client.slot('https://c.example/3', task('c', 200), { timeoutMs: 60_000 })
+		]);
+		await vi.runAllTimersAsync();
+
+		expect(await all).toEqual(['a', 'b', 'c']);
+		expect(maxInFlight()).toBe(1);
+		expect(starts).toEqual([
+			{ name: 'a', at: 0 },
+			{ name: 'b', at: 300 },
+			{ name: 'c', at: 400 }
+		]);
+	});
+
+	it('a hung load does not wedge the queue', async () => {
+		const { fetch, calls } = fakeFetch(() => new Response('next'));
+		const client = createRateLimitedClient({ fetch, minGapMs: 5000, jitterMs: 0 });
+		let rejectedAt = -1;
+
+		const hung = rejectionKind(
+			client
+				.slot(CO_UK, () => new Promise<never>(() => {}), { timeoutMs: 60_000 })
+				.finally(() => {
+					rejectedAt = Date.now();
+				})
+		);
+		const next = client.request(CO_UK);
+		await vi.runAllTimersAsync();
+
+		expect(await hung).toBe('timeout');
+		expect(rejectedAt).toBe(60_000);
+		expect((await next).body).toBe('next');
+		// Its settle time is the timeout, so the host's gap runs from there.
+		expect(calls.map((call) => call.at)).toEqual([65_000]);
+	});
+
+	it('abort reaches the browser', async () => {
+		const { fetch, calls } = fakeFetch(() => new Response('next'));
+		const client = createRateLimitedClient({ fetch });
+		let signal: AbortSignal | undefined;
+		let settled: unknown = 'pending';
+
+		// A task that settles from its abort listener still loses to the timeout.
+		const load = client
+			.slot(
+				CO_UK,
+				(s) => {
+					signal = s;
+					return new Promise<string>((resolve) =>
+						s.addEventListener('abort', () => resolve('late'))
+					);
+				},
+				{ timeoutMs: 60_000 }
+			)
+			.then(
+				(value) => {
+					settled = value;
+				},
+				(error: unknown) => {
+					settled = error;
+				}
+			);
+		const next = client.request(SHORT);
+
+		await vi.advanceTimersByTimeAsync(59_999);
+		expect(signal?.aborted).toBe(false);
+		expect(settled).toBe('pending');
+		expect(calls).toHaveLength(0);
+
+		await vi.advanceTimersByTimeAsync(1);
+		await load;
+		expect(signal?.aborted).toBe(true);
+		expect(settled).toBeInstanceOf(ClientError);
+		expect((settled as ClientError).kind).toBe('timeout');
+		expect((settled as ClientError).message).toBe('slot timed out after 60000ms');
+		expect((await next).body).toBe('next');
+		expect(calls.map((call) => call.at)).toEqual([60_000]);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it('other hosts are not delayed', async () => {
+		const { fetch, calls } = fakeFetch(() => new Response('ok'));
+		const { task, starts } = fakeTasks();
+		const client = createRateLimitedClient({ fetch, minGapMs: 5000, jitterMs: 0 });
+
+		const all = Promise.all([
+			client.request(CO_UK),
+			client.slot('https://other.example/x', task('other', 1000), { timeoutMs: 60_000 }),
+			client.slot(CO_UK, task('amazon', 1000), { timeoutMs: 60_000 }),
+			client.request(SHORT)
+		]);
+		await vi.runAllTimersAsync();
+		await all;
+
+		expect(starts).toEqual([
+			{ name: 'other', at: 0 },
+			{ name: 'amazon', at: 5000 }
+		]);
+		expect(calls.map((call) => [call.url, call.at])).toEqual([
+			[CO_UK, 0],
+			[SHORT, 6000]
+		]);
+	});
+
+	it('a rejected request must never wedge the queue', async () => {
+		const { fetch, calls } = fakeFetch(() => new Response('ok'));
+		const { task, starts } = fakeTasks();
+		const client = createRateLimitedClient({ fetch, minGapMs: 5000, jitterMs: 0 });
+		const refused = new ClientError('network', 'browser refused the page');
+		const boom = new Error('browser crashed');
+		const caught = (promise: Promise<unknown>) => promise.catch((error: unknown) => error);
+
+		const results = [
+			caught(client.slot(CO_UK, async () => Promise.reject(refused), { timeoutMs: 60_000 })),
+			caught(
+				client.slot(
+					SHORT,
+					() => {
+						throw boom;
+					},
+					{ timeoutMs: 60_000 }
+				)
+			),
+			caught(client.slot('not a url', task('never', 1), { timeoutMs: 60_000 })),
+			client.request(CO_UK),
+			client.slot(SHORT, task('after', 1), { timeoutMs: 60_000 })
+		];
+		await vi.runAllTimersAsync();
+		const [first, second, invalid, request, after] = await Promise.all(results);
+
+		// A task's own rejection is passed on as it is, not rewrapped.
+		expect(first).toBe(refused);
+		expect(second).toBe(boom);
+		expect(invalid).toBeInstanceOf(ClientError);
+		expect((invalid as ClientError).kind).toBe('network');
+		expect((request as { body: string }).body).toBe('ok');
+		expect(after).toBe('after');
+		// A rejected slot still records its host's settle time.
+		expect(calls.map((call) => call.at)).toEqual([5000]);
+		expect(starts).toEqual([{ name: 'after', at: 5000 }]);
+		expect(vi.getTimerCount()).toBe(0);
+	});
 });
 
 describe('monotonic gap', () => {

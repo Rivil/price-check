@@ -2,13 +2,16 @@
 // by the adapter:check CLI, so it runs under Node type stripping: no $app/* or
 // $env/* imports, explicit .ts extensions, erasable syntax only.
 //
-// One global FIFO queue with a single request in flight. Each host remembers when
-// its last request settled; the next request to that host starts no sooner than
+// One global FIFO queue with a single turn in flight. A turn is a request() or a
+// slot(): a slot runs a caller's task, such as a browser page load, instead of
+// fetch, so the two share one queue and one gap. Each host remembers when its last
+// turn settled; the next turn to that host starts no sooner than
 // minGapMs + random() * jitterMs after that. Other hosts are not delayed by it.
 // The gap is measured on a monotonic clock, so a system time change can't shorten it.
 //
 // Redirects are never left to fetch: the client follows them itself, checking every
-// hop, and a page body is read through a byte count that stops at MAX_PAGE_BYTES.
+// hop and waiting out the gap of each new host it reaches, and a page body is read
+// through a byte count that stops at MAX_PAGE_BYTES.
 
 export type ClientErrorKind = 'timeout' | 'network' | 'too_large' | 'redirect_refused';
 
@@ -47,8 +50,21 @@ export type ClientResponse = {
 	body: string | null;
 };
 
+export type SlotOptions = {
+	/**
+	 * Past this the task's signal aborts and the slot rejects ClientError 'timeout',
+	 * whether or not the task settles; the queue moves on.
+	 */
+	timeoutMs: number;
+};
+
+/** A slot's work: it should stop when `signal` aborts. Its rejection is passed on as it is. */
+export type SlotTask<T> = (signal: AbortSignal) => Promise<T>;
+
 export type RateLimitedClient = {
 	request(url: string, options?: ClientRequestOptions): Promise<ClientResponse>;
+	/** One queued turn for `url`'s host, as request() takes, that runs `task` instead of fetch. */
+	slot<T>(url: string, task: SlotTask<T>, options: SlotOptions): Promise<T>;
 };
 
 export type ClientConfig = {
@@ -120,6 +136,44 @@ async function readCapped(response: Response): Promise<string> {
 	return parts.join('');
 }
 
+/**
+ * work(signal, extend) raced against one deadline of `ms`. At the deadline the result
+ * rejects ClientError 'timeout' and the signal aborts, whether or not work settles.
+ * extend(more) moves the deadline `more` ms later.
+ */
+async function withDeadline<T>(
+	ms: number,
+	label: string,
+	work: (signal: AbortSignal, extend: (more: number) => void) => Promise<T>
+): Promise<T> {
+	const controller = new AbortController();
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let extra = 0;
+	const deadline = new Promise<never>((_, reject) => {
+		const expire = () => {
+			if (extra > 0) {
+				timer = setTimeout(expire, extra);
+				extra = 0;
+				return;
+			}
+			// Rejected before the abort: work that settles from its abort listener must not win the race.
+			reject(new ClientError('timeout', `${label} timed out after ${ms}ms`));
+			controller.abort();
+		};
+		timer = setTimeout(expire, ms);
+	});
+	try {
+		return await Promise.race([
+			work(controller.signal, (more) => {
+				extra += more;
+			}),
+			deadline
+		]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
 /** The next hop's absolute URL, or a 'redirect_refused' rejection. */
 function nextHop(
 	response: Response,
@@ -155,23 +209,29 @@ export function createRateLimitedClient(
 	const lastSettled = new Map<string, number>();
 	let tail: Promise<unknown> = Promise.resolve();
 
-	async function waitForHost(host: string) {
+	/** How long a turn to `host` must still wait for its gap; 0 or less: none. */
+	function gapLeft(host: string): number {
 		const last = lastSettled.get(host);
-		if (last === undefined) return;
-		const startAt = last + minGapMs + random() * jitterMs;
-		const wait = startAt - now();
+		if (last === undefined) return 0;
+		return last + minGapMs + random() * jitterMs - now();
+	}
+
+	async function waitForHost(host: string) {
+		const wait = gapLeft(host);
 		if (wait > 0) await sleep(wait);
 	}
 
 	/**
 	 * The request and, unless redirect is 'manual' or 'error', each redirect hop in
-	 * turn. Every host the chain reaches is added to `visited`.
+	 * turn. Every host the chain reaches is added to `visited`; a hop to a host not
+	 * yet visited first waits out that host's gap, and the deadline moves by the wait.
 	 */
 	async function exchange(
 		url: string,
 		opts: ClientRequestOptions,
 		signal: AbortSignal,
-		visited: Set<string>
+		visited: Set<string>,
+		extend: (more: number) => void
 	): Promise<ClientResponse> {
 		const follow = (opts.redirect ?? 'follow') === 'follow';
 		const startHost = new URL(url).host;
@@ -179,9 +239,18 @@ export function createRateLimitedClient(
 		let current = url;
 		let response: Response;
 		for (let hops = 0; ; hops++) {
+			const host = new URL(current).host;
+			if (!visited.has(host)) {
+				const wait = gapLeft(host);
+				if (wait > 0) {
+					// Queue time, not request time: it doesn't count toward the deadline.
+					extend(wait);
+					await sleep(wait);
+				}
+			}
 			// Past the deadline the chain is abandoned: it must not go on to request a hop.
 			signal.throwIfAborted();
-			visited.add(new URL(current).host);
+			visited.add(host);
 			response = await fetchImpl(current, {
 				method: opts.method ?? 'GET',
 				headers: opts.headers,
@@ -211,26 +280,22 @@ export function createRateLimitedClient(
 		opts: ClientRequestOptions,
 		visited: Set<string>
 	): Promise<ClientResponse> {
-		const controller = new AbortController();
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const deadline = new Promise<never>((_, reject) => {
-			timer = setTimeout(() => {
-				controller.abort();
-				reject(new ClientError('timeout', `request timed out after ${timeoutMs}ms`));
-			}, timeoutMs);
-		});
 		try {
-			return await Promise.race([exchange(url, opts, controller.signal, visited), deadline]);
+			return await withDeadline(timeoutMs, 'request', (signal, extend) =>
+				exchange(url, opts, signal, visited, extend)
+			);
 		} catch (error) {
 			if (error instanceof ClientError) throw error;
 			const detail = error instanceof Error ? error.message : String(error);
 			throw new ClientError('network', `request failed: ${detail}`, { cause: error });
-		} finally {
-			clearTimeout(timer);
 		}
 	}
 
-	async function run(url: string, opts: ClientRequestOptions): Promise<ClientResponse> {
+	/**
+	 * One turn: waits out `url`'s host gap, runs `work`, then records the settle time
+	 * of every host `work` added to `visited` (the starting host included).
+	 */
+	async function turn<T>(url: string, work: (visited: Set<string>) => Promise<T>): Promise<T> {
 		let host: string;
 		try {
 			host = new URL(url).host;
@@ -240,7 +305,7 @@ export function createRateLimitedClient(
 		await waitForHost(host);
 		const visited = new Set([host]);
 		try {
-			return await perform(url, opts, visited);
+			return await work(visited);
 		} finally {
 			// Every host a redirect chain reached waits out its own gap from here.
 			const settledAt = now();
@@ -248,12 +313,22 @@ export function createRateLimitedClient(
 		}
 	}
 
+	function enqueue<T>(job: () => Promise<T>): Promise<T> {
+		const result = tail.then(job);
+		// A rejected request must never wedge the queue.
+		tail = result.catch(() => undefined);
+		return result;
+	}
+
 	return {
 		request(url, opts = {}) {
-			const result = tail.then(() => run(url, opts));
-			// A rejected request must never wedge the queue.
-			tail = result.catch(() => undefined);
-			return result;
+			return enqueue(() => turn(url, (visited) => perform(url, opts, visited)));
+		},
+		slot(url, task, { timeoutMs: slotTimeoutMs }) {
+			// The task's own rejection is passed on unwrapped; only the deadline is the client's.
+			return enqueue(() =>
+				turn(url, () => withDeadline(slotTimeoutMs, 'slot', (signal) => task(signal)))
+			);
 		}
 	};
 }
