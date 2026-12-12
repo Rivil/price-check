@@ -122,6 +122,22 @@
           "what": "fail-closed allow-list for the hidden browser's requests, navigations, permissions and downloads"
         }
       ]
+    },
+    "t-9": {
+      "files": [
+        "src/desktop/browser-seam.ts",
+        "src/desktop/browser-seam.spec.ts"
+      ],
+      "commit": "a1c8472",
+      "completed_at": "2026-12-12T21:54:26.241492Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "takeBrowserTestOrigin",
+          "loc": "src/desktop/browser-seam.ts:53",
+          "what": "reads and removes the e2e fixture origin; refused when packaged"
+        }
+      ]
     }
   },
   "reviews": {
@@ -290,6 +306,26 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The tests are thorough: host look-alikes, userinfo, IDN and punycode, loopback forms, strict test-origin parsing with a fixed error message that doesn't repeat the value, and compile-time checks that the real Session and WebContents fit the structural types.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-9": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "takeBrowserTestOrigin reads the env value before the isPackaged check (it has to, to delete it in both cases), but does not inspect it until after; this matches the record's 'checked first' intent and the 'removed from env' contract",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "the 'agrees with createBrowserPolicy' table test keeps the seam's duplicated loopback check in step with browser-policy.ts parseTestOrigin, so the two validators cannot drift apart without a test failing",
           "resolution": "non-blocking, left"
         }
       ]

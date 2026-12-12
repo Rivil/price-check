@@ -172,7 +172,7 @@ test_contract = [
   "if https://, a host name, localhost, a path or a non-loopback IP is accepted, 'loopback origin only' fails; the refusal message names the variable, never its value",
   "if browser-seam.ts gains any import, its 'no imports' check fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-10"
