@@ -97,7 +97,7 @@ test_contract = [
 preconditions = [
   { run = "node -e \"const vm=require('node:vm');const f=()=>{for(;;){}};try{vm.runInNewContext('f()',{f},{timeout:50})}catch(e){process.exit(e.code==='ERR_SCRIPT_EXECUTION_TIMEOUT'?0:1)}process.exit(1)\"", why = "The guard rests on vm's timeout ending a function from the outer realm. Observed exit 0 at plan time; if it fails here, stop and re-plan with the pre-scan fallback." },
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-6"

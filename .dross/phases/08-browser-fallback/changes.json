@@ -52,6 +52,22 @@
           "what": "one request plus each checked redirect hop under one deadline, body read through the size cap"
         }
       ]
+    },
+    "t-5": {
+      "files": [
+        "src/lib/server/shops/parse-guard.ts",
+        "src/lib/server/shops/parse-guard.spec.ts"
+      ],
+      "commit": "e1819e6",
+      "completed_at": "2026-12-12T21:26:34.478856Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "guardedParse",
+          "loc": "src/lib/server/shops/parse-guard.ts:58",
+          "what": "byte cap and vm timeout around a page parse"
+        }
+      ]
     }
   },
   "reviews": {
@@ -126,6 +142,26 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "r-04 (pnpm lint and pnpm check green) can't be checked from the diff",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-5": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "fn's errors are caught in the caller's realm and passed back as the script's value, so any throw from runInNewContext is vm's own; the lookalike-code and timeoutMs:0 cases in 'other errors pass through' test this directly",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "guardedParse is not yet called by any adapter or by the browser path; the diff does not claim that wiring for c-6, so it is left to a sibling task",
           "resolution": "non-blocking, left"
         }
       ]
