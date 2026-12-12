@@ -18,6 +18,22 @@
         }
       ]
     },
+    "t-10": {
+      "files": [
+        "src/lib/server/shops/http-client.ts",
+        "src/lib/server/shops/http-client.spec.ts"
+      ],
+      "commit": "aa8aa45",
+      "completed_at": "2026-12-12T22:09:21.688048Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "slot",
+          "loc": "src/lib/server/shops/http-client.ts:327",
+          "what": "queued, gap-respecting turn for a browser load with its own timeout and abort signal"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -164,6 +180,42 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "test_contract is met by the existing 'every phase allowlisted' test in scripts/gitleaks-config.spec.ts:57-75, which checks paths for the exact anchored string per phase with a spec.toml; the added .gitleaks.toml row matches it exactly",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-10": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "When a slot times out, the queue moves on even if the task ignores the abort. A browser load that doesn't honour its signal could then overlap the next turn. The task record asks for this ('whether or not the task settles'), so the caller has to honour the signal, which SlotTask's doc comment says.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-8",
+          "text": "The test contract names an 'existing' spec to extend to slots, but this is a new spec with the same name inside describe('slot') (http-client.spec.ts:1198); no older spec with that name remains. It checks a rejected slot, a slot task that throws synchronously, an invalid URL, then a request and a slot that follow, so the contract line is met.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "withDeadline's extend() pushes the timer back by each hop's gap wait, so the time spent waiting doesn't count toward the request's deadline. The new hop spec pins the result (hungAt 18000).",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In http-client.ts enqueue(), the swallowed rejection (tail = result.catch(() =\u003e undefined)) has a comment giving the reason, and the caller still gets the rejection through result.",
           "resolution": "non-blocking, left"
         }
       ]
