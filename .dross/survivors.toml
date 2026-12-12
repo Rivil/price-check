@@ -6730,3 +6730,2955 @@
   line = 609
   category = "wp-equivalent-06"
   accepted_in = "06-remediate-security"
+
+[[accepted]]
+  key = "d90a7a07052fca18"
+  file = "scripts/build-desktop.ts"
+  op = "StringLiteral"
+  text = "logLevel: input.address ? 'silent' : (input.logLevel ?? 'silent')"
+  line = 101
+  accepted_in = "07-error-reporting"
+  reason = "harmless: an address-less build with no logLevel falls back to esbuild's default 'warning' instead of 'silent', so esbuild warnings may print; no address is involved (runCli sets logLevel itself)"
+
+[[accepted]]
+  key = "d9c60a27fa6f51b8"
+  file = "scripts/build-desktop.ts"
+  op = "BlockStatement"
+  text = "function parseCliArgs(argv: string[]): CliArgs | null {"
+  line = 112
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "bfabb2bf5b4f9e2d"
+  file = "scripts/build-desktop.ts"
+  op = "ArrowFunction"
+  text = "if (argv.some((arg) => arg.includes('://'))) return null;"
+  line = 114
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "194aaa14fbaad5e3"
+  file = "scripts/build-desktop.ts"
+  op = "ConditionalExpression"
+  text = "if (argv.some((arg) => arg.includes('://'))) return null;"
+  line = 114
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "e531bd695559bd0a"
+  file = "scripts/build-desktop.ts"
+  op = "MethodExpression"
+  text = "if (argv.some((arg) => arg.includes('://'))) return null;"
+  line = 114
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "fe359592cd858214"
+  file = "scripts/build-desktop.ts"
+  op = "StringLiteral"
+  text = "if (argv.some((arg) => arg.includes('://'))) return null;"
+  line = 114
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "97564c3c1412062e"
+  file = "scripts/build-desktop.ts"
+  op = "BooleanLiteral"
+  text = "allowPositionals: true,"
+  line = 119
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "484693f6748eee03"
+  file = "scripts/build-desktop.ts"
+  op = "ObjectLiteral"
+  text = "options: { 'require-address': { type: 'boolean' }, outfile: { type: 'string' } }"
+  line = 120
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "be150c2e0cb6fdb0"
+  file = "scripts/build-desktop.ts"
+  op = "StringLiteral"
+  text = "options: { 'require-address': { type: 'boolean' }, outfile: { type: 'string' } }"
+  line = 120
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "9bcab80848d9b153"
+  file = "scripts/build-desktop.ts"
+  op = "ConditionalExpression"
+  text = "if (positionals.length > 1) return null;"
+  line = 128
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "675d69379dec1ae8"
+  file = "scripts/build-desktop.ts"
+  op = "EqualityOperator"
+  text = "if (positionals.length > 1) return null;"
+  line = 128
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "7e7fb2c4f7101089"
+  file = "scripts/build-desktop.ts"
+  op = "LogicalOperator"
+  text = "const entry = positionals[0] ?? DEFAULT_ENTRY;"
+  line = 129
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "a7af2e24023f2d4d"
+  file = "scripts/build-desktop.ts"
+  op = "LogicalOperator"
+  text = "const outfile = values.outfile ?? OUTFILE;"
+  line = 130
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "1284bf2e1e3463c2"
+  file = "scripts/build-desktop.ts"
+  op = "ConditionalExpression"
+  text = "if (resolve(ROOT, entry) === resolve(ROOT, outfile)) return null;"
+  line = 132
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "7c50591601936526"
+  file = "scripts/build-desktop.ts"
+  op = "EqualityOperator"
+  text = "if (resolve(ROOT, entry) === resolve(ROOT, outfile)) return null;"
+  line = 132
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "e353b5e80a1ae381"
+  file = "scripts/build-desktop.ts"
+  op = "BooleanLiteral"
+  text = "return { entry, outfile, requireAddress: values['require-address'] ?? false };"
+  line = 133
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "3652e19c512b408a"
+  file = "scripts/build-desktop.ts"
+  op = "LogicalOperator"
+  text = "return { entry, outfile, requireAddress: values['require-address'] ?? false };"
+  line = 133
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "15165e3ba8be1578"
+  file = "scripts/build-desktop.ts"
+  op = "ObjectLiteral"
+  text = "return { entry, outfile, requireAddress: values['require-address'] ?? false };"
+  line = 133
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "37dc00e46d8f9345"
+  file = "scripts/build-desktop.ts"
+  op = "StringLiteral"
+  text = "return { entry, outfile, requireAddress: values['require-address'] ?? false };"
+  line = 133
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "380a4b06c367663e"
+  file = "scripts/build-desktop.ts"
+  op = "LogicalOperator"
+  text = "const address = (env[REPORT_ADDRESS_ENV] ?? '').trim();"
+  line = 139
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "24accf16874529e7"
+  file = "scripts/build-desktop.ts"
+  op = "MethodExpression"
+  text = "const address = (env[REPORT_ADDRESS_ENV] ?? '').trim();"
+  line = 139
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "0bcd2fa3b795d236"
+  file = "scripts/build-desktop.ts"
+  op = "StringLiteral"
+  text = "const address = (env[REPORT_ADDRESS_ENV] ?? '').trim();"
+  line = 139
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "a559ae9e79001ac9"
+  file = "scripts/build-desktop.ts"
+  op = "ConditionalExpression"
+  text = "if (!args) {"
+  line = 144
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "1c52968ef2def130"
+  file = "scripts/build-desktop.ts"
+  op = "BlockStatement"
+  text = "if (requireAddress || address) {"
+  line = 150
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "b7f495c615000ecd"
+  file = "scripts/build-desktop.ts"
+  op = "ConditionalExpression"
+  text = "if (requireAddress || address) {"
+  line = 150
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "312278409c400390"
+  file = "scripts/build-desktop.ts"
+  op = "LogicalOperator"
+  text = "if (requireAddress || address) {"
+  line = 150
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "ca7a2395a87450ed"
+  file = "scripts/build-desktop.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 154
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "af89f282ef0d7241"
+  file = "scripts/build-desktop.ts"
+  op = "BooleanLiteral"
+  text = "rmSync(resolve(ROOT, outfile), { force: true });"
+  line = 155
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "0f3253281b79f9af"
+  file = "scripts/build-desktop.ts"
+  op = "ObjectLiteral"
+  text = "rmSync(resolve(ROOT, outfile), { force: true });"
+  line = 155
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "ec16ab2b4c537036"
+  file = "scripts/build-desktop.ts"
+  op = "BlockStatement"
+  text = "} catch (err) {"
+  line = 156
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "03ef0dbef83ed97b"
+  file = "scripts/build-desktop.ts"
+  op = "StringLiteral"
+  text = "console.error(`build:desktop: cannot replace ${outfile}: ${(err as Error).message}`);"
+  line = 157
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "c0150dd44bdd5d26"
+  file = "scripts/build-desktop.ts"
+  op = "BlockStatement"
+  text = "if (requireAddress && !address) {"
+  line = 161
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "db4787cb238ff89d"
+  file = "scripts/build-desktop.ts"
+  op = "BooleanLiteral"
+  text = "if (requireAddress && !address) {"
+  line = 161
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "6eadccab4db4fda6"
+  file = "scripts/build-desktop.ts"
+  op = "ConditionalExpression"
+  text = "if (requireAddress && !address) {"
+  line = 161
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "aec9078800db176a"
+  file = "scripts/build-desktop.ts"
+  op = "LogicalOperator"
+  text = "if (requireAddress && !address) {"
+  line = 161
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "fd3d090f6fb1a311"
+  file = "scripts/build-desktop.ts"
+  op = "StringLiteral"
+  text = "`build:desktop: ${REPORT_ADDRESS_ENV} is not set, and --require-address needs it`"
+  line = 163
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "599038f359992b7a"
+  file = "scripts/build-desktop.ts"
+  op = "BlockStatement"
+  text = "if (address && !parseReportAddress(address)) {"
+  line = 167
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "026d210823499fd9"
+  file = "scripts/build-desktop.ts"
+  op = "BooleanLiteral"
+  text = "if (address && !parseReportAddress(address)) {"
+  line = 167
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "2100d42941be6277"
+  file = "scripts/build-desktop.ts"
+  op = "ConditionalExpression"
+  text = "if (address && !parseReportAddress(address)) {"
+  line = 167
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "771d1b5791d0b8d3"
+  file = "scripts/build-desktop.ts"
+  op = "LogicalOperator"
+  text = "if (address && !parseReportAddress(address)) {"
+  line = 167
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "ff1f663baf570184"
+  file = "scripts/build-desktop.ts"
+  op = "StringLiteral"
+  text = "console.error(`build:desktop: ${REPORT_ADDRESS_ENV} is set, but not to a valid report address`);"
+  line = 168
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "6acafb3db7331d64"
+  file = "scripts/build-desktop.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 172
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "75f5e3b18e4de398"
+  file = "scripts/build-desktop.ts"
+  op = "ObjectLiteral"
+  text = "await build({"
+  line = 176
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "3259dc1af017d5d5"
+  file = "scripts/build-desktop.ts"
+  op = "ObjectLiteral"
+  text = "...desktopBuildOptions({"
+  line = 177
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "928387f8be7ba90a"
+  file = "scripts/build-desktop.ts"
+  op = "ConditionalExpression"
+  text = "address: address && ADDRESS_STAND_IN,"
+  line = 180
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "6db5f7a26ab7a3e2"
+  file = "scripts/build-desktop.ts"
+  op = "LogicalOperator"
+  text = "address: address && ADDRESS_STAND_IN,"
+  line = 180
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "3fb7149f29be3f62"
+  file = "scripts/build-desktop.ts"
+  op = "BooleanLiteral"
+  text = "write: !address"
+  line = 181
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "c2e6930edfa7621c"
+  file = "scripts/build-desktop.ts"
+  op = "StringLiteral"
+  text = "logLevel: 'warning'"
+  line = 183
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: esbuild turns an empty logLevel into its build default, 'warning' (buildLogLevelDefault, esbuild 0.28.2)"
+
+[[accepted]]
+  key = "c6e9d23c0fa3989b"
+  file = "scripts/build-desktop.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 185
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "71945300368b8a8c"
+  file = "scripts/build-desktop.ts"
+  op = "BlockStatement"
+  text = "if (address) {"
+  line = 189
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "e3c772e5ceaf3927"
+  file = "scripts/build-desktop.ts"
+  op = "ConditionalExpression"
+  text = "if (address) {"
+  line = 189
+  accepted_in = "07-error-reporting"
+  reason = "harmless: the 'false' variant is killed in the hand replay; 'true' makes an address-less run build a second time without an address, writing the same bundle"
+
+[[accepted]]
+  key = "230f6a50e83561fc"
+  file = "scripts/build-desktop.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 190
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "4078b40677d6a3ac"
+  file = "scripts/build-desktop.ts"
+  op = "ObjectLiteral"
+  text = "await buildDesktop({ entry, outfile, address });"
+  line = 191
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "17313a1e0d67889e"
+  file = "scripts/build-desktop.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 192
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "b24043618f2c2389"
+  file = "scripts/build-desktop.ts"
+  op = "StringLiteral"
+  text = "`build:desktop: the build failed with ${REPORT_ADDRESS_ENV} filled in; esbuild's message is withheld because it can quote the value`"
+  line = 195
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "ea917f57797e00d5"
+  file = "scripts/build-desktop.ts"
+  op = "StringLiteral"
+  text = "console.log(`build:desktop: ${entry} -> ${outfile}${address ? ', with a report address' : ''}`);"
+  line = 200
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "e1ba2c145a84313a"
+  file = "scripts/build-desktop.ts"
+  op = "ConditionalExpression"
+  text = "if (isEntry) process.exitCode = await runCli(process.argv.slice(2), process.env);"
+  line = 208
+  accepted_in = "07-error-reporting"
+  reason = "harmless: the 'false' variant is killed in the hand replay; 'true' differs only when the module is imported instead of run, which only its spec does, and the replayed spec passes"
+
+[[accepted]]
+  key = "df0013d03fdb7b2e"
+  file = "scripts/build-desktop.ts"
+  op = "MethodExpression"
+  text = "if (isEntry) process.exitCode = await runCli(process.argv.slice(2), process.env);"
+  line = 208
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: build-desktop.spec.ts runs the CLI in a child process (spawnSync) that Stryker can neither see for coverage nor activate a mutant in; the replayed spec fails"
+
+[[accepted]]
+  key = "493655d17a64f2f2"
+  file = "scripts/workflow-policy.ts"
+  op = "ArrayDeclaration"
+  text = "const out: number[] = [];"
+  line = 757
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: the extra string only enters the 'allowed' set, which is only ever asked about line numbers"
+
+[[accepted]]
+  key = "1231ecce32db20f6"
+  file = "scripts/workflow-policy.ts"
+  op = "BooleanLiteral"
+  text = "let inSteps = false;"
+  line = 762
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: line 760 already matched the job's id line, so the first loop pass resets inSteps whatever it started as"
+
+[[accepted]]
+  key = "4d735802901b8ede"
+  file = "scripts/workflow-policy.ts"
+  op = "OptionalChaining"
+  text = "if (!inSteps || !REPORT_ADDRESS_STEP.every((l, n) => job[i + n]?.text === l)) return;"
+  line = 765
+  accepted_in = "07-error-reporting"
+  reason = "fail-closed: job[i+n] is undefined only for a truncated address step with no address line; the mutant crashes ci:policy (non-zero), no secret passes"
+
+[[accepted]]
+  key = "705c953c649f87e2"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (next === undefined || /^ {0,6}(?!#)[!-~]/.test(next.text)) out.push(job[i + size - 1].line);"
+  line = 769
+  accepted_in = "07-error-reporting"
+  reason = "fail-closed: next is undefined only if the build:desktop step ends its job, which release.yml never does; the mutant crashes ci:policy instead of accepting, nothing leaks"
+
+[[accepted]]
+  key = "ad176f92e61f76ed"
+  file = "src/desktop/lifecycle.ts"
+  op = "OptionalChaining"
+  text = "deps.onStartupFailure?.(error);"
+  line = 339
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: main.ts:615, the only production caller, always passes onStartupFailure; a TypeError would be caught at :340 anyway"
+
+[[accepted]]
+  key = "13c0f8921e788827"
+  file = "src/desktop/lifecycle.ts"
+  op = "StringLiteral"
+  text = "console.error('desktop startup: recording the failure failed', message);"
+  line = 343
+  accepted_in = "07-error-reporting"
+  reason = "harmless: only the fixed prefix of a log line; the redacted data in the line is unchanged"
+
+[[accepted]]
+  key = "724821e1ebf87dfb"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "const reportAddress = resolveReportAddress({"
+  line = 315
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD (main.spec.ts and the specs that load main.ts fail); Stryker reported this static module-level mutant Survived with testsCompleted=0"
+
+[[accepted]]
+  key = "84773d276cf71db0"
+  file = "src/desktop/main.ts"
+  op = "ConditionalExpression"
+  text = "typeof __PRICE_CHECK_REPORT_ADDRESS__ === 'string' ? __PRICE_CHECK_REPORT_ADDRESS__ : undefined,"
+  line = 317
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD (main.spec.ts and the specs that load main.ts fail); Stryker reported this static module-level mutant Survived with testsCompleted=0"
+
+[[accepted]]
+  key = "c19513ef5760d3f7"
+  file = "src/desktop/main.ts"
+  op = "EqualityOperator"
+  text = "typeof __PRICE_CHECK_REPORT_ADDRESS__ === 'string' ? __PRICE_CHECK_REPORT_ADDRESS__ : undefined,"
+  line = 317
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD (main.spec.ts and the specs that load main.ts fail); Stryker reported this static module-level mutant Survived with testsCompleted=0"
+
+[[accepted]]
+  key = "e9fec2e3ca41e862"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "const trackedConsent: ReportConsent = {"
+  line = 372
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD (main.spec.ts and the specs that load main.ts fail); Stryker reported this static module-level mutant Survived with testsCompleted=0"
+
+[[accepted]]
+  key = "8bc34815526f84db"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "const reporter = createReporter({"
+  line = 382
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD (main.spec.ts and the specs that load main.ts fail); Stryker reported this static module-level mutant Survived with testsCompleted=0"
+
+[[accepted]]
+  key = "62c1565d370a42f6"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "client: reportAddress === null ? null : createReportClient(reportAddress, { appVersion }),"
+  line = 386
+  accepted_in = "07-error-reporting"
+  reason = "harmless: sends less: without appVersion the x-sentry-auth client name drops its version; the event's release still carries it"
+
+[[accepted]]
+  key = "77e0cbbe18481f5a"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "app.on('before-quit', () => void finishReporting());"
+  line = 419
+  accepted_in = "07-error-reporting"
+  reason = "harmless: exit() calls finishReporting too (main.ts:430), so the reporter still stops and the report files are still awaited before exit; only consented reports raised between before-quit and exit are not cut off early"
+
+[[accepted]]
+  key = "fdedef2850dff265"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "app.on('before-quit', () => void finishReporting());"
+  line = 419
+  accepted_in = "07-error-reporting"
+  reason = "harmless: as for the ArrowFunction on this line"
+
+[[accepted]]
+  key = "4ce53e5a43d28aae"
+  file = "src/desktop/main.ts"
+  op = "OptionalChaining"
+  text = "const code = (error as NodeJS.ErrnoException | undefined)?.code;"
+  line = 440
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: a null/undefined error throws inside the try and the catch returns 'unknown', the same result"
+
+[[accepted]]
+  key = "9918d08df9512930"
+  file = "src/desktop/main.ts"
+  op = "ConditionalExpression"
+  text = "return typeof code === 'string' && /^E[A-Z0-9_]+$/.test(code) ? code : 'unknown';"
+  line = 441
+  accepted_in = "07-error-reporting"
+  reason = "harmless: safeCode only shapes local stderr lines; these variants widen which .code string is printed; error codes are library constants (Node, fs, SQLite) with no personal data or address; reports never use it"
+
+[[accepted]]
+  key = "f8a82d62710e8b25"
+  file = "src/desktop/main.ts"
+  op = "LogicalOperator"
+  text = "return typeof code === 'string' && /^E[A-Z0-9_]+$/.test(code) ? code : 'unknown';"
+  line = 441
+  accepted_in = "07-error-reporting"
+  reason = "harmless: as for the ConditionalExpression on this line"
+
+[[accepted]]
+  key = "459f2cd8813e64d7"
+  file = "src/desktop/main.ts"
+  op = "Regex"
+  text = "return typeof code === 'string' && /^E[A-Z0-9_]+$/.test(code) ? code : 'unknown';"
+  line = 441
+  accepted_in = "07-error-reporting"
+  reason = "harmless: as for the ConditionalExpression on this line"
+
+[[accepted]]
+  key = "97c689a4792ae055"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "return typeof code === 'string' && /^E[A-Z0-9_]+$/.test(code) ? code : 'unknown';"
+  line = 441
+  accepted_in = "07-error-reporting"
+  reason = "harmless: the log says 'code ' instead of 'code unknown'; a constant, no data"
+
+[[accepted]]
+  key = "3f7df79d2a2f7062"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 442
+  accepted_in = "07-error-reporting"
+  reason = "harmless: reached only when reading .code throws; the log then says 'code undefined', no data"
+
+[[accepted]]
+  key = "5f353ccf4c81791a"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "return 'unknown';"
+  line = 443
+  accepted_in = "07-error-reporting"
+  reason = "harmless: as for line 442"
+
+[[accepted]]
+  key = "a42d51cfc05b3d36"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 460
+  accepted_in = "07-error-reporting"
+  reason = "harmless: only when Electron cannot resolve Documents; the save dialog then opens without a suggested name, and saving still works"
+
+[[accepted]]
+  key = "9c019c48d22c6b1d"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "} catch (error) {"
+  line = 477
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: reporter.diagnostics() is log.text(), JSON.stringify over named-field events, which cannot throw"
+
+[[accepted]]
+  key = "4e6ddf9ec402e9e5"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "console.error(`desktop startup: preparing the diagnostics failed (${safeCode(error)})`);"
+  line = 478
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: as for line 477, and log wording only"
+
+[[accepted]]
+  key = "a52cf7e699055e96"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "writeFileSync(file, text, 'utf8');"
+  line = 485
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: writeFileSync with encoding '' encodes as utf8, the same bytes"
+
+[[accepted]]
+  key = "5010b2facc910855"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "console.error(`desktop startup: saving the diagnostics failed (${safeCode(error)})`);"
+  line = 487
+  accepted_in = "07-error-reporting"
+  reason = "harmless: an empty log line instead of fixed text plus a safe code; nothing leaks"
+
+[[accepted]]
+  key = "46324ca706b58758"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "console.error(`[updater] ${message}`, error ?? '');"
+  line = 528
+  accepted_in = "07-error-reporting"
+  reason = "harmless: a constant trailing log argument instead of ''; no data"
+
+[[accepted]]
+  key = "cd97e3421f5dfc9e"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "console.error(`desktop startup: closing the server failed (${loggedError(closeError)})`);"
+  line = 635
+  accepted_in = "07-error-reporting"
+  reason = "harmless: log wording only on a close failure; the line carries only the type and a safe code"
+
+[[accepted]]
+  key = "e7b7d507731269ca"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "console.log(`[desktop] listening on ${server.origin}`);"
+  line = 640
+  accepted_in = "07-error-reporting"
+  reason = "killed outside vitest: the packaged launcher waits for this line (LISTENING, e2e/packaged/launch-packaged.ts:124); packaged smoke green on Linux, macOS, Windows in CI 48893641185"
+
+[[accepted]]
+  key = "b1c647371d20d899"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "{ Tray, Menu, platform: process.platform },"
+  line = 647
+  accepted_in = "07-error-reporting"
+  reason = "killed outside vitest: createTray calls new deps.Tray (tray.ts:95), which throws with {} and fails startup; desktop and packaged e2e green on all three OSes in CI 48893641185 (main.spec mocks tray.ts)"
+
+[[accepted]]
+  key = "e46232e951e6e208"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "{ ...actions, loginItem, iconDir: ICON_DIR }"
+  line = 648
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
+
+[[accepted]]
+  key = "928fc74e03381ec0"
+  file = "src/desktop/main.ts"
+  op = "ConditionalExpression"
+  text = "if (outcome !== 'started') return;"
+  line = 670
+  accepted_in = "07-error-reporting"
+  reason = "harmless: on 'failed' and 'second-instance' restartToUpdate is still null (createTray never ran), so only the app menu is installed in a process that is already exiting"
+
+[[accepted]]
+  key = "1e55f70f4864b9f8"
+  file = "src/desktop/main.ts"
+  op = "LogicalOperator"
+  text = "if (app.isPackaged && updater && restartToUpdate) {"
+  line = 672
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
+
+[[accepted]]
+  key = "6983b89366303ef6"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "publishUpdaterHandle({"
+  line = 674
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
+
+[[accepted]]
+  key = "ee2db73200b68f6b"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "status: () => updater.status(),"
+  line = 675
+  accepted_in = "07-error-reporting"
+  reason = "harmless: nothing in src or e2e reads the published updater handle's status (only updater.spec reads the handle it publishes itself; harness.e2e checks it is absent unpackaged)"
+
+[[accepted]]
+  key = "24d98b467f3607b4"
+  file = "src/desktop/main.ts"
+  op = "ArrowFunction"
+  text = "checkNow: () => updater.checkNow()"
+  line = 677
+  accepted_in = "07-error-reporting"
+  reason = "harmless: as for line 675, for checkNow"
+
+[[accepted]]
+  key = "9a9e3e87cc3dae26"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "} catch (boxError) {"
+  line = 691
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: showStartupDialog throws only if Electron's showErrorBox throws inside showStartupError's fallback; exit(1) still follows"
+
+[[accepted]]
+  key = "73ccc71947ffcaf5"
+  file = "src/desktop/main.ts"
+  op = "StringLiteral"
+  text = "console.error(`desktop startup: showing the error failed (${loggedError(boxError)})`);"
+  line = 692
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: as for line 691, and log wording only"
+
+[[accepted]]
+  key = "f43fd3fabcc28f50"
+  file = "src/desktop/rejection-observer.ts"
+  op = "StringLiteral"
+  text = "'throwing inside of an async function without a catch block, ' +"
+  line = 30
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "22b6dd00caba6279"
+  file = "src/desktop/rejection-observer.ts"
+  op = "StringLiteral"
+  text = "'or by rejecting a promise which was not handled with .catch(). ' +"
+  line = 31
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "d6310ea7682bc06f"
+  file = "src/desktop/rejection-observer.ts"
+  op = "StringLiteral"
+  text = "'To terminate the node process on unhandled promise ' +"
+  line = 32
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "1162f8850abc3289"
+  file = "src/desktop/rejection-observer.ts"
+  op = "StringLiteral"
+  text = "'rejection, use the CLI flag `--unhandled-rejections=strict` (see ' +"
+  line = 33
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "88655f68aff87d9c"
+  file = "src/desktop/rejection-observer.ts"
+  op = "StringLiteral"
+  text = "'https://nodejs.org/api/cli.html#cli_unhandled_rejections_mode). ' +"
+  line = 34
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "71d7701f34ab63c0"
+  file = "src/desktop/rejection-observer.ts"
+  op = "StringLiteral"
+  text = "this.stack = `${WARNING_NAME}: ${this.message}`;"
+  line = 38
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "a137ccad069db0be"
+  file = "src/desktop/rejection-observer.ts"
+  op = "BlockStatement"
+  text = "if (reason === null || (typeof reason !== 'object' && typeof reason !== 'function')) {"
+  line = 53
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "3d9eee1c9de193cd"
+  file = "src/desktop/rejection-observer.ts"
+  op = "ConditionalExpression"
+  text = "if (reason === null || (typeof reason !== 'object' && typeof reason !== 'function')) {"
+  line = 53
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child; the one variant that survives the replay (reason === null -> false) is equivalent: Symbol.keyFor(null) throws 'null is not a symbol', which slices to 'null' = String(null)"
+
+[[accepted]]
+  key = "3e8da5871fd948f0"
+  file = "src/desktop/rejection-observer.ts"
+  op = "EqualityOperator"
+  text = "if (reason === null || (typeof reason !== 'object' && typeof reason !== 'function')) {"
+  line = 53
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "599d6b59b07877de"
+  file = "src/desktop/rejection-observer.ts"
+  op = "LogicalOperator"
+  text = "if (reason === null || (typeof reason !== 'object' && typeof reason !== 'function')) {"
+  line = 53
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "489f04fdfd47d2e8"
+  file = "src/desktop/rejection-observer.ts"
+  op = "StringLiteral"
+  text = "if (reason === null || (typeof reason !== 'object' && typeof reason !== 'function')) {"
+  line = 53
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "233d366455912e45"
+  file = "src/desktop/rejection-observer.ts"
+  op = "ConditionalExpression"
+  text = "if (message.endsWith(NOT_A_SYMBOL)) return message.slice(0, -NOT_A_SYMBOL.length);"
+  line = 61
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: Symbol.keyFor on a non-symbol always throws V8's '… is not a symbol'; differs only if V8 rewords that error (replay: survives, as expected)"
+
+[[accepted]]
+  key = "907dfbf6dd2b6810"
+  file = "src/desktop/rejection-observer.ts"
+  op = "LogicalOperator"
+  text = "return typeof reason === 'object' && reason !== null && Object.hasOwn(reason, 'stack');"
+  line = 68
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "e5a69ae432f301a6"
+  file = "src/desktop/rejection-observer.ts"
+  op = "ConditionalExpression"
+  text = "if (hasOwnStack(reason)) {"
+  line = 85
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: rejection-observer.spec.ts's child-process scenarios fail (they compare stderr with a child that has no listener); Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "8304791f19b1f848"
+  file = "src/desktop/report-address.ts"
+  op = "StringLiteral"
+  text = "if (isPackaged || override === undefined) return parseReportAddress(baked ?? '');"
+  line = 96
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: with no baked address parseReportAddress returns null for '' and for any non-URL text alike"
+
+[[accepted]]
+  key = "cec75980bf12efb9"
+  file = "src/desktop/report-client.ts"
+  op = "Regex"
+  text = "const VERSION = /^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}(?:-rc\\.\\d{1,3})?$/;"
+  line = 25
+  accepted_in = "07-error-reporting"
+  reason = "unreachable/harmless: the version is app.getVersion() (package.json, valid semver for electron-builder), so no prefix can reach it; the width mutants only make it stricter, falling back to the bare client name"
+
+[[accepted]]
+  key = "8e0dd9f16e9b069f"
+  file = "src/desktop/report-client.ts"
+  op = "ConditionalExpression"
+  text = "if (body === null || signal.aborted) return 'dropped';"
+  line = 55
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: a null body throws on body.length inside the try, so the send is dropped before any connection, as before"
+
+[[accepted]]
+  key = "e17f90b8fb8a47e7"
+  file = "src/desktop/report-client.ts"
+  op = "StringLiteral"
+  text = "if (url.username || url.password) throw new Error('credentials in the endpoint');"
+  line = 90
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: the error's message is never read; the catch swallows it and the send is dropped"
+
+[[accepted]]
+  key = "b6e561b077a0db51"
+  file = "src/desktop/report-client.ts"
+  op = "BooleanLiteral"
+  text = "const agent = new Agent({ keepAlive: false, autoSelectFamily: false });"
+  line = 96
+  accepted_in = "07-error-reporting"
+  reason = "harmless: keepAlive only adds TCP probes on a fresh, unref'd, destroyed-at-end socket; connection: close still goes out (report-client.spec.ts:208)"
+
+[[accepted]]
+  key = "bed8ccb3b80aceee"
+  file = "src/desktop/report-client.ts"
+  op = "ArrowFunction"
+  text = "request.on('socket', (socket) => socket.unref());"
+  line = 112
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: report-client.spec.ts's child-process quit test fails; Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "becd2c50733b7f3b"
+  file = "src/desktop/report-client.ts"
+  op = "StringLiteral"
+  text = "request.on('socket', (socket) => socket.unref());"
+  line = 112
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD: report-client.spec.ts's child-process quit test fails; Stryker cannot activate a mutant in that child"
+
+[[accepted]]
+  key = "b011f5d5abf87ddb"
+  file = "src/desktop/report-consent.ts"
+  op = "OptionalChaining"
+  text = "const code = (error as NodeJS.ErrnoException | undefined)?.code;"
+  line = 68
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: only differs when a thrown value is null/undefined; fs throws Error objects"
+
+[[accepted]]
+  key = "d97b1de84e0af655"
+  file = "src/desktop/report-consent.ts"
+  op = "ConditionalExpression"
+  text = "return typeof code === 'string' && /^E[A-Z0-9_]+$/.test(code) ? code : 'unknown';"
+  line = 69
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: RegExp.test stringifies a non-string code, so undefined and numbers still give 'unknown'"
+
+[[accepted]]
+  key = "0cd6004b6dcf4731"
+  file = "src/desktop/report-consent.ts"
+  op = "Regex"
+  text = "return typeof code === 'string' && /^E[A-Z0-9_]+$/.test(code) ? code : 'unknown';"
+  line = 69
+  accepted_in = "07-error-reporting"
+  reason = "harmless: safeCode only shapes a local console.warn; dropping the anchor widens which fs .code text is printed, and fs codes carry no personal data or address; nothing reaches a report"
+
+[[accepted]]
+  key = "3f3582c86bd57826"
+  file = "src/desktop/report-consent.ts"
+  op = "StringLiteral"
+  text = "contents = fs.readFileSync(file, 'utf8');"
+  line = 76
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: readFileSync with encoding '' returns a Buffer and JSON.parse decodes it as the same UTF-8 text"
+
+[[accepted]]
+  key = "48710e9bc239bfd2"
+  file = "src/desktop/report-consent.ts"
+  op = "OptionalChaining"
+  text = "if ((error as NodeJS.ErrnoException | undefined)?.code !== 'ENOENT') {"
+  line = 79
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: only differs when a thrown value is null/undefined; fs throws Error objects"
+
+[[accepted]]
+  key = "2c7037abcfd1c39e"
+  file = "src/desktop/report-consent.ts"
+  op = "BlockStatement"
+  text = "async function syncDir(dir: string, fs: ConsentFs): Promise<void> {"
+  line = 98
+  accepted_in = "07-error-reporting"
+  reason = "durability only: skips the folder fsync after the rename, which matters only across a power loss; no criterion covers crash durability"
+
+[[accepted]]
+  key = "e93872d59e5736ea"
+  file = "src/desktop/report-consent.ts"
+  op = "ConditionalExpression"
+  text = "if (process.platform === 'win32') return;"
+  line = 99
+  accepted_in = "07-error-reporting"
+  reason = "durability only: same folder-fsync skip as line 98 (on Windows it already fails and is caught)"
+
+[[accepted]]
+  key = "53773819770bbed3"
+  file = "src/desktop/report-consent.ts"
+  op = "EqualityOperator"
+  text = "if (process.platform === 'win32') return;"
+  line = 99
+  accepted_in = "07-error-reporting"
+  reason = "durability only: same folder-fsync skip as line 98"
+
+[[accepted]]
+  key = "61943703bea0fd7c"
+  file = "src/desktop/report-consent.ts"
+  op = "BooleanLiteral"
+  text = "return false;"
+  line = 141
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: only a 'yes' reaches this line and storeYes re-checks stillWanted() at :199, which is still false, so it returns false either way"
+
+[[accepted]]
+  key = "7fed43dc1e9cdb3b"
+  file = "src/desktop/report-consent.ts"
+  op = "BooleanLiteral"
+  text = "await fs.rm(temp, { force: true }).catch(() => undefined);"
+  line = 146
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: rm of an existing temp file is the same with or without force; a missing one throws ENOENT, which .catch swallows"
+
+[[accepted]]
+  key = "a454989515c809fa"
+  file = "src/desktop/report-consent.ts"
+  op = "ObjectLiteral"
+  text = "await fs.rm(temp, { force: true }).catch(() => undefined);"
+  line = 146
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: as for the BooleanLiteral on this line"
+
+[[accepted]]
+  key = "a339cbde05812587"
+  file = "src/desktop/report-consent.ts"
+  op = "BooleanLiteral"
+  text = "await fs.rm(file, { force: true });"
+  line = 152
+  accepted_in = "07-error-reporting"
+  reason = "harmless: differs only when a failed 'no' finds no answer file: two extra warnings, still no file, which reads as unset"
+
+[[accepted]]
+  key = "981879e9a30f5f26"
+  file = "src/desktop/report-consent.ts"
+  op = "ObjectLiteral"
+  text = "await fs.rm(file, { force: true });"
+  line = 152
+  accepted_in = "07-error-reporting"
+  reason = "harmless: as for the BooleanLiteral on this line"
+
+[[accepted]]
+  key = "1cd71ad0e855b426"
+  file = "src/desktop/report-consent.ts"
+  op = "BlockStatement"
+  text = "} finally {"
+  line = 162
+  accepted_in = "07-error-reporting"
+  reason = "harmless: drops the close() in discardFile's finally after truncate and sync; a handle leaks until GC on a path where writes already fail; the answer on disk is unchanged"
+
+[[accepted]]
+  key = "7bcab2174236e649"
+  file = "src/desktop/report-consent.ts"
+  op = "ArrayDeclaration"
+  text = "const listeners: (() => void)[] = [];"
+  line = 176
+  accepted_in = "07-error-reporting"
+  reason = "harmless: seeds the listener list with a string, which throws inside the per-listener try; real listeners still run, one extra warning"
+
+[[accepted]]
+  key = "cea38f462121deb1"
+  file = "src/desktop/report-consent.ts"
+  op = "StringLiteral"
+  text = "console.warn(`[desktop] the report answer could not be saved (${safeCode(error)})`);"
+  line = 194
+  accepted_in = "07-error-reporting"
+  reason = "harmless: warning text only; the failed 'yes' still returns false"
+
+[[accepted]]
+  key = "f00c596a14134394"
+  file = "src/desktop/report-consent.ts"
+  op = "AssignmentOperator"
+  text = "refusals += 1;"
+  line = 221
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: refusals is only compared for change since a call; counting down changes it just as strictly"
+
+[[accepted]]
+  key = "8d35cc209ccff875"
+  file = "src/desktop/report-consent.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 226
+  accepted_in = "07-error-reporting"
+  reason = "harmless: a throwing listener is still caught and the loop goes on; only its warning is lost"
+
+[[accepted]]
+  key = "0f78fdf2361f238a"
+  file = "src/desktop/report-consent.ts"
+  op = "StringLiteral"
+  text = "console.warn('[desktop] a listener for withdrawn report consent failed');"
+  line = 228
+  accepted_in = "07-error-reporting"
+  reason = "harmless: warning text only"
+
+[[accepted]]
+  key = "e541db6453550c96"
+  file = "src/desktop/report-event.ts"
+  op = "BooleanLiteral"
+  text = "main: true,"
+  line = 126
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: SOURCES is Object.keys of this map, so its values are never read"
+
+[[accepted]]
+  key = "e3236c457297e900"
+  file = "src/desktop/report-event.ts"
+  op = "BooleanLiteral"
+  text = "server: true,"
+  line = 127
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: SOURCES is Object.keys of this map, so its values are never read"
+
+[[accepted]]
+  key = "34ab6d627bf7de36"
+  file = "src/desktop/report-event.ts"
+  op = "BooleanLiteral"
+  text = "page: true,"
+  line = 128
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: SOURCES is Object.keys of this map, so its values are never read"
+
+[[accepted]]
+  key = "1b3787b76d337c95"
+  file = "src/desktop/report-event.ts"
+  op = "BooleanLiteral"
+  text = "scheduler: true,"
+  line = 129
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: SOURCES is Object.keys of this map, so its values are never read"
+
+[[accepted]]
+  key = "e38e508f23970a9a"
+  file = "src/desktop/report-event.ts"
+  op = "BooleanLiteral"
+  text = "updater: true"
+  line = 130
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: SOURCES is Object.keys of this map, so its values are never read"
+
+[[accepted]]
+  key = "2500141b12d7b18b"
+  file = "src/desktop/report-event.ts"
+  op = "Regex"
+  text = "const EVENT_ID = /^[\\da-f]{32}$/;"
+  line = 140
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: matching() caps the length first (32) and {32} must then span the whole string with either anchor alone"
+
+[[accepted]]
+  key = "e09fdb5b44c2a0f9"
+  file = "src/desktop/report-event.ts"
+  op = "Regex"
+  text = "const ASIN = /^[A-Z\\d]{10}$/;"
+  line = 143
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: matching() caps the length first (10) and {10} must then span the whole string with either anchor alone"
+
+[[accepted]]
+  key = "bb2505e96069c79a"
+  file = "src/desktop/report-event.ts"
+  op = "StringLiteral"
+  text = "'Error',"
+  line = 153
+  accepted_in = "07-error-reporting"
+  reason = "harmless: an error type '' stays '' instead of 'Error'; no key is added and nothing of the error leaks"
+
+[[accepted]]
+  key = "998d31171f3f14e0"
+  file = "src/desktop/report-event.ts"
+  op = "ArrowFunction"
+  text = ".map(([code]) => code)"
+  line = 174
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD (report-event, reporter and report-log specs fail at load); Stryker reported this static mutant Survived with testsCompleted=0"
+
+[[accepted]]
+  key = "d4cf6223d6fa8876"
+  file = "src/desktop/report-event.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 187
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: with the catch body gone the function falls off the end and returns undefined, as the body did"
+
+[[accepted]]
+  key = "7503c7297066f8b8"
+  file = "src/desktop/report-event.ts"
+  op = "Regex"
+  text = "return [frame.file.replace(/\\/(?:(\\w+)\\.)?[\\w-]+\\.js$/, '/$1')];"
+  line = 243
+  accepted_in = "07-error-reporting"
+  reason = "harmless: only changes the fingerprint for a _app/ path with '/name.js' mid-path, which Kit's output names never have; the path already passed PAGE_FILE"
+
+[[accepted]]
+  key = "b26f1935fd79a3ee"
+  file = "src/desktop/report-frames.ts"
+  op = "Regex"
+  text = "const KIT_SUFFIX = /(:\\d+:\\d+\\)?) \\[[^]*\\]$/;"
+  line = 49
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: runs only on a line ending in ']', and the greedy [^]*\\] reaches that last ']' with or without $"
+
+[[accepted]]
+  key = "827676514297650b"
+  file = "src/desktop/report-frames.ts"
+  op = "ConditionalExpression"
+  text = "if (typeof path !== 'string') return null;"
+  line = 85
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: a non-string path throws a TypeError in startsWith or normalize, which the per-line catch turns into the same dropped frame"
+
+[[accepted]]
+  key = "29f177bc9bc3ff31"
+  file = "src/desktop/report-frames.ts"
+  op = "Regex"
+  text = "if (/^(?:[A-Za-z]:[\\\\/]|\\\\\\\\)/.test(path)) return win32;"
+  line = 86
+  accepted_in = "07-error-reporting"
+  reason = "harmless: an unanchored drive pattern only switches the path style; FILE still refuses any ':' or '\\' inside the app path"
+
+[[accepted]]
+  key = "cd19f8d1876f6d95"
+  file = "src/desktop/report-frames.ts"
+  op = "ConditionalExpression"
+  text = "if (style === null) return null;"
+  line = 96
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: with a null style every path returns null at :101/:106 or throws on null.resolve, caught per frame"
+
+[[accepted]]
+  key = "fcc0754f7ecff24a"
+  file = "src/desktop/report-frames.ts"
+  op = "ConditionalExpression"
+  text = "if (styleOf(serverCwd) !== style) return null;"
+  line = 106
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: main.ts and report-log.ts always pass absolute roots of one style; mismatched roots would need another caller"
+
+[[accepted]]
+  key = "22d629314a5d6ab0"
+  file = "src/desktop/report-frames.ts"
+  op = "StringLiteral"
+  text = "const last = root.pop() ?? '';"
+  line = 115
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: pop() is undefined only for appRoot '/', where both versions return null"
+
+[[accepted]]
+  key = "0e9567b7064ad196"
+  file = "src/desktop/report-frames.ts"
+  op = "StringLiteral"
+  text = "if (!root.every((segment, i) => segment === fold(segments[i] ?? ''))) return null;"
+  line = 119
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: the fallback only runs for a path shorter than the root, where no root segment equals 'Stryker was here!', so null either way"
+
+[[accepted]]
+  key = "7fd9f7da5047987f"
+  file = "src/desktop/report-frames.ts"
+  op = "StringLiteral"
+  text = "if (!roots.includes(fold(segments[root.length] ?? ''))) return null;"
+  line = 120
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: as for line 119"
+
+[[accepted]]
+  key = "b457f36193f09abf"
+  file = "src/desktop/report-frames.ts"
+  op = "OptionalChaining"
+  text = "const bare = frameLine(line)?.slice('    at '.length);"
+  line = 137
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: a null frameLine result throws and the per-line catch drops the frame the same way"
+
+[[accepted]]
+  key = "8ba8d939d7d74cee"
+  file = "src/desktop/report-frames.ts"
+  op = "ConditionalExpression"
+  text = "if (bare === undefined) return null;"
+  line = 138
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: as for line 137"
+
+[[accepted]]
+  key = "cffc064626e0ac88"
+  file = "src/desktop/report-frames.ts"
+  op = "ConditionalExpression"
+  text = "const name = open === -1 ? null : bare.slice(0, open);"
+  line = 143
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: the bogus name always ends in ':<digits>:', which FUNCTION never accepts, so no function is kept"
+
+[[accepted]]
+  key = "f83f7b5794da6efc"
+  file = "src/desktop/report-frames.ts"
+  op = "ConditionalExpression"
+  text = "if (!parts) return null;"
+  line = 146
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: parts null throws on parts[2] and is caught per frame"
+
+[[accepted]]
+  key = "da6cdde00944a211"
+  file = "src/desktop/report-frames.ts"
+  op = "ConditionalExpression"
+  text = "if (file === null || !CODE.test(file)) return null;"
+  line = 156
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: CODE.test(null) tests 'null', which fails, so the frame is still dropped"
+
+[[accepted]]
+  key = "c81cf7343eaacde2"
+  file = "src/desktop/report-limits.ts"
+  op = "OptionalChaining"
+  text = "const code = (error as NodeJS.ErrnoException | undefined)?.code;"
+  line = 102
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: only differs when a thrown value is null/undefined; fs throws Error objects"
+
+[[accepted]]
+  key = "4f76988f3ba27c03"
+  file = "src/desktop/report-limits.ts"
+  op = "ConditionalExpression"
+  text = "return typeof code === 'string' && /^E[A-Z0-9_]+$/.test(code) ? code : 'unknown';"
+  line = 103
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: RegExp.test stringifies a non-string code, so undefined and numbers still give 'unknown'"
+
+[[accepted]]
+  key = "2ff05a18c277599b"
+  file = "src/desktop/report-limits.ts"
+  op = "Regex"
+  text = "return typeof code === 'string' && /^E[A-Z0-9_]+$/.test(code) ? code : 'unknown';"
+  line = 103
+  accepted_in = "07-error-reporting"
+  reason = "harmless: safeCode only shapes a local console.warn; dropping the anchor widens which fs .code text is printed; fs codes carry no personal data; nothing reaches a report"
+
+[[accepted]]
+  key = "5ebaed0d316f7799"
+  file = "src/desktop/report-limits.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 135
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: on a parse failure stored stays undefined and !isRecord(stored) returns null at :140"
+
+[[accepted]]
+  key = "5123eabd7a08332c"
+  file = "src/desktop/report-limits.ts"
+  op = "BooleanLiteral"
+  text = "fs.rmSync(temp, { force: true });"
+  line = 186
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: the inner try/catch swallows ENOENT, so force changes nothing"
+
+[[accepted]]
+  key = "d0bb659d0bc1d59e"
+  file = "src/desktop/report-limits.ts"
+  op = "ObjectLiteral"
+  text = "fs.rmSync(temp, { force: true });"
+  line = 186
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: as for the BooleanLiteral on this line"
+
+[[accepted]]
+  key = "08ee22f3a0e96cfc"
+  file = "src/desktop/report-limits.ts"
+  op = "StringLiteral"
+  text = "contents = fs.readFileSync(file, 'utf8');"
+  line = 221
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: readFileSync with encoding '' returns a Buffer and JSON.parse decodes it as the same UTF-8 text"
+
+[[accepted]]
+  key = "bb978f865e1498d9"
+  file = "src/desktop/report-limits.ts"
+  op = "OptionalChaining"
+  text = "if ((error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT') {"
+  line = 224
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: readFileSync throws Error objects only"
+
+[[accepted]]
+  key = "3146e131009826fa"
+  file = "src/desktop/report-log.ts"
+  op = "OptionalChaining"
+  text = "const code = (error as NodeJS.ErrnoException | undefined)?.code;"
+  line = 84
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: only differs when a thrown value is null/undefined; fs throws Error objects"
+
+[[accepted]]
+  key = "15bea682713889aa"
+  file = "src/desktop/report-log.ts"
+  op = "ConditionalExpression"
+  text = "return typeof code === 'string' && /^E[A-Z0-9_]+$/.test(code) ? code : 'unknown';"
+  line = 85
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: RegExp.test stringifies a non-string code, so undefined and numbers still give 'unknown'"
+
+[[accepted]]
+  key = "5ffecd979000eeb8"
+  file = "src/desktop/report-log.ts"
+  op = "Regex"
+  text = "return typeof code === 'string' && /^E[A-Z0-9_]+$/.test(code) ? code : 'unknown';"
+  line = 85
+  accepted_in = "07-error-reporting"
+  reason = "harmless: safeCode only shapes a local console.warn; dropping an anchor widens which fs .code text is printed; fs codes carry no personal data; nothing reaches a report or the diagnostics file"
+
+[[accepted]]
+  key = "3613bce467ad9c3b"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "appVersion: release?.replace('price-check@', '') ?? '',"
+  line = 118
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: any non-version text fails report-event's version pattern, so the rebuilt event has no release either way"
+
+[[accepted]]
+  key = "60dcfdc48f3a2c03"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "os: tags.os ?? '',"
+  line = 119
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: an os outside the allowed list is left out, as '' is"
+
+[[accepted]]
+  key = "0f42b3206a6ba062"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "arch: tags.arch ?? '',"
+  line = 120
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: an arch outside the allowed list is left out, as '' is"
+
+[[accepted]]
+  key = "699ca420b0399f8b"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "return isDeepStrictEqual(entry, build(event_id ?? '')) ? build('') : null;"
+  line = 133
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: a bad event id is left out, so stored entries compare the same"
+
+[[accepted]]
+  key = "b85d4185f0c678b8"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "const context = { appVersion, os, arch, roots: ROOTS, eventId: '', now: new Date(0) };"
+  line = 143
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: headerOf never reads the event id"
+
+[[accepted]]
+  key = "864c5f94191fd5d4"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "const { release, tags } = errorEvent('main', null, context);"
+  line = 144
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: release and os/arch tags come from the shared base event, which ignores the source"
+
+[[accepted]]
+  key = "b732466218921fb0"
+  file = "src/desktop/report-log.ts"
+  op = "ConditionalExpression"
+  text = "...(tags.os === undefined ? {} : { os: tags.os }),"
+  line = 147
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: {os: undefined} is dropped by JSON.stringify, and the header is only used in text(), so the file is byte-identical"
+
+[[accepted]]
+  key = "a014f05ef1f2e381"
+  file = "src/desktop/report-log.ts"
+  op = "ConditionalExpression"
+  text = "...(tags.arch === undefined ? {} : { arch: tags.arch })"
+  line = 148
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: as for line 147, for arch"
+
+[[accepted]]
+  key = "9057861a81b0025c"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "console.warn('[desktop] the stored recent errors are too large; they start from nothing');"
+  line = 170
+  accepted_in = "07-error-reporting"
+  reason = "harmless: warning text only; the return value is unchanged"
+
+[[accepted]]
+  key = "4a99a17c16d5005d"
+  file = "src/desktop/report-log.ts"
+  op = "OptionalChaining"
+  text = "if ((error as NodeJS.ErrnoException | undefined)?.code !== 'ENOENT') {"
+  line = 176
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: statSync and readFileSync throw Error objects only"
+
+[[accepted]]
+  key = "48fdb5add8fccb3f"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "'[desktop] the stored recent errors are empty or not valid; they start from nothing'"
+  line = 184
+  accepted_in = "07-error-reporting"
+  reason = "harmless: warning text only; the return value is unchanged"
+
+[[accepted]]
+  key = "067cac197b7df9e3"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "console.warn('[desktop] some stored recent errors are not valid and were left out');"
+  line = 192
+  accepted_in = "07-error-reporting"
+  reason = "harmless: warning text only; the return value is unchanged"
+
+[[accepted]]
+  key = "4e8238478bebfce4"
+  file = "src/desktop/report-log.ts"
+  op = "BooleanLiteral"
+  text = "await fs.rm(temp, { force: true });"
+  line = 227
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: the inner try/catch swallows ENOENT, so force changes nothing"
+
+[[accepted]]
+  key = "067489686409f56e"
+  file = "src/desktop/report-log.ts"
+  op = "ObjectLiteral"
+  text = "await fs.rm(temp, { force: true });"
+  line = 227
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: as for the BooleanLiteral on this line"
+
+[[accepted]]
+  key = "c8fe7b9ecac6f051"
+  file = "src/desktop/report-log.ts"
+  op = "StringLiteral"
+  text = "console.warn('[desktop] something that is not a report event was not kept');"
+  line = 274
+  accepted_in = "07-error-reporting"
+  reason = "harmless: warning text only; the entry is still not kept"
+
+[[accepted]]
+  key = "2ca974290318d41d"
+  file = "src/desktop/reporter.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 124
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: returns undefined instead of null, and report-frames only tests pageOrigin for truthiness"
+
+[[accepted]]
+  key = "1b5c6af954b070c7"
+  file = "src/desktop/server.ts"
+  op = "ConditionalExpression"
+  text = "if (onError) void passOn(error, onError);"
+  line = 85
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: passOn(error, undefined) throws 'onError is not a function' inside the async try at :93, which drops it"
+
+[[accepted]]
+  key = "cdac931501c78c5e"
+  file = "src/desktop/startup-error.ts"
+  op = "ArrayDeclaration"
+  text = "filters: [{ name: 'JSON', extensions: ['json'] }],"
+  line = 73
+  accepted_in = "07-error-reporting"
+  reason = "harmless UI: the startup save dialog loses its JSON file-type filter; the diagnostics are still saved to the chosen path (startup-error.spec.ts:88-146)"
+
+[[accepted]]
+  key = "b24ea88730317d4f"
+  file = "src/desktop/startup-error.ts"
+  op = "ObjectLiteral"
+  text = "filters: [{ name: 'JSON', extensions: ['json'] }],"
+  line = 73
+  accepted_in = "07-error-reporting"
+  reason = "harmless UI: as for the ArrayDeclaration on this line"
+
+[[accepted]]
+  key = "0b67584322581bc6"
+  file = "src/desktop/startup-error.ts"
+  op = "StringLiteral"
+  text = "filters: [{ name: 'JSON', extensions: ['json'] }],"
+  line = 73
+  accepted_in = "07-error-reporting"
+  reason = "harmless UI: as for the ArrayDeclaration on this line"
+
+[[accepted]]
+  key = "262a2bdcf6127ba9"
+  file = "src/desktop/startup-error.ts"
+  op = "BooleanLiteral"
+  text = "noLink: true"
+  line = 108
+  accepted_in = "07-error-reporting"
+  reason = "harmless UI: Windows draws the buttons as command links instead of plain buttons; the choices and their effect are unchanged"
+
+[[accepted]]
+  key = "9ff10367543591b8"
+  file = "src/desktop/startup-error.ts"
+  op = "StringLiteral"
+  text = "console.error('desktop startup: the error dialog failed', error);"
+  line = 114
+  accepted_in = "07-error-reporting"
+  reason = "harmless: only the fixed prefix of a log line; the logged value is unchanged"
+
+[[accepted]]
+  key = "3746bcda7562c280"
+  file = "src/hooks.client.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 5
+  accepted_in = "07-error-reporting"
+  reason = "killed in the vitest browser project, which this server-only leg does not run: src/hooks.client.svelte.spec.ts :35 expects installPageErrors called once (green in CI 48893641185 on all three OSes)"
+
+[[accepted]]
+  key = "6fc5c6d4ef36721b"
+  file = "src/hooks.client.ts"
+  op = "BlockStatement"
+  text = "export const handleError: HandleClientError = ({ kind, error }) => {"
+  line = 17
+  accepted_in = "07-error-reporting"
+  reason = "killed in the vitest browser project, which this server-only leg does not run: src/hooks.client.svelte.spec.ts :44-48 expect the log and report calls (green in CI 48893641185 on all three OSes)"
+
+[[accepted]]
+  key = "206cdaf43d282674"
+  file = "src/hooks.client.ts"
+  op = "ConditionalExpression"
+  text = "if (kind !== 'unknown') return;"
+  line = 18
+  accepted_in = "07-error-reporting"
+  reason = "killed in the vitest browser project, which this server-only leg does not run: src/hooks.client.svelte.spec.ts :44 (always return) and :55 (other kinds must not log) (green in CI 48893641185 on all three OSes)"
+
+[[accepted]]
+  key = "739642d2f32aa51d"
+  file = "src/hooks.client.ts"
+  op = "EqualityOperator"
+  text = "if (kind !== 'unknown') return;"
+  line = 18
+  accepted_in = "07-error-reporting"
+  reason = "killed in the vitest browser project, which this server-only leg does not run: src/hooks.client.svelte.spec.ts :44 and :55 (green in CI 48893641185 on all three OSes)"
+
+[[accepted]]
+  key = "f07a99333ebc92a4"
+  file = "src/hooks.client.ts"
+  op = "StringLiteral"
+  text = "if (kind !== 'unknown') return;"
+  line = 18
+  accepted_in = "07-error-reporting"
+  reason = "killed in the vitest browser project, which this server-only leg does not run: src/hooks.client.svelte.spec.ts :44 (kind !== '' always returns) (green in CI 48893641185 on all three OSes)"
+
+[[accepted]]
+  key = "b5da4c3d8be17933"
+  file = "src/hooks.client.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 20
+  accepted_in = "07-error-reporting"
+  reason = "killed in the vitest browser project, which this server-only leg does not run: src/hooks.client.svelte.spec.ts :47 expects report called with the error (green in CI 48893641185 on all three OSes)"
+
+[[accepted]]
+  key = "04a7818a3fedaa6d"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "const ENDPOINT = '/reports/page-error';"
+  line = 12
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "c3fe5d4a36f880be"
+  file = "src/lib/page-errors.ts"
+  op = "ArithmeticOperator"
+  text = "const MAX_STACK = 8 * 1024;"
+  line = 15
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "395c33a94479b618"
+  file = "src/lib/page-errors.ts"
+  op = "ArrayDeclaration"
+  text = "const NAMES: readonly unknown[] = ["
+  line = 22
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "e2fadd28df292be4"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "'Error',"
+  line = 23
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "4e7c8ae31bb37b5f"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "'AggregateError',"
+  line = 24
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "c3d13e3412e6aae6"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "'EvalError',"
+  line = 25
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "bb0f5cc16576b427"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "'RangeError',"
+  line = 26
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "a04efc1c63b21503"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "'ReferenceError',"
+  line = 27
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "e3072895e353b9bc"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "'SyntaxError',"
+  line = 28
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "a0e820c5e7a5d7f9"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "'TypeError',"
+  line = 29
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "ac8cba07c4069bb0"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "'URIError'"
+  line = 30
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "20eaaf59a5b6815d"
+  file = "src/lib/page-errors.ts"
+  op = "Regex"
+  text = "const FRAME_LINE = /^ {4}at .*$/;"
+  line = 34
+  accepted_in = "07-error-reporting"
+  reason = "harmless: what can be sent is unchanged: posted frames are rebuilt as a loaded build script's URL plus line and column up to 99,999 (scriptLocation), the residual page-errors.ts:128-133 documents; no text of the line or message can be sent (replay: survives)"
+
+[[accepted]]
+  key = "93b852a09e6f2575"
+  file = "src/lib/page-errors.ts"
+  op = "Regex"
+  text = "const LOCATION = /^(.+):([1-9]\\d{0,4}):([1-9]\\d{0,4})$/;"
+  line = 39
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: '.+' can always start at index 0 of a line without line breaks, so the leftmost match is the anchored one (replay: survives)"
+
+[[accepted]]
+  key = "dd20e0138d6dbbd5"
+  file = "src/lib/page-errors.ts"
+  op = "Regex"
+  text = "const SCRIPT_PATH = /^\\/_app\\/[\\w./-]+\\.js$/;"
+  line = 42
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: only same-origin resources answered 200 text/javascript reach this test, and the app's server answers that only for its build's /_app/ scripts (replay: survives)"
+
+[[accepted]]
+  key = "422b36ff8f475a7a"
+  file = "src/lib/page-errors.ts"
+  op = "BooleanLiteral"
+  text = "let installed = false;"
+  line = 46
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "ec861c4a37ecac84"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "export function installPageErrors(): void {"
+  line = 49
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "1016145ec1f5b593"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (installed) return;"
+  line = 50
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "3c0b200b5556aead"
+  file = "src/lib/page-errors.ts"
+  op = "BooleanLiteral"
+  text = "installed = true;"
+  line = 51
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "8df257fe8913a481"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "window.addEventListener('error', (event) => {"
+  line = 54
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "17371bdef3a11d5d"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "window.addEventListener('error', (event) => {"
+  line = 54
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "645acafa890dde87"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (event.error != null) report(event.error);"
+  line = 58
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "eac280e86e9a5d69"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "if (event.error != null) report(event.error);"
+  line = 58
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "240499d1cb6a3cc6"
+  file = "src/lib/page-errors.ts"
+  op = "ArrowFunction"
+  text = "window.addEventListener('unhandledrejection', (event) => report(event.reason));"
+  line = 60
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "fb555926e3473b74"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "window.addEventListener('unhandledrejection', (event) => report(event.reason));"
+  line = 60
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "239b3208d58efc11"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "export function report(error: unknown): void {"
+  line = 68
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "96c787d2c12e5dd2"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "async function send(error: unknown): Promise<void> {"
+  line = 73
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "efb88aed4ed096b7"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 74
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "00619fd98cb4c545"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (posts >= MAX_POSTS) return;"
+  line = 75
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "f081134d9c6bafa8"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "if (posts >= MAX_POSTS) return;"
+  line = 75
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "d13b9af2f1afd163"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "if ((typeof error === 'object' && error !== null) || typeof error === 'function') {"
+  line = 76
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "34d635360ed6e8ff"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "if ((typeof error === 'object' && error !== null) || typeof error === 'function') {"
+  line = 76
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "860ccb233284e7c4"
+  file = "src/lib/page-errors.ts"
+  op = "LogicalOperator"
+  text = "if ((typeof error === 'object' && error !== null) || typeof error === 'function') {"
+  line = 76
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "c64a75f5e437a88e"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (seen.has(error)) return;"
+  line = 77
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "44f7b5dfd286c57f"
+  file = "src/lib/page-errors.ts"
+  op = "AssignmentOperator"
+  text = "posts += 1;"
+  line = 80
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "c8fb2c3f13faa758"
+  file = "src/lib/page-errors.ts"
+  op = "ObjectLiteral"
+  text = "await fetch(ENDPOINT, {"
+  line = 81
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "bf8c3f49d7c3f3b8"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "method: 'POST',"
+  line = 82
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "a7610be1e084acae"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "credentials: 'same-origin',"
+  line = 84
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "695f4f14c3cb0d7b"
+  file = "src/lib/page-errors.ts"
+  op = "BooleanLiteral"
+  text = "keepalive: true,"
+  line = 86
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "a6ad2fa8008b3999"
+  file = "src/lib/page-errors.ts"
+  op = "ObjectLiteral"
+  text = "headers: { 'content-type': 'application/json' },"
+  line = 87
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "463efb3fabdf0c75"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "headers: { 'content-type': 'application/json' },"
+  line = 87
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "98a22c610f4e9557"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "function describe(error: unknown): { name: string; stack: string } {"
+  line = 97
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "9ac2cadf78296751"
+  file = "src/lib/page-errors.ts"
+  op = "ObjectLiteral"
+  text = "const blank = { name: 'Error', stack: '' };"
+  line = 98
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "aada56ffc7f0aa74"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "const blank = { name: 'Error', stack: '' };"
+  line = 98
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "77e03ec5a0e7fec3"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 99
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "2439d732673cc011"
+  file = "src/lib/page-errors.ts"
+  op = "BooleanLiteral"
+  text = "if (!Error.isError?.(error)) return blank;"
+  line = 103
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "def88827666e2c63"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (!Error.isError?.(error)) return blank;"
+  line = 103
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "e4e75006346e25d9"
+  file = "src/lib/page-errors.ts"
+  op = "OptionalChaining"
+  text = "if (!Error.isError?.(error)) return blank;"
+  line = 103
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: without Error.isError the call throws inside the try, whose catch returns the same blank details (replay: survives)"
+
+[[accepted]]
+  key = "679e16e323592350"
+  file = "src/lib/page-errors.ts"
+  op = "ObjectLiteral"
+  text = "const { name, message, stack }: Record<'name' | 'message' | 'stack', unknown> = {"
+  line = 104
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "9a9a9fb48b2aa4b9"
+  file = "src/lib/page-errors.ts"
+  op = "ObjectLiteral"
+  text = "return {"
+  line = 109
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "7487c98ec930431a"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "name: NAMES.includes(name) ? (name as string) : 'Error',"
+  line = 110
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "7f65b40cd0bc0dd3"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 113
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "1347b69f677da32c"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "function frames(name: unknown, message: unknown, stack: unknown): string {"
+  line = 134
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "86391c18f21ef1ab"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "if (typeof name !== 'string' || typeof message !== 'string' || typeof stack !== 'string') {"
+  line = 135
+  accepted_in = "07-error-reporting"
+  reason = "harmless: differs only for non-string name/message/stack; the outcome is the blank details (less is sent) or frames rebuilt from loaded-script locations, the documented residual; no message text can be sent (replay: survives)"
+
+[[accepted]]
+  key = "649e29fc6765d767"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (typeof name !== 'string' || typeof message !== 'string' || typeof stack !== 'string') {"
+  line = 135
+  accepted_in = "07-error-reporting"
+  reason = "harmless: differs only for non-string name/message/stack; the outcome is the blank details (less is sent) or frames rebuilt from loaded-script locations, the documented residual; no message text can be sent (replay: survives)"
+
+[[accepted]]
+  key = "a23dabe11c5bfd03"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "if (typeof name !== 'string' || typeof message !== 'string' || typeof stack !== 'string') {"
+  line = 135
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "9a396fe5faf3f0f7"
+  file = "src/lib/page-errors.ts"
+  op = "LogicalOperator"
+  text = "if (typeof name !== 'string' || typeof message !== 'string' || typeof stack !== 'string') {"
+  line = 135
+  accepted_in = "07-error-reporting"
+  reason = "harmless: differs only for non-string name/message/stack; the outcome is the blank details (less is sent) or frames rebuilt from loaded-script locations, the documented residual; no message text can be sent (replay: survives)"
+
+[[accepted]]
+  key = "4a05c90f53f11aca"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "if (typeof name !== 'string' || typeof message !== 'string' || typeof stack !== 'string') {"
+  line = 135
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "f475cc757309e9f5"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "return '';"
+  line = 136
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "3bbd1c87a2dcf208"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (name === '') return '';"
+  line = 140
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "5089fa2410083e83"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "if (name === '') return '';"
+  line = 140
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "ec6f76a5ae1553b2"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "if (name === '') return '';"
+  line = 140
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "426800b8e795ab10"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "const header = message === '' ? name : `${name}: ${message}`;"
+  line = 141
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "f82baccbe7c349a2"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "const header = message === '' ? name : `${name}: ${message}`;"
+  line = 141
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "28118638577f3a75"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "const header = message === '' ? name : `${name}: ${message}`;"
+  line = 141
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "99a001c472edb511"
+  file = "src/lib/page-errors.ts"
+  op = "BooleanLiteral"
+  text = "if (!stack.startsWith(`${header}\\n`)) return '';"
+  line = 142
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "dce050b2d12e752b"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (!stack.startsWith(`${header}\\n`)) return '';"
+  line = 142
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "c9262ac8e2cd4b54"
+  file = "src/lib/page-errors.ts"
+  op = "MethodExpression"
+  text = "if (!stack.startsWith(`${header}\\n`)) return '';"
+  line = 142
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "4baacbc03228ca22"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "if (!stack.startsWith(`${header}\\n`)) return '';"
+  line = 142
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "a51a3c0233529202"
+  file = "src/lib/page-errors.ts"
+  op = "ArithmeticOperator"
+  text = "const lines = stack.slice(header.length + 1).split('\\n');"
+  line = 143
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "c23ea3ccec30ff9f"
+  file = "src/lib/page-errors.ts"
+  op = "MethodExpression"
+  text = "const lines = stack.slice(header.length + 1).split('\\n');"
+  line = 143
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "d0ca38b30bb88544"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "const lines = stack.slice(header.length + 1).split('\\n');"
+  line = 143
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "c4fbafd997533ed0"
+  file = "src/lib/page-errors.ts"
+  op = "ArrowFunction"
+  text = "if (!lines.every((line) => FRAME_LINE.test(line))) return '';"
+  line = 144
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "c0121a54138deee0"
+  file = "src/lib/page-errors.ts"
+  op = "BooleanLiteral"
+  text = "if (!lines.every((line) => FRAME_LINE.test(line))) return '';"
+  line = 144
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "2367dfb924506d47"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (!lines.every((line) => FRAME_LINE.test(line))) return '';"
+  line = 144
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "10898dc9033eddc5"
+  file = "src/lib/page-errors.ts"
+  op = "MethodExpression"
+  text = "if (!lines.every((line) => FRAME_LINE.test(line))) return '';"
+  line = 144
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "4ce01f581e92ec05"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "if (!lines.every((line) => FRAME_LINE.test(line))) return '';"
+  line = 144
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "820cd56d7ab0d970"
+  file = "src/lib/page-errors.ts"
+  op = "ArrayDeclaration"
+  text = "const kept: string[] = [];"
+  line = 147
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "041641136916ca83"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "for (const line of lines) {"
+  line = 149
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "1da810ab6e009c13"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (location === null) continue;"
+  line = 151
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "d6ae8b08e311c293"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "if (location === null) continue;"
+  line = 151
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "d233fadd588da1ef"
+  file = "src/lib/page-errors.ts"
+  op = "ArithmeticOperator"
+  text = "size += location.length + 1;"
+  line = 152
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "5758276dd8e30fa8"
+  file = "src/lib/page-errors.ts"
+  op = "AssignmentOperator"
+  text = "size += location.length + 1;"
+  line = 152
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "fc79572527e0f071"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (size > MAX_STACK) break;"
+  line = 153
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "dd688c180243865d"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "if (size > MAX_STACK) break;"
+  line = 153
+  accepted_in = "07-error-reporting"
+  reason = "harmless: at exactly MAX_STACK bytes one frame fewer is kept; nothing more is sent (replay: survives)"
+
+[[accepted]]
+  key = "1450ad6c0dccef30"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "return kept.join('\\n');"
+  line = 156
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "fd089765a3b441ce"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "function scriptLocation(line: string, scripts: Set<string>): string | null {"
+  line = 163
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "c0579de024d8f83b"
+  file = "src/lib/page-errors.ts"
+  op = "MethodExpression"
+  text = "const where = line.endsWith(')')"
+  line = 165
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "a5616669444b1bb2"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "const where = line.endsWith(')')"
+  line = 165
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "fa9a4baa1ff99127"
+  file = "src/lib/page-errors.ts"
+  op = "ArithmeticOperator"
+  text = "? line.slice(line.lastIndexOf('(') + 1, -1)"
+  line = 166
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "1bbac7b92bb22408"
+  file = "src/lib/page-errors.ts"
+  op = "MethodExpression"
+  text = "? line.slice(line.lastIndexOf('(') + 1, -1)"
+  line = 166
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "07cb9e0ecb3f3b5a"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "? line.slice(line.lastIndexOf('(') + 1, -1)"
+  line = 166
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "6a19179e57c67b23"
+  file = "src/lib/page-errors.ts"
+  op = "UnaryOperator"
+  text = "? line.slice(line.lastIndexOf('(') + 1, -1)"
+  line = 166
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "c67d37035433ea29"
+  file = "src/lib/page-errors.ts"
+  op = "ArithmeticOperator"
+  text = ": line.slice(line.lastIndexOf(' ') + 1);"
+  line = 167
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "d6b2c0e5a9d5fa26"
+  file = "src/lib/page-errors.ts"
+  op = "MethodExpression"
+  text = ": line.slice(line.lastIndexOf(' ') + 1);"
+  line = 167
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "c4dd7e1b85e37f0c"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = ": line.slice(line.lastIndexOf(' ') + 1);"
+  line = 167
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "e96de546649b7be6"
+  file = "src/lib/page-errors.ts"
+  op = "BooleanLiteral"
+  text = "if (parts === null || !scripts.has(parts[1])) return null;"
+  line = 169
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "8550783f38dc88d6"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "if (parts === null || !scripts.has(parts[1])) return null;"
+  line = 169
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "ec7e4b5a2c012cba"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "if (parts === null || !scripts.has(parts[1])) return null;"
+  line = 169
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "71226b1721431a13"
+  file = "src/lib/page-errors.ts"
+  op = "LogicalOperator"
+  text = "if (parts === null || !scripts.has(parts[1])) return null;"
+  line = 169
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "a86241932296abde"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "return `    at ${parts[1]}:${parts[2]}:${parts[3]}`;"
+  line = 170
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "061eb76f4f0bb99b"
+  file = "src/lib/page-errors.ts"
+  op = "BlockStatement"
+  text = "function loadedScripts(): Set<string> {"
+  line = 179
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "a3be1f193ca143a2"
+  file = "src/lib/page-errors.ts"
+  op = "MethodExpression"
+  text = "entries"
+  line = 185
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "046440e8b90341d4"
+  file = "src/lib/page-errors.ts"
+  op = "ArrowFunction"
+  text = "({ name, initiatorType, responseStatus, contentType }) =>"
+  line = 187
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "d6e4ef258dc1fc9f"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "(initiatorType === 'script' || initiatorType === 'other') &&"
+  line = 189
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "63395b8ca2a7b249"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "(initiatorType === 'script' || initiatorType === 'other') &&"
+  line = 189
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "a15f8602f18a3ffe"
+  file = "src/lib/page-errors.ts"
+  op = "LogicalOperator"
+  text = "(initiatorType === 'script' || initiatorType === 'other') &&"
+  line = 189
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "bb7b28d818dac745"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "(initiatorType === 'script' || initiatorType === 'other') &&"
+  line = 189
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "13e7117b10f481a8"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "responseStatus === 200 &&"
+  line = 190
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "f00e1d212b5692db"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "responseStatus === 200 &&"
+  line = 190
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "a0e77adebcafa0cc"
+  file = "src/lib/page-errors.ts"
+  op = "ConditionalExpression"
+  text = "contentType === 'text/javascript' &&"
+  line = 191
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "242e9a12c9e903d6"
+  file = "src/lib/page-errors.ts"
+  op = "EqualityOperator"
+  text = "contentType === 'text/javascript' &&"
+  line = 191
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "4b0664457b391bd2"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "contentType === 'text/javascript' &&"
+  line = 191
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "b5c640d10d718a53"
+  file = "src/lib/page-errors.ts"
+  op = "MethodExpression"
+  text = "name.startsWith(`${location.origin}/`) &&"
+  line = 192
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "fc3eb4ef193234c7"
+  file = "src/lib/page-errors.ts"
+  op = "StringLiteral"
+  text = "name.startsWith(`${location.origin}/`) &&"
+  line = 192
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "b7a4eb6326e431d3"
+  file = "src/lib/page-errors.ts"
+  op = "MethodExpression"
+  text = "SCRIPT_PATH.test(name.slice(location.origin.length))"
+  line = 193
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "910d3240349f7201"
+  file = "src/lib/page-errors.ts"
+  op = "ArrowFunction"
+  text = ".map(({ name }) => name)"
+  line = 195
+  accepted_in = "07-error-reporting"
+  reason = "killed when replayed by hand at HEAD in the vitest browser project (src/lib/page-errors.svelte.spec.ts fails), which this server-only leg does not run"
+
+[[accepted]]
+  key = "3fd4e778351acb06"
+  file = "src/lib/server/db/check-failure.schema.ts"
+  op = "StringLiteral"
+  text = "id: text('id').primaryKey(),"
+  line = 12
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: sqliteTable fills an empty column name from its key, so text('') under this key names the same column"
+
+[[accepted]]
+  key = "df93f17d33a96346"
+  file = "src/lib/server/db/check-failure.schema.ts"
+  op = "ArrowFunction"
+  text = ".references(() => watch.id, { onDelete: 'cascade' }),"
+  line = 15
+  accepted_in = "07-error-reporting"
+  reason = "no runtime effect: the references() callback only runs in drizzle-kit generate; the live foreign key comes from committed migration 0006, which this phase does not change"
+
+[[accepted]]
+  key = "e06ba759100e1b4e"
+  file = "src/lib/server/db/check-failure.schema.ts"
+  op = "ObjectLiteral"
+  text = ".references(() => watch.id, { onDelete: 'cascade' }),"
+  line = 15
+  accepted_in = "07-error-reporting"
+  reason = "no runtime effect: onDelete is read only by drizzle-kit generate; the live cascade comes from committed migration 0006"
+
+[[accepted]]
+  key = "b5457fdaf5641531"
+  file = "src/lib/server/db/check-failure.schema.ts"
+  op = "StringLiteral"
+  text = "reason: text('reason').notNull(),"
+  line = 16
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: sqliteTable fills an empty column name from its key, so text('') under this key names the same column"
+
+[[accepted]]
+  key = "2a6d599b168ddfd3"
+  file = "src/lib/server/db/check-failure.schema.ts"
+  op = "StringLiteral"
+  text = "stage: text('stage').$type<AdapterStage>()"
+  line = 20
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: sqliteTable fills an empty column name from its key, so text('') under this key names the same column"
+
+[[accepted]]
+  key = "3e1c39b978877c37"
+  file = "src/lib/server/shops/amazon/adapter.ts"
+  op = "StringLiteral"
+  text = "const submitUrl = clickThroughUrl(response.body ?? '');"
+  line = 102
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: fetchPage never passes readBody false, so the product fetch body is never null"
+
+[[accepted]]
+  key = "684128e6b076745f"
+  file = "src/lib/server/shops/amazon/adapter.ts"
+  op = "StringLiteral"
+  text = "const body = response.body ?? '';"
+  line = 114
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: as for line 102"
+
+[[accepted]]
+  key = "d22deb18bed57462"
+  file = "src/lib/server/shops/amazon/short-link.ts"
+  op = "MethodExpression"
+  text = "if (location === null || location.trim() === '') {"
+  line = 49
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: Headers.get already strips surrounding whitespace, so trim() changes nothing"
+
+[[accepted]]
+  key = "3dfdf2662b18d65d"
+  file = "src/lib/server/shops/amazon/short-link.ts"
+  op = "MethodExpression"
+  text = "next = new URL(location.trim(), current);"
+  line = 55
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: as for line 49"
+
+[[accepted]]
+  key = "12afec0fbd83c04a"
+  file = "src/routes/reports/page-error/+server.ts"
+  op = "OptionalChaining"
+  text = "return (error as { status?: unknown } | null)?.status === 413 ? 413 : 400;"
+  line = 49
+  accepted_in = "07-error-reporting"
+  reason = "unreachable: Kit's request stream always errors with an Error object, never null/undefined"
+
+[[accepted]]
+  key = "b2ebdb76d047e0ae"
+  file = "src/routes/reports/page-error/+server.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 64
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: data stays undefined, (data ?? {}) gives no string name, and the function returns null as before"
+
+[[accepted]]
+  key = "682068d54e84415d"
+  file = "src/routes/settings/+page.server.ts"
+  op = "ConditionalExpression"
+  text = "if (bridge === undefined || !before?.available) {"
+  line = 34
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: with no bridge 'before' is undefined, so !before?.available is true and the action still fails 404"
+
+[[accepted]]
+  key = "9425474a10f7d1a1"
+  file = "src/routes/settings/+page.server.ts"
+  op = "OptionalChaining"
+  text = "if (bridge === undefined || !before?.available) {"
+  line = 34
+  accepted_in = "07-error-reporting"
+  reason = "equivalent: before is undefined only without a bridge, which short-circuits first"
