@@ -72,6 +72,16 @@ const SCENARIOS = {
 		const error = new TypeError('boom'); error.stack = undefined; reject(error);`,
 	'an object whose stack is an Error': `reject({ stack: new RangeError('inner') });`,
 	'an object that inherits its stack': `reject(Object.create(new Error('boom')));`,
+	'an object whose stack is a number': `reject({ stack: 5 });`,
+
+	// Node takes the stack of an object only, so a function gets its source printed, its own
+	// stack or not. An object without a prototype still counts as one.
+	'a function with its own stack': `
+		reject(Object.assign(function load(a) { return a; }, { stack: 'made up' }));`,
+	'a function whose own stack is a number': `
+		reject(Object.assign(function load(a) { return a; }, { stack: 5 }));`,
+	'an object without a prototype, with its own stack': `
+		reject(Object.assign(Object.create(null), { stack: 'made up' }));`,
 
 	// Hostile reasons.
 	'a throwing stack getter': `
@@ -108,6 +118,9 @@ const SCENARIOS = {
 	// it, so only the second's is compared.
 	'a warning listener, an error': `${LISTEN_FOR_WARNINGS} reject(new Error('boom'));`,
 	'a warning listener, a string': `${LISTEN_FOR_WARNINGS} reject('boom');`,
+	// Same text as without the listener, but a stack that isn't Node's would show here.
+	'a warning listener, a function whose own stack is a number': `${LISTEN_FOR_WARNINGS}
+		reject(Object.assign(function load(a) { return a; }, { stack: 5 }));`,
 
 	// What the process does with its exit code.
 	'an exit code set before': `process.exitCode = 3; reject('boom');`,
@@ -399,6 +412,31 @@ describe('the listener', () => {
 				['exit code', 1]
 			]);
 			expect(steps[3][1]).toBe(reason);
+		}
+	});
+
+	// Stryker can't change the module inside a child, so this pins in this process what the
+	// 'a function with its own stack' children compare with Node: its source, never its own
+	// stack, and the explanation keeps its own stack. Seen in Node 24.14.0; the children
+	// compare with whichever Node runs the tests, not with Electron's 24.23.0.
+	it('prints the source of a function with its own stack, as Node does', () => {
+		for (const stack of ['made up', 5]) {
+			const load = Object.assign(
+				function load(a: unknown) {
+					return a;
+				},
+				{ stack }
+			);
+			const { steps, raise } = setup();
+			raise(load);
+
+			expect(steps.slice(0, 3)).toStrictEqual([
+				['warning', Function.prototype.toString.call(load), WARNING],
+				['warning', explanation(1)],
+				['exit code', 1]
+			]);
+			const warning = steps[1][1] as Error;
+			expect(warning.stack).toBe(`${WARNING}: ${warning.message}`);
 		}
 	});
 
