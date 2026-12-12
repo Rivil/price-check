@@ -1,4 +1,4 @@
-task_seq = 42
+task_seq = 47
 [phase]
 id = "07-error-reporting"
 
@@ -818,3 +818,53 @@ preconditions = [
   { run = "find .dross/security/07-error-reporting.michal-go-ahead -mmin -240 | wc -l", min = 1, why = "Michal has agreed to the time, within the last four hours, for both reports. Only the coordinator creates this empty file, after Michal says so." },
 ]
 status        = "done"
+
+[[task]]
+id = "t-43"
+wave = 1
+title = "Kill report-frames survivors"
+files = ["src/desktop/report-frames.ts", "src/desktop/report-frames.spec.ts"]
+description = "Amend after the first verify (fail): 19 mutant groups survived in src/desktop/report-frames.ts at lines 33, 46, 73, 99, 101, 112, 117, 142, 144, 145, 151 and 180 (exact spans and replacements in .dross/phases/07-error-reporting/tests.json and reports/mutation/mutation.json). Each is a path or frame check no test exercises. Add report-frames.spec cases that fail under each mutant, on all three path styles where it applies. If a survivor shows a real bug, fix it in report-frames.ts. A frame under C:\\Program Files (x86) is the known realistic one (line 142): it must keep its app-relative frame. Report any mutant you judge equivalent, with the reason, instead of bending a test."
+covers = ["c-7", "c-8"]
+test_contract = ["if any of the listed report-frames.ts mutants is applied, report-frames.spec fails, except those reported as equivalent with a reason", "if a Windows frame under a folder whose name holds parentheses, such as C:\\Program Files (x86), loses its app-relative frame or gains an absolute one, report-frames.spec fails"]
+status = "pending"
+
+[[task]]
+id = "t-44"
+wave = 1
+title = "Kill page-errors survivors"
+files = ["src/lib/page-errors.ts", "src/lib/page-errors.svelte.spec.ts"]
+description = "Amend after the first verify (fail): 8 mutants at src/lib/page-errors.ts:76 survived, and with them a thrown function can be reported twice. Add page-errors.svelte.spec cases (browser project) that fail under each, and fix page-errors.ts if a double report is possible today. Report any mutant you judge equivalent, with the reason."
+covers = ["c-4"]
+test_contract = ["if any page-errors.ts:76 mutant is applied, page-errors.svelte.spec fails, except those reported as equivalent with a reason", "if a thrown function or other non-Error value is posted more than once, page-errors.svelte.spec fails"]
+status = "pending"
+
+[[task]]
+id = "t-45"
+wave = 1
+title = "Kill rejection-observer survivors"
+files = ["src/desktop/rejection-observer.ts", "src/desktop/rejection-observer.spec.ts"]
+description = "Amend after the first verify (fail): 4 mutants at src/desktop/rejection-observer.ts:68 survived; with them, a function rejected with its own stack prints differently from Node's own warning. Add rejection-observer.spec cases that compare with Node's real output for such values, and fail under each mutant. Fix the code if it differs from Node today. Report any mutant you judge equivalent, with the reason."
+covers = ["c-4"]
+test_contract = ["if any rejection-observer.ts:68 mutant is applied, rejection-observer.spec fails, except those reported as equivalent with a reason", "if the warning printed for a rejected function, or another non-Error value with a stack property, differs from Node's own, rejection-observer.spec fails"]
+status = "pending"
+
+[[task]]
+id = "t-46"
+wave = 1
+title = "Kill main.ts survivors, pin report context"
+files = ["src/desktop/main.ts", "src/desktop/main.spec.ts"]
+description = "Amend after the first verify (fail). Survivors: main.ts:486 (BlockStatement: a failed save of the startup diagnostics looks like success), main.ts:529 (an updater log call without an error would be reported), main.ts:656 (ObjectLiteral, inherited from phase 04: the Windows app id is lost). Add main.spec cases that fail under each. Fix main.ts only if a survivor shows a real bug. Also close three verify FLAGs in main.spec: a sent event carries main's real app version, os and arch (c-5); main's own limits store holds across two launches on one userData (c-9); and a consent answer holds after a launch with a different app version (c-2, across updates). main.spec mocks electron, so it runs locally."
+covers = ["c-2", "c-4", "c-5", "c-9", "c-11"]
+test_contract = ["if main.ts:486, :529 or :656's mutant is applied, main.spec fails", "if a sent event lacks main's app version, os or arch tag, main.spec fails", "if main's limits store forgets its counts across two launches on one userData, main.spec fails", "if a consent answer is lost or asked again after a launch with a different app version, main.spec fails"]
+status = "pending"
+
+[[task]]
+id = "t-47"
+wave = 1
+title = "Kill workflow-policy survivor"
+files = ["scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts"]
+description = "Amend after the first verify (fail): scripts/workflow-policy.ts:785:54 (EqualityOperator) survived; with it, a secret on a build job's last line escapes the no-secret check. Add a workflow-policy.spec case that fails under the mutant, and fix the check if a last-line secret passes today."
+covers = ["c-12"]
+test_contract = ["if the workflow-policy.ts:785 mutant is applied, workflow-policy.spec fails", "if a secret on the last line of a build job's step passes the no-secret check, workflow-policy.spec fails"]
+status = "pending"

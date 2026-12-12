@@ -191,10 +191,6 @@
   reason = "Killed outside Stryker's view: boundary.spec 'builds the updater with the existing notifier and an onReady…' and main.spec '(?raw)' read main.ts as text. Hand-spliced into a copy they fail; the one exception, tray?. to tray., is a type error."
 
 [[category]]
-  name = "main-updater-log"
-  reason = "Wording or presence of an updater error log line; the updater's state and notices do not depend on it."
-
-[[category]]
   name = "main-control-unasserted"
   reason = "Test-only control channel detail: argv (asserted) already shows an inspect switch, loginItemOff is cleanup, the backend name is null off Linux, and a sessionSecret handler returning undefined is a type error."
 
@@ -828,57 +824,12 @@
   accepted_in = "03-desktop-shell"
 
 [[accepted]]
-  key = "70f2570b456e2308"
-  file = "scripts/build-desktop.ts"
-  op = "BlockStatement"
-  text = "if (isEntry) {"
-  line = 88
-  category = "desk-build-cli"
-  accepted_in = "03-desktop-shell"
-
-[[accepted]]
-  key = "82abf81bc782e98a"
-  file = "scripts/build-desktop.ts"
-  op = "LogicalOperator"
-  text = "const entry = process.argv[2] ?? DEFAULT_ENTRY;"
-  line = 89
-  category = "desk-equivalent"
-  accepted_in = "03-desktop-shell"
-
-[[accepted]]
   key = "98939a722e7e2e8f"
   file = "scripts/build-desktop.ts"
   op = "BlockStatement"
   text = "try {"
   line = 90
   category = "desk-build-cli"
-  accepted_in = "03-desktop-shell"
-
-[[accepted]]
-  key = "530d17401ce2e50e"
-  file = "scripts/build-desktop.ts"
-  op = "ObjectLiteral"
-  text = "await buildDesktop({ entry, logLevel: 'warning' });"
-  line = 92
-  category = "desk-build-cli"
-  accepted_in = "03-desktop-shell"
-
-[[accepted]]
-  key = "1f3dbc2c406a96ec"
-  file = "scripts/build-desktop.ts"
-  op = "StringLiteral"
-  text = "await buildDesktop({ entry, logLevel: 'warning' });"
-  line = 92
-  category = "desk-build-cli"
-  accepted_in = "03-desktop-shell"
-
-[[accepted]]
-  key = "83dbc10d4272a961"
-  file = "scripts/build-desktop.ts"
-  op = "StringLiteral"
-  text = "console.log(`build:desktop: ${entry} -> ${OUTFILE}`);"
-  line = 93
-  category = "desk-message-text"
   accepted_in = "03-desktop-shell"
 
 [[accepted]]
@@ -963,24 +914,6 @@
   accepted_in = "03-desktop-shell"
 
 [[accepted]]
-  key = "bad496f7ddbf1c6c"
-  file = "scripts/build-desktop.ts"
-  op = "LogicalOperator"
-  text = "logLevel: input.logLevel ?? 'silent'"
-  line = 76
-  category = "desk-message-text"
-  accepted_in = "03-desktop-shell"
-
-[[accepted]]
-  key = "2cd819635311b9c6"
-  file = "scripts/build-desktop.ts"
-  op = "StringLiteral"
-  text = "logLevel: input.logLevel ?? 'silent'"
-  line = 76
-  category = "desk-message-text"
-  accepted_in = "03-desktop-shell"
-
-[[accepted]]
   key = "34d06b2bfb21d7e3"
   file = "scripts/build-desktop.ts"
   op = "StringLiteral"
@@ -997,15 +930,6 @@
   line = 86
   category = "desk-build-cli"
   accepted_in = "03-desktop-shell"
-
-[[accepted]]
-  key = "b8701de8eb8e62ff"
-  file = "scripts/build-desktop.ts"
-  op = "ConditionalExpression"
-  text = "if (isEntry) {"
-  line = 88
-  accepted_in = "03-desktop-shell"
-  reason = "isEntry forced true runs one extra real build when a spec imports the module, and forced false skips the CLI build; the first changes no assertion, the second fails pnpm test:e2e:desktop and CI (no dist-desktop/main.js on a fresh checkout)."
 
 [[accepted]]
   key = "adf376c4546d03b5"
@@ -5742,33 +5666,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "ca6e423f837c0d41"
-  file = "src/desktop/main.ts"
-  op = "ArrowFunction"
-  text = "error: (message, error) => console.error(`[updater] ${message}`, error ?? '')"
-  line = 339
-  category = "main-updater-log"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "2b068fdc619a92ae"
-  file = "src/desktop/main.ts"
-  op = "StringLiteral"
-  text = "error: (message, error) => console.error(`[updater] ${message}`, error ?? '')"
-  line = 339
-  category = "main-updater-log"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "52c457436d079d5d"
-  file = "src/desktop/main.ts"
-  op = "LogicalOperator"
-  text = "error: (message, error) => console.error(`[updater] ${message}`, error ?? '')"
-  line = 339
-  category = "main-updater-log"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "3f9c08416c55d148"
   file = "src/desktop/main.ts"
   op = "BlockStatement"
@@ -6098,15 +5995,6 @@
   op = "BlockStatement"
   text = "await server.close().catch((closeError: unknown) => {"
   line = 435
-  category = "desk-message-text"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "75c099e576cd6855"
-  file = "src/desktop/main.ts"
-  op = "StringLiteral"
-  text = "console.error('desktop startup: closing the server failed', closeError);"
-  line = 436
   category = "desk-message-text"
   accepted_in = "06-remediate-security"
 
