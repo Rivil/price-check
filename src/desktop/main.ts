@@ -99,6 +99,32 @@
 // recent errors to be on disk, both together at most REPORT_FILES_WAIT_MS: quitting right
 // after "Don't send" must not leave an older 'yes' on disk. The shutdown order itself is
 // runDesktop's, unchanged.
+//
+// The fallback browser (08-browser-fallback c-3, c-4, c-5, c-8): one fetcher is built at
+// module load with Electron's BrowserWindow, its app (whose name and version the fetcher
+// takes out of the user agent) and the browser policy, and is handed to the server as the
+// browser bridge by loadAdapterHandler; quitting stops it through runDesktop's stopBrowser,
+// before the scheduler. Building it makes nothing: the fetcher calls session.fromPartition
+// for its own persist:shop-browser partition, and creates its hidden window, only on its
+// first load, so a launch with no wall has neither, and the app's window is the only one.
+// The app's session cookie is only ever set on session.defaultSession, never there.
+//
+// Its e2e seam (browser-seam.ts): PRICE_CHECK_E2E_BROWSER_ORIGIN is read and removed with
+// the other read-and-delete variables, before loadAdapterHandler swaps process.env for the
+// server's. A packaged app ignores it; unpackaged, its loopback origin replaces the Amazon
+// hosts in the policy. A value the seam refuses fails startup: startServer throws it first,
+// before the server's env is even built. Under the seam only, the policy also gets an
+// onDecision hook that records every request the partition sees, cancelled ones included,
+// as { url, resourceType, allowed }, in order, on the global the desktop e2e suite reads
+// through electronApp.evaluate:
+//   globalThis[Symbol.for('price-check.e2e-browser-requests')] -> BrowserRequestRecord[]
+// A launch without the test origin has neither the hook nor the global. Also under the
+// seam only, the server gets the fetcher behind a gate that holds every load until
+// startServer knows the app's own origin: a test origin equal to it (the same 127.0.0.1
+// port) fails startup, as a rejected cookie does, so the fallback browser can never load
+// the app's own pages. The policy cannot refuse those itself: it does not know the app's
+// origin. A startup that fails for any reason shuts the fetcher, so a load still waiting
+// gets 'stopped'.
 import {
 	app,
 	autoUpdater,
@@ -118,11 +144,15 @@ import { request as httpRequest } from 'node:http';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { BrowserBridge } from '#lib/server/browser-bridge.ts';
 import { formatError } from '#lib/server/error-log.ts';
 import { readRuntime } from '#lib/server/runtime-bridge.ts';
 import { loadOrCreateAlertsKey } from './alerts-key.ts';
 import { appUserModelIdFor } from './app-id.ts';
 import { desktopPaths, resolveUserDataDir, serverCwdFor } from './app-paths.ts';
+import { createBrowserFetcher } from './browser-fetcher.ts';
+import { createBrowserPolicy } from './browser-policy.ts';
+import { takeBrowserTestOrigin } from './browser-seam.ts';
 import {
 	E2E_CONTROL_ENV,
 	startE2eControl,
@@ -170,6 +200,10 @@ const ICON_DIR = join(APP_ROOT, 'src', 'desktop', 'assets');
 const NOTIFY_SETTLE_MS = 4_000;
 /** The longest quitting waits for the last answer and the recent errors, together. */
 export const REPORT_FILES_WAIT_MS = 1_000;
+
+/** Why startup fails when the seam's test origin is the app server's own (see the header). */
+export const BROWSER_ORIGIN_IS_APP_ORIGIN =
+	"the fallback browser's test origin is the app's own origin: refused";
 
 /** The release build's report address (REPORT_ADDRESS_DEFINE); undeclared under vitest. */
 declare const __PRICE_CHECK_REPORT_ADDRESS__: string | undefined;
@@ -311,6 +345,21 @@ if (outputCapture !== null) startOutputCapture(outputCapture, process);
 /** Test-only: the control channel's directory (see the header); null on every real launch. */
 const e2eControlDir = takeE2eControlDir(process.env);
 
+/** The seam's test origin (see the header), or the error it refused the value with. */
+type BrowserTestOrigin = { origin: string | null; refusal: Error | null };
+
+/** Reads and removes PRICE_CHECK_E2E_BROWSER_ORIGIN; a refusal is kept for startServer. */
+function readBrowserTestOrigin(): BrowserTestOrigin {
+	try {
+		return { origin: takeBrowserTestOrigin(process.env, app.isPackaged), refusal: null };
+	} catch (error) {
+		return { origin: null, refusal: error instanceof Error ? error : new Error(String(error)) };
+	}
+}
+
+/** Test-only: null on every real launch, and in every packaged one. */
+const browserTestOrigin = readBrowserTestOrigin();
+
 /** Where error reports go, or null for a build that cannot send. Deletes the override. */
 const reportAddress = resolveReportAddress({
 	baked:
@@ -348,6 +397,66 @@ const notifications = createNotifier({
 	}),
 	settleMs: NOTIFY_SETTLE_MS
 });
+
+/** Test-only: where the e2e suite reads the fallback browser's requests (see the header). */
+const E2E_BROWSER_REQUESTS_KEY = Symbol.for('price-check.e2e-browser-requests');
+
+/** One request the fallback browser's partition saw, as the policy decided it. */
+type BrowserRequestRecord = { url: string; resourceType: string; allowed: boolean };
+
+/** Publishes an empty request record on globalThis; the hook returned appends to it. */
+function publishBrowserRequests(): (url: string, resourceType: string, allowed: boolean) => void {
+	const requests: BrowserRequestRecord[] = [];
+	(globalThis as { [E2E_BROWSER_REQUESTS_KEY]?: BrowserRequestRecord[] })[
+		E2E_BROWSER_REQUESTS_KEY
+	] = requests;
+	return (url, resourceType, allowed) => void requests.push({ url, resourceType, allowed });
+}
+
+/** The fallback browser: nothing of it exists until its first load (see the header). */
+const browserFetcher = createBrowserFetcher({
+	BrowserWindow,
+	fromPartition: (partition) => session.fromPartition(partition),
+	policy: createBrowserPolicy(
+		browserTestOrigin.origin === null
+			? {}
+			: { testOrigin: browserTestOrigin.origin, onDecision: publishBrowserRequests() }
+	),
+	app
+});
+
+/** Releases the loads the gate holds; set before startServer can run. */
+let releaseBrowser!: () => void;
+const browserReleased = new Promise<void>((resolve) => (releaseBrowser = resolve));
+
+/**
+ * Ends the gate once startServer is done: with the app's origin, loads go ahead; with
+ * null (startup failed, the test origin among the reasons), the fetcher is shut first,
+ * so every load, held or later, gets 'stopped'. Only the first call counts.
+ */
+function openBrowser(appOrigin: string | null): void {
+	if (appOrigin === null) browserFetcher.shutdown();
+	releaseBrowser();
+}
+
+/** Resolves once the gate is open, or once `signal` aborts: the fetcher then refuses. */
+function browserGate(signal: AbortSignal): Promise<void> {
+	return new Promise((resolve) => {
+		void browserReleased.then(() => resolve());
+		signal.addEventListener('abort', () => resolve(), { once: true });
+	});
+}
+
+/** What the server is given: the fetcher itself, or under the seam the fetcher behind the gate. */
+const serverBrowser: BrowserBridge =
+	browserTestOrigin.origin === null
+		? browserFetcher
+		: {
+				async load(url, options) {
+					await browserGate(options.signal);
+					return browserFetcher.load(url, options);
+				}
+			};
 
 let windowState: WindowState | null = null;
 let tray: TrayHandle<Menu> | null = null;
@@ -617,28 +726,41 @@ runDesktop({
 	// Called after app ready, when safeStorage can report its backend (SEC-15).
 	loadKey: (keyFile) => loadOrCreateAlertsKey(keyFile, { safeStorage, platform: process.platform }),
 	async startServer(key) {
-		const env = serverEnv(process.env, { dbFile: paths.dbFile, key });
-		const handler = await loadAdapterHandler(env, HANDLER_URL, SERVER_CWD, {
-			notifier: notifications.notifier,
-			reports: reporter
-		});
-		const server = await startDesktopServer({
-			handler,
-			secret: sessionSecret,
-			onError: (error) => reporter.reportError('server', error)
-		});
+		/** Set once the server is up with its cookie: the fallback browser may then load. */
+		let appOrigin: string | null = null;
 		try {
-			// Before resolving: runDesktop creates the first window only after this.
-			await session.defaultSession.cookies.set(cookieDetails(server.origin, sessionSecret));
-		} catch (error) {
-			await server.close().catch((closeError: unknown) => {
-				console.error(`desktop startup: closing the server failed (${loggedError(closeError)})`);
+			if (browserTestOrigin.refusal !== null) throw browserTestOrigin.refusal;
+			const env = serverEnv(process.env, { dbFile: paths.dbFile, key });
+			const handler = await loadAdapterHandler(env, HANDLER_URL, SERVER_CWD, {
+				notifier: notifications.notifier,
+				reports: reporter,
+				browser: serverBrowser
 			});
-			throw error;
+			const server = await startDesktopServer({
+				handler,
+				secret: sessionSecret,
+				onError: (error) => reporter.reportError('server', error)
+			});
+			try {
+				// Canonical origins both (browser-seam.ts, server.ts): a plain string compare.
+				if (browserTestOrigin.origin === server.origin) {
+					throw new Error(BROWSER_ORIGIN_IS_APP_ORIGIN);
+				}
+				// Before resolving: runDesktop creates the first window only after this.
+				await session.defaultSession.cookies.set(cookieDetails(server.origin, sessionSecret));
+			} catch (error) {
+				await server.close().catch((closeError: unknown) => {
+					console.error(`desktop startup: closing the server failed (${loggedError(closeError)})`);
+				});
+				throw error;
+			}
+			appOrigin = server.origin;
+			serverOrigin = server.origin;
+			console.log(`[desktop] listening on ${server.origin}`);
+			return server;
+		} finally {
+			openBrowser(appOrigin);
 		}
-		serverOrigin = server.origin;
-		console.log(`[desktop] listening on ${server.origin}`);
-		return server;
 	},
 	readRuntime,
 	createTray: (actions) => {
@@ -660,6 +782,7 @@ runDesktop({
 	}),
 	notifications,
 	loginItem,
+	stopBrowser: () => browserFetcher.shutdown(),
 	platform: process.platform,
 	...(updater ? { updates: withCaptureHandOver(updater, outputCapture, process.env) } : {}),
 	nativeUpdater: autoUpdater,
