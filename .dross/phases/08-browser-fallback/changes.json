@@ -75,6 +75,22 @@
         }
       ]
     },
+    "t-13": {
+      "files": [
+        "src/desktop/browser-fetcher.ts",
+        "src/desktop/browser-fetcher.spec.ts"
+      ],
+      "commit": "5e7c0bd",
+      "completed_at": "2026-12-12T22:51:51.241547Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "createBrowserFetcher",
+          "loc": "src/desktop/browser-fetcher.ts:203",
+          "what": "hidden, muted, unfocusable browser on its own partition; one page at a time, stops on abort"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -328,6 +344,61 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "the old 'other-page' table test dropped its http://www.amazon.co.uk case; this follows SEC-40, and 'no http landing' now asserts that case is off-site",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-13": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "Scope beyond the task record: the description says createBrowserFetcher({ BrowserWindow, fromPartition, policy }), but the diff adds an `app` dep and rewrites the partition's user agent (shopUserAgent plus setUserAgent with en-GB). This changes how requests look to Amazon, yet no locked decision or criterion this task claims covers it, and main.ts (a sibling task) must now also pass `app`.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "shutdown() and the abort grace timer call discard(window) before settle(refusal('stopped')). If destroying the window ever fired render-process-gone synchronously, the crashed handler would settle first and the caller would get 'crashed' instead of 'stopped'. Settling before discarding would remove that ordering dependency.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "A crash or unresponsive event during an abort's 2 s grace settles the load 'crashed' rather than 'stopped'. Both count as failed attempts, so this is harmless for c-8.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The fake page runs the fetcher's real READ_PAGE_SCRIPT against a stand-in document, so the over-5 MB tests check the script's own size check, including the byte count versus character count.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "browser-fetcher.ts crashed(): if render-process-gone or unresponsive fires after an abort but before the grace timer or stop() ends the load, the aborted turn ends 'crashed' instead of 'stopped'. Settle-first protects only the grace-destroy and shutdown paths. The caller has already given up, so the effect is limited to which refusal is reported.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "createBrowserFetcher also takes an `app` dependency and rewrites the partition's user agent (Electron and app tokens removed, en-GB Accept-Language). The task description does not mention this; it is tested and limited to the shop partition.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "load() lets a later load wait up to ABORT_GRACE_MS behind an aborted turn instead of rejecting it, which delivers the t-10 'no overlap' note. 'the next load never overlaps one still stopping' and 'stops a load waiting behind one still stopping' cover it.",
           "resolution": "non-blocking, left"
         }
       ]
