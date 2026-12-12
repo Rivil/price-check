@@ -34,6 +34,25 @@
         }
       ]
     },
+    "t-11": {
+      "files": [
+        "src/lib/server/checks.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/scheduler.ts",
+        "src/hooks.server.ts",
+        "src/hooks.server.spec.ts"
+      ],
+      "commit": "c33023c",
+      "completed_at": "2026-12-12T22:22:31.949813Z",
+      "landmarks": [
+        {
+          "feature": "Checks",
+          "symbol": "settleUnfinishedChecks",
+          "loc": "src/lib/server/checks.ts:246",
+          "what": "at launch, records every check a crash or quit left claimed as one fetch_failed; sends nothing"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -216,6 +235,49 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "In http-client.ts enqueue(), the swallowed rejection (tail = result.catch(() =\u003e undefined)) has a comment giving the reason, and the caller still gets the rejection through result.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-11": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "src/lib/server/checks.ts settleUnfinishedChecks writes `stage: UNKNOWN_STAGE` (a module const equal to null). That gets past the 'check_failure inserts' scan in checks.spec.ts, which deliberately rejects a literal `stage: null` (namesStage checks the initializer text). Stage null is what the task requires, so the value is right. But hiding it behind a constant weakens the guard without saying so: the scan cannot tell this deliberate null from an accidental one. An explicit, commented exception in the scan would be safer.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "settleUnfinishedChecks runs in one transaction and is awaited in init, so a failure there stops startup the same way a failed migrateDb does. hooks.server.spec covers the real settle end to end in 'init settles a check the last run left unfinished'.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "No test drives the scheduler wiring. startScheduler returns null under VITEST, so if src/lib/server/scheduler.ts:146 went back to checkWatch, no test would fail. The contract tests call checkDue directly.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "If a scheduled check throws for a reason other than an abort, check_started_at stays set until a later check clears it or the next launch settles it. That failed attempt is only recorded at the next launch, which matches the record's design.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The check_failure insert scan now allows a literal null stage only inside settleUnfinishedChecks, and its own test pins that exception down.",
           "resolution": "non-blocking, left"
         }
       ]
