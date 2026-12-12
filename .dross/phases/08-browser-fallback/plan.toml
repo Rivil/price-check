@@ -75,7 +75,7 @@ test_contract = [
   "if a 'too_large' or 'redirect_refused' rejection wedges the queue, the next request never settles and the spec fails",
   "if submitWall's or a short link's redirect 'manual' request starts following hops, the existing manual-redirect specs fail",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-5"
@@ -182,14 +182,7 @@ title         = "Queue browser loads in the client's slot"
 files         = ["src/lib/server/shops/http-client.ts", "src/lib/server/shops/http-client.spec.ts"]
 description   = "client.slot(url, task, { timeoutMs }) is a queued turn on the same FIFO and per-host gap as request(); it runs task(signal) instead of fetch. At timeoutMs the signal aborts and the slot rejects ClientError 'timeout' whether or not the task settles; the host's settle time is recorded then and the queue moves on. The ShopClient type gains slot in t-15, as an optional member, so the other ShopClient literals (check-command.ts tap(), check-command.spec.ts, short-link.spec.ts) still type-check. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
 covers        = ["c-3", "c-8"]
-test_contract = [
-  "if a slot task for www.amazon.co.uk starts less than minGap after a plain request to it settled, or the reverse, http-client.spec 'browser and fetch share the gap' fails",
-  "if three slots issued together ever have two tasks in flight, or run out of FIFO order, 'one page at a time' fails",
-  "if a slot task that never settles holds the queue past timeoutMs, 'a hung load does not wedge the queue' fails (the next request starts after the timeout + gap)",
-  "if the signal is not aborted at timeoutMs, or the slot is abandoned at timeoutMs - 1 (60_000 vs 59_999 under fake timers), 'abort reaches the browser' fails",
-  "if a slot to another host waits for the Amazon gap, 'other hosts are not delayed' fails",
-  "if a rejected slot task leaves later requests unserved, the existing 'a rejected request must never wedge the queue' spec, extended to slots, fails",
-]
+test_contract = ["if a slot task for www.amazon.co.uk starts less than minGap after a plain request to it settled, or the reverse, http-client.spec 'browser and fetch share the gap' fails", "if three slots issued together ever have two tasks in flight, or run out of FIFO order, 'one page at a time' fails", "if a slot task that never settles holds the queue past timeoutMs, 'a hung load does not wedge the queue' fails (the next request starts after the timeout + gap)", "if the signal is not aborted at timeoutMs, or the slot is abandoned at timeoutMs - 1 (60_000 vs 59_999 under fake timers), 'abort reaches the browser' fails", "if a slot to another host waits for the Amazon gap, 'other hosts are not delayed' fails", "if a rejected slot task leaves later requests unserved, the existing 'a rejected request must never wedge the queue' spec, extended to slots, fails", "if a redirect hop to a different host that allowRedirect permits is requested before that host's own gap has passed, http-client.spec fails (t-4 review flag: waitForHost checks only the starting host)"]
 status        = "pending"
 
 [[task]]

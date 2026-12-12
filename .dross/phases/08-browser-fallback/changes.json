@@ -36,6 +36,22 @@
           "what": "closed stage list now ends with browser, shared by reports, diagnostics and check_failure"
         }
       ]
+    },
+    "t-4": {
+      "files": [
+        "src/lib/server/shops/http-client.ts",
+        "src/lib/server/shops/http-client.spec.ts"
+      ],
+      "commit": "50d19d9",
+      "completed_at": "2026-12-12T21:18:11.734024Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "exchange",
+          "loc": "src/lib/server/shops/http-client.ts:170",
+          "what": "one request plus each checked redirect hop under one deadline, body read through the size cap"
+        }
+      ]
     }
   },
   "reviews": {
@@ -82,6 +98,34 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "streak test builds keys with reportStreakKey from the event's tags rather than driving the real reporter; it still fails if the browser stage were tagged 'unknown' or merged with 'wall'",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-4": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-6",
+          "text": "http-client.ts run()/exchange(): waitForHost only waits on the starting host; a redirect hop to a different host allowed by a custom allowRedirect (e.g. amazon.co.uk vs www.amazon.co.uk) is requested at once even if that host settled moments ago. The gap after the chain is set for every visited host, but the gap before a hop is not checked",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "types.ts:32-34 clientErrorKind still maps only 'timeout'|'network' and returns null for the new 'too_large' and 'redirect_refused' kinds; the record leaves that mapping to t-12",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "r-04 (pnpm lint and pnpm check green) can't be checked from the diff",
           "resolution": "non-blocking, left"
         }
       ]
