@@ -118,6 +118,84 @@ describe('reportFrames', () => {
 		).toEqual(['dist-desktop/main.js', 'build/index.js', 'build/handler.js', 'build/x.js']);
 	});
 
+	it.each([
+		['macOS', '/Users/Shared/Apps (old)/Price Check.app/Contents/Resources/app.asar', '/'],
+		['Linux', '/opt/Apps (old)/Price Check/resources/app.asar', '/'],
+		['Windows', 'C:\\Program Files (x86)\\Price Check\\resources\\app.asar', '\\'],
+		['Windows, forward slashes', 'C:/Program Files (x86)/Price Check/resources/app.asar', '/']
+	])('an install folder whose name holds parentheses (%s)', (_system, appRoot, separator) => {
+		// A frame with no function name has no parenthesis of its own around the location.
+		const at = (...segments: string[]) => [appRoot, ...segments].join(separator);
+		const url = `file://${appRoot.startsWith('/') ? '' : '/'}${encodeURI(at('build', 'u.js').replaceAll('\\', '/'))}`;
+		const lines = [
+			`${at('build', 'x.js')}:1:2`,
+			`async ${at('build', 'y.js')}:3:4`,
+			`load (${at('src', 'a.ts')}:5:6)`,
+			`${at('build', 'z.js')}:7:8 [src/z.ts]`,
+			`${url}:9:1`
+		];
+		const files = [
+			{ file: 'build/x.js', line: 1, column: 2 },
+			{ file: 'build/y.js', line: 3, column: 4 },
+			{ file: 'src/a.ts', function: 'load', line: 5, column: 6 },
+			{ file: 'build/z.js', line: 7, column: 8 },
+			{ file: 'build/u.js', line: 9, column: 1 }
+		];
+		const roots = rootsAt(appRoot);
+		expect(framesOf(lines, roots)).toStrictEqual(files);
+		const stale = ['Error: boom', ...lines.map((l) => `    at ${l}`)].join('\n');
+		const frames = reportFrames(stale, roots, 'changed');
+		// The message no longer matches, so no line keeps its function name.
+		expect(frames).toStrictEqual(files.map(({ file, line, column }) => ({ file, line, column })));
+		expect(JSON.stringify(frames)).not.toMatch(/\(old\)|\(x86\)/);
+	});
+
+	it.each([
+		['macOS', '/Users/Shared/async jobs/Price Check.app/Contents/Resources/app.asar', '/'],
+		['Linux', '/opt/async jobs/app', '/'],
+		['Windows', 'C:\\async jobs\\Price Check\\resources\\app.asar', '\\']
+	])('an install folder whose name starts a word with "async " (%s)', (_s, appRoot, separator) => {
+		// Only the start of a location can be V8's "async ".
+		const at = (...segments: string[]) => [appRoot, ...segments].join(separator);
+		expect(
+			framesOf([`${at('build', 'x.js')}:1:2`, `async ${at('build', 'y.js')}:3:4`], rootsAt(appRoot))
+		).toStrictEqual([
+			{ file: 'build/x.js', line: 1, column: 2 },
+			{ file: 'build/y.js', line: 3, column: 4 }
+		]);
+	});
+
+	it.each([
+		// Finder stores a '/' typed in a folder's name as ':'.
+		['macOS', '/Users/Shared/Profile:Old/Price Check.app/Contents/Resources/app.asar'],
+		['Linux', '/opt/profile:2/app']
+	])('a colon in an install folder of a POSIX system (%s)', (_system, appRoot) => {
+		expect(
+			filesOf(
+				[`a (${appRoot}/build/x.js:1:2)`, `${appRoot}/src/a.ts:3:4`, `b (${appRoot}/../x.js:1:1)`],
+				rootsAt(appRoot)
+			)
+		).toEqual(['build/x.js', 'src/a.ts']);
+	});
+
+	it('a POSIX path matches only in its own case', () => {
+		expect(
+			filesOf(
+				[
+					'a (/OPT/app/src/a.ts:1:1)',
+					'b (/opt/App/src/a.ts:1:1)',
+					'c (/opt/Price Check/resources/APP.ASAR/build/x.js:1:1)',
+					'd (/opt/price check/resources/app.asar/build/x.js:1:1)',
+					'e (/opt/Price Check/resources/app.asar/build/y.js:1:1)'
+				],
+				LINUX
+			)
+		).toEqual(['build/y.js']);
+		expect(filesOf(['a (/OPT/app/src/a.ts:1:1)', 'b (/opt/app/src/b.ts:1:1)'], PLAIN)).toEqual([
+			'src/b.ts'
+		]);
+	});
+
 	it('a letter that changes length in lower case does not shift the cut', () => {
 		// 'İ'.toLowerCase() is two characters long.
 		const roots = rootsAt('C:\\Users\\İİİ\\resources\\app.asar');
@@ -141,6 +219,16 @@ describe('reportFrames', () => {
 				MAC
 			)
 		).toEqual(['dist-desktop/main.js', 'build/index.js', 'build/handler.js']);
+
+		// A query that names a web address does not make the frame a page frame.
+		for (const [roots, base] of [
+			[MAC, 'file:///Applications/Price%20Check.app/Contents/Resources/app.asar'],
+			[LINUX, 'file:///opt/Price%20Check/resources/app.asar'],
+			[WINDOWS, 'file:///C:/Program%20Files/Price%20Check/resources/app.asar']
+		] as const) {
+			const line = `a (${base}/build/x.js?from=https://example.com:1:1)`;
+			expect(filesOf([line], roots)).toEqual(['build/x.js']);
+		}
 	});
 
 	it('app.asar.unpacked counts as the app, whichever of the two is the root', () => {
@@ -159,6 +247,25 @@ describe('reportFrames', () => {
 		}
 		// Only an app.asar root has such a sibling.
 		expect(filesOf(['a (/opt/app.unpacked/build/x.js:1:1)'], PLAIN)).toEqual([]);
+		// A root named like app.asar but not it is an ordinary folder: no sibling, and itself.
+		for (const [parent, separator] of [
+			['/opt/Price Check', '/'],
+			['C:\\Program Files\\Price Check', '\\']
+		]) {
+			for (const name of ['old-app.asar', 'app.asar.old']) {
+				const at = (folder: string) => [parent, folder, 'build', 'x.js'].join(separator);
+				expect(
+					filesOf(
+						[
+							`a (${at('app.asar')}:1:1)`,
+							`b (${at('app.asar.unpacked')}:1:1)`,
+							`c (${at(name)}:1:2)`
+						],
+						rootsAt([parent, name].join(separator))
+					)
+				).toEqual(['build/x.js']);
+			}
+		}
 	});
 
 	it('outside frames dropped', () => {
@@ -188,8 +295,12 @@ describe('reportFrames', () => {
 			'wasm://wasm/0a1b2c:wasm-function[3]:0x1f',
 			'Array.map (<anonymous>)',
 			'Promise.all (index 0)',
+			'Promise.all (index 10)',
 			'JSON.parse (native)',
-			'<anonymous>'
+			'<anonymous>',
+			// In the app, but not a form V8 writes: something follows the location.
+			'/opt/app/src/x.ts:1:2)',
+			'r (/opt/app/src/x.ts:1:2) (native)'
 		];
 		// The last line shows that none of the others ended the frames.
 		expect(filesOf([...outside, 'z (/opt/app/src/last.ts:1:1)'], PLAIN)).toEqual(['src/last.ts']);
@@ -230,6 +341,21 @@ describe('reportFrames', () => {
 		).toStrictEqual(expected);
 	});
 
+	it('a location with a scheme is never resolved as a path', () => {
+		// Not even one whose ".." would bring it back into the app.
+		for (const [roots, separator] of [
+			[MAC, '/'],
+			[LINUX, '/'],
+			[WINDOWS, '\\']
+		] as const) {
+			const climb = (scheme: string) =>
+				`${scheme}:x${['', '..', '..', 'app.asar', 'src', 'a.ts'].join(separator)}`;
+			expect(
+				filesOf([`a (${climb('node')}:1:1)`, `b (${climb('s3')}:1:1)`, `${climb('s3')}:1:1`], roots)
+			).toEqual([]);
+		}
+	});
+
 	it('a relative path starts at the server folder, not at the app root', () => {
 		const lines = [
 			'a (lib/a.ts:1:1)',
@@ -264,7 +390,9 @@ describe('reportFrames', () => {
 			'e (http://127.0.0.1:5123/_app/../watches/secret:1:1)',
 			'f (http://127.0.0.1:5123/_app/%73ecret.js:1:1)',
 			'g (blob:http://127.0.0.1:5123/_app/x.js:1:1)',
-			'h (http://127.0.0.1:5123.example.com/_app/x.js:1:1)'
+			'h (http://127.0.0.1:5123.example.com/_app/x.js:1:1)',
+			'i (http://127.0.0.1:5123/watches/_app/x.js:1:1)',
+			'j (http://127.0.0.1:5123/_app/some%20secret.js:1:1)'
 		];
 		const expected = [
 			{ file: '_app/immutable/chunks/a-B_1.js', function: 'go', line: 1, column: 2 },
@@ -286,6 +414,13 @@ describe('reportFrames', () => {
 		].join('\n');
 		expect(reportFrames(stack, { ...MAC, pageOrigin: 'http://127.0.0.1:5123' }, '')).toStrictEqual([
 			{ file: '_app/a.js', function: 'go', line: 1, column: 2 },
+			{ file: '_app/b.js', line: 3, column: 4 }
+		]);
+		// With a message the stack doesn't hold, its first line may be message text.
+		expect(
+			reportFrames(stack, { ...MAC, pageOrigin: 'http://127.0.0.1:5123' }, 'boom')
+		).toStrictEqual([
+			{ file: '_app/a.js', line: 1, column: 2 },
 			{ file: '_app/b.js', line: 3, column: 4 }
 		]);
 	});
@@ -360,6 +495,12 @@ describe('reportFrames', () => {
 		it('when text follows the frames', () => {
 			const stack = `Error: boom\n${REAL}\nCaused by: Error: x\n${FAKES[1]}`;
 			expect(reportFrames(stack, PLAIN, 'boom')).toStrictEqual([real]);
+			// Lines that only start or only end like a frame. The second is a cause's frame
+			// as util.inspect indents it.
+			for (const text of ['    at 12:00:01 the check stopped', `  ${FAKES[1]}`]) {
+				const after = `Error: boom\n${REAL}\n${text}\n${FAKES[1]}`;
+				expect(reportFrames(after, PLAIN, 'boom')).toStrictEqual([real]);
+			}
 		});
 	});
 
@@ -477,6 +618,8 @@ describe('reportFrames', () => {
 		for (const stack of [null, undefined, 7, {}, [], Symbol('x'), '', 'Error: boom', '\n\n']) {
 			expect(reportFrames(stack, PLAIN, 'boom')).toEqual([]);
 		}
+		// Only a string primitive is a stack, even when an object would split like one.
+		expect(reportFrames(new String(`Error: boom\n${frame}`), PLAIN, 'boom')).toEqual([]);
 		for (const stack of [
 			'x'.repeat(1_000_000),
 			`    at ${':1'.repeat(500_000)}`,
