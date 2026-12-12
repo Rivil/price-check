@@ -632,6 +632,22 @@
         }
       ]
     },
+    "t-44": {
+      "files": [
+        "src/lib/page-errors.ts",
+        "src/lib/page-errors.svelte.spec.ts"
+      ],
+      "commit": "aac47a2",
+      "completed_at": "2026-12-12T10:20:54.928716Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "isObject",
+          "loc": "src/lib/page-errors.ts:46",
+          "what": "once-per-object guard holds every object, document.all included"
+        }
+      ]
+    },
     "t-5": {
       "files": [
         "src/desktop/report-consent.ts",
@@ -1792,6 +1808,33 @@
           "severity": "NOTE",
           "criterion": "c-8",
           "text": "No change to report-frames.ts: the (x86) case at line 142 already keeps its app-relative frame, so no real bug turned up",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-44": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The old page-errors.ts:76 condition is replaced by isObject (Object(value) === value), so its 8 survivors no longer exist. Each mutant of the new check (condition true or false, === to !==, empty arrow body) fails either the it.each 'posted once' cases or the 'posted each time it is reported, up to 10' primitives cases. No mutant was reported as equivalent, and none needed to be.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The document.all test covers the real double report the old typeof check allowed (typeof document.all === 'undefined'). A thrown document.all is dropped by the listener's event.error != null check, as the test comment says.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Symbols, registered or not, are posted again each time they are reported, and the new test pins this down. A non-registered symbol has identity and could go in the WeakSet, but treating every primitive alike matches report()'s doc comment.",
           "resolution": "non-blocking, left"
         }
       ]

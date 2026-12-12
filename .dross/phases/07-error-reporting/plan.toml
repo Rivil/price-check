@@ -837,7 +837,7 @@ files = ["src/lib/page-errors.ts", "src/lib/page-errors.svelte.spec.ts"]
 description = "Amend after the first verify (fail): 8 mutants at src/lib/page-errors.ts:76 survived, and with them a thrown function can be reported twice. Add page-errors.svelte.spec cases (browser project) that fail under each, and fix page-errors.ts if a double report is possible today. Report any mutant you judge equivalent, with the reason."
 covers = ["c-4"]
 test_contract = ["if any page-errors.ts:76 mutant is applied, page-errors.svelte.spec fails, except those reported as equivalent with a reason", "if a thrown function or other non-Error value is posted more than once, page-errors.svelte.spec fails"]
-status = "pending"
+status = "done"
 
 [[task]]
 id = "t-45"
