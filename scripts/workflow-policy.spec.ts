@@ -1698,6 +1698,45 @@ describe('report address confinement', () => {
 		}
 	});
 
+	/**
+	 * `added` put on the job's last lines: right before the next job's key, past the blank
+	 * and comment lines there, or at the end of a file cut after the job, with no final line
+	 * break. Its last line is the last the job's range holds: the text and that line.
+	 */
+	function atJobEnd(text: string, id: string, added: string, cut: boolean) {
+		const start = text.indexOf(`\n  ${id}:\n`) + 1;
+		expect(start, id).toBeGreaterThan(0);
+		const length = text.slice(start + 1).search(/\n {2}[a-z-]+:\n/);
+		expect(length, `a job after ${id}`).toBeGreaterThanOrEqual(0);
+		const end = start + 1 + length + 1;
+		const out = text.slice(0, end) + (cut ? added.replace(/\n$/, '') : added + text.slice(end));
+		const line = text.slice(0, end).split('\n').length + added.trimEnd().split('\n').length - 1;
+		const next = out.split('\n')[line];
+		if (cut) expect(next, 'the file ends there').toBeUndefined();
+		else expect(next, 'the next job starts there').toMatch(/^ {2}[a-z-]+:$/);
+		return { text: out, line };
+	}
+	const ENDS = BUILD_JOBS.flatMap((id) => [false, true].map((cut): [string, boolean] => [id, cut]));
+
+	it.each(ENDS)(
+		'refuses another secret on the last line of %s (file cut after it: %s)',
+		(id, cut) => {
+			const added = '        env:\n          K: ${{ secrets.OTHER }}\n';
+			const { text, line } = atJobEnd(release, id, added, cut);
+			expect(text.split('\n')[line - 1]).toContain('secrets.OTHER');
+			expect(report('release.yml', text)).toEqual([[line, OTHER_SECRET(id)]]);
+		}
+	);
+
+	it.each(ENDS)(
+		'accepts the desktop build step as the last of %s (file cut after it: %s)',
+		(id, cut) => {
+			const { text, line } = atJobEnd(edit(release, id, STEP, '').text, id, STEP, cut);
+			expect(text.split('\n')[line - 1]).toBe(`          ${ENTRY}`);
+			expect(report('release.yml', text)).toEqual([]);
+		}
+	);
+
 	it('leaves other secrets to the other rules outside the build jobs', () => {
 		const added = '        env:\n          K: ${{ secrets.OTHER }}\n';
 		const { text } = edit(release, 'verify-macos', LAYOUT, LAYOUT + added);
