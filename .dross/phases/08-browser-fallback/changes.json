@@ -68,6 +68,26 @@
           "what": "byte cap and vm timeout around a page parse"
         }
       ]
+    },
+    "t-6": {
+      "files": [
+        "src/lib/server/db/watch.schema.ts",
+        "src/lib/server/db/watch.schema.spec.ts",
+        "drizzle/0013_check_started_at.sql",
+        "drizzle/meta/_journal.json",
+        "drizzle/meta/0013_snapshot.json",
+        "src/lib/server/db/migrate.spec.ts"
+      ],
+      "commit": "6a864c0",
+      "completed_at": "2026-12-12T21:31:39.570969Z",
+      "landmarks": [
+        {
+          "feature": "Database",
+          "symbol": "checkStartedAt",
+          "loc": "src/lib/server/db/watch.schema.ts:28",
+          "what": "nullable claim time for a check in progress (migration 0013)"
+        }
+      ]
     }
   },
   "reviews": {
@@ -162,6 +182,26 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "guardedParse is not yet called by any adapter or by the browser path; the diff does not claim that wiring for c-6, so it is left to a sibling task",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-6": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The empty-database test only checks the journal count, not the column itself; the column check comes from the existing 'schema matches snapshot' test, which compares the empty-db migrated pragma_table_info against the schema and the 0013 snapshot.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 0012-\u003e0013 upgrade test also checks the new column's pragma row (nullable, no default), that the other tables are unchanged, that the foreign keys are intact, and that a relaunch changes nothing.",
           "resolution": "non-blocking, left"
         }
       ]

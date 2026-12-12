@@ -113,7 +113,7 @@ test_contract = [
   "if check_started_at is NOT NULL or has a default, watch.schema.spec 'starts null' fails (an insert without it reads back null)",
   "if a Date written to checkStartedAt does not read back to the same ms, watch.schema.spec 'round trip' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-7"
