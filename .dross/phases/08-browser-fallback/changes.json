@@ -145,6 +145,22 @@
         }
       ]
     },
+    "t-22": {
+      "files": [
+        "src/lib/server/checks.ts",
+        "src/lib/server/checks.spec.ts"
+      ],
+      "commit": "55eba9c",
+      "completed_at": "2026-12-12T23:31:23.479581Z",
+      "landmarks": [
+        {
+          "feature": "Checks",
+          "symbol": "recordCheck",
+          "loc": "src/lib/server/checks.ts:53",
+          "what": "each check's writes are one db.batch; libsql interactive transactions leak a native connection"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -520,6 +536,26 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The test_contract line 'test (linux), (macos) and (windows) green in PR CI' cannot be checked from the diff; it rests on the PR CI run after commit",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-22": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'no interactive transactions' describe repeats the import.meta.glob source set from 'check_failure inserts'; Vite needs literal arguments here, so the duplication is acceptable.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The atomicity tests use SQLite triggers that RAISE(ABORT) on each statement in turn, including per-watch refusals for settling, so a batch that wasn't atomic would fail them.",
           "resolution": "non-blocking, left"
         }
       ]

@@ -1,3 +1,4 @@
+task_seq = 22
 # Phase 08 plan. Drafted by a three-lens panel (risk / mvp / verification) and merged by a cold judge:
 # see panel/synthesis.md for the scores and the 11 disagreements, each settled at the judge's pick
 # Amended after REVIEW.md (1 blocking, 9 flags): test origin replaces the Amazon hosts; t-15 split into t-15 + t-21.
@@ -332,3 +333,14 @@ test_contract = [
   "if `grep -c` on ARCHITECTURE.md finds none of 'browser bridge', 'persist:shop-browser', '24 h', \"'browser' stage\", 'check_started_at' or 'stopping the browser', the per-task review rejects it (review-only: no spec pins prose)",
 ]
 status        = "pending"
+
+[[task]]
+id = "t-22"
+wave = 5
+title = "Stop leaking a database connection per transaction"
+files = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts"]
+description = "@libsql/client 0.17.4's transaction() hands its native connection to the Sqlite3Transaction and drops it from the client (lib-esm/sqlite3.js:155-159); the transaction's commit/rollback/close never close it, so every db.transaction leaves an open native connection that client.close() cannot reach (confirmed locally with lsof: 3 transactions, 3 handles after close). checks.ts has the only three: recordCheck's success and failure transactions and settleUnfinishedChecks. Likely cause of the Windows CI fork crash on run 49037455141 (checks.spec never reported). Replace all three with db.batch, as watches.ts already does; reads a transaction needed move before the batch only where the watch's claim (check_started_at) already rules out a concurrent writer, and the reason is stated in a comment. Behaviour is otherwise unchanged: every existing checks.spec test still passes unedited except where it asserts the transaction itself. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+test_contract = ["if any db.transaction( call remains under src/lib/server outside spec files, a checks.spec source scan fails", "if recordCheck's success write can leave a price_point without the watch's last-check fields and cleared check_started_at (one statement of the batch made to fail), checks.spec 'a check's writes are all or nothing' fails", "if recordCheck's failure write can leave a check_failure row without the watch's failure fields and cleared check_started_at (one statement made to fail), the same spec fails for failures", "if settleUnfinishedChecks can leave a fetch_failed row while the watch keeps its claim, or clear the claim without the row (one statement made to fail), checks.spec 'settling is all or nothing' fails"]
+status = "done"
+depends_on = ["t-11", "t-15"]
+covers = ["c-7", "c-8"]
