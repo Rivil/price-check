@@ -827,7 +827,7 @@ files = ["src/desktop/report-frames.ts", "src/desktop/report-frames.spec.ts"]
 description = "Amend after the first verify (fail): 19 mutant groups survived in src/desktop/report-frames.ts at lines 33, 46, 73, 99, 101, 112, 117, 142, 144, 145, 151 and 180 (exact spans and replacements in .dross/phases/07-error-reporting/tests.json and reports/mutation/mutation.json). Each is a path or frame check no test exercises. Add report-frames.spec cases that fail under each mutant, on all three path styles where it applies. If a survivor shows a real bug, fix it in report-frames.ts. A frame under C:\\Program Files (x86) is the known realistic one (line 142): it must keep its app-relative frame. Report any mutant you judge equivalent, with the reason, instead of bending a test."
 covers = ["c-7", "c-8"]
 test_contract = ["if any of the listed report-frames.ts mutants is applied, report-frames.spec fails, except those reported as equivalent with a reason", "if a Windows frame under a folder whose name holds parentheses, such as C:\\Program Files (x86), loses its app-relative frame or gains an absolute one, report-frames.spec fails"]
-status = "pending"
+status = "done"
 
 [[task]]
 id = "t-44"

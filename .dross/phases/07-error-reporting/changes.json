@@ -617,6 +617,21 @@
         }
       ]
     },
+    "t-43": {
+      "files": [
+        "src/desktop/report-frames.spec.ts"
+      ],
+      "commit": "07ca96c",
+      "completed_at": "2026-12-12T09:25:06.846241Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "reportFrames",
+          "loc": "src/desktop/report-frames.ts:177",
+          "what": "spec now kills every frame-filter survivor from the first verify"
+        }
+      ]
+    },
     "t-5": {
       "files": [
         "src/desktop/report-consent.ts",
@@ -1755,6 +1770,28 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "With autoSelectFamily: false only the first resolved address is tried, so a report is dropped when a host's first address is unreachable, for example broken IPv6. This follows from the one-connection requirement and is pinned by the 'for a host with several addresses' test.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-43": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-8",
+          "text": "Every survivor line listed (33, 46, 73, 99, 101, 112, 117, 142, 144, 145, 151, 180) has at least one new spec case that fails under a mutant there, e.g. '/opt/profile:2' catches a loosened /^file:/i, and the s3:/node: climb cases catch a loosened scheme check at 101. The context carries no record of mutants the author judged equivalent, so the check is by line, not by mutant.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-8",
+          "text": "No change to report-frames.ts: the (x86) case at line 142 already keeps its app-relative frame, so no real bug turned up",
           "resolution": "non-blocking, left"
         }
       ]
