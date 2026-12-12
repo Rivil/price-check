@@ -145,6 +145,24 @@
         }
       ]
     },
+    "t-18": {
+      "files": [
+        "e2e/desktop/launch.ts",
+        "e2e/desktop/harness.e2e.ts",
+        "src/desktop/testing/shop-server.ts",
+        "e2e/desktop/browser-fallback.e2e.ts"
+      ],
+      "commit": "263964d",
+      "completed_at": "2026-12-12T23:58:26.020463Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "browser-fallback.e2e",
+          "loc": "e2e/desktop/browser-fallback.e2e.ts:1",
+          "what": "desktop e2e of the real hidden browser against a loopback fixture server and hostile routes (PR CI only)"
+        }
+      ]
+    },
     "t-22": {
       "files": [
         "src/lib/server/checks.ts",
@@ -536,6 +554,56 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The test_contract line 'test (linux), (macos) and (windows) green in PR CI' cannot be checked from the diff; it rests on the PR CI run after commit",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-18": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "text": "src/desktop/testing/shop-server.ts:299 stop() calls server.close(() =\u003e resolve()) and drops the error close passes (ERR_SERVER_NOT_RUNNING), with no comment giving the reason: an uncommented swallowed error. Reject on it, or add a comment saying why it can't happen (close() is memoised through closing ??=).",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-8",
+          "text": "browser-fallback.e2e.ts c-8 test: await desktop.app.evaluate(({ app }) =\u003e app.quit()) can reject if main exits before Playwright gets the reply, failing the test even though the quit worked; consider catching that one rejection, with a comment.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-3",
+          "text": "Existing specs that walk BrowserWindow.getAllWindows() (notify, guard, background, report-consent, report-sources) still don't exclude the fetcher's window; the task relies on those specs never making a browser load (no browserOrigin), which only holds while that stays true.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The window watch's contentsCreated == windowsCreated check counts on nothing else in main creating a webContents during the describe block; it is strict but sound for the current main.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The c-3 checks depend on the app window's focus settling under CI window managers (settledFocus polls isFocused() for 15 s). The focus-change checks could be flaky on the Linux runner; the PR CI result will show.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The wall test's single-press Referer check filters every request the shared describe-level shop server has logged, so it depends on no other test in that describe hitting CLICK_THROUGH_PATH. That holds today because the relaunch test starts its own server.",
           "resolution": "non-blocking, left"
         }
       ]
