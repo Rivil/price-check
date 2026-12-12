@@ -72,7 +72,8 @@ describe('registry extensibility', () => {
 		expect(await registry.check('https://www.amazon.com/dp/B0ABC12345', { client })).toStrictEqual({
 			ok: false,
 			reason: 'unsupported',
-			message: 'unsupported URL'
+			message: 'unsupported URL',
+			stage: 'url'
 		});
 		expect(request).toHaveBeenCalledTimes(0);
 	});

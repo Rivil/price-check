@@ -6,8 +6,9 @@ import { and, desc, eq } from 'drizzle-orm';
 import { parsePounds } from '../money.ts';
 import type { Db } from './db/client.ts';
 import { checkFailure, pricePoint, priceDropDelivery, watch } from './db/schema.ts';
+import { reportCheckSettled, type SettledCheck } from './report-bridge.ts';
 import { unsupported, type Identification } from './shops/registry.ts';
-import type { CheckResult, FailureReason } from './shops/types.ts';
+import type { CheckFailure, CheckResult, FailedProduct, FailureReason } from './shops/types.ts';
 
 export type Watch = typeof watch.$inferSelect;
 
@@ -96,11 +97,14 @@ export async function addWatch(db: Db, input: AddInput, deps: WatchDeps): Promis
 	}
 
 	// A failed check carries no product id, so only an identified URL can be kept
-	// (decision identity_before_check): a short link that fails is refused.
+	// (decision identity_before_check): a short link that fails is refused. It is
+	// still reported, before any watch exists; the reporter drops the kinds it skips.
 	if (REJECTED.has(result.reason) || identity.kind !== 'product') {
+		const named = identity.kind === 'product' ? identity : result.product;
+		reportCheckSettled(failedAdd(null, named, result));
 		return { ok: false, field: 'url', message: result.message };
 	}
-	return insert(
+	const kept = await insert(
 		db,
 		deps,
 		{
@@ -115,6 +119,30 @@ export async function addWatch(db: Db, input: AddInput, deps: WatchDeps): Promis
 		result,
 		checkedAt
 	);
+	// Reported under the new watch's id, so the scheduler failing the same way later
+	// is the same streak. The loser of a product race keeps no watch and its check
+	// is not reported: the winner's add reports that product.
+	if (kept.ok) reportCheckSettled(failedAdd(kept.watch.id, kept.watch, result));
+	return kept;
+}
+
+/**
+ * The report of a failed first check. Built field by field, so the failure's
+ * message and the watch's URL stay out. Without a product (a link that never led
+ * to one) it has no shop or product id at all.
+ */
+function failedAdd(
+	watchId: string | null,
+	named: FailedProduct | undefined,
+	result: CheckFailure
+): SettledCheck {
+	return {
+		ok: false,
+		watchId,
+		...(named === undefined ? {} : { shop: named.shop, productId: named.productId }),
+		reason: result.reason,
+		stage: result.stage
+	};
 }
 
 /** Every watch, newest first. */
@@ -200,9 +228,12 @@ async function insert(
 		const first = { id: crypto.randomUUID(), watchId: values.id, checkedAt };
 		const history = result.ok
 			? db.insert(pricePoint).values({ ...first, pricePence: result.pricePence })
-			: db
-					.insert(checkFailure)
-					.values({ ...first, reason: result.reason, message: result.message });
+			: db.insert(checkFailure).values({
+					...first,
+					reason: result.reason,
+					message: result.message,
+					stage: result.stage
+				});
 		const [[row]] = await db.batch([db.insert(watch).values(values).returning(), history]);
 		return { ok: true, watch: row };
 	} catch (error) {

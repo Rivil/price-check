@@ -1,0 +1,2098 @@
+{
+  "phase": "07-error-reporting",
+  "pr": 18,
+  "base": "milestone/v0.2",
+  "base_commit": "4b0c9783dd406416f9f9a3146c184c77be3ef57e",
+  "status": "shipped",
+  "tasks": {
+    "t-1": {
+      "files": [
+        "package.json",
+        ".gitleaks.toml"
+      ],
+      "commit": "7fc4d3e",
+      "completed_at": "2026-12-11T09:26:48.257512Z",
+      "landmarks": [
+        {
+          "feature": "Secret scanning",
+          "symbol": "allowlists",
+          "loc": ".gitleaks.toml:80",
+          "what": "the 07 phase's tests.json path joins the survivor-id allowlist"
+        }
+      ]
+    },
+    "t-10": {
+      "files": [
+        "src/lib/report-copy.ts",
+        "src/lib/report-copy.spec.ts"
+      ],
+      "commit": "33d4ae4",
+      "completed_at": "2026-12-11T10:40:23.036378Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "CONSENT_BODY",
+          "loc": "src/lib/report-copy.ts:10",
+          "what": "the locked consent wording and the Settings texts in one client-safe module"
+        }
+      ]
+    },
+    "t-11": {
+      "files": [
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts",
+        "src/lib/server/shops/amazon/classify.ts",
+        "src/lib/server/shops/amazon/classify.spec.ts",
+        "src/lib/server/shops/amazon/short-link.ts",
+        "src/lib/server/shops/amazon/short-link.spec.ts"
+      ],
+      "commit": "ba2b8f9",
+      "completed_at": "2026-12-11T10:56:20.89957Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "createAmazonAdapter",
+          "loc": "src/lib/server/shops/amazon/adapter.ts:175",
+          "what": "every Amazon failure names its stage and a resolved short link keeps its product"
+        }
+      ]
+    },
+    "t-12": {
+      "files": [
+        "src/desktop/report-event.ts",
+        "src/desktop/report-event.spec.ts"
+      ],
+      "commit": "02e3ec7",
+      "completed_at": "2026-12-11T11:09:09.065002Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "errorEvent",
+          "loc": "src/desktop/report-event.ts:253",
+          "what": "builds each report field by field from checked values so nothing outside the allowlist can enter"
+        }
+      ]
+    },
+    "t-13": {
+      "files": [
+        "src/desktop/report-client.ts",
+        "src/desktop/report-client.spec.ts"
+      ],
+      "commit": "e5e922d",
+      "completed_at": "2026-12-11T11:21:10.433022Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "createReportClient",
+          "loc": "src/desktop/report-client.ts:39",
+          "what": "sends one event in one request and drops it on any failure"
+        }
+      ]
+    },
+    "t-14": {
+      "files": [
+        "scripts/build-desktop.ts",
+        "scripts/build-desktop.spec.ts"
+      ],
+      "commit": "3dc84e4",
+      "completed_at": "2026-12-11T11:28:48.273209Z",
+      "landmarks": [
+        {
+          "feature": "Desktop build",
+          "symbol": "runCli",
+          "loc": "scripts/build-desktop.ts:137",
+          "what": "bakes the report address into the main bundle from the environment without ever printing it"
+        }
+      ]
+    },
+    "t-15": {
+      "files": [
+        "src/lib/server/db/check-failure.schema.ts",
+        "src/lib/server/db/check-failure.schema.spec.ts",
+        "drizzle/0012_check_failure_stage.sql",
+        "drizzle/meta/0012_snapshot.json",
+        "drizzle/meta/_journal.json",
+        "src/lib/server/db/migrate.spec.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/watches.spec.ts"
+      ],
+      "commit": "bc7a633",
+      "completed_at": "2026-12-11T11:33:49.246928Z",
+      "landmarks": [
+        {
+          "feature": "Check failure history",
+          "symbol": "checkFailure",
+          "loc": "src/lib/server/db/check-failure.schema.ts:20",
+          "what": "a nullable stage column says how far a failed check got and stays null for older rows"
+        }
+      ]
+    },
+    "t-16": {
+      "files": [
+        "src/lib/server/shops/registry.ts",
+        "src/lib/server/shops/registry.spec.ts",
+        "src/lib/server/shops/registry-extensibility.spec.ts",
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts"
+      ],
+      "commit": "2a38a24",
+      "completed_at": "2026-12-11T11:36:04.892495Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "crashed",
+          "loc": "src/lib/server/shops/registry.ts:37",
+          "what": "one way to build the failure for an adapter that throws with stage adapter"
+        }
+      ]
+    },
+    "t-17": {
+      "files": [
+        "src/desktop/report-log.ts",
+        "src/desktop/report-log.spec.ts"
+      ],
+      "commit": "1f87147",
+      "completed_at": "2026-12-11T12:26:39.751211Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "createReportLog",
+          "loc": "src/desktop/report-log.ts:238",
+          "what": "keeps the last 50 report events for the diagnostics file and rebuilds each one through the report builders"
+        }
+      ]
+    },
+    "t-18": {
+      "files": [
+        ".github/workflows/release.yml",
+        "scripts/release-workflow.spec.ts",
+        "scripts/workflow-policy.ts",
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "51cd0fa",
+      "completed_at": "2026-12-11T12:33:45.233092Z",
+      "landmarks": [
+        {
+          "feature": "Release workflow",
+          "symbol": "checkReportAddress",
+          "loc": "scripts/workflow-policy.ts:775",
+          "what": "allows the report address only in the one build:desktop step of the three build jobs"
+        }
+      ]
+    },
+    "t-19": {
+      "files": [
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/types.spec.ts",
+        "src/lib/server/shops/registry.spec.ts",
+        "src/lib/server/shops/check-command.spec.ts",
+        "src/lib/server/alerts/alerts.spec.ts",
+        "src/lib/server/alerts/desktop.spec.ts",
+        "src/lib/server/alerts/live.spec.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/scheduler.spec.ts",
+        "src/lib/server/watches.spec.ts",
+        "src/routes/page.server.spec.ts",
+        "src/routes/watches/[id]/page.server.spec.ts"
+      ],
+      "commit": "7042275",
+      "completed_at": "2026-12-11T12:38:39.52133Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "failure",
+          "loc": "src/lib/server/shops/types.ts:135",
+          "what": "every failed check must say the stage it reached or it does not compile"
+        }
+      ]
+    },
+    "t-20": {
+      "files": [
+        "src/desktop/server.ts",
+        "src/desktop/server.spec.ts"
+      ],
+      "commit": "74ea927",
+      "completed_at": "2026-12-11T11:41:48.23085Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "loadAdapterHandler",
+          "loc": "src/desktop/server.ts:201",
+          "what": "publishes the report bridge before the server is imported so startup errors can be recorded"
+        }
+      ]
+    },
+    "t-21": {
+      "files": [
+        "src/hooks.server.ts",
+        "src/hooks.server.spec.ts",
+        "src/lib/server/scheduler.ts",
+        "src/lib/server/scheduler.spec.ts"
+      ],
+      "commit": "24c9589",
+      "completed_at": "2026-12-11T11:44:21.649252Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "handleError",
+          "loc": "src/hooks.server.ts:85",
+          "what": "hands unexpected route errors and (in the scheduler) crashed checks to the report bridge"
+        }
+      ]
+    },
+    "t-22": {
+      "files": [
+        "src/routes/reports/page-error/+server.ts",
+        "src/routes/reports/page-error/page-error.server.spec.ts"
+      ],
+      "commit": "0f6a39a",
+      "completed_at": "2026-12-11T11:56:34.304053Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "POST",
+          "loc": "src/routes/reports/page-error/+server.ts:15",
+          "what": "takes the page's errors as a name and frame lines only and hands them to the report bridge"
+        }
+      ]
+    },
+    "t-23": {
+      "files": [
+        "src/routes/reports/diagnostics/+server.ts",
+        "src/routes/reports/diagnostics/diagnostics.server.spec.ts",
+        "e2e/security-headers.e2e.ts"
+      ],
+      "commit": "4565e51",
+      "completed_at": "2026-12-11T12:01:11.596558Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "GET",
+          "loc": "src/routes/reports/diagnostics/+server.ts:10",
+          "what": "lets the user save the diagnostics as a file whatever they answered about reports"
+        }
+      ]
+    },
+    "t-24": {
+      "files": [
+        "src/lib/server/checks.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/watches.ts",
+        "src/lib/server/watches.spec.ts"
+      ],
+      "commit": "9cdced9",
+      "completed_at": "2026-12-11T13:34:12.026862Z",
+      "landmarks": [
+        {
+          "feature": "Check failure history",
+          "symbol": "recordCheck",
+          "loc": "src/lib/server/checks.ts:49",
+          "what": "stores the stage a failed check reached with its failure row"
+        }
+      ]
+    },
+    "t-25": {
+      "files": [
+        "src/desktop/startup-error.ts",
+        "src/desktop/startup-error.spec.ts",
+        "src/desktop/lifecycle.ts",
+        "src/desktop/lifecycle.spec.ts"
+      ],
+      "commit": "5399dbc",
+      "completed_at": "2026-12-11T10:44:24.252914Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "showStartupError",
+          "loc": "src/desktop/startup-error.ts:90",
+          "what": "offers saving the diagnostics from the error shown when the app cannot start"
+        }
+      ]
+    },
+    "t-26": {
+      "files": [
+        "src/lib/components/ReportConsent.svelte",
+        "src/lib/components/ReportConsent.svelte.spec.ts"
+      ],
+      "commit": "397b211",
+      "completed_at": "2026-12-11T12:16:27.018331Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "send",
+          "loc": "src/lib/components/ReportConsent.svelte:40",
+          "what": "the card that asks for consent posts one answer and then reloads or shows the failure"
+        }
+      ]
+    },
+    "t-27": {
+      "files": [
+        "src/desktop/reporter.ts",
+        "src/desktop/reporter.spec.ts"
+      ],
+      "commit": "b34b3c4",
+      "completed_at": "2026-12-11T13:44:08.808433Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "createReporter",
+          "loc": "src/desktop/reporter.ts:70",
+          "what": "decides what is logged and sent and is the only place that sends a report"
+        }
+      ]
+    },
+    "t-28": {
+      "files": [
+        "src/routes/settings/+page.server.ts",
+        "src/routes/settings/+page.svelte",
+        "src/routes/settings/page.server.spec.ts",
+        "src/routes/settings/page.svelte.spec.ts",
+        "e2e/action-endpoints.ts",
+        "src/lib/report-copy.ts",
+        "src/lib/report-copy.spec.ts"
+      ],
+      "commit": "8d83b47",
+      "completed_at": "2026-12-11T13:30:43.815543Z",
+      "landmarks": [
+        {
+          "feature": "Settings",
+          "symbol": "reports",
+          "loc": "src/routes/settings/+page.server.ts:29",
+          "what": "saves the answer about error reports and tells a failed save from an overtaken one"
+        }
+      ]
+    },
+    "t-29": {
+      "files": [
+        "src/routes/+layout.server.ts",
+        "src/routes/layout.server.spec.ts",
+        "src/routes/+layout.svelte",
+        "src/lib/components/ReportConsent.svelte",
+        "src/lib/components/ReportConsent.svelte.spec.ts",
+        "src/routes/settings/page.svelte.spec.ts"
+      ],
+      "commit": "185ead0",
+      "completed_at": "2026-12-11T14:27:40.92749Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "load",
+          "loc": "src/routes/+layout.server.ts:8",
+          "what": "decides for every page whether to show the card that asks for consent"
+        }
+      ]
+    },
+    "t-3": {
+      "files": [
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/types.spec.ts"
+      ],
+      "commit": "485d057",
+      "completed_at": "2026-12-11T09:47:14.542032Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "ADAPTER_STAGES",
+          "loc": "src/lib/server/shops/types.ts:60",
+          "what": "closed list of the stages a check can fail in and an optional product on a failure"
+        }
+      ]
+    },
+    "t-30": {
+      "files": [
+        "src/lib/nav.ts",
+        "src/lib/nav.spec.ts",
+        "src/routes/header.e2e.ts",
+        "src/routes/focus.e2e.ts",
+        "src/routes/layout.e2e.ts",
+        "src/routes/contrast.e2e.ts",
+        "src/routes/+layout.svelte"
+      ],
+      "commit": "aaa7098",
+      "completed_at": "2026-12-11T14:47:13.552279Z",
+      "landmarks": [
+        {
+          "feature": "Header navigation",
+          "symbol": "ITEMS",
+          "loc": "src/lib/nav.ts:15",
+          "what": "lists the header's links with Settings after Alerts"
+        }
+      ]
+    },
+    "t-31": {
+      "files": [
+        "e2e/report-bridge-entry.ts",
+        "e2e/report-consent.e2e.ts"
+      ],
+      "commit": "0725717",
+      "completed_at": "2026-12-11T18:57:12.712303Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "asks until answered",
+          "loc": "e2e/report-consent.e2e.ts:246",
+          "what": "headless tests of the consent card and Settings against a fake report bridge"
+        }
+      ]
+    },
+    "t-32": {
+      "files": [
+        "src/lib/server/checks.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/watches.ts",
+        "src/lib/server/watches.spec.ts",
+        "src/lib/server/scheduler.spec.ts"
+      ],
+      "commit": "e0632cd",
+      "completed_at": "2026-12-11T20:06:21.946824Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "checkWatch",
+          "loc": "src/lib/server/checks.ts:124",
+          "what": "hands each settled check to the report bridge without waiting on it"
+        }
+      ]
+    },
+    "t-33": {
+      "files": [
+        "src/desktop/report-sources.spec.ts"
+      ],
+      "commit": "bbb676c",
+      "completed_at": "2026-12-11T20:31:12.890293Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "nothing without consent",
+          "loc": "src/desktop/report-sources.spec.ts:660",
+          "what": "integration proof that only consent sends and no private detail leaves"
+        }
+      ]
+    },
+    "t-34": {
+      "files": [
+        "src/desktop/main.ts",
+        "src/desktop/main.spec.ts",
+        "src/desktop/boundary.spec.ts"
+      ],
+      "commit": "d987b1e",
+      "completed_at": "2026-12-11T20:53:22.141775Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "reporter",
+          "loc": "src/desktop/main.ts:382",
+          "what": "the one reporter main builds and wires to every error source"
+        }
+      ]
+    },
+    "t-35": {
+      "files": [
+        "e2e/desktop/launch.ts",
+        "e2e/desktop/harness.e2e.ts",
+        "e2e/desktop/report-consent.e2e.ts"
+      ],
+      "commit": "8725367",
+      "completed_at": "2026-12-11T21:31:54.878416Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "assertNoRealReportAddress",
+          "loc": "e2e/desktop/launch.ts:252",
+          "what": "refuses a desktop test launch when the build variable is set or the bundle holds an address"
+        }
+      ]
+    },
+    "t-36": {
+      "files": [
+        "e2e/desktop/report-sources.e2e.ts",
+        "e2e/desktop/seed-child.ts"
+      ],
+      "commit": "faf8139",
+      "completed_at": "2026-12-11T22:39:26.433812Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "failInMain",
+          "loc": "e2e/desktop/report-sources.e2e.ts:195",
+          "what": "makes main's own showWindow path throw so the real app reports a main error"
+        }
+      ]
+    },
+    "t-37": {
+      "files": [
+        "e2e/packaged/launch-packaged.ts",
+        "e2e/packaged/smoke.packaged.ts",
+        "README.md",
+        "ARCHITECTURE.md"
+      ],
+      "commit": "fd3407c",
+      "completed_at": "2026-12-11T22:02:36.253385Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "report state",
+          "loc": "e2e/packaged/smoke.packaged.ts:349",
+          "what": "packaged smoke accepts only no address or an unanswered card, never consents"
+        }
+      ]
+    },
+    "t-39": {
+      "files": [
+        "src/desktop/rejection-observer.ts",
+        "src/desktop/rejection-observer.spec.ts"
+      ],
+      "commit": "bd19cf3",
+      "completed_at": "2026-12-11T10:53:07.569961Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "observeRejections",
+          "loc": "src/desktop/rejection-observer.ts:76",
+          "what": "hands unhandled rejections to a callback while keeping the warnings and exit code Electron gives without a listener"
+        }
+      ]
+    },
+    "t-4": {
+      "files": [
+        "src/desktop/report-frames.ts",
+        "src/desktop/report-frames.spec.ts"
+      ],
+      "commit": "c1b8b12",
+      "completed_at": "2026-12-11T10:03:24.421781Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "reportFrames",
+          "loc": "src/desktop/report-frames.ts:177",
+          "what": "turns a stack into at most 30 app-relative frames and drops whatever it can't place inside the app"
+        }
+      ]
+    },
+    "t-40": {
+      "files": [
+        "src/lib/page-errors.ts",
+        "src/lib/page-errors.svelte.spec.ts",
+        "src/hooks.client.ts",
+        "src/hooks.client.svelte.spec.ts"
+      ],
+      "commit": "9fc1e45",
+      "completed_at": "2026-12-11T13:18:47.030901Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "scriptLocation",
+          "loc": "src/lib/page-errors.ts:163",
+          "what": "rebuilds a page error's frame as the location in a loaded script so no message text can be posted"
+        }
+      ]
+    },
+    "t-41": {
+      "files": [
+        ".gitleaks.toml"
+      ],
+      "commit": "49938a5",
+      "completed_at": "2026-12-11T11:46:51.710278Z",
+      "landmarks": [
+        {
+          "feature": "Secret scan",
+          "symbol": "allowlists",
+          "loc": ".gitleaks.toml:62",
+          "what": "allows the one made-up report key in the report client tests and nothing else"
+        }
+      ]
+    },
+    "t-42": {
+      "files": [
+        "src/desktop/report-client.ts",
+        "src/desktop/report-client.spec.ts",
+        "src/desktop/reporter.spec.ts"
+      ],
+      "commit": "6fe6eca",
+      "completed_at": "2026-12-11T14:02:16.838759Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "post",
+          "loc": "src/desktop/report-client.ts:81",
+          "what": "sends one report over one connection that closes with it and never opens another"
+        }
+      ]
+    },
+    "t-43": {
+      "files": [
+        "src/desktop/report-frames.spec.ts"
+      ],
+      "commit": "07ca96c",
+      "completed_at": "2026-12-12T09:25:06.846241Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "reportFrames",
+          "loc": "src/desktop/report-frames.ts:177",
+          "what": "spec now kills every frame-filter survivor from the first verify"
+        }
+      ]
+    },
+    "t-44": {
+      "files": [
+        "src/lib/page-errors.ts",
+        "src/lib/page-errors.svelte.spec.ts"
+      ],
+      "commit": "aac47a2",
+      "completed_at": "2026-12-12T10:20:54.928716Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "isObject",
+          "loc": "src/lib/page-errors.ts:46",
+          "what": "once-per-object guard holds every object, document.all included"
+        }
+      ]
+    },
+    "t-45": {
+      "files": [
+        "src/desktop/rejection-observer.spec.ts"
+      ],
+      "commit": "e3939b8",
+      "completed_at": "2026-12-12T10:49:05.347429Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "hasOwnStack",
+          "loc": "src/desktop/rejection-observer.ts:67",
+          "what": "decides when a reason's own stack is printed, pinned to Node's output"
+        }
+      ]
+    },
+    "t-46": {
+      "files": [
+        "src/desktop/main.spec.ts"
+      ],
+      "commit": "6f35933",
+      "completed_at": "2026-12-12T11:17:11.4199Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "reporter",
+          "loc": "src/desktop/main.ts:382",
+          "what": "main's one reporter; its context, limits and consent are now pinned across launches in main.spec"
+        }
+      ]
+    },
+    "t-47": {
+      "files": [
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "985ebd0",
+      "completed_at": "2026-12-12T11:32:03.905347Z",
+      "landmarks": [
+        {
+          "feature": "Release workflow policy",
+          "symbol": "checkReportAddress",
+          "loc": "scripts/workflow-policy.ts:775",
+          "what": "report-address confinement now pinned on each build job's last line"
+        }
+      ]
+    },
+    "t-5": {
+      "files": [
+        "src/desktop/report-consent.ts",
+        "src/desktop/report-consent.spec.ts",
+        "src/desktop/app-paths.ts",
+        "src/desktop/app-paths.spec.ts"
+      ],
+      "commit": "dbec5fb",
+      "completed_at": "2026-12-11T10:13:01.089158Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "createReportConsent",
+          "loc": "src/desktop/report-consent.ts:171",
+          "what": "stores the user's answer in userData and treats anything unreadable as not given"
+        }
+      ]
+    },
+    "t-6": {
+      "files": [
+        "src/desktop/report-limits.ts",
+        "src/desktop/report-limits.spec.ts"
+      ],
+      "commit": "84db639",
+      "completed_at": "2026-12-11T10:18:51.711337Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "createReportLimits",
+          "loc": "src/desktop/report-limits.ts:207",
+          "what": "allows one report per failure streak and a few per day and saves each count before the send"
+        }
+      ]
+    },
+    "t-7": {
+      "files": [
+        "src/desktop/report-address.ts",
+        "src/desktop/report-address.spec.ts",
+        "scripts/repo-hygiene.spec.ts"
+      ],
+      "commit": "ff9ab27",
+      "completed_at": "2026-12-11T10:25:40.966095Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "resolveReportAddress",
+          "loc": "src/desktop/report-address.ts:88",
+          "what": "picks the built-in report address or a loopback test override and never falls back from a bad override"
+        }
+      ]
+    },
+    "t-8": {
+      "files": [
+        "src/desktop/testing/report-server.ts",
+        "src/desktop/testing/report-server.spec.ts"
+      ],
+      "commit": "687206b",
+      "completed_at": "2026-12-11T10:34:17.746956Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "startReportServer",
+          "loc": "src/desktop/testing/report-server.ts:79",
+          "what": "test-only loopback server that records every connection and raw byte the app sends"
+        }
+      ]
+    },
+    "t-9": {
+      "files": [
+        "src/lib/server/report-bridge.ts",
+        "src/lib/server/report-bridge.spec.ts"
+      ],
+      "commit": "d4e71ff",
+      "completed_at": "2026-12-11T10:38:19.653977Z",
+      "landmarks": [
+        {
+          "feature": "Error reports",
+          "symbol": "publishReportBridge",
+          "loc": "src/lib/server/report-bridge.ts:49",
+          "what": "hands server errors and settled checks to main's reporter without ever breaking the caller"
+        }
+      ]
+    }
+  },
+  "reviews": {
+    "t-1": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "The second test_contract line (package.json version equals the first three parts of `dross state get version`) is a manual pre-commit observation. .dross/state.json is untracked and outside this review, so only the package.json half (0.2.2) is confirmed here; the 0.2.2.0 state value is not.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-10": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "src/lib/report-copy.spec.ts lockedChoice() needs `choice` on the line directly after `key` in spec.toml, as a one-line basic string. A reordered or multi-line entry throws, so the test fails loudly rather than passing silently.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The REPORT_SETTINGS keys unset/yes/no cover every value of ReportAnswer in src/desktop/report-consent.ts:33, plus the unavailable and saveFailed texts.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-11": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-6",
+          "text": "src/lib/server/shops/amazon/adapter.spec.ts:68 loosens the 'unsupported' test from toStrictEqual to toMatchObject, with a comment saying the registry's 'own spec pins the stage'. That is not true in the current tree: registry.ts:31 unsupported() passes no stage, and registry.spec.ts:172 asserts strictly that there is none. Until the registry sets 'url', nothing pins a stage for URLs no adapter claims, so the comment is misleading.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "If checkProduct throws after a short link has resolved, for example from an unexpected parser error, the exception skips the product spread in adapter.ts check(). registry.ts:69 then turns it into a fetch_failed with no product. The task only claims returned failures, so this is outside its scope, but such a report would lack the resolved ASIN.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-12": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "src/desktop/report-event.ts PREFIXED_CODE /^(?:ERR|SQLITE)(?:_[A-Z]+\\d{0,3}[A-Z]*)+$/ is ambiguous: when a word has no digits, [A-Z]+ and [A-Z]* can split it at any letter, so a failing match backtracks exponentially in the number of words. MAX_CODE = 64 bounds it, but 'ERR' + '_AAAA' x 12 + '!' is 64 characters and allows about 4^12 (16.7 million) paths, which would block the main process on a hostile or odd code. Making the tail conditional removes the ambiguity: _[A-Z]+(?:\\d{1,3}[A-Z]*)?. No test covers a long non-matching code.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "The task record describes a safe code as any string of the form EXXX, but SYSTEM_CODES accepts only Node's system error map plus ENOTFOUND. Library codes of that form, such as EAUTH, are silently left out of the report. The comment states the reason (EDWARD and EMILY fit any pattern) and it errs towards privacy, but it is narrower than the record and the author should confirm it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "A code or class name built from personal data in the accepted shape (ERR_JANE, JaneError) still gets through for sources other than 'page'. The code comment records this as a known residual, and it follows from the pattern-based rule in the task record.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "checkEvent still returns an event, without kind or exception, for a reason outside REPORTED_KINDS. Not sending the other four kinds therefore depends on the caller filtering on REPORTED_KINDS, as the doc comment says.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "checkEvent (src/desktop/report-event.ts) still returns an event, without kind or exception, for the four FailureReason values that are never reported (unsupported, unavailable, variant_required, not_found; set defined in src/lib/server/shops/types.ts). This is documented and tested, but the caller must filter on REPORTED_KINDS, so the sibling reporter task needs a test for that.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-14",
+          "text": "A malformed eventId is silently left out of the event. Event id randomness is the caller's job through context.eventId, so the module that generates it should test that it yields a fresh 32-digit lower-case hex id for every event.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "ERROR_NAME and PREFIXED_CODE still let through names built from personal data, such as JaneError or ERR_JANE. The code comment records this as a known residual, and it fits the pattern-based rule in the task description.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-13": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The VERSION pattern in src/desktop/report-client.ts duplicates the unexported one in src/desktop/report-event.ts:138 (which also caps the length at 21). A comment links them, but no test would notice if they drift; exporting one would remove the risk.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "send settles on timeout or abort only because fetch honours the signal. This holds for Node's fetch and is tested with it, but an injected fetch that ignores the signal would leave send pending past timeoutMs.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'does not keep the process alive' test starts a child Node process with a 4 s limit, so a very slow CI machine could fail it without a real defect.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-14": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-12",
+          "text": "scripts/build-desktop.spec.ts:504 'takes the variable out of the environment before esbuild starts' only drives runCli(['--nope']), which returns at the usage error and never starts esbuild. It proves the delete happens, not that it happens before the build: moving the delete to just after argument parsing would fail it, but a delete on the usage path plus a late one on the build path would not. A plugin or stub that observes env at build time would test what the name says.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "scripts/build-desktop.ts:114 recognises an address in argv only by '://'. A scheme-less address or a bare key given as the single positional is taken as the entry path, and esbuild's could-not-resolve error would then repeat it. It is never used as the address, so this only affects a misuse of the CLI.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/build-desktop.ts:185-188 drops the first pass's error because esbuild prints its own at this log level. That holds for build diagnostics, but a failure to start esbuild itself (for example a missing platform binary) is thrown by the JS API and may not be printed, leaving exit 1 with no message. The previous code behaved the same way.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/build-desktop.ts:191 discards the second pass's result, so a warning that only the real address provokes is not shown. With an address, outfile write errors also surface only as the generic withheld message, because the first pass has write: false.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-15": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "src/lib/server/db/migrate.spec.ts:660 ('a database already on 0012 is left as it is') pins the database to folderUpTo(12) but inserts through the current Drizzle checkFailure table. Drizzle names every declared column in an insert, so the next column added to check_failure will break this test for an unrelated reason. Raw SQL, as seedV015 uses, would avoid that.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/db/migrate.spec.ts:598 migrates the v0.1.5 database with the full migrations folder, as the task asks, but asserts the exact 0012 result (stage is the last column, cid 5, and all other schema is unchanged). Any later schema migration will require editing this test.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The extended 'schema matches snapshot' check in src/lib/server/db/migrate.spec.ts:735 compares name, type, nullability and whether a default exists. It does not compare default values, indexes or foreign keys, so drift in those still depends on running pnpm db:generate by hand.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-16": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/shops/amazon/adapter.ts now imports a runtime value from ../registry.ts. There is no cycle today because registry.ts imports only types.ts, but one would appear if registry.ts ever imported an adapter.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-17": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-11",
+          "text": "text() leaves out appVersion, os or arch when the value would not pass an event's own check (for example a system other than darwin, win32 or linux, or a version suffix other than -rc.N). The description lists all three without qualification. The omission is documented on ReportLog.text and tested, so code that reads the header must treat each field as optional.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "A stored file with invalid entries stays on disk until the next add(), because saved starts equal to the filtered list and flush() then writes nothing. The diagnostics are unaffected, but the same warning is logged at every launch until a new error is recorded.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Temp files left by a crash during a write are never removed. The header comment accepts this as clutter, and they are never read back.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-18": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-12",
+          "text": "scripts/workflow-policy.ts reportAddressLines pins the step's own lines but not job-level keys that change what the step executes. A `defaults: run: shell: \u003ccustom\u003e {0}` or a job env entry such as NODE_OPTIONS or BASH_ENV on build-macos, build-windows or build-linux would run other code with the address, and checkReportAddress reports nothing. The step-level `shell:` form is refused and tested, but the job-level form is not. SIGN_JOB_TEXT locks only the workflow-level defaults and env, and no check in release-workflow.spec pins the build jobs' defaults or full env. Consider refusing job-level defaults and LOADER_VARIABLES keys in the three build jobs.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "The existing DYNAMIC_SECRETS pattern matches secrets[...], (secrets) and secrets: inherit, but not an object filter such as join(secrets.*, ','). Outside the three build jobs, that form could reach the address without naming it and would pass ci:policy. release-workflow.spec and ci-packaged.spec catch `secrets.` in release.yml and ci.yml, so only a new workflow file would be exposed. The pattern predates this diff.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The record asks for a supply-chain audit report and for the commit message to say that release tags fail until the secret exists. Neither is visible in the diff. Make sure the commit message says it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "`pnpm ci:policy` exiting 0 on the real workflows is an observed contract line that this review could not run. Reading the code finds no violation in the shipped release.yml or ci.yml, and the new spec asserts zero violations for both.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-19": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "The stage is still not stored: the insert(checkFailure) calls at src/lib/server/checks.ts:65 and src/lib/server/watches.ts:204 omit it. checks.spec.ts:150 and watches.spec.ts:450 now pass stage 'wall' and still expect stage: null in the row. This task's record does not claim persistence and forbids changing recorded-row assertions, so nothing is needed here, but the task that stores the stage must update both inserts and both assertions.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The same STAGES reason-to-stage map is written out in both checks.spec.ts and watches.spec.ts. Both are typed Record\u003cFailureReason, AdapterStage\u003e, so a new reason fails to compile in each rather than drifting silently.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-20": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "adapter-node's ssr wrapper (node_modules/@sveltejs/adapter-node/src/handler.js:53-67) catches, logs and answers errors that escape Kit, so onError only sees failures outside that wrapper. The doc comment on DesktopServerOptions.onError says this correctly; the sibling tasks wiring c-4's server errors must rely on handleError, not on onError alone.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'reports bridge is published first' test deletes globalThis.__reportsSeenAtImport only on its success path, so a failing assertion leaves it set. It is harmless because the test also clears it at the start and nothing else in the diff reads it.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-21": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The catch in scheduler.ts failed() only covers a synchronous throw from onError. An onError that returned a rejecting promise would escape it as an unhandled rejection. The only production caller passes reportError, which handles rejections itself and returns void, so nothing is affected today.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-22": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "FRAME_LINE in src/routes/reports/page-error/+server.ts accepts any text after '    at ', so a crafted line can still carry free text to main. This matches the task record, which leaves the real filtering to the main-side builder; report-frames.ts parses each frame and drops what it cannot place in the app.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-23": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/routes/reports/diagnostics/diagnostics.server.spec.ts:77-78 embeds invisible characters literally (a BOM, and irregular separators or spaces in the non-ASCII case). An editor or formatter that strips them would weaken these byte-for-byte cases while they still pass; \\uFEFF-style escapes would be sturdier and readable in review.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In diagnostics.server.spec.ts, afterEach runs its assertions before vi.restoreAllMocks(). If one fails, the fetch and console spies are not restored and later tests may fail in cascade. It only affects how clear a failure is, not whether one is detected.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-24": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "The source scan in src/lib/server/checks.spec.ts only sees .insert(checkFailure) calls, including schema.checkFailure and import aliases. A raw SQL insert into check_failure, or a table held in a local variable, would not be caught. No such non-spec code exists today, and the contract only claims insert(checkFailure).",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "Both stage tests also drive each reason with the 'adapter' stage, so deriving the stage from the reason instead of storing the check's own would fail.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-25": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-11",
+          "text": "src/desktop/startup-error.ts saveDiagnostics: both bare catch blocks (diagnostics() throwing, writeFile throwing) tell the user through the notice in the re-shown box, so they are not silent, but the error itself is dropped. ENOSPC, EACCES and a bug in building the diagnostics cannot be told apart afterwards, and 'Try another folder' is misleading advice for some write failures. Consider a console.error, as the outer catch does.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-11",
+          "text": "onStartupFailure receives the raw error, whose message can hold the alerts key. The LifecycleDeps doc comment says so; the implementation wired in by t-34 must not put that message in the diagnostics.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-26": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "The 'a lost connection' case in ReportConsent.svelte.spec.ts throws HandledHttpError, imported from the untyped @sveltejs/kit/internal entry, instead of a plain fetch rejection. The comment explains why, but a Kit upgrade could break the import, and the path through the app's real error hook is not exercised here.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "refreshAll is mocked and no /settings route or layout wiring exists in the tree yet, so this spec cannot show that the real layout reload removes the card. The task that mounts the card needs to cover that end to end.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The layout tests change the viewport with page.viewport and afterEach does not restore it. This is harmless while that describe block is last in the file, but tests added after it would inherit the last size.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-27": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "reporter.ts eventContext() reads pageOrigin() for every event and puts it in the roots of non-page events too; only errorEvent in report-event.ts limits it to source 'page'. The result is correct, and the 'page frames use the live origin' test covers a 'main' error with a page frame.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-10",
+          "text": "The spec 'does not keep the process alive once stopped' depends on real time: the child must load and connect within 3 s and exit within its 4 s spawn timeout. A very slow CI runner could fail it without a real fault.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-28": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "src/routes/settings/+page.server.ts treats only a 'yes' as overtakable. The task text says only that the answer became 'no' in between, which a failed 'no' would also satisfy. The narrower check is right, because report-consent.ts applies a 'no' in memory before its write can fail, and the spec covers yes-\u003eno and unset-\u003eno for a failed 'no'.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In src/routes/settings/+page.svelte the failure message is hidden by comparing failure.answer with data.answer, not cleared. If the answer changes elsewhere and later returns to the same value while the page stays open, the old alert would show again. This is rare and the page's own posts clear it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The CSRF e2e suites pick up /settings?/reports from ACTION_ENDPOINTS, but their shared forged bodies carry no 'answer' field. They prove the 403 for this action; their state snapshots would not show a changed report answer.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-29": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-2",
+          "text": "No test in the diff covers the wiring in src/routes/+layout.svelte:41-43. Removing the ReportConsent block, dropping the onanswered handler, or ignoring data.askForReports would fail no spec: layout.server.spec only tests load, ReportConsent.svelte.spec only tests the card alone, and the existing base.spec.ts only checks the layout's CSS imports. The test_contract does not claim this, so it is not a spec finding, but a small layout component spec (card shown when true, absent when false, gone after onanswered) would cover it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Adding a root layout server load changes Kit's client-side error path. With app.server_loads[0] === 0, load_root_error_page first fetches the layout data and falls back to a native navigation if that fails. A client navigation while the server is unreachable therefore ends in the browser's own error page instead of the app's error page. This matters little when the server runs inside the app.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The catch around setHeaders in src/routes/+layout.server.ts would also hide a clash with a different cache-control value set earlier in the same request. No page load or action under src/routes sets that header today, so the comment's explanation holds.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-3": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "/Users/rivil/Development/price-check-app/src/lib/server/shops/index.ts re-exports the contract types (CheckFailure, FailureReason and others) but not AdapterStage, ADAPTER_STAGES or FailedProduct. Nothing needs them from there yet, and existing callers also import types.ts directly.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-30": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "No test pins the header's height at 1280 and 320 px. I read the last test_contract line as: the e2e test covers link size, and the author's report shows the measured heights. That report is not in the review context, so the heights are unconfirmed here. From the CSS, inline-block at the inherited 1.5 line height should leave the header's height unchanged.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The link height is exactly 24 px (1rem x 1.5) and the test compares with a strict \u003c 24 and no subpixel tolerance. That is fine at the current tokens, but any reduction of --text-base or --line-height will fail 'link target size'.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-31": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Focus after a keyboard answer is asserted for the card (h1) and after a click on Settings (the pressed button), but not after the Enter-key change in 'changes the choice at once, and back'; the card cases satisfy the contract line",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "e2e/report-bridge-entry.ts is stricter than the real reporter: it rejects argument types the bridge does not allow, and the fixture fails any test with an 'invalid' record. This catches calls that the server's guarded() helper would otherwise drop silently",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The REPORT_FAKE_HOLD_YES rename hold drives the real 'yes overtaken during rename' path in report-consent.ts rather than a mocked one",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-32": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'scheduled check' test drives dueWatches + checkWatch directly rather than the scheduler; this matches what scheduler.ts:142-145 does, so it covers the scheduled path.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In a product race, the add that loses the insert reports nothing (insert returns already()); this is intentional and tested, because the winner's add reports that product under the kept watch id.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'never settles' bridge leaves one pending promise per call inside guarded(); harmless here since nothing awaits it, but a real bridge that hangs would keep one closure alive per check.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-33": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "The main and updater sources call reporter.reportError directly, not through main's handlers. The task description says main is not wired yet and that t-34/t-35 cover the Electron-only part, so this is within scope.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "The 'missing' consent state writes a 'yes' file and then deletes it, which on disk is the same as 'unset'. It is still a fair model of a file lost after an earlier launch.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-14",
+          "text": "Every socket connect is recorded through a Socket.prototype.connect spy, and afterEach checks that record, so the zero-connection checks cover any destination, not only the fake server's accept count.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-34": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-13",
+          "text": "test_contract line 'existing desktop and packaged suites observed green in PR CI on all three systems' cannot be checked from the diff; it must be confirmed in CI before the task counts as done",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "finishReporting (src/desktop/main.ts) lets quitting go on after REPORT_FILES_WAIT_MS and logs nothing to say the consent or log write may not have finished. It is documented, but a one-line warning would make a lost 'no' easier to diagnose",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-11",
+          "text": "diagnosticsDefaultPath falls back to a bare DIAGNOSTICS_FILE_NAME when app.getPath('documents') throws, and logs nothing. The doc comment explains the fallback, so it is acceptable",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "received(server, 0) calls settled() right after the errors are triggered, and the report server's own header says settled() cannot see a connection not yet opened. Each zero-count case relies on a paired consented run seeing its connections in time; the pairing makes this sound but timing-dependent",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-35": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "The task description calls the login launch '--hidden', but the test uses LOGIN_LAUNCH_ARG, which is '--login-launch' (src/desktop/login-item.ts:24). Using the real constant is correct; only the record's wording is out of date.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "In withReports (e2e/desktop/report-consent.e2e.ts), if desktop.close() throws in the finally block, server.close() and rmSync(userData) are skipped, which can leave a temp directory and a listening port behind.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "assertNoRealReportAddress reads and regex-scans the whole of dist-desktop/main.js on every launchDesktop call. That is cheap enough, but it is repeated work across the suite.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-36": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "The description says a server that hangs does not slow startup, but the hang test only launches against the hanging server and relies on firstPage's 30s timeout. Nothing is sent at startup, so this can only fail if startup itself breaks. There is no tighter startup limit, unlike PAGE_LIMIT_MS and QUIT_LIMIT_MS for pages and quitting (e2e/desktop/report-sources.e2e.ts:738-742).",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "QUIT_LIMIT_MS equals SHUTDOWN_DEADLINE_MS (6s), and the report client's timeout is 10s. If quitting did wait for the report, the app would still exit at its own forced deadline. The test catches that only because its timer starts slightly before the app's before-quit deadline does, which is a narrow margin on a slow CI runner (e2e/desktop/report-sources.e2e.ts:154, 550-565).",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-14",
+          "text": "The quiet test ends with a positive control: the same install relaunches with its consent kept, raises an error and must deliver it. So zero connections cannot mean that reporting was simply off.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In seed-child.ts, the 'drop' op builds raw SQL from a payload checked against /^[a-z_]+$/, so nothing can be injected into the statement.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-37": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "text": "Uncommented swallowed error: e2e/packaged/launch-packaged.ts:622 discards a reports.close() failure with .catch(() =\u003e undefined) in the spawn-failure catch of launchPackaged, with no comment giving the reason (unlike the commented discard at :721-725).",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "text": "Uncommented swallowed error: e2e/packaged/launch-packaged.ts:695 discards a reports.close() failure in the quit() rejection handler; the comment at :689-690 covers only the success branch, where a close failure fails the quit, and gives no reason for dropping it here.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "text": "Uncommented swallowed error: e2e/packaged/launch-packaged.ts:771 discards a reports.close() failure in spawnX64's spawn-failure catch, with no comment.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "text": "Uncommented swallowed error: e2e/packaged/launch-packaged.ts:822 discards a reports.close() failure in spawnX64's outer catch; the adjacent comment explains the missing process group, not why the close error is dropped.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "spawnX64's failure path (launch-packaged.ts:821) awaits kill(), which now awaits reports.close() without a catch; if close rejects, that error replaces the original launch error being rethrown.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "If 'packaged server frames' fails before quitCleanly, afterAll quits that launch without expectNothingReported, and the serial final test is skipped, so that launch's fake-server connections and printed output go unchecked on a run that is already failing.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "README contract row is met by the existing scripts/repo-hygiene.spec.ts 'no report address tracked', which scans every tracked file including README.md with REPORT_ADDRESS_SHAPE.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "ARCHITECTURE.md symbol line references (report-address.ts:88, reporter.ts:70, main.ts:382, launch-packaged.ts:412/592, smoke.packaged.ts:349/442, etc.) all match the working tree.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "printedReportAddress() is only checked in quitCleanly and after the x64 kill; a launch whose test fails before quitting is torn down in afterAll without that check (the test has already failed, so nothing is missed in practice)",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "'no report sent, no answer stored' sums connections across every launch's server, so it relies on the earlier serial tests having run; on its own its reportServers.length \u003e 0 guard is weak",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-13",
+          "text": "'report state' counts the consent card once without waiting, relying on the card being server-rendered with the page; the exact-state assertion still fails loudly if that ever changes",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-39": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The child processes run the repo's Node (.node-version is 24.14.0), not the v24.23.0 inside Electron 45.6.1. Parity with Electron's own Node therefore rests on the source reading, plus the 'baseline checked for this Electron' version pin.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The rejection id can be lower than the one in Node's later 'handled asynchronously' warning, and the --trace-warnings trace differs. Both are documented in the rejection-observer.ts header, and the contract normalises the id.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "hasOwnStack is typed as narrowing to { stack: string }, but it only checks that an own 'stack' property exists. Non-string stacks are handled at runtime by emitWarning throwing into the catch, and the spec covers that.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-4": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "src/desktop/report-frames.ts parseFrame/appFile: when the header cut is uncertain, a message line such as '    at /opt/app/src/secretMarker.ts:1:2' or '    at x (src/some secret words:1:2)' resolves inside the app, so its path text is returned in `file` (FILE allows spaces, and relative paths resolve against serverCwd). The task description permits keeping in-app lines here, but the spec leaves this case out without saying so: 'when the message no longer matches the stack' uses FAKES.slice(0, 3), which skips the one fake with the marker in its path. Consider a tighter rule in uncertain mode (for example no spaces, or a required code file extension), or a comment and test that record the residual.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "APP_FOLDERS.has(inside[0]) is case-sensitive on Windows too, so a frame under '...\\\\app.asar\\\\Build\\\\x.js' is dropped while the root itself matches in any case. It fails closed, and real builds use the lower-case names.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The FILE pattern accepts only ASCII word characters and a short punctuation list, so an in-app file with a non-ASCII name, or a plain path with a ?query, loses its frame. This also fails closed.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "Known residual, pinned by a test: when the message no longer matches the stack, a message line shaped like an in-app code file (for example '    at /opt/app/src/secretMarker.ts:1:2') is returned, so message text can reach 'file'. This follows the task's stated rule for an uncertain cut (keep lines that resolve inside the app), but c-7 says no planted message marker is ever sent. The task that assembles the report should pass the original message where it can, and c-7's end-to-end test should take this case into account.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "A message shortened on a line boundary after the stack was made still counts as certain, so a frame-shaped line from the removed part can keep its function name if its path is in the app. The frameLines comment documents this, and error-log.ts has the same limit.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-8",
+          "text": "On Windows the app root is compared case-insensitively, but the first segment inside it is not (APP_FOLDERS.has(inside[0])). A frame under '...\\app.asar\\BUILD\\x.js' would be dropped. That loses a frame and leaks nothing, and is unlikely because V8 keeps the case used at import.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-40": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "spec",
+          "severity": "BLOCKING",
+          "criterion": "c-7",
+          "text": "test_contract: a frame-shaped message line in the posted body, or a message changed after the error was made leading to anything but an empty stack, must fail page-errors.svelte.spec. Neither the code nor the tests meet this when the message is cut back to just before frame-shaped lines. Example: new Error('a\\n    at MARKER (\u003corigin\u003e/_app/x.js:1:2)'); error.stack; error.message = 'a'. In src/lib/page-errors.ts frames(), the header 'Error: a\\n' matches, the planted line passes FRAME_LINE and isOwnFrame, and MARKER is posted. src/desktop/report-frames.ts then treats the headerless stack as certain and keeps MARKER as a function name. The code comment admits the case as 'Out of reach', but the 'is not certain, so no stack' table omits it and only covers neighbours (a non-frame line after the cut, a \\r at a line end), so no test shows the gap.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "src/lib/page-errors.svelte.spec.ts 'never lets a message through that changed before the stack was first read' only asserts that the marker is absent. The contract asks for an empty stack after any message change. If V8 writes the header on first read, as the code comment says some versions do, this case sends a non-empty stack. That looks harmless, but it departs from the contract and the test does not state it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "`throw null` and `throw undefined` are not reported from the 'error' listener, because event.error is null or undefined there. The code comment mentions only `throw null`. A rejection with no reason is still posted.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-4",
+          "text": "Two cases in src/lib/page-errors.svelte.spec.ts appear to assume opposite V8 behaviour; not run here. 'a class with its own name' sets this.name after super('a') and expects frames, so the stack header must be written when the stack is first read. 'never lets a message through that changed before the stack was first read' expects an empty stack, so the header must be fixed at construction. Confirm both pass in the same Chromium. If the header is fixed at construction, every class that assigns this.name in its constructor, and Svelte's own errors (svelte/src/internal/client/errors.js sets error.name after creation), is reported without frames. That is safe and within the record, but the reports would be less useful.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-4",
+          "text": "loadedScripts() in src/lib/page-errors.ts depends on how Chromium lists real build chunks: initiatorType 'script' or 'other', responseStatus 200, contentType 'text/javascript'. The specs only plant entries copied from a Vite dev import with fields overridden, so no test in this diff shows that a chunk Kit really preloads or serves from cache passes the filter. If one does not, its frames are silently dropped. A check against a built app would settle it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "`throw null` and `throw undefined` are not reported from the 'error' listener because they look the same as browser notices. The code comment says so.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The test for the resource buffer only checks that setResourceTimingBufferSize was called with 10000, not that frames are still found after more than 250 files have loaded.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-41": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "The full-history scan and the throwaway-repo width check are command-run checks that this review could not execute. By reading, the entry's path and value match the KEY constant at src/desktop/report-client.spec.ts:23, and AND limits the allowance to that file and value.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "scripts/gitleaks-config.spec.ts only rejects '.*' and '.+' as regexes, so it would not catch a later loosening of this entry to a pattern such as [0-9a-f]{32}. This limit was there before the diff and applies to every generic-api-key entry; the value added here is an exact literal.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-42": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "criterion": "c-10",
+          "text": "Uncommented swallowed errors in the new 'over TLS' test: src/desktop/report-client.spec.ts:542 `socket.on('error', () =\u003e {})` and src/desktop/report-client.spec.ts:548 `server.on('tlsClientError', () =\u003e {})` discard every server-side socket and handshake error with no stated reason. The equivalent handler in accepting() (line 104) has a comment. Add the reason next to each, or remove the handler if it is not needed.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "src/desktop/report-client.ts:108-110 says neither the timer nor the socket may hold up a quit, but unref() only releases the handle. From my knowledge of libuv (not run here), a pending getaddrinfo, TCP connect or unfinished write is an active request that keeps the event loop alive regardless. A send stuck in lookup, in connecting to an unresponsive host, or in a blocked body write could therefore keep a plain Node process alive until timeoutMs or the lookup returns. The child-process test covers only the TLS handshake, waiting for an answer, and during the answer. The app is not affected in practice, because lifecycle.ts ends with app.exit(0) and reporter.stop() aborts the send. Narrow the comment, or cover the body stage.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-10",
+          "text": "src/desktop/reporter.spec.ts 'does not keep the process alive once stopped' no longer shows that stop() ends the send: the client now unrefs its socket, so the child would exit without the abort too. The edited comment drops that claim, but the test title still suggests it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "The test_contract says the spec fails if a pending send keeps a child process alive. The child-process test in src/desktop/report-client.spec.ts:759 covers only the TLS handshake, the wait for an answer and the answer. The comment at src/desktop/report-client.ts:108-110 admits that a name lookup, a connect or an unfinished write can still keep a plain Node process alive, for up to the 10 s timeout, and no test shows this. It does not delay the real app, because quitting ends in app.exit(0) (src/desktop/lifecycle.ts:432). The contract wording and the tested stages should still be reconciled.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "post() listens for 'socket', 'error' and 'response' but not for 'close' or 'upgrade'. From my knowledge of Node's HTTP client (not run here), a 101 answer that carries Connection: Upgrade and Upgrade headers, with no 'upgrade' listener, makes Node destroy the request and emit only 'close'. The send would then stay pending until the timeout instead of being dropped at once, as the doc comment at src/desktop/report-client.ts:77-78 promises. The spec's '101 Switching Protocols' row sends no Upgrade header, so it does not exercise this path. Adding request.on('close', drop) would cover it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "No test times out during the TCP connect itself; the around-the-connect test only aborts. Timeout and abort share the same drop() path, and the timeout test covers the lookup and the TLS handshake on either side of the connect, so the risk is small.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "With autoSelectFamily: false only the first resolved address is tried, so a report is dropped when a host's first address is unreachable, for example broken IPv6. This follows from the one-connection requirement and is pinned by the 'for a host with several addresses' test.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-43": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-8",
+          "text": "Every survivor line listed (33, 46, 73, 99, 101, 112, 117, 142, 144, 145, 151, 180) has at least one new spec case that fails under a mutant there, e.g. '/opt/profile:2' catches a loosened /^file:/i, and the s3:/node: climb cases catch a loosened scheme check at 101. The context carries no record of mutants the author judged equivalent, so the check is by line, not by mutant.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-8",
+          "text": "No change to report-frames.ts: the (x86) case at line 142 already keeps its app-relative frame, so no real bug turned up",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-44": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The old page-errors.ts:76 condition is replaced by isObject (Object(value) === value), so its 8 survivors no longer exist. Each mutant of the new check (condition true or false, === to !==, empty arrow body) fails either the it.each 'posted once' cases or the 'posted each time it is reported, up to 10' primitives cases. No mutant was reported as equivalent, and none needed to be.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The document.all test covers the real double report the old typeof check allowed (typeof document.all === 'undefined'). A thrown document.all is dropped by the listener's event.error != null check, as the test comment says.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Symbols, registered or not, are posted again each time they are reported, and the new test pins this down. A non-registered symbol has identity and could go in the WeakSet, but treating every primitive alike matches report()'s doc comment.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-45": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-4",
+          "text": "Mutant `reason !== null` -\u003e `true` at src/desktop/rejection-observer.ts:68 still survives and is equivalent: Object.hasOwn(null, 'stack') throws inside the try before warning.stack is assigned, and the catch prints the same 'null'. The task asks for equivalent mutants to be reported with a reason, but the diff has no such report, not even a code comment, so I can't confirm it was made.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The new in-process test's comment says the behaviour was seen in Node 24.14.0, while the child comparisons use whichever Node runs the tests, not Electron's 24.23.0. That is stated honestly, but nothing checks the pinned behaviour against 24.23.0.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "No production code changed. The existing hasOwnStack already matches Node's isErrorLike for functions and null-prototype objects, as the new child scenarios check against the no-listener baseline.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-46": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "'not asked again' after an update (c-2) is shown through reports.status() staying non-'unset', because the window asks only while the answer is 'unset' (per the test's comment, in routes/+layout.server.ts). No test renders the window or checks that the prompt is absent.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The updater-log test reaches the real log closure by wrapping createUpdater in a vi.mock pass-through, so it tests main's own closure rather than a copy of it.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-47": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "scripts/workflow-policy.ts is unchanged; the existing `\u003c=` at line 785 already catches a last-line secret, so only the spec needed new cases, as the description allows",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "both refuse and accept cases run for every build job, with and without the file cut after the job; under the `\u003c` mutant the refuse case loses its report and the accept case gains a 'misplaced' report",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-5": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "criterion": "c-1",
+          "text": "Swallowed error / quiet fallback at src/desktop/report-consent.ts:80-82: readAnswer's `catch { return 'unset'; }` discards every read and parse error (EACCES, EIO, EISDIR, truncated JSON) with nothing logged and no adjacent comment giving the reason. The only comment in the function (line 74) covers the destructuring, and the rationale is only in the file header. A stored answer that cannot be read is therefore indistinguishable from a first launch. Returning 'unset' is correct per the task; log safeCode(error) for anything but ENOENT (the task allows logging an error code), or add a comment at the catch saying why it is silent.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "storeNo calls discardFile after any failed write, even when the file already holds a valid 'no'. Repeating 'no' on a full disk therefore deletes the stored decline, and the next launch asks again. This follows the task's wording and is safe for consent.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "safeCode only accepts /^E[A-Z]+$/, so Node codes with underscores such as ERR_FS_EISDIR (rm on a directory at the path) are logged as 'unknown'.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "src/desktop/report-consent.ts storeNo: if 'no' is set again when the file already holds 'no' and the write fails, discardFile deletes that valid 'no', so the next launch reads 'unset' and asks again. This follows the task description and is safe for consent, but it loses a stored refusal.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/report-consent.spec.ts timeToOvertake uses a fixed 30 ms sleep to give a wrongly unserialized 'no' time to overtake. On a slow machine these tests could miss such a regression, but they would not fail falsely.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-6": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "src/desktop/report-limits.ts succeeded(): if the write that clears a streak fails, later succeeded() calls for that watch return early because memory is already clear, so the clear reaches disk only with the next write that works. A restart before then brings the old streak back. This is commented, tested, and errs towards fewer reports.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-10",
+          "text": "reserve() and a streak-clearing succeeded() do synchronous write and fsync calls on the Electron main process. The task record requires reserve to be synchronous, and the daily caps and the early return in succeeded() keep these writes rare.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-7": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "src/desktop/report-address.ts: the endpoint keeps the path prefix verbatim, so a malformed address that repeats its own key as a prefix segment (https://KEY@host/KEY/42) would give an endpoint containing the key. This is not a realistic Sentry address, and no test covers it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-12",
+          "text": "scripts/repo-hygiene.spec.ts: expectNoReportAddress decodes every file as UTF-8, so an address in a UTF-16 file would be missed. The limits listed in the REPORT_ADDRESS_SHAPE comment do not mention this.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The trackedFiles helper now uses ls-files -z, which also makes the existing removed-artefacts scan cover non-ASCII file names. The reason is commented.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-8": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "src/desktop/testing/report-server.ts events(): a complete request followed on the same connection by a truncated but so far valid second request head (e.g. 'POST /api') may go unreported. 'requested' is already true, and the server closes after its first answer, so the parser may never refuse the leftover bytes. The doc comment says events() throws on anything that is not a complete envelope. The bytes are still in connections[].raw, which the header comment names as the place to search for markers.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/boundary.spec.ts has no assertion that main.ts or other shipped desktop modules never import src/desktop/testing. It holds today (no non-spec desktop module does), but the spec staying green does not prove it.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-9": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "SettledCheck bars message, title and URL only through excess-property checks on object literals; a spread CheckFailure (with message and product) still type-checks, as the comment in report-bridge.ts says. The producer and main-side tasks must build the object, and the event, field by field.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The @ts-expect-error cases in report-bridge.spec.ts are enforced only by svelte-check (pnpm check). Under vitest alone, 'a settled check has no message, title or URL' only asserts an array length.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    }
+  }
+}

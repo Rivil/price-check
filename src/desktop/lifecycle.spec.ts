@@ -730,6 +730,62 @@ describe('startup failure', () => {
 		await expect(runDesktop(h.deps)).resolves.toBe('failed');
 		expect(h.app.exit).toHaveBeenCalledWith(1);
 	});
+
+	describe.each(['key', 'server'] as const)('onStartupFailure, %s (07 c-11)', (stage) => {
+		const error = new Error(`${stage} failed; key ${KEY.toString('hex')}`);
+
+		function failing(onStartupFailure: (error: unknown) => void): Harness {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const h = harness();
+			const failingStep = stage === 'key' ? h.deps.loadKey : h.deps.startServer;
+			vi.mocked(failingStep).mockRejectedValue(error);
+			h.deps.onStartupFailure = vi.fn((seen: unknown) => {
+				h.log.push('onStartupFailure');
+				onStartupFailure(seen);
+			});
+			return h;
+		}
+
+		it('is told once, with the error itself, before the error box', async () => {
+			const h = failing(() => {});
+			await expect(runDesktop(h.deps)).resolves.toBe('failed');
+			expect(h.deps.onStartupFailure).toHaveBeenCalledTimes(1);
+			expect(vi.mocked(h.deps.onStartupFailure!).mock.calls[0][0]).toBe(error);
+			expect(h.log.slice(-3)).toEqual(['onStartupFailure', 'showErrorBox', 'exit:1']);
+		});
+
+		it('throwing changes neither the error box nor exit(1)', async () => {
+			const silent = failing(() => {});
+			await runDesktop(silent.deps);
+			const h = failing((seen) => {
+				throw seen;
+			});
+			await expect(runDesktop(h.deps)).resolves.toBe('failed');
+			expect(h.errorBoxes).toHaveLength(1);
+			expect(h.errorBoxes).toEqual(silent.errorBoxes);
+			expect(h.log.slice(-3)).toEqual(['onStartupFailure', 'showErrorBox', 'exit:1']);
+		});
+	});
+
+	it('a throwing onStartupFailure does not put the key in the log', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const h = harness();
+		vi.mocked(h.deps.startServer).mockRejectedValue(new Error('listen failed'));
+		h.deps.onStartupFailure = () => {
+			throw new Error(`recording failed ${KEY.toString('hex')}`);
+		};
+		await expect(runDesktop(h.deps)).resolves.toBe('failed');
+		const lines = logged.mock.calls.map((call) => call.map(String).join(' '));
+		expect(lines.some((line) => line.includes('recording failed [redacted]'))).toBe(true);
+		expect(lines.join('\n')).not.toContain(KEY.toString('hex'));
+	});
+
+	it('a launch that works never calls onStartupFailure', async () => {
+		const h = harness();
+		h.deps.onStartupFailure = vi.fn();
+		await expect(runDesktop(h.deps)).resolves.toBe('started');
+		expect(h.deps.onStartupFailure).not.toHaveBeenCalled();
+	});
 });
 
 describe('update install on quit (05-release c-5, c-6)', () => {

@@ -42,10 +42,23 @@
 // Chromium's cookie key and the wrapped alerts key never land in the real login
 // keychain.
 //
-// The DB is only ever opened by e2e/desktop/seed-child.ts (insertWatches), a process
-// that has exited before anything is removed: on Windows a libsql handle in this
-// process would keep the file locked (EPERM). A kill takes the app's whole tree on
-// Windows (taskkill /T), where Chromium's helpers would otherwise outlive it.
+// Error reports (07-error-reporting c-12, c-13, decision e2e_address_override): the
+// smoke also runs on release builds, which carry the real report address, so nothing
+// here ever answers the question about reports. Every launch, spawnX64's included, gets
+// its own fake report server on 127.0.0.1 (src/desktop/testing/report-server.ts) as
+// PRICE_CHECK_REPORT_OVERRIDE. A packaged app must ignore it: should one ever honour
+// it, its reports reach that server, never the real one, and the smoke sees them there.
+// The server closes once the app has gone, so its connection count is then final.
+//
+// The app's output is never shown as it was printed: output() has every address-shaped
+// string (REPORT_ADDRESS_SHAPE) replaced, so no failure message, here or in a spec, can
+// print one. printedReportAddress() says whether the raw output held one, as a boolean.
+//
+// The DB is only ever opened by e2e/desktop/seed-child.ts (insertWatches) or a
+// short-lived Node process of this file's (integrityCheck, dropTable), each of which has
+// exited before anything is removed: on Windows a libsql handle in this process would
+// keep the file locked (EPERM). A kill takes the app's whole tree on Windows (taskkill
+// /T), where Chromium's helpers would otherwise outlive it.
 import { execFile, spawn, type ChildProcess, type SpawnOptions } from 'node:child_process';
 import {
 	existsSync,
@@ -80,6 +93,12 @@ import {
 } from '../../scripts/process-probe.ts';
 import { E2E_CONTROL_ENV, type AppGetResult, type E2eInfo } from '../../src/desktop/e2e-control.ts';
 import { MARKER_FILE_NAME } from '../../src/desktop/login-item.ts';
+import {
+	parseReportAddress,
+	REPORT_ADDRESS_SHAPE,
+	REPORT_OVERRIDE_ENV
+} from '../../src/desktop/report-address.ts';
+import { startReportServer, type ReportServer } from '../../src/desktop/testing/report-server.ts';
 import type { UpdaterStatus } from '../../src/desktop/updater.ts';
 import {
 	DB_FILE_NAME,
@@ -342,8 +361,18 @@ export type PackagedApp = {
 	launchedAt: number;
 	/** The Electron main process's pid, as main itself reports it. */
 	pid: number;
-	/** Everything the app wrote to stdout and stderr since it was spawned. */
+	/**
+	 * This launch's fake report server, its address set as PRICE_CHECK_REPORT_OVERRIDE.
+	 * quit() closes it, so its connections are final once quit() has settled.
+	 */
+	reports: ReportServer;
+	/**
+	 * Everything the app wrote to stdout and stderr since it was spawned, each
+	 * address-shaped string replaced (see the header).
+	 */
 	output(): string;
+	/** Whether what the app wrote held an address-shaped string; never what it was. */
+	printedReportAddress(): boolean;
 	/** Whether the app's process is still running. */
 	running(): boolean;
 	/** Resolves with the exit status once the app's process has exited by itself. */
@@ -352,8 +381,8 @@ export type PackagedApp = {
 	exitedAt(): number | null;
 	/**
 	 * Turns the login item off if the app registered one, quits through app.quit() and
-	 * resolves with the exit status. Kills the tree and throws past the deadline. Safe to
-	 * call twice.
+	 * resolves with the exit status, then closes the fake report server. Kills the tree
+	 * and throws past the deadline. Safe to call twice.
 	 */
 	quit(): Promise<ExitStatus>;
 };
@@ -366,18 +395,56 @@ export type LaunchPackagedOptions = {
 	fresh?: boolean;
 	/** Starts the process; a spec may swap it to prove a refusal launches nothing. */
 	spawn?: SpawnApp;
-	/** Added to run.env for this launch only (OUTPUT_CAPTURE_ENV). */
+	/**
+	 * Added to run.env for this launch only (OUTPUT_CAPTURE_ENV). It cannot drop or
+	 * change PRICE_CHECK_REPORT_OVERRIDE or the control dir, which are set after it.
+	 */
 	env?: Record<string, string>;
 };
 
-function collectOutput(child: ChildProcess): () => string {
+/** Every address-shaped string in a text, for replacing them all (see the header). */
+const REPORT_ADDRESS_ANYWHERE = new RegExp(REPORT_ADDRESS_SHAPE.source, 'gi');
+
+/** What output() shows in place of an address-shaped string. */
+export const REDACTED_REPORT_ADDRESS = '<address-shaped text removed>';
+
+/** `text` with every address-shaped string replaced by REDACTED_REPORT_ADDRESS. */
+export function withoutReportAddresses(text: string): string {
+	// A global regex starts from 0 in replace(), so its lastIndex carries nothing over.
+	return text.replace(REPORT_ADDRESS_ANYWHERE, REDACTED_REPORT_ADDRESS);
+}
+
+/** The app's output as the harness shows it, and whether the raw output held an address. */
+type CollectedOutput = { output(): string; printedReportAddress(): boolean };
+
+function collectOutput(child: ChildProcess): CollectedOutput {
 	let text = '';
 	const append = (chunk: Buffer | string) => {
 		text += chunk.toString();
 	};
 	child.stdout?.on('data', append);
 	child.stderr?.on('data', append);
-	return () => text;
+	return {
+		output: () => withoutReportAddresses(text),
+		printedReportAddress: () => REPORT_ADDRESS_SHAPE.test(text)
+	};
+}
+
+/**
+ * A launch's own fake report server (see the header). Refuses, before anything starts,
+ * an address whose reports would not go to 127.0.0.1; the message never quotes it.
+ */
+async function startLaunchReports(who: string): Promise<ReportServer> {
+	const reports = await startReportServer();
+	const parsed = parseReportAddress(reports.address);
+	if (parsed === null || new URL(parsed.endpoint).hostname !== '127.0.0.1') {
+		// Dropped: the refusal below is the failure to report, and a close error must not replace it.
+		await reports.close().catch(() => undefined);
+		throw new Error(
+			`${who}: refused, the fake report server's address is not on 127.0.0.1; nothing was launched`
+		);
+	}
+	return reports;
 }
 
 const tail = (text: string) => text.split(/\r?\n/).slice(-40).join('\n');
@@ -533,18 +600,32 @@ export async function launchPackaged(
 		throw new Error('launchPackaged: relaunch refused, this run has not claimed userData');
 	}
 
+	const reports = await startLaunchReports('launchPackaged');
 	const controlDir = mkdtempSync(join(run.controlRoot, 'launch-'));
 	const args = [...run.args, REMOTE_DEBUGGING_ARG];
 	// One left by the previous launch would name a port nothing listens on any more.
 	rmSync(join(run.userData, DEVTOOLS_PORT_FILE), { force: true });
 	const launchedAt = Date.now();
 	const deadline = launchedAt + LAUNCH_TIMEOUT_MS;
-	const child = spawnApp(run.exe, args, {
-		cwd: run.home,
-		env: { ...run.env, ...env, [E2E_CONTROL_ENV]: controlDir },
-		stdio: ['ignore', 'pipe', 'pipe']
-	});
-	const output = collectOutput(child);
+	let child: ChildProcess;
+	try {
+		child = spawnApp(run.exe, args, {
+			cwd: run.home,
+			env: {
+				...run.env,
+				...env,
+				[REPORT_OVERRIDE_ENV]: reports.address,
+				[E2E_CONTROL_ENV]: controlDir
+			},
+			stdio: ['ignore', 'pipe', 'pipe']
+		});
+	} catch (error) {
+		// Dropped: nothing started, so there is no count to keep, and the spawn error rethrown
+		// below must not be replaced by a close error.
+		await reports.close().catch(() => undefined);
+		throw error;
+	}
+	const { output, printedReportAddress } = collectOutput(child);
 	const started = watchStart(child, output);
 	let exitedAt: number | null = null;
 	child.once('exit', () => {
@@ -568,45 +649,58 @@ export async function launchPackaged(
 		const page = await appWindow(started, connected, deadline);
 		const origin = new URL(page.url()).origin;
 
+		const stopApp = async (): Promise<ExitStatus> => {
+			if (!isRunning(child)) return exitOf(child);
+			let loginItemError: unknown;
+			if (registeredLoginItem(run)) {
+				await control.send({ cmd: 'loginItemOff' }).catch((error: unknown) => {
+					loginItemError = error;
+				});
+			}
+			const exit = exitOf(child);
+			// Main writes the reply before it starts quitting, so a rejection means the
+			// channel is gone, not a failure by itself: the exit decides, and a missed exit
+			// reports the rejection with it.
+			let quitError: unknown;
+			await control.send({ cmd: 'quit' }, QUIT_TIMEOUT_MS).catch((error: unknown) => {
+				quitError = error;
+			});
+			const outcome = await withDeadline(exit, QUIT_TIMEOUT_MS);
+			if (outcome === 'timeout') {
+				await killTree(child);
+				const cause = quitError === undefined ? '' : ` (quit command failed: ${String(quitError)})`;
+				throw new Error(
+					`launchPackaged: the app did not quit within ${QUIT_TIMEOUT_MS}ms${cause}:\n${tail(output())}`
+				);
+			}
+			if (loginItemError !== undefined) {
+				throw new Error(
+					`launchPackaged: the app registered a login item, and turning it off failed: ${String(loginItemError)}`
+				);
+			}
+			return outcome;
+		};
+		// The app has exited by now: this only drops Playwright's end of the connection.
+		const disconnect = () => connected.close().catch(() => undefined);
+
 		let quitting: Promise<ExitStatus> | undefined;
 		const quit = () => {
-			quitting ??= (async () => {
-				try {
-					if (!isRunning(child)) return await exitOf(child);
-					let loginItemError: unknown;
-					if (registeredLoginItem(run)) {
-						await control.send({ cmd: 'loginItemOff' }).catch((error: unknown) => {
-							loginItemError = error;
-						});
-					}
-					const exit = exitOf(child);
-					// Main writes the reply before it starts quitting, so a rejection means the
-					// channel is gone, not a failure by itself: the exit decides, and a missed exit
-					// reports the rejection with it.
-					let quitError: unknown;
-					await control.send({ cmd: 'quit' }, QUIT_TIMEOUT_MS).catch((error: unknown) => {
-						quitError = error;
-					});
-					const outcome = await withDeadline(exit, QUIT_TIMEOUT_MS);
-					if (outcome === 'timeout') {
-						await killTree(child);
-						const cause =
-							quitError === undefined ? '' : ` (quit command failed: ${String(quitError)})`;
-						throw new Error(
-							`launchPackaged: the app did not quit within ${QUIT_TIMEOUT_MS}ms${cause}:\n${tail(output())}`
-						);
-					}
-					if (loginItemError !== undefined) {
-						throw new Error(
-							`launchPackaged: the app registered a login item, and turning it off failed: ${String(loginItemError)}`
-						);
-					}
-					return outcome;
-				} finally {
-					// The app has exited by now: this only drops Playwright's end of the connection.
-					await connected.close().catch(() => undefined);
+			quitting ??= stopApp().then(
+				async (exit) => {
+					await disconnect();
+					// Only once the app has gone, so the count is final. A server that cannot
+					// settle has no count to trust, and fails the quit.
+					await reports.close();
+					return exit;
+				},
+				async (error: unknown) => {
+					await disconnect();
+					// Dropped: the quit already failed, and that error, rethrown below, must not be
+					// replaced by a close error.
+					await reports.close().catch(() => undefined);
+					throw error;
 				}
-			})();
+			);
 			return quitting;
 		};
 		return {
@@ -619,7 +713,9 @@ export async function launchPackaged(
 			args,
 			launchedAt,
 			pid: control.pid,
+			reports,
 			output,
+			printedReportAddress,
 			running: () => isRunning(child),
 			exited: () => exitOf(child),
 			exitedAt: () => exitedAt,
@@ -627,9 +723,11 @@ export async function launchPackaged(
 		};
 	} catch (error) {
 		await killTree(child);
-		// The app is gone, so this only drops Playwright's end of the connection; a failure
-		// here says nothing the launch error rethrown below does not.
+		// The app is gone, so this only drops Playwright's end of the connection, and the
+		// report server's count no longer matters; a failure in either says nothing the
+		// launch error rethrown below does not.
 		await browser?.close().catch(() => undefined);
+		await reports.close().catch(() => undefined);
 		throw error;
 	}
 }
@@ -641,29 +739,46 @@ export type SpawnedApp = {
 	/** http://127.0.0.1:<port>, from the listening line. */
 	origin: string;
 	port: number;
+	/** As PackagedApp's: kill() closes it, so its connections are final once that settles. */
+	reports: ReportServer;
+	/** As PackagedApp's: each address-shaped string replaced. */
 	output(): string;
-	/** Ends the app's whole process group: SIGTERM, then SIGKILL past the deadline. */
+	/** As PackagedApp's: a boolean, never what was printed. */
+	printedReportAddress(): boolean;
+	/**
+	 * Ends the app's whole process group: SIGTERM, then SIGKILL past the deadline; then
+	 * closes the fake report server.
+	 */
 	kill(): Promise<ExitStatus>;
 };
 
 /**
  * darwin: starts the universal app's x86_64 slice under Rosetta with
- * `/usr/bin/arch -x86_64 <exe>`, with main's control channel and no window
- * connection, and waits for main.ts's listening line (X64_LAUNCH_TIMEOUT_MS) and then
- * main's reply to 'pid' (X64_CONTROL_MS). The run must already own its userData; the
- * app runs in its own process group.
+ * `/usr/bin/arch -x86_64 <exe>`, with main's control channel, its own fake report
+ * server and no window connection, and waits for main.ts's listening line
+ * (X64_LAUNCH_TIMEOUT_MS) and then main's reply to 'pid' (X64_CONTROL_MS). The run must
+ * already own its userData; the app runs in its own process group.
  */
 export async function spawnX64(run: PackagedRun): Promise<SpawnedApp> {
 	if (run.platform !== 'darwin') throw new Error('spawnX64: darwin only');
 	if (!run.ownsUserData) throw new Error('spawnX64: refused, this run has not claimed userData');
+	const reports = await startLaunchReports('spawnX64');
 	const controlDir = mkdtempSync(join(run.controlRoot, 'x64-'));
-	const child = spawn('/usr/bin/arch', ['-x86_64', run.exe, ...run.args], {
-		cwd: run.home,
-		env: { ...run.env, [E2E_CONTROL_ENV]: controlDir },
-		stdio: ['ignore', 'pipe', 'pipe'],
-		detached: true
-	});
-	const output = collectOutput(child);
+	let child: ChildProcess;
+	try {
+		child = spawn('/usr/bin/arch', ['-x86_64', run.exe, ...run.args], {
+			cwd: run.home,
+			env: { ...run.env, [REPORT_OVERRIDE_ENV]: reports.address, [E2E_CONTROL_ENV]: controlDir },
+			stdio: ['ignore', 'pipe', 'pipe'],
+			detached: true
+		});
+	} catch (error) {
+		// Dropped: nothing started, so there is no count to keep, and the spawn error rethrown
+		// below must not be replaced by a close error.
+		await reports.close().catch(() => undefined);
+		throw error;
+	}
+	const { output, printedReportAddress } = collectOutput(child);
 	const started = watchStart(child, output);
 	const group = child.pid;
 
@@ -682,7 +797,10 @@ export async function spawnX64(run: PackagedRun): Promise<SpawnedApp> {
 			};
 			signalGroup('SIGTERM');
 			if ((await withDeadline(exit, QUIT_TIMEOUT_MS)) === 'timeout') signalGroup('SIGKILL');
-			return exit;
+			const status = await exit;
+			// Only once the app has gone, so the count is final.
+			await reports.close();
+			return status;
 		})();
 		return killing;
 	};
@@ -695,10 +813,24 @@ export async function spawnX64(run: PackagedRun): Promise<SpawnedApp> {
 			() => LISTENING.exec(output())
 		);
 		const control = await awaitControl(started, controlDir, Date.now() + X64_CONTROL_MS);
-		return { child, control, origin: listening[1], port: Number(listening[2]), output, kill };
+		return {
+			child,
+			control,
+			origin: listening[1],
+			port: Number(listening[2]),
+			reports,
+			output,
+			printedReportAddress,
+			kill
+		};
 	} catch (error) {
-		// A process that never started has no group to signal and no exit to wait for.
-		if (group !== undefined) await kill();
+		// The launch error is rethrown below and must win, so a failed kill (EPERM) or close
+		// is dropped here. A process that never started has no group to signal and no exit
+		// to wait for.
+		if (group !== undefined) await kill().catch(() => undefined);
+		// Again in case kill() failed before closing it: close() is safe to call twice, and a
+		// failure is dropped for the same reason.
+		await reports.close().catch(() => undefined);
 		throw error;
 	}
 }
@@ -1069,44 +1201,72 @@ export async function stopInstance(platform: PackagedPlatform, pid: number): Pro
 }
 
 /**
- * The DB's own PRAGMA integrity_check rows ('ok' when sound), read by a short-lived
- * Node process, as e2e/desktop/seed-child.ts reads it: a libsql handle in this
- * process would keep the file locked on Windows until the test process ends. Throws
- * when there is no DB file, rather than check a new empty one.
+ * Runs `body` in a short-lived Node process with `db` open on the DB in `userData`, as
+ * e2e/desktop/seed-child.ts does: a libsql handle in this process would keep the file
+ * locked on Windows until the test process ends. `args` are its process.argv[2] on.
+ * Resolves with its stdout; throws, naming `who`, when there is no DB file, rather than
+ * work on a new empty one.
  */
-export function integrityCheck(userData: string): Promise<string[]> {
+function runDbChild(who: string, userData: string, body: string[], args: string[] = []) {
 	const dbFile = join(userData, DB_FILE_NAME);
-	if (!existsSync(dbFile)) throw new Error(`integrityCheck: no DB at ${dbFile}`);
+	if (!existsSync(dbFile)) throw new Error(`${who}: no DB at ${dbFile}`);
 	const url = (path: string) => JSON.stringify(pathToFileURL(join(REPO_ROOT, path)).href);
 	const script = [
 		`const { createDb } = await import(${url('src/lib/server/db/client.ts')});`,
 		`const { databaseUrl } = await import(${url('src/desktop/server-env.ts')});`,
 		`const db = createDb(databaseUrl(process.argv[1]));`,
 		`try {`,
-		`  const result = await db.$client.execute('PRAGMA integrity_check');`,
-		`  process.stdout.write(JSON.stringify(result.rows.map((row) => String(row[0]))));`,
+		...body.map((line) => `  ${line}`),
 		`} finally { db.$client.close(); }`
 	].join('\n');
-	return new Promise((done, fail) => {
+	return new Promise<string>((done, fail) => {
 		execFile(
 			process.execPath,
-			['--input-type=module', '-e', script, dbFile],
+			['--input-type=module', '-e', script, dbFile, ...args],
 			{ cwd: REPO_ROOT, windowsHide: true, encoding: 'utf8' },
 			(error, stdout, stderr) => {
-				if (error) return fail(new Error(`integrityCheck failed: ${error.message}\n${stderr}`));
-				let rows: unknown;
-				try {
-					rows = JSON.parse(stdout);
-				} catch (parseError) {
-					return fail(
-						new Error(`integrityCheck: output is not JSON (${String(parseError)}): ${stdout}`)
-					);
-				}
-				if (!Array.isArray(rows) || !rows.every((row) => typeof row === 'string')) {
-					return fail(new Error(`integrityCheck: not a string array: ${stdout}`));
-				}
-				done(rows);
+				if (error) fail(new Error(`${who} failed: ${error.message}\n${stderr}`));
+				else done(stdout);
 			}
 		);
 	});
+}
+
+/**
+ * The DB's own PRAGMA integrity_check rows ('ok' when sound), read by a short-lived
+ * Node process (runDbChild). Throws when there is no DB file.
+ */
+export async function integrityCheck(userData: string): Promise<string[]> {
+	const stdout = await runDbChild('integrityCheck', userData, [
+		`const result = await db.$client.execute('PRAGMA integrity_check');`,
+		`process.stdout.write(JSON.stringify(result.rows.map((row) => String(row[0]))));`
+	]);
+	let rows: unknown;
+	try {
+		rows = JSON.parse(stdout);
+	} catch (parseError) {
+		throw new Error(`integrityCheck: output is not JSON (${String(parseError)}): ${stdout}`, {
+			cause: parseError
+		});
+	}
+	if (!Array.isArray(rows) || !rows.every((row) => typeof row === 'string')) {
+		throw new Error(`integrityCheck: not a string array: ${stdout}`);
+	}
+	return rows;
+}
+
+/**
+ * Drops `table` through a second connection to the DB in `userData`, made by a
+ * short-lived Node process (runDbChild), while the app may hold its own: the app's next
+ * query of it then fails as an unexpected server error would (07-error-reporting c-8).
+ * Throws when there is no DB file or the table is not there.
+ */
+export async function dropTable(userData: string, table: string): Promise<void> {
+	if (!/^[a-z_]+$/.test(table)) throw new Error(`dropTable: not a table name: ${table}`);
+	await runDbChild(
+		'dropTable',
+		userData,
+		['await db.$client.execute(process.argv[2]);'],
+		[`DROP TABLE "${table}"`]
+	);
 }

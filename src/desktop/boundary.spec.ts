@@ -2,7 +2,8 @@
 // imports electron's values: everything else takes Electron injected, so it runs
 // under vitest. The SvelteKit app never reaches into Electron or src/desktop. The
 // desktop main modules never import SvelteKit's virtual modules or a libsql client:
-// a second client would hold its own handle on the DB file (locked on Windows).
+// a second client would hold its own handle on the DB file (locked on Windows). And no
+// shipped module imports the test helpers in src/desktop/testing.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -238,6 +239,68 @@ describe('desktop import boundary', () => {
 			})
 		);
 		expect(violations).toEqual([]);
+	});
+});
+
+// 07-error-reporting c-1, c-13: src/desktop/testing holds what the tests use to stand in
+// for the real world, the fake report server among them. Code that ships must never
+// reach it: an app that could start a report server of its own could send to it.
+const SRC = join(ROOT, 'src');
+
+/** Why `specifier` in `fromFile` reaches src/desktop/testing, or null. */
+function testingViolation(specifier: string, fromFile: string): string | null {
+	const target = localTarget(specifier, fromFile);
+	return target !== null && within(target, TESTING) ? 'imports src/desktop/testing' : null;
+}
+
+/** Every shipped module's imports of src/desktop/testing, as "file why (specifier)". */
+function testingImports(files: string[], refs: (file: string) => ModuleRef[]): string[] {
+	return files.flatMap((file) =>
+		refs(file).flatMap((r) => {
+			const why = testingViolation(r.specifier, file);
+			return why ? [`${rel(file)} ${why} (${r.specifier})`] : [];
+		})
+	);
+}
+
+describe('test helpers', () => {
+	it('flags an import of src/desktop/testing however it is written', () => {
+		const fromMain = MAIN;
+		const fromLib = join(LIB, 'server', 'x.ts');
+		expect(testingViolation('./testing/report-server.ts', fromMain)).toBe(
+			'imports src/desktop/testing'
+		);
+		expect(testingViolation('./testing', fromMain)).not.toBeNull();
+		expect(testingViolation('../../desktop/testing/fake-handler.ts', fromLib)).not.toBeNull();
+		expect(testingViolation('$lib/../desktop/testing/report-server.ts', fromLib)).not.toBeNull();
+		expect(testingViolation('/src/desktop/testing/report-server.ts', fromLib)).not.toBeNull();
+		expect(testingViolation('./testing-notes.ts', fromMain)).toBeNull();
+		expect(testingViolation('#lib/server/testing/test-db.ts', fromMain)).toBeNull();
+		expect(testingViolation('node:test', fromMain)).toBeNull();
+	});
+
+	it('finds a planted import, in a module and in a .svelte file', () => {
+		const planted = new Map([
+			[MAIN, "import { startReportServer } from './testing/report-server.ts';"],
+			[
+				join(ROUTES, '+page.svelte'),
+				'<script lang="ts">\n\tconst s = await import(\'$lib/../desktop/testing/report-server.ts\');\n</script>'
+			]
+		]);
+		const refs = (file: string) => moduleRefs(scriptSource(file, planted.get(file)!), file);
+		expect(testingImports([...planted.keys()], refs)).toEqual([
+			'src/desktop/main.ts imports src/desktop/testing (./testing/report-server.ts)',
+			'src/routes/+page.svelte imports src/desktop/testing ($lib/../desktop/testing/report-server.ts)'
+		]);
+	});
+
+	it('test helpers never ship: no module under src imports src/desktop/testing', () => {
+		const files = walk(SRC).filter(
+			(f) => (CODE.test(f) || f.endsWith('.svelte')) && !SPEC.test(f) && !within(f, TESTING)
+		);
+		expect(files).toContain(MAIN);
+		expect(files.some((f) => within(f, ROUTES) && f.endsWith('.svelte'))).toBe(true);
+		expect(testingImports(files, refsOf)).toEqual([]);
 	});
 });
 

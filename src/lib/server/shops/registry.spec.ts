@@ -4,6 +4,7 @@ import { createShopRegistry } from './registry.ts';
 import {
 	clientErrorKind,
 	failure,
+	type CheckFailure,
 	type CheckResult,
 	type FailureReason,
 	type ShopAdapter,
@@ -52,24 +53,29 @@ function stubShop(id: string, host: string, result?: Partial<CheckResult>) {
 
 describe('failure', () => {
 	it('failure shape', () => {
-		const result = failure('blocked', 'captcha page');
+		const result = failure('blocked', 'captcha page', 'wall');
 
-		expect(Object.keys(result)).toEqual(['ok', 'reason', 'message']);
-		expect(result).toEqual({ ok: false, reason: 'blocked', message: 'captcha page' });
+		expect(Object.keys(result)).toEqual(['ok', 'reason', 'message', 'stage']);
+		expect(result).toEqual({
+			ok: false,
+			reason: 'blocked',
+			message: 'captcha page',
+			stage: 'wall'
+		});
 		expect('pricePence' in result).toBe(false);
 	});
 
 	it('failure validation', () => {
 		for (const reason of Object.keys(REASONS) as FailureReason[]) {
-			expect(failure(reason, 'why').reason).toBe(reason);
+			expect(failure(reason, 'why', 'request').reason).toBe(reason);
 		}
-		expect(failure('blocked', 'x'.repeat(120)).message).toHaveLength(120);
+		expect(failure('blocked', 'x'.repeat(120), 'wall').message).toHaveLength(120);
 
-		expect(() => failure('blocked', '')).toThrow();
-		expect(() => failure('blocked', '   ')).toThrow();
-		expect(() => failure('blocked', 'x'.repeat(121))).toThrow();
-		expect(() => failure('bogus' as FailureReason, 'why')).toThrow();
-		expect(() => failure('toString' as FailureReason, 'why')).toThrow();
+		expect(() => failure('blocked', '', 'wall')).toThrow();
+		expect(() => failure('blocked', '   ', 'wall')).toThrow();
+		expect(() => failure('blocked', 'x'.repeat(121), 'wall')).toThrow();
+		expect(() => failure('bogus' as FailureReason, 'why', 'request')).toThrow();
+		expect(() => failure('toString' as FailureReason, 'why', 'request')).toThrow();
 	});
 
 	it('client error kind', () => {
@@ -144,7 +150,8 @@ describe('createShopRegistry', () => {
 		expect(result).toStrictEqual({
 			ok: false,
 			reason: 'fetch_failed',
-			message: 'check failed: claims blew up'
+			message: 'check failed: claims blew up',
+			stage: 'adapter'
 		});
 		expect(a.check).not.toHaveBeenCalled();
 		expect(request).not.toHaveBeenCalled();
@@ -172,7 +179,8 @@ describe('createShopRegistry', () => {
 			expect(result).toStrictEqual({
 				ok: false,
 				reason: 'unsupported',
-				message: 'unsupported URL'
+				message: 'unsupported URL',
+				stage: 'url'
 			});
 		}
 		expect(a.check).not.toHaveBeenCalled();
@@ -257,10 +265,37 @@ describe('createShopRegistry', () => {
 
 		const result = await registry.check('https://broken.example/p/1', { client });
 
-		expect(result).toEqual({ ok: false, reason: 'fetch_failed', message: 'check failed: boom' });
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'fetch_failed',
+			message: 'check failed: boom',
+			stage: 'adapter'
+		});
 
 		broken.check.mockRejectedValue(new Error('x'.repeat(500)));
 		const long = await registry.check('https://broken.example/p/1', { client });
+		expect(long).toMatchObject({ ok: false, reason: 'fetch_failed', stage: 'adapter' });
 		expect(long.ok === false && long.message.length).toBeLessThanOrEqual(120);
+	});
+
+	it.each<[string, CheckFailure]>([
+		[
+			'with a product',
+			{
+				...failure('blocked', 'captcha page', 'wall'),
+				product: { shop: 'a', productId: '42' }
+			}
+		],
+		['without a product', failure('parse_failed', 'no price found', 'parse')],
+		// The registry's own reasons, from an adapter: its stage still wins.
+		['its own fetch_failed', failure('fetch_failed', 'timed out', 'request')],
+		['its own unsupported', failure('unsupported', 'not sold here', 'offer')]
+	])("an adapter's failure passes through untouched: %s", async (_name, own) => {
+		const a = stubShop('a', 'a.example');
+		a.check.mockResolvedValue(structuredClone(own));
+		const registry = createShopRegistry([a.adapter]);
+		const { client } = fakeClient();
+
+		expect(await registry.check('https://a.example/p/1', { client })).toStrictEqual(own);
 	});
 });

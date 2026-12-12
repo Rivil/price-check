@@ -20,7 +20,7 @@ export type ShortLinkResult = { ok: true; asin: string; canonicalUrl: string } |
 export async function resolveShortLink(url: string, client: ShopClient): Promise<ShortLinkResult> {
 	// Only ever request a short-link host: a product or off-site URL is never fetched here.
 	const start = normaliseAmazonUrl(url);
-	if (start.kind !== 'short') return failure('unsupported', 'unsupported URL');
+	if (start.kind !== 'short') return failure('unsupported', 'unsupported URL', 'url');
 	let current = start.url;
 
 	for (let hop = 0; hop < MAX_SHORT_LINK_HOPS; hop++) {
@@ -36,32 +36,34 @@ export async function resolveShortLink(url: string, client: ShopClient): Promise
 			location = response.headers.get('location');
 		} catch (error) {
 			return clientErrorKind(error) === 'timeout'
-				? failure('fetch_failed', 'short link request timed out')
-				: failure('fetch_failed', 'short link request failed');
+				? failure('fetch_failed', 'short link request timed out', 'short_link')
+				: failure('fetch_failed', 'short link request failed', 'short_link');
 		}
 
-		if (status === 404) return failure('not_found', 'short link not found (HTTP 404)');
+		if (status === 404) {
+			return failure('not_found', 'short link not found (HTTP 404)', 'short_link');
+		}
 		if (!REDIRECT_STATUSES.has(status)) {
-			return failure('fetch_failed', `short link did not redirect (HTTP ${status})`);
+			return failure('fetch_failed', `short link did not redirect (HTTP ${status})`, 'short_link');
 		}
 		if (location === null || location.trim() === '') {
-			return failure('fetch_failed', 'short link redirect had no Location header');
+			return failure('fetch_failed', 'short link redirect had no Location header', 'short_link');
 		}
 
 		let next: URL;
 		try {
 			next = new URL(location.trim(), current);
 		} catch {
-			return failure('unsupported', 'unsupported URL');
+			return failure('unsupported', 'unsupported URL', 'url');
 		}
 
 		const target = normaliseAmazonUrl(next.href);
 		if (target.kind === 'product') {
 			return { ok: true, asin: target.asin, canonicalUrl: target.canonicalUrl };
 		}
-		if (target.kind === 'unsupported') return failure('unsupported', 'unsupported URL');
+		if (target.kind === 'unsupported') return failure('unsupported', 'unsupported URL', 'url');
 		current = target.url;
 	}
 
-	return failure('fetch_failed', 'too many redirects');
+	return failure('fetch_failed', 'too many redirects', 'short_link');
 }

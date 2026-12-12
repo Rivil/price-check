@@ -1,0 +1,190 @@
+new = ["report-consent.json", "report-limits.json", "report-log.json", "report-frames.ts", "report-event.ts", "page-errors.ts", "startup-error.ts", "price-check-diagnostics.json", "report-copy.ts", "report-bridge-entry.ts", "report-consent.e2e.ts", "hooks.client.ts"]
+
+[phase]
+  id = "07-error-reporting"
+  title = "Opt-in error reports, and the same diagnostics as a file"
+  milestone = "v0.2"
+
+[[criteria]]
+  id = "c-1"
+  text = "Without consent nothing is sent. With the answer not given, declined, withdrawn, or stored in a file that is missing, unreadable or corrupt, triggering every error source opens no connection to the report server. Each case is paired with a consented run of the same sources whose reports do arrive."
+
+[[criteria]]
+  id = "c-2"
+  text = "Until it is answered, the app window asks whether to send error reports, with two equally weighted buttons and the locked wording. Either answer closes the question for good, across restarts and updates. An install updated from v0.1.5 is asked too. A launch at login opens no window and counts as not answered."
+
+[[criteria]]
+  id = "c-3"
+  text = "Settings shows the current choice and changes it. The change takes effect at once, without a restart: after consent is withdrawn, no later report is sent, including one already being prepared."
+
+[[criteria]]
+  id = "c-4"
+  text = "With consent, an uncaught exception or unhandled rejection in main, an unexpected error on the server, an error in the page, a scheduler error and an updater error each produce one report. The app behaves as it did before in every other way, including Electron's own error dialog."
+
+[[criteria]]
+  id = "c-5"
+  text = "With consent, a check that fails as blocked, parse_failed or fetch_failed produces a report with the failure kind, the adapter stage, the shop, the ASIN, the app version, the OS and the architecture. The other four kinds never produce one. A failed first check while adding a watch is reported too, without the shop and ASIN when the link never led to a product."
+
+[[criteria]]
+  id = "c-6"
+  text = "Every failed check records the adapter stage it failed in, from a closed list, set where the failure is created. Failures recorded before this version still show in the watch's history."
+
+[[criteria]]
+  id = "c-7"
+  text = "A report's keys, at every level, are exactly the allowlist. With marker values planted in error messages, causes, stacks, file paths, the watch title, URL and image, channel settings, cookies, environment and page text, none of them appears in the raw bytes sent."
+
+[[criteria]]
+  id = "c-8"
+  text = "Stack frames carry an app-relative path, function, line and column only. A frame outside the app's own files is dropped, so no home directory or user name is sent, with Windows, macOS and Linux paths."
+
+[[criteria]]
+  id = "c-9"
+  text = "The same watch failing the same way in the same stage is reported once, until it succeeds or the app version changes. At most 3 reports per failure kind or error source and 10 in total are sent per day, and the counts survive a restart."
+
+[[criteria]]
+  id = "c-10"
+  text = "A report that cannot be delivered (no network, timeout, 429, 5xx, a redirect) is dropped without a retry. It never delays or fails a check, a page, startup or quitting, and never causes another report."
+
+[[criteria]]
+  id = "c-11"
+  text = "A user can save the diagnostics to a file from Settings whatever the consent, and from the error shown when the app cannot start. The file holds the recent errors with the same fields as a report, passes the same no-personal-data test, and saving it sends nothing."
+
+[[criteria]]
+  id = "c-12"
+  text = "The report address is added at build time and is in no tracked file, log or PR artefact. Only the build:desktop step of the three release build jobs receives it, and the workflow policy check asserts that. A release build without it fails, naming only the variable."
+
+[[criteria]]
+  id = "c-13"
+  text = "A build without an address (local, PR) never sends, never asks for consent, and Settings says reports are not available in this build. Saving to a file still works."
+
+[[criteria]]
+  id = "c-14"
+  text = "No session, usage, install or device identifier is sent, and nothing is sent when nothing went wrong: a consented launch, an hour of passing checks and a quit open no connection to the report server."
+
+[[criteria]]
+  id = "c-15"
+  text = "Before the phase ships, one real report from a local build reaches the maintainer's Sentry, with consent given in the app. The stored event shows only allowlisted fields, no IP address and no location."
+
+[[decisions]]
+  key = "report_destination"
+  choice = "Reports go to the maintainer's self-hosted Sentry. Its address is visible in shipped builds. This is the one exception to rule r-03, and the address still never goes into a tracked file."
+  why = "Michal, 2026-12-11, knowing that anyone can read the address out of the app."
+  locked = true
+  reversibility = "one-way"
+
+[[decisions]]
+  key = "reported_failures"
+  choice = "Only blocked, parse_failed and fetch_failed checks are reported. unavailable, not_found, variant_required and unsupported are not."
+  why = "Michal, 2026-12-11. The other four are mostly normal events, and fewer product IDs are sent. It narrows the milestone's 'failed checks'."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "consent_wording"
+  choice = "Send error reports? If something goes wrong, Price Check can send a report to its developer. It includes what went wrong and where in the app's code, the app version, and your operating system and processor type. For a failed check, it also includes the shop and the product ID, which shows what you're tracking. It never includes your alert settings, passwords or page contents. The developer's server sees your IP address when a report arrives, but is set not to store it. You can change this in Settings. Buttons: Send reports / Don't send."
+  why = "Michal, 2026-12-11, second version: the first left out the code location, shop and processor type. A change to what is sent must change this text first."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "report_client"
+  choice = "A small hand-written client in main posts one event to Sentry's envelope endpoint. No Sentry SDK and no new runtime dependency."
+  why = "@sentry/electron turns on sessions, minidumps and console breadcrumbs by default and adds 30 packages. The cost is no native crash dumps."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "allowlisted_events"
+  choice = "An event is built from named fields: error type, a safe error code, rebuilt frames, kind, stage, shop, ASIN, app version, OS and architecture, plus the fields the envelope format needs (a random event id, timestamp, platform, level, release, fingerprint, sdk name). The error message is never sent. Nothing is built by scrubbing a larger object. The event asks the server not to infer the IP address."
+  why = "Messages hold URLs, host names and query parameters today, and a scrubber fails open."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "consent_storage"
+  choice = "Main owns a small JSON file in userData holding the answer. Anything it cannot read counts as not given. The server reaches it through the existing globalThis bridge pattern."
+  why = "Main may not open the database, and startup can fail before the database opens."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "consent_prompt"
+  choice = "The question is a card inside the app window, not a native dialog."
+  why = "A native dialog would block startup and the e2e suites, and a launch at login has no window."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "no_offline_queue"
+  choice = "Undelivered reports are dropped. There is no retry and no queue."
+  why = "Withdrawing consent then takes effect at once, and an offline machine builds up nothing to send."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "address_injection"
+  choice = "An esbuild define fills the address into the main bundle from a GitHub secret. The release build steps are split so only build:desktop sees it. sign-macos and its locked text do not change."
+  why = "Install, package and test steps run dependency code and have no need of it."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "e2e_address_override"
+  choice = "Tests point the app at a loopback fake server through an override honoured only in an unpackaged build and only for a loopback address. No test, packaged smoke included, consents in a build that carries the real address."
+  why = "Tests must never send to the real server, and the shipped app must have no way to redirect reports."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "server_limits"
+  choice = "Before the v0.2 release the maintainer sets a rate limit on the project's client key and turns on 'Prevent Storing of IP Addresses', confirms that no location database is configured, and checks how long the web server's logs keep addresses."
+  why = "The address is public, so the server has to defend itself, and the consent text promises that the IP address is not stored."
+  locked = true
+  reversibility = "reversible"
+
+[[edges]]
+  class = "empty"
+  outcome = "covered"
+  criteria = ["c-1", "c-13"]
+
+[[edges]]
+  class = "idempotency"
+  outcome = "covered"
+  criteria = ["c-9"]
+
+[[edges]]
+  class = "concurrency"
+  outcome = "covered"
+  criteria = ["c-3", "c-10"]
+
+[[deferred]]
+  id = "c2188f13b8b28d0f"
+  text = "Server limits before error reports reach users: rate limit on the report project's key, 'Prevent Storing of IP Addresses' on, no location database, web server log retention checked (Michal)"
+  why = "07 decision server_limits; the consent text promises the IP address is not stored"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  text = "A product's page scrolls sideways in a 320 px window at 200% text size (about 429 px wide), and the footer's Source link is 18 px high, under the 24 px minimum"
+  why = "found by t-30; both are older than this phase and neither touches error reports"
+
+[[deferred]]
+  text = "Unit tests that time out on a slow or busy machine: on GitHub's Linux (run 48853017359, first attempt) 5 server specs hit 5 s (alerts.spec alertAfterSuccess, migrate.spec 0009->0010, alerts page.server.spec smtp card); on a loaded Mac 22 chromium component specs hit 15 s. All passed on rerun or with one worker"
+  why = "found during 07 execution; a red CI run that a rerun turns green hides real failures"
+
+[[deferred]]
+  text = "Dependency alerts before the v0.2 release: main has 28 open Dependabot alerts. On this branch SvelteKit, ws and cross-spawn are already at fixed versions; build and test tools are still behind: esbuild 0.18.20 (fixed 0.25.0), minimatch 9.0.9 and 10.2.6 (fixed 11.0.8), qs 6.15.1 (fixed 6.16.1). Check again after v0.2 reaches main"
+  why = "v0.2 success criterion: no new medium or higher findings; all alerts on this branch are development dependencies"
+  target = "10-release-v0-2"
+
+[[deferred]]
+  text = "withReports in e2e/desktop/report-consent.e2e.ts: if desktop.close() throws in its finally block, server.close() and the userData removal are skipped, leaving a port and a temp folder on the CI runner"
+  why = "t-35 review flag; CI runners are thrown away, so nothing outlives the job"
+
+[[deferred]]
+  text = "report-sources.e2e hang test: the quit limit equals the app's own forced exit (SHUTDOWN_DEADLINE_MS, 6 s), so a quit that waited for a report is caught only by a narrow margin; startup against a hanging server is bounded only by the launcher's 30 s. Tighten both once CI timings are known"
+  why = "t-36 review flags; tightening before the first CI run risked false failures on slow runners"
+
+[[deferred]]
+  text = "Observe the first tagged release run of the report-address path: build:desktop --require-address with the repo secret, in each of the three build jobs, and no address in any log or artefact"
+  why = "07 verify FLAG on c-12; c-12 is proven by build-desktop, workflow-policy and release-workflow specs and the t-38 local build, but only a v* tag runs the real path, and the first is v0.2.0-rc.1"
+  target = "10-release-v0-2"

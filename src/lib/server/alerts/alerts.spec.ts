@@ -43,7 +43,7 @@ const NOW = new Date('2026-11-02T12:00:00Z');
 const DROPS: Routing = { priceDrops: true, checkFailures: false };
 const FAILURES: Routing = { priceDrops: false, checkFailures: true };
 const BOTH: Routing = { priceDrops: true, checkFailures: true };
-const blocked = failure('blocked', 'Amazon served a robot-check (captcha) page');
+const blocked = failure('blocked', 'Amazon served a robot-check (captcha) page', 'wall');
 
 type Send = AnyDriver['send'];
 type SendStub = MockInstance<Send>;

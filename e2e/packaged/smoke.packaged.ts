@@ -19,6 +19,19 @@
 // Node never says its debugger is listening and main listens on no port beyond the
 // server's and Chromium's remote debugging (c-8).
 //
+// 07-error-reporting (c-1, c-8, c-11, c-12, c-13). This smoke also runs on release
+// builds, which carry the real report address, so it never answers the question about
+// reports: it clicks neither button and writes no consent file. Every launch points the
+// app at its own fake report server (launch-packaged.ts), which a packaged app must
+// ignore. On launch 1 exactly one of two states holds: no address (no card, Settings
+// says reports are not available) or an address (the card, unanswered). A pull_request
+// build must be the first, which shows both that the override does nothing and that PR
+// builds carry no address. After the last launch, no fake server saw a connection and
+// there is no consent file. No launch printed an address-shaped string; a failure says
+// so and never prints it. 'packaged server frames' makes a server error in the real
+// layout, which needs no consent: a table dropped through a second connection to the
+// DB, / loaded through main's appGet, then the diagnostics read the same way.
+//
 // The tests share one run and run in order: each picks up where the previous left.
 import { execFile, spawn } from 'node:child_process';
 import {
@@ -33,16 +46,25 @@ import {
 	writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, sep } from 'node:path';
+import { dirname, join, posix, sep, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import { WRAPPED_PREFIX } from '../../src/desktop/alerts-key.ts';
+import { REPORT_CONSENT_FILE_NAME } from '../../src/desktop/app-paths.ts';
+import type { ReportServer } from '../../src/desktop/testing/report-server.ts';
+import {
+	CONSENT_BODY,
+	CONSENT_BUTTONS,
+	CONSENT_QUESTION,
+	REPORT_SETTINGS
+} from '../../src/lib/report-copy.ts';
 import { insertWatches, KEY_FILE_NAME, rawRequest } from '../desktop/launch.ts';
 import {
 	awaitControl,
 	controlClient,
 	createPackagedRun,
+	dropTable,
 	launchPackaged,
 	linuxTreeListenPorts,
 	loadedNativeModules,
@@ -80,6 +102,44 @@ const INSPECT_ANY_PORT = '--inspect=0';
 const DEBUGGER_LISTENING = /Debugger listening/;
 
 const LAUNCHER = join(dirname(fileURLToPath(import.meta.url)), 'launch-packaged.ts');
+
+const EMPTY_WATCHLIST = 'Nothing on your watchlist yet.';
+
+/**
+ * Dropped for 'packaged server frames': GET / reads it (recentPrices), and no other
+ * table refers to it.
+ */
+const BROKEN_TABLE = 'price_point';
+
+/** How long the server error may take to show in the diagnostics. */
+const DIAGNOSTICS_TIMEOUT_MS = 10_000;
+
+/** What a diagnostics file's errors carry that the frames check reads. */
+type DiagnosticsError = {
+	tags?: { source?: string };
+	exception?: { values?: { stacktrace?: { frames?: { filename?: string }[] } }[] };
+};
+
+/** A frame file in the app's own code. */
+const isAppFrame = (file: string) => /^(?:src|build)\//.test(file);
+
+/**
+ * A frame file that is no app-relative path: it names the archive, climbs out with
+ * '..', or is absolute on any system (a drive, a URL scheme, a leading slash).
+ */
+const isOutsideFrame = (file: string) =>
+	file === '' ||
+	file.includes('app.asar') ||
+	file.split(/[\\/]/).includes('..') ||
+	posix.isAbsolute(file) ||
+	win32.isAbsolute(file) ||
+	/^[a-z][\w+.-]*:/i.test(file);
+
+/** Which of the Settings page's report lines `text` is, by name; 'other' for none. */
+const settingsState = (text: string) =>
+	(Object.keys(REPORT_SETTINGS) as (keyof typeof REPORT_SETTINGS)[]).find(
+		(key) => REPORT_SETTINGS[key] === text
+	) ?? 'other';
 
 /**
  * The session gate on a running app (c-3): without the cookie, the page and the
@@ -137,6 +197,24 @@ test.describe.serial('packaged app', () => {
 	let run: PackagedRun;
 	let current: PackagedApp | undefined;
 	const pageErrors: string[] = [];
+	/** Every launch's fake report server, the x86_64 slice's included. */
+	const reportServers: ReportServer[] = [];
+
+	/**
+	 * After an app has gone: it printed no address-shaped string, and its fake report
+	 * server, closed by then, saw no connection. The messages say what failed, never
+	 * what was printed.
+	 */
+	const expectNothingReported = (app: {
+		reports: ReportServer;
+		printedReportAddress(): boolean;
+	}) => {
+		expect(
+			app.printedReportAddress(),
+			'the app printed an address-shaped string (not shown here)'
+		).toBe(false);
+		expect(app.reports.connections.length, 'connections to the fake report server').toBe(0);
+	};
 
 	test.beforeAll(() => {
 		run = createPackagedRun();
@@ -152,6 +230,7 @@ test.describe.serial('packaged app', () => {
 
 	const launch = async (fresh = false, options: LaunchPackagedOptions = {}) => {
 		current = await launchPackaged(run, { ...options, fresh });
+		reportServers.push(current.reports);
 		current.page.on('pageerror', (error) => pageErrors.push(error.message));
 		return current;
 	};
@@ -167,13 +246,14 @@ test.describe.serial('packaged app', () => {
 		const exit = await app.quit();
 		current = undefined;
 		expect(exit, `quit:\n${app.output()}`).toEqual({ code: 0, signal: null });
+		expectNothingReported(app);
 	};
 
 	test('empty', async () => {
 		const app = await launch(true);
 		expect(app.origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
 		expect(app.page.url()).toBe(`${app.origin}/`);
-		await expect(app.page.getByText('Nothing on your watchlist yet.')).toBeVisible();
+		await expect(app.page.getByText(EMPTY_WATCHLIST)).toBeVisible();
 
 		const info = await app.control.info();
 		expect(info.isPackaged).toBe(true);
@@ -262,7 +342,44 @@ test.describe.serial('packaged app', () => {
 		if (wait > 0) await new Promise((done) => setTimeout(done, wait));
 		expect(app.running(), `the app exited after launch:\n${app.output()}`).toBe(true);
 		expect(app.page.url()).toBe(`${app.origin}/`);
-		await expect(app.page.getByText('Nothing on your watchlist yet.')).toBeVisible();
+		await expect(app.page.getByText(EMPTY_WATCHLIST)).toBeVisible();
+		expect(pageErrors).toEqual([]);
+	});
+
+	test('report state', async () => {
+		const app = running();
+		const { page, origin } = app;
+		const card = page.getByRole('region', { name: CONSENT_QUESTION });
+		// The card comes in the same HTML as the page, so a loaded page shows it or never will.
+		await expect(page.getByText(EMPTY_WATCHLIST)).toBeVisible();
+		const cardOnHome = await card.count();
+		if (cardOnHome === 1) {
+			// Shown whole, and left unanswered: neither button is ever clicked here.
+			await expect(card.getByText(CONSENT_BODY, { exact: true })).toBeVisible();
+			for (const label of Object.values(CONSENT_BUTTONS)) {
+				await expect(card.getByRole('button', { name: label, exact: true })).toBeVisible();
+			}
+		}
+
+		await page.goto(`${origin}/settings`);
+		const status = page.getByRole('main').getByRole('status');
+		await expect(status).toBeVisible();
+		const state = settingsState(((await status.textContent()) ?? '').trim());
+		const cardOnSettings = await card.count();
+		await page.goto(`${origin}/`);
+		await expect(page.getByText(EMPTY_WATCHLIST)).toBeVisible();
+
+		const seen = { cardOnHome, cardOnSettings, state };
+		const noAddress = cardOnHome === 0 && cardOnSettings === 0 && state === 'unavailable';
+		const address = cardOnHome === 1 && cardOnSettings === 1 && state === 'unset';
+		expect(noAddress || address, `neither state holds: ${JSON.stringify(seen)}`).toBe(true);
+		if (process.env.GITHUB_EVENT_NAME === 'pull_request') {
+			// The override is set (launch-packaged.ts), so a packaged app that took it would ask.
+			expect(noAddress, `a pull_request build asks about reports: ${JSON.stringify(seen)}`).toBe(
+				true
+			);
+		}
+		expect(existsSync(join(run.userData, REPORT_CONSENT_FILE_NAME)), 'a consent file').toBe(false);
 		expect(pageErrors).toEqual([]);
 	});
 
@@ -313,11 +430,53 @@ test.describe.serial('packaged app', () => {
 		// stall is reported by its diagnostic error, not cut off by Playwright's timeout.
 		test.setTimeout(X64_LAUNCH_TIMEOUT_MS + X64_CONTROL_MS + 3 * X64_REQUEST_MS + 60_000);
 		const x64 = await spawnX64(run);
+		reportServers.push(x64.reports);
 		try {
 			await expectSessionGate(x64.port, x64.control, x64.output, X64_REQUEST_MS);
 		} finally {
 			await x64.kill();
 		}
+		expectNothingReported(x64);
+	});
+
+	test('packaged server frames', async () => {
+		// The DB is broken from here on, so no later test may launch the app.
+		const app = await launch();
+		await dropTable(run.userData, BROKEN_TABLE);
+		const failed = await app.control.appGet('/');
+		expect(failed.status, `GET / with ${BROKEN_TABLE} gone`).toBe(500);
+
+		// Read in main as the Settings link would save it: what the file holds, unsent.
+		const serverErrors = async () => {
+			const saved = await app.control.appGet('/reports/diagnostics');
+			expect(saved.status, 'GET /reports/diagnostics').toBe(200);
+			const { errors } = JSON.parse(saved.body) as { errors: DiagnosticsError[] };
+			return errors.filter((error) => error.tags?.source === 'server');
+		};
+		await expect
+			.poll(async () => (await serverErrors()).length, { timeout: DIAGNOSTICS_TIMEOUT_MS })
+			.toBeGreaterThan(0);
+		for (const [i, error] of (await serverErrors()).entries()) {
+			const files = (error.exception?.values ?? [])
+				.flatMap((value) => value.stacktrace?.frames ?? [])
+				.map((frame) => frame.filename ?? '');
+			// Shown in full: a frame that should not be there names this runner's folders,
+			// which is what a fix needs, and the frames never hold an error's message.
+			const shown = `server error ${i + 1}, frames ${JSON.stringify(files)}`;
+			expect(files.filter(isAppFrame), `no src/ or build/ frame: ${shown}`).not.toEqual([]);
+			expect(files.filter(isOutsideFrame), `not app-relative: ${shown}`).toEqual([]);
+		}
+		expect(pageErrors).toEqual([]);
+		await quitCleanly();
+	});
+
+	test('no report sent, no answer stored', async () => {
+		expect(current, 'an app is still running').toBeUndefined();
+		// Every launch above added its server, and each closed with its app.
+		expect(reportServers.length).toBeGreaterThan(0);
+		const connections = reportServers.reduce((sum, server) => sum + server.connections.length, 0);
+		expect(connections, 'connections to the fake report servers').toBe(0);
+		expect(existsSync(join(run.userData, REPORT_CONSENT_FILE_NAME)), 'a consent file').toBe(false);
 	});
 });
 

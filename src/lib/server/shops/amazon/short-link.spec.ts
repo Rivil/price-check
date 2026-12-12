@@ -83,10 +83,11 @@ describe('resolveShortLink', () => {
 		});
 
 		// '/dp/X' against an amzn.eu hop is amzn.eu/dp/X: not a product host, not a short link.
-		expect(await resolveShortLink('https://amzn.eu/d/rel', client)).toEqual({
+		expect(await resolveShortLink('https://amzn.eu/d/rel', client)).toStrictEqual({
 			ok: false,
 			reason: 'unsupported',
-			message: 'unsupported URL'
+			message: 'unsupported URL',
+			stage: 'url'
 		});
 		expect(urls()).toEqual(['https://amzn.eu/d/rel', 'https://amzn.eu/d/next']);
 
@@ -109,10 +110,11 @@ describe('resolveShortLink', () => {
 		]) {
 			const { client, urls } = fakeClient({ 'https://amzn.eu/d/off': { status: 301, location } });
 
-			expect(await resolveShortLink('https://amzn.eu/d/off', client), location).toEqual({
+			expect(await resolveShortLink('https://amzn.eu/d/off', client), location).toStrictEqual({
 				ok: false,
 				reason: 'unsupported',
-				message: 'unsupported URL'
+				message: 'unsupported URL',
+				stage: 'url'
 			});
 			expect(urls()).toEqual(['https://amzn.eu/d/off']);
 		}
@@ -120,10 +122,11 @@ describe('resolveShortLink', () => {
 
 	it('too many redirects', async () => {
 		const loop = fakeClient({ 'https://amzn.to/loop': { status: 301, location: '/loop' } });
-		expect(await resolveShortLink('https://amzn.to/loop', loop.client)).toEqual({
+		expect(await resolveShortLink('https://amzn.to/loop', loop.client)).toStrictEqual({
 			ok: false,
 			reason: 'fetch_failed',
-			message: 'too many redirects'
+			message: 'too many redirects',
+			stage: 'short_link'
 		});
 		expect(loop.request).toHaveBeenCalledTimes(5);
 
@@ -167,25 +170,46 @@ describe('resolveShortLink', () => {
 	});
 
 	it('failure messages', async () => {
-		const cases: [Reply, { reason: string; message: string }][] = [
-			[clientError('network'), { reason: 'fetch_failed', message: 'short link request failed' }],
-			[clientError('timeout'), { reason: 'fetch_failed', message: 'short link request timed out' }],
+		const cases: [Reply, { reason: string; message: string; stage: string }][] = [
+			[
+				clientError('network'),
+				{ reason: 'fetch_failed', message: 'short link request failed', stage: 'short_link' }
+			],
+			[
+				clientError('timeout'),
+				{ reason: 'fetch_failed', message: 'short link request timed out', stage: 'short_link' }
+			],
 			[
 				{ status: 200 },
-				{ reason: 'fetch_failed', message: 'short link did not redirect (HTTP 200)' }
+				{
+					reason: 'fetch_failed',
+					message: 'short link did not redirect (HTTP 200)',
+					stage: 'short_link'
+				}
 			],
-			[{ status: 404 }, { reason: 'not_found', message: 'short link not found (HTTP 404)' }],
+			[
+				{ status: 404 },
+				{ reason: 'not_found', message: 'short link not found (HTTP 404)', stage: 'short_link' }
+			],
 			[
 				{ status: 301 },
-				{ reason: 'fetch_failed', message: 'short link redirect had no Location header' }
+				{
+					reason: 'fetch_failed',
+					message: 'short link redirect had no Location header',
+					stage: 'short_link'
+				}
 			],
 			[
 				{ status: 301, location: '   ' },
-				{ reason: 'fetch_failed', message: 'short link redirect had no Location header' }
+				{
+					reason: 'fetch_failed',
+					message: 'short link redirect had no Location header',
+					stage: 'short_link'
+				}
 			],
 			[
 				{ status: 301, location: 'http://[' },
-				{ reason: 'unsupported', message: 'unsupported URL' }
+				{ reason: 'unsupported', message: 'unsupported URL', stage: 'url' }
 			]
 		];
 		for (const [reply, expected] of cases) {
@@ -194,7 +218,7 @@ describe('resolveShortLink', () => {
 			expect(
 				await resolveShortLink('https://amzn.eu/d/msg', client),
 				JSON.stringify(reply)
-			).toEqual({ ok: false, ...expected });
+			).toStrictEqual({ ok: false, ...expected });
 			// Only the short link itself was requested; no product page.
 			expect(urls()).toEqual(['https://amzn.eu/d/msg']);
 		}
@@ -204,10 +228,11 @@ describe('resolveShortLink', () => {
 		for (const location of ['javascript:alert(1)', `ftp://www.amazon.co.uk/dp/${ASIN}`]) {
 			const { client, urls } = fakeClient({ 'https://amzn.eu/d/bad': { status: 302, location } });
 
-			expect(await resolveShortLink('https://amzn.eu/d/bad', client), location).toEqual({
+			expect(await resolveShortLink('https://amzn.eu/d/bad', client), location).toStrictEqual({
 				ok: false,
 				reason: 'unsupported',
-				message: 'unsupported URL'
+				message: 'unsupported URL',
+				stage: 'url'
 			});
 			expect(urls()).toEqual(['https://amzn.eu/d/bad']);
 		}
@@ -217,10 +242,11 @@ describe('resolveShortLink', () => {
 		for (const input of [CANONICAL, `https://www.amazon.com/dp/${ASIN}`, 'not a url']) {
 			const { client, request } = fakeClient({});
 
-			expect(await resolveShortLink(input, client), input).toEqual({
+			expect(await resolveShortLink(input, client), input).toStrictEqual({
 				ok: false,
 				reason: 'unsupported',
-				message: 'unsupported URL'
+				message: 'unsupported URL',
+				stage: 'url'
 			});
 			expect(request).not.toHaveBeenCalled();
 		}

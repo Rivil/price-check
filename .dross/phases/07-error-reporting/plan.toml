@@ -1,0 +1,870 @@
+task_seq = 47
+[phase]
+id = "07-error-reporting"
+
+# Written by Claude for the coordinator under the v0.2 solo mandate.
+# Order: everything pure or unwired first; the bridge has no publisher until t-34, so no
+# commit before it can send anything, and the reporter (t-27) already holds the consent check.
+# Windowed suites (pnpm test:e2e:desktop, pnpm test:e2e:packaged, the app itself) never run on
+# Michal's Mac: tasks needing them say "observed in PR CI" and depend on t-2, the draft PR.
+# Vitest, lint, check, ci:policy and the headless web e2e (pnpm test:e2e) run locally.
+# Every task: pnpm lint and pnpm check green, observed, before its commit.
+# Public repo: no server address, key or host name in code, tests, commits, the PR or this file.
+# Tests build address-shaped strings at run time from parts, never as one literal.
+# Amended after REVIEW.md: t-39 and t-40 are new; ids follow creation order, waves give the order.
+# Human steps: Michal creates the GitHub secret PRICE_CHECK_REPORT_ADDRESS before the first
+# release tag after t-18, does server_limits, and gives a time for t-38 (both are preconditions on t-38).
+
+[[task]]
+id            = "t-1"
+wave          = 1
+title         = "Bump version, allowlist 07 verify output"
+files         = ["package.json", ".gitleaks.toml"]
+description   = '''
+The only wave-1 task. First the version, before any code: package.json 0.2.1 -> 0.2.2, and `dross state set version 0.2.2.0` (.dross/state.json is machine-local and untracked). Phase 07 is the second of v0.2, so patch 2, internal 0.
+Then the gate: scripts/gitleaks-config.spec.ts is red on this branch until the 07 row lands, so every later "suite green" depends on it. Add '^\.dross/phases/07-error-reporting/tests\.json$' to the tests.json path list in .gitleaks.toml, next to the 06 row, same anchored form. c-12 relies on this scan running green on every push.
+'''
+covers        = ["c-12"]
+test_contract = [
+  '''if the 07 row is missing, unanchored or misspelt, gitleaks-config.spec 'every phase allowlisted' fails (red today)''',
+  '''if package.json's version is not the first three parts of `dross state get version`, the bump is incomplete (both observed as 0.2.2 and 0.2.2.0 before the commit)''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-2"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Open the draft PR for CI"
+files         = []
+description   = '''
+No file changes. CI runs only on pull_request into main and milestone/**, and the windowed suites may only run there. Push phase/07-error-reporting and open a DRAFT PR into milestone/v0.2. The body says what the phase does; it names no server, address or secret value. Later tasks push to the same branch and read the result with `gh pr checks`. Push once per finished wave rather than per commit: ci.yml cancels superseded runs and the three-OS jobs are slow. Read ~/.claude/memory/reference_ci_pipeline_optimisation.md first. Done when static, gitleaks and test (linux), (macos), (windows) have all been observed green on the t-1 commit, which is the baseline later failures are compared with. /dross-ship later opens or updates the final PR; if it refuses because this one exists, the coordinator decides what to do with the draft.
+'''
+covers        = []
+test_contract = [
+  '''if the PR targets anything but milestone/v0.2 or main, no workflow starts and `gh pr checks` lists nothing: the task is not done''',
+  '''if any of the five checks is not observed green on the baseline commit, the task stays open and the failure is fixed or reported before a windowed task cites CI''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-3"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Add stage and product to failures"
+files         = ["src/lib/server/shops/types.ts", "src/lib/server/shops/types.spec.ts"]
+description   = '''
+Additive contract change, so nothing else needs editing yet. types.ts exports ADAPTER_STAGES (as const) and type AdapterStage:
+- url: the URL is not one the shop supports
+- short_link: following a short link
+- request: the product request, its timeout, or its HTTP status (not named fetch: no-direct-fetch.spec scans these files for that word, rule r-01)
+- wall: the shop served a robot check
+- landing: the request ended on another site or page
+- offer: the page was read, but has no buyable offer or needs a variant
+- parse: the title or price was not found
+- adapter: the adapter threw
+CheckFailure gains an optional stage, and failure(reason, message, stage?) sets the key only when a stage is given; a value outside the list throws, like an unknown reason does. t-19 makes it required once t-11 and t-16 have set it everywhere. CheckFailure also gains optional product?: { shop: string; productId: string }, typed FailedProduct: the product a check found that the URL itself did not name, which today means a short link that resolved before the failure. failure() does not take it; the adapter that resolved the link adds it (t-11). It is for the report only: it is not stored or shown, and a short link that fails while adding is still refused.
+The comment "exactly these three keys" becomes: a failure never carries a price; its keys are ok, reason, message and stage, plus product only when the check itself led from a link to a product. The toStrictEqual in types.spec that pins three keys keeps pinning a call without a stage until t-19, and a type-level case pins that no other key is allowed.
+Runs under Node type stripping: erasable syntax only.
+'''
+covers        = ["c-5", "c-6"]
+test_contract = [
+  '''if failure('blocked', 'why', 'wall') lacks stage 'wall', or a call without a stage gains a stage key, types.spec fails (toStrictEqual)''',
+  '''if failure('blocked', 'why', 'nope' as AdapterStage) does not throw, types.spec 'unknown stage' fails''',
+  '''if ADAPTER_STAGES is not exactly the eight names in order, types.spec 'stages are a closed list' fails''',
+  '''if failure() itself ever returns a product key, or CheckFailure accepts a price or any other extra key (@ts-expect-error cases), types.spec or `pnpm check` fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-4"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Rebuild stack frames as app-relative"
+files         = ["src/desktop/report-frames.ts", "src/desktop/report-frames.spec.ts"]
+description   = '''
+Pure module, no electron and no fs. reportFrames(stack: unknown, roots: { appRoot: string; serverCwd: string; pageOrigin?: string | null }, message: unknown) returns at most 30 frames { file, function?, line, column } and never throws. message is the error's own message: it is used only to find where the header ends, and no part of it is ever returned.
+It parses V8 "at fn (file:line:col)" and "at file:line:col" lines and builds each frame from the parsed pieces; a raw line is never copied. Message text is never read as a frame: a message may span lines and contain " at x (y:1:2)", so cut the header the way error-log.ts frames() does. If the cut is uncertain (the message no longer matches the stack), keep only lines that resolve inside the app, and leave out their function names.
+file is relative to appRoot with forward slashes, and is kept only when its first segment is dist-desktop, build, src, .svelte-kit or node_modules. Accept plain paths, file:// URLs (percent-decoded: the mac app's path has a space) and both separators; compare Windows drive paths case-insensitively. appRoot may be app.asar or its app.asar.unpacked sibling. 
+Before handleError runs, Kit's production fix_stack_trace (@sveltejs/kit/src/runtime/server/sourcemaps.js) rewrites server frames relative to the cwd at load, some with a trailing " [path]". Packaged, that cwd is app.asar.unpacked (serverCwdFor in app-paths.ts), while the code and maps are in app.asar, so a frame's path starts with two dots, then app.asar, then for example src/lib/server/checks.ts, with backslashes on Windows. So: drop the suffix, resolve every relative path against serverCwd FIRST, and only then apply the app-root rule to the absolute result. No ".." is left to judge after that, and a path that resolves outside is dropped like any other.
+ With a pageOrigin, frames at <pageOrigin>/_app/... are kept as _app/..., without query or hash. Everything else is dropped: node:, paths outside the app, other origins, eval and wasm.
+function is kept only if it matches a strict identifier pattern (dots, "new ", "async ", "Object.<anonymous>" allowed) and is at most 100 characters; otherwise the key is left out. line and column are positive safe integers.
+'''
+covers        = ["c-7", "c-8"]
+test_contract = [
+  '''if a stack under /Users/markername/..., /home/markername/... or C:\Users\markername\... yields any string containing markername, report-frames.spec 'no home directory or user name' fails; the same stacks must still yield their in-app frames''',
+  '''if an in-app Windows frame with a different drive-letter case, a file:// URL with %20, or an app.asar.unpacked path is dropped or not rewritten to dist-desktop/... or build/..., report-frames.spec fails''',
+  '''if node:internal, a path outside appRoot, a sibling folder sharing appRoot's prefix (/opt/app-other for /opt/app), or a relative path that climbs out of both roots (../../x from serverCwd) survives, report-frames.spec 'outside frames dropped' fails''',
+  '''if a multi-line message holding a fake " at secretMarker (/x/y.js:1:2)" line, or one naming an in-app path, puts the marker in the result, report-frames.spec 'message is not a frame' fails''',
+  '''if a frame has any key but file, function, line, column, or a function name with a space, quote or slash survives, report-frames.spec fails''',
+  '''if a null, number, 1 MB or frameless stack throws or returns anything but an array of at most 30, report-frames.spec fails''',
+  '''if a path climbing from app.asar.unpacked into app.asar (to src/lib/server/checks.ts, or to a chunk under build/server/chunks; with / and with \) is dropped, or does not become the same path relative to app.asar with forward slashes, report-frames.spec 'packaged server frames' fails''',
+  '''if a real Kit rewrite is lost: report-frames.spec 'Kit's own rewriting, packaged layout' builds a temp app.asar folder holding a module and its source map next to app.asar.unpacked, runs Kit's sourcemaps.js in a child process with app.asar.unpacked as cwd, and fails unless the rewritten stack gives the src/... frame; it also fails if Kit's rewrite stops producing a path through ../app.asar, so a Kit change is noticed''',
+  '''if a page frame is kept without a pageOrigin or from another port, or dropped when the origin matches, report-frames.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-5"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Store the report answer in userData"
+files         = ["src/desktop/report-consent.ts", "src/desktop/report-consent.spec.ts", "src/desktop/app-paths.ts", "src/desktop/app-paths.spec.ts"]
+description   = '''
+Locked consent_storage. DesktopPaths gains reportConsentFile (report-consent.json), reportLimitsFile (report-limits.json) and reportLogFile (report-log.json), all directly in userData.
+createReportConsent(file, fs?) reads the file once, synchronously, and offers answer(): 'unset' | 'yes' | 'no', granted(): boolean, set('yes' | 'no'): Promise<boolean>, and onWithdrawn(listener). The file holds {"version":1,"answer":"yes"|"no"}. Missing, unreadable, a directory, empty, truncated, not an object, another version, or any other answer means 'unset'. It never throws.
+set writes a temp file in the same folder and renames it. 'no' takes effect in memory and fires onWithdrawn synchronously, before any await, so a failed write cannot keep reports on; after a failed write it also tries to delete the old file and, if that fails, to empty it in place, so an earlier 'yes' does not return at the next launch, and resolves false. If all three fail the answer is off until the app closes and Settings shows that it could not be saved. 'yes' takes effect only once the rename has succeeded; a failed write leaves the previous answer and resolves false. Two set calls in flight are applied in call order and the last one wins, in memory and on disk. Nothing here is logged beyond an error code.
+'''
+covers        = ["c-1", "c-2", "c-3"]
+test_contract = [
+  '''if any of missing, unreadable (a directory at the path), empty, truncated, [], null, {"answer":"YES"}, {"answer":true} or an unknown version gives granted() true or throws, report-consent.spec 'anything unreadable is not given' fails''',
+  '''if granted() is still true on the line after set('no') is called, before awaiting it, report-consent.spec 'withdrawal is immediate' fails''',
+  '''if a failed 'no' write leaves granted() true now, or true in a new store opened on the same folder where deletion or emptying works, report-consent.spec fails; set must resolve false''',
+  '''if a failed 'yes' write makes granted() true, report-consent.spec fails''',
+  '''if set('yes') then set('no') without awaiting between them ends as 'yes' in memory or in a re-opened store, report-consent.spec 'last answer wins' fails''',
+  '''if an answer does not survive re-opening the store (restart, newer app version), report-consent.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-6"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Add persisted report flood limits"
+files         = ["src/desktop/report-limits.ts", "src/desktop/report-limits.spec.ts"]
+description   = '''
+createReportLimits({ file, appVersion, now, fs? }) with reserve({ kind, streakKey }): boolean and succeeded(watchId). Pure apart from one small JSON file holding { version, appVersion, day, total, perKind, streaks }.
+reserve is synchronous and is called just before a send. It returns false when the streak key (watch, failure kind, stage; null for errors and for checks without a watch) is already marked, when that kind has had 3 today, or when 10 have gone today. Otherwise it counts, marks the streak and writes the file (temp file and rename) BEFORE returning true. If the write fails it returns false: a limit that would not survive a restart is not a limit. A refusal by a daily cap does not mark the streak, so the failure is reported on a later day. A delivery failure afterwards still counts and stays marked (locked no_offline_queue).
+"kind" is the failure kind for a check and the source (main, server, page, scheduler, updater) for an error. The day is the UTC date; a different date resets the counts, not the streaks. succeeded(watchId) clears every streak of that watch. A different appVersion clears all streaks and keeps today's counts. Keep at most 500 streaks, dropping the oldest. A missing or corrupt file starts empty.
+'''
+covers        = ["c-9", "c-10"]
+test_contract = [
+  '''if the same watch, kind and stage gets true twice without a success between, also through a new instance on the same file, report-limits.spec 'once per streak' fails; another stage, kind or watch must get true''',
+  '''if succeeded(watchId) or a new appVersion does not allow the next report, or succeeded(a) clears a streak of b, report-limits.spec fails''',
+  '''if a 4th of one kind or an 11th overall gets true on one day, also when a new instance is opened on the file halfway, report-limits.spec 'daily caps survive a restart' fails''',
+  '''if a new appVersion resets today's counts, report-limits.spec fails''',
+  '''if a capped failure is not reported the next day, report-limits.spec 'a cap does not mark the streak' fails''',
+  '''if reserve returns true when the write fails, or before the file on disk holds the new count, report-limits.spec fails''',
+  '''if a corrupt file throws or blocks forever, or more than 500 streaks are kept, report-limits.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-7"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Parse and choose the report address"
+files         = ["src/desktop/report-address.ts", "src/desktop/report-address.spec.ts", "scripts/repo-hygiene.spec.ts"]
+description   = '''
+Pure. Runs in the Electron main bundle and, imported by scripts/build-desktop.ts in t-14, under Node type stripping.
+Exports REPORT_ADDRESS_ENV = 'PRICE_CHECK_REPORT_ADDRESS' (build time only), REPORT_ADDRESS_DEFINE = '__PRICE_CHECK_REPORT_ADDRESS__', REPORT_OVERRIDE_ENV = 'PRICE_CHECK_REPORT_OVERRIDE' (run time, tests only), and REPORT_ADDRESS_SHAPE, the one leak-detection pattern: repo-hygiene.spec and the e2e launchers import it, and nothing defines a second one.
+REPORT_ADDRESS_SHAPE finds, anywhere in a text and in any letter case, http or https, a 32-hex user part, an @, a host (name, IPv4 or [IPv6], optional port), any number of path segments, and a numeric last segment.
+parseReportAddress(text) returns { endpoint, key } or null. Its first step is that the whole trimmed text matches REPORT_ADDRESS_SHAPE, so it cannot accept an address the scans would miss; only then is it parsed as a URL. It accepts Sentry's client address form: a 32-hex public key as user name, no password, query or hash, an optional path prefix, and a numeric project id as last path segment; the endpoint keeps the prefix. endpoint is the envelope URL with the key removed. The scheme is https, or http when the host is literally 127.0.0.1 or [::1].
+resolveReportAddress({ baked, isPackaged, env }) always deletes REPORT_OVERRIDE_ENV from env. It returns the override only when the app is not packaged and the override's host is literally 127.0.0.1 or [::1]; localhost, other names and other addresses are refused. Otherwise it returns the parsed baked address, or null. An override that is set but refused in an unpackaged app gives null, not the baked address: a mistyped test must not reach the real server. Nothing is thrown or logged with the value in it.
+repo-hygiene.spec gains 'no report address tracked': no tracked text file matches the pattern, using the file's own trackedFiles helper, which already falls back to a walk in a git-less Stryker sandbox. A failure names the file only, never the match. Samples are built at run time from parts, so neither spec nor gitleaks trips on them.
+'''
+covers        = ["c-12", "c-13"]
+test_contract = [
+  '''if a packaged app returns the override instead of the baked address, or leaves the variable in env, report-address.spec 'a packaged app ignores the override' fails''',
+  '''if an unpackaged app accepts an override on localhost, 127.0.0.1.example, 0.0.0.0, a LAN address or a user part that looks like loopback, report-address.spec 'override is loopback only' fails''',
+  '''if a refused override falls back to the baked address, report-address.spec fails''',
+  '''if baked is undefined, empty, http on a non-loopback host, has a password or lacks a project id and the result is not null, report-address.spec fails''',
+  '''if endpoint contains the key, or any thrown or logged text contains a piece of the input, report-address.spec fails''',
+  '''if any address parseReportAddress accepts is not found by REPORT_ADDRESS_SHAPE, alone and inside a line of text or a quoted string, report-address.spec 'every accepted address is detectable' fails; its table crosses http and https, upper and lower case, name, IPv4 and [IPv6] hosts, with and without port, and no, one or several path prefix segments''',
+  '''if a key that is not 32 hex characters is accepted, report-address.spec fails''',
+  '''if any tracked file gains an address-shaped string, a path-prefixed one included, repo-hygiene.spec 'no report address tracked' fails and its message holds the path but not the string''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-8"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Add a loopback fake report server"
+files         = ["src/desktop/testing/report-server.ts", "src/desktop/testing/report-server.spec.ts"]
+description   = '''
+Test helper shared by vitest and the desktop e2e, so plain Node with no vitest or Playwright import. Precedents: startFeed in src/desktop/updater-channel.spec.ts and src/lib/server/testing/smtp-server.ts.
+startReportServer({ mode? }) listens on 127.0.0.1, port 0, and returns address (the client address to use, its key made at run time), connections (every TCP connection, counted on the socket, not the request), requests ({ method, path, headers, rawHeaders, body: Buffer }), events() (each envelope's event item, parsed), setMode and close(). Modes: ok, 429 with Retry-After, 500, redirect (302 to a second path on the same server, counted), hang (accepts and never answers), drop (destroys the socket). close() also destroys open sockets. boundary.spec must stay green: main.ts never imports src/desktop/testing.
+'''
+covers        = ["c-1", "c-10"]
+test_contract = [
+  '''if a bare TCP connect that sends no request is not counted in connections, report-server.spec fails: "opens no connection" would be unprovable''',
+  '''if the recorded body is not byte-identical to what was posted (non-ASCII included), report-server.spec fails''',
+  '''if each mode does not behave as named (429, 500, 302 plus a count when the target is requested, hang, drop), report-server.spec fails''',
+  '''if close() does not resolve while a hang request is open, report-server.spec fails by timeout''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-9"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Add the globalThis report bridge"
+files         = ["src/lib/server/report-bridge.ts", "src/lib/server/report-bridge.spec.ts"]
+description   = '''
+Same pattern as notify-bridge.ts: a Symbol.for('price-check.reports') slot on globalThis that main publishes and the server reads. No electron, $app or db import.
+Types: ReportStatus = { available: boolean; answer: 'unset' | 'yes' | 'no' }; ReportErrorSource = 'main' | 'server' | 'page' | 'scheduler' | 'updater'; SettledCheck = { ok: true; watchId: string } | { ok: false; watchId: string | null; shop?: string; productId?: string; reason: FailureReason; stage?: AdapterStage }; ReportBridge = { status(): ReportStatus; setAnswer(answer: 'yes' | 'no'): Promise<boolean>; reportError(source, error: unknown): void; checkSettled(check: SettledCheck): void; diagnostics(): string }.
+SettledCheck has no message, title or URL on purpose. Exports publishReportBridge, readReportBridge (undefined outside the app) and two helpers for producers, reportError(source, error) and reportCheckSettled(check), which do nothing without a bridge, return void, and swallow anything the bridge throws, so no producer can be broken by reporting. Nothing publishes the bridge before t-34.
+'''
+covers        = ["c-4", "c-5", "c-10", "c-13"]
+test_contract = [
+  '''if either helper throws with no bridge, or when the bridge's method throws, report-bridge.spec 'reporting never breaks its caller' fails''',
+  '''if a bridge published by a second copy of the module (vi.resetModules) is not found, report-bridge.spec fails: main and server are separate bundles''',
+  '''if readReportBridge() is not undefined before publishing, report-bridge.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-10"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Pin the locked consent wording"
+files         = ["src/lib/report-copy.ts", "src/lib/report-copy.spec.ts"]
+description   = '''
+Client-safe module holding the locked consent_wording, split into question, body and the two button labels ("Send reports", "Don't send"), plus the Settings texts: "Error reports aren't available in this build.", "You haven't answered yet.", "Reports are on.", "Reports are off.", and the failed-save text. The spec reads the consent_wording choice from .dross/phases/07-error-reporting/spec.toml when that file exists and compares; it also holds the full text itself, because dross ship filters .dross out of the public tree. The text is Michal's second version, which names the code location, the shop and the processor type; copy it from the spec, not from memory or an older commit. It may change only after Michal changes the decision.
+'''
+covers        = ["c-2"]
+test_contract = [
+  '''if one character of the question, body or a button differs from the locked text, report-copy.spec 'locked wording' fails''',
+  '''if spec.toml exists and its consent_wording differs from the module's text, report-copy.spec 'matches the spec' fails''',
+  '''if the body lacks "where in the app's code", "processor type" or "the shop and the product ID" (the first version had none of them), report-copy.spec 'second version' fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-11"
+wave          = 3
+depends_on    = ["t-3"]
+title         = "Set stages in the Amazon adapter"
+files         = ["src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops/amazon/adapter.spec.ts", "src/lib/server/shops/amazon/classify.ts", "src/lib/server/shops/amazon/classify.spec.ts", "src/lib/server/shops/amazon/short-link.ts", "src/lib/server/shops/amazon/short-link.spec.ts"]
+description   = '''
+Pass a stage at every failure() call under shops/amazon. adapter.ts: request rejected or timed out, 404 and other non-2xx are 'request'; robot check is 'wall'; redirected off-site or to another page is 'landing'; unsupported URL is 'url'. classify.ts: robot check 'wall'; variant and unavailable 'offer'; title or price missing 'parse'. short-link.ts: every request, status, redirect and hop failure is 'short_link', 404 included; unsupported input or target is 'url'.
+Product identity (c-5), in adapter.ts check() only: after resolveShortLink gives an ASIN, a failed checkProduct result is returned with product: { shop: AMAZON_UK, productId: asin }. A failure for a URL that already named its product, and a short link that never resolved, carry no product key. Reasons and messages do not change. Fixtures only, never a live shop (r-01). Size exception (6 files): the adapter's exact-match specs go through classify and short-link, so setting stages in one file reddens another's spec.
+'''
+covers        = ["c-5", "c-6"]
+test_contract = [
+  '''if any failure() call under shops/amazon has no stage, the table-driven case for it in adapter.spec, classify.spec or short-link.spec fails on toStrictEqual''',
+  '''if the robot check on a 200 and on a 503 do not both give stage 'wall', adapter.spec fails''',
+  '''if an off-site and an other-page redirect do not give 'landing', or a timeout and an HTTP 500 do not give 'request', adapter.spec fails''',
+  '''if any reason or message differs from before, the existing assertions in the three specs fail''',
+  '''if a short link that resolves and then gets a robot check, an HTTP 500, a timeout or an unreadable page does not return product { shop, productId } with the resolved ASIN, adapter.spec 'a resolved short link keeps its product' fails for each''',
+  '''if a short link that times out, does not redirect or leads off-site, or a failing /dp/ URL, has a product key, adapter.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-12"
+wave          = 3
+depends_on    = ["t-3", "t-4"]
+title         = "Build allowlisted report events"
+files         = ["src/desktop/report-event.ts", "src/desktop/report-event.spec.ts"]
+description   = '''
+Pure builder (locked allowlisted_events). Every event is a new object written field by field; no input object is spread, copied or scrubbed.
+errorEvent(source, error, context) and checkEvent(failure, context), with context { appVersion, os, arch, roots, eventId, now }, where roots are report-frames.ts's and pageOrigin is set only for source 'page'.
+Fields: exception type (the error's name if it matches a strict identifier pattern, else 'Error'; for source 'page' only a standard JavaScript error name, else 'Error'); a safe error code (a string of the form ERR_X or SQLITE_X, or an EXXX code from Node's own list plus ENOTFOUND, else left out: any pattern for EXXX also fits names such as EDWARD); frames from report-frames.ts; and tags for source, kind, stage, shop, asin, code, os and arch. os is the platform name only. shop must match a short slug pattern, asin ten capital letters or digits, kind and stage their closed lists; a value that does not match is left out. A check's exception type is its kind (blocked, parse_failed or fetch_failed), because Sentry titles an event without one 'unlabeled event'; it has no frames. A check whose link never led to a product has no shop or asin.
+Protocol fields are part of the pinned allowlist: event_id (random for every event), timestamp, platform 'node', level, release, fingerprint (built only from fields above) and sdk { name, settings: { infer_ip: 'never' } }. There is no message, value, user, request, server_name, breadcrumbs, extra, modules, device or session key. Errors' cause and other own properties are never read. The message is read once, as reportFrames' message argument, which only uses it to find where the stack's header ends; no part of it enters the event. A getter or Proxy that throws must not make the builder throw.
+REPORT_KEYS lists every allowed key path, and allKeyPaths(event) walks an event, so later specs assert the same list. Importing the stage and reason lists from #lib/server/shops/types.ts is allowed by boundary.spec.
+'''
+covers        = ["c-5", "c-7", "c-8", "c-14"]
+test_contract = [
+  '''if any key path of a fully populated error or check event is not in REPORT_KEYS, or a listed path never occurs in either, report-event.spec 'exactly the allowlist' fails''',
+  '''if a marker planted in message, cause (nested), stack header, an own property, a hostile name, an invalid code, or an AggregateError's errors appears in the serialised event, report-event.spec 'planted markers absent' fails''',
+  '''if infer_ip is not 'never', platform is 'javascript', or user, server_name or request exists, report-event.spec fails''',
+  '''if two events for the same error share an event_id, or any other value differs between two runs with the same inputs, report-event.spec 'no install or session identifier' fails''',
+  '''if a check failure lacks kind, stage, shop, asin, release, os or arch, or a malformed asin or shop gets through, report-event.spec fails''',
+  '''if throwing undefined, a string, null, a frozen object or an object with a throwing name getter makes the builder throw, report-event.spec fails; a thrown string's text must not appear''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-13"
+wave          = 3
+depends_on    = ["t-7", "t-8"]
+title         = "Add the single-event report client"
+files         = ["src/desktop/report-client.ts", "src/desktop/report-client.spec.ts"]
+description   = '''
+Locked report_client: hand-written, main only, no SDK, no new dependency. Nothing imports it until t-27.
+createReportClient(address, { appVersion, timeoutMs = 10_000, fetch? }) with send(event, signal): Promise<'sent' | 'dropped'>. One POST to address.endpoint: a three-line envelope (envelope header with event_id and sent_at, item header with type and byte length, the event) and the public key in the X-Sentry-Auth header, as Sentry's envelope documentation describes, with a fixed client name and version. redirect: 'manual', credentials: 'omit', no keep-alive reuse expected. The timeout and the caller's signal are combined, and an already aborted signal opens no connection.
+Anything but a 2xx is 'dropped': no network, timeout, 429, 5xx, any 3xx. There is no retry, Retry-After is ignored, the response body is cancelled unread. send never rejects and logs nothing. Its timer is unref'd, so it cannot hold up a quit.
+'''
+covers        = ["c-7", "c-10", "c-14"]
+test_contract = [
+  '''if 429, 500, drop, a refused port, a hang past the timeout or a redirect gives anything but 'dropped', or the fake server sees more than one request, report-client.spec 'dropped without a retry' fails''',
+  '''if the redirect target is ever requested, report-client.spec fails''',
+  '''if aborting before send opens a connection, or aborting during a hang does not settle at once as 'dropped', report-client.spec fails''',
+  '''if the request carries a Cookie, Referer or Origin header, or the key appears in the path or body, report-client.spec fails''',
+  '''if the envelope's item length is not the event's UTF-8 byte length, or the posted event is not deep-equal to the one given, report-client.spec fails''',
+  '''if the envelope header's keys are not exactly event_id and sent_at, or the item header's not exactly type and length, or there is a fourth line or second item, report-client.spec 'envelope headers are allowlisted' fails (c-7 at every level)''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-14"
+wave          = 3
+depends_on    = ["t-7"]
+title         = "Bake the address in at build time"
+files         = ["scripts/build-desktop.ts", "scripts/build-desktop.spec.ts"]
+description   = '''
+Locked address_injection. desktopBuildOptions takes an address and always sets the esbuild define REPORT_ADDRESS_DEFINE to JSON.stringify(address ?? ''), so main can read it with a declared constant in t-34 and a build without one gets ''.
+The CLI reads process.env.PRICE_CHECK_REPORT_ADDRESS (by the constant from t-7) and gains --require-address. Unset or blank: an ordinary build continues without an address; with --require-address it exits 1 before building. Set but unparsable by parseReportAddress: exit 1 in both cases. Both messages name the variable only, never the value or part of it. The value is never taken from argv and never printed. The existing optional entry argument keeps working next to the flag, and an unknown flag fails. In the CLI, esbuild errors keep logLevel 'warning' and the define is not echoed.
+'''
+covers        = ["c-12", "c-13"]
+test_contract = [
+  '''if --require-address with the variable unset, empty or blank exits 0 or writes the outfile, build-desktop.spec 'a release build needs the address' fails (the CLI is spawned with a temp entry and outfile)''',
+  '''if a set but malformed value builds, or stdout or stderr contains any part of it, build-desktop.spec 'names only the variable' fails''',
+  '''if a successful build with a run-time-built loopback address prints it, build-desktop.spec fails; the bundle itself must contain it''',
+  '''if a build without the variable contains the variable's define name or an address instead of '', build-desktop.spec fails''',
+  '''if the address is accepted as an argument, build-desktop.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-15"
+wave          = 3
+depends_on    = ["t-3"]
+title         = "Migrate a stage column onto check_failure"
+files         = ["src/lib/server/db/check-failure.schema.ts", "src/lib/server/db/check-failure.schema.spec.ts", "drizzle/0012_check_failure_stage.sql", "drizzle/meta/0012_snapshot.json", "drizzle/meta/_journal.json", "src/lib/server/db/migrate.spec.ts", "src/lib/server/checks.spec.ts", "src/lib/server/watches.spec.ts"]
+description   = '''
+Add stage: text('stage').$type<AdapterStage>(), nullable, with no default and no backfill: a failure recorded before this version has no known stage, and inventing one would be wrong.
+Generate, never hand-write: `DATABASE_URL=file:generate-only.db pnpm db:generate --name check_failure_stage` (drizzle.config.ts only needs the variable to be set; generating opens no database). Read the SQL: it must be a single ALTER TABLE check_failure ADD stage text. If drizzle-kit proposes a table rebuild, stop and report, because a rebuild risks the rows. Migrations 0000 to 0011 and their snapshots stay byte-identical.
+Upgrade test in migrate.spec.ts: v0.1.5's journal ends at 0011_drop_auth, so folderUpTo(11) is exactly its schema. Seed watches, price points and failures of all seven kinds by raw SQL there, then migrate with the real folder. check-failure.schema.spec's '0006 backfill' compares whole rows and gains stage: null. Size exception (6 files): three are generated by one command.
+'''
+covers        = ["c-6"]
+test_contract = ["if any v0.1.5 watch, price point or failure row is lost or changed by 0012, or an old failure's stage is not null, migrate.spec 'a v0.1.5 database keeps its failures' fails", "if failureHistory throws or drops rows on the migrated v0.1.5 database, the same case fails", "if the schema has a change no migration holds, the spec comparing migrated columns with the Drizzle tables fails; `pnpm db:generate` run again must report nothing to do", "if migrating twice fails or changes anything, migrate.spec fails", "checks.spec 'failure recorded' and watches.spec 'failed first check' compare whole rows, so both expect stage: null until t-24 records the real stage; neither assertion gets looser"]
+status        = "done"
+
+[[task]]
+id            = "t-16"
+wave          = 3
+depends_on    = ["t-3"]
+title         = "Set stages in the shop registry"
+files         = ["src/lib/server/shops/registry.ts", "src/lib/server/shops/registry.spec.ts", "src/lib/server/shops/registry-extensibility.spec.ts", "src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops/amazon/adapter.spec.ts"]
+description   = "unsupported() passes stage 'url'; the two catch blocks in check() pass 'adapter'. Messages do not change: the 'adapter' message may hold raw error text, which stays local and is one reason a report never carries the message. A failure returned by an adapter passes through untouched, its own stage and product included.\nCrash after a short link resolved (c-5): when checkProduct throws in the Amazon adapter's short-link branch, the adapter returns the same failure the registry would build (fetch_failed, stage 'adapter', the same message), plus product with the resolved ASIN. Export the registry's way of building that failure and reuse it rather than writing a second one, if that makes no import cycle; otherwise say where it went. A throw for a URL that names its product still goes to the registry as before."
+covers        = ["c-6"]
+test_contract = ["if an adapter whose check() throws, or whose claims() throws, does not give { reason: 'fetch_failed', stage: 'adapter' }, registry.spec fails", "if an unsupported URL does not give stage 'url', registry.spec and registry-extensibility.spec fail on toStrictEqual", "if an adapter's own stage or product is changed or lost on the way through, registry.spec fails", "if adapter.spec 'unsupported' still uses toMatchObject instead of toStrictEqual with stage 'url' (t-11 loosened it because the registry had no stage yet), the task is not done", "if checkProduct throwing after a short link resolved does not give { reason: 'fetch_failed', stage: 'adapter', product: { shop, productId } } with the message the registry would use, adapter.spec 'a resolved short link keeps its product' fails"]
+status        = "done"
+
+[[task]]
+id            = "t-17"
+wave          = 4
+depends_on    = ["t-5", "t-12"]
+title         = "Keep recent events for the diagnostics"
+files         = ["src/desktop/report-log.ts", "src/desktop/report-log.spec.ts"]
+description   = '''
+createReportLog({ file, appVersion, os, arch, fs? }) with add(event), text(): string and flush(). It keeps the last 50 events, all built by report-event.ts, whatever the consent or the address, so the saved file has the same fields as a report by construction.
+It is kept in reportLogFile so errors from a session that crashed can still be saved: read once at start, written behind (temp file and rename), one write at a time, latest state wins. add never throws, never waits for the disk and works from memory when the disk fails. On reading, each stored entry is rebuilt through a key and value check against REPORT_KEYS; an entry that does not fit is dropped, so an edited or damaged file cannot put anything else into the diagnostics. Missing or corrupt means empty.
+text() is indented JSON: { appVersion, os, arch, errors: [...] }, newest last, with event_id removed. It works with zero events. It makes no request.
+'''
+covers        = ["c-11"]
+test_contract = [
+  '''if an errors entry has a key path outside REPORT_KEYS, or lacks one the same event would have when sent (event_id aside), report-log.spec 'same fields as a report' fails''',
+  '''if a stored file with an extra key, a message or a path typed into it puts that text in text(), report-log.spec 'a damaged file adds nothing' fails''',
+  '''if the 51st event does not push out the oldest, or events do not survive flush() and re-opening, report-log.spec fails''',
+  '''if add throws or text() lacks the event when every write fails, report-log.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-18"
+wave          = 4
+depends_on    = ["t-14"]
+title         = "Give only build:desktop the address secret"
+files         = [".github/workflows/release.yml", "scripts/release-workflow.spec.ts", "scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts"]
+description   = '''
+Before editing, read ~/.claude/memory/reference_ci_supply_chain_hardening.md and audit release.yml against it; report findings.
+In build-macos, build-windows and build-linux, split the combined build step into 'build' (pnpm build, with DATABASE_URL as now) and 'build desktop' (exactly `pnpm build:desktop --require-address`, whose env is only PRICE_CHECK_REPORT_ADDRESS: ${{ secrets.PRICE_CHECK_REPORT_ADDRESS }}). No workflow-level or job-level env, no other step, and no `environment:` on these jobs. Nothing else in release.yml changes: sign-macos, its text and SIGN_JOB_TEXT pass unchanged.
+workflow-policy.ts gets its own confinement rule: the name may appear only in release.yml, only in those three jobs, only as that env entry of a step whose whole run is that command, and any other `secrets.` in a build job is a violation. Do not add the name to SIGNING_SECRETS: that set also forbids pnpm install in a job that holds one. Update release-workflow.spec's 'reads secrets nowhere else', 'names no signing secret...' and 'builds the web and desktop bundles before packaging' to the new shape without loosening them for other jobs. ci.yml is untouched, and ci-packaged.spec keeps forbidding `secrets.` there.
+From this commit a release tag fails until Michal has created the secret; say so in the commit message.
+'''
+covers        = ["c-12"]
+test_contract = [
+  '''if the secret is moved to a job or workflow env, to the install, web build, package, verify or smoke step, to sign-macos, verify-macos, publish or tag, or to ci.yml, a mutated-text case in workflow-policy.spec 'report address confinement' fails for each''',
+  '''if the step holding it runs anything besides `pnpm build:desktop --require-address`, or lacks the flag, workflow-policy.spec fails''',
+  '''if one of the three build jobs does not build the desktop bundle after the web bundle and before packaging, release-workflow.spec fails''',
+  '''if one byte of the sign-macos job changes, the SIGN_JOB_TEXT case fails; SIGN_JOB_TEXT is not in this task's diff''',
+  '''if `pnpm ci:policy` does not exit 0 on the real workflows, the task is not done (observed)''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-19"
+wave          = 4
+depends_on    = ["t-11", "t-16"]
+title         = "Make the failure stage required"
+files         = ["src/lib/server/shops/types.ts", "src/lib/server/shops/types.spec.ts", "src/lib/server/shops/registry.spec.ts", "src/lib/server/shops/check-command.spec.ts", "src/lib/server/alerts/alerts.spec.ts", "src/lib/server/alerts/desktop.spec.ts", "src/lib/server/alerts/live.spec.ts", "src/lib/server/checks.spec.ts", "src/lib/server/scheduler.spec.ts", "src/lib/server/watches.spec.ts", "src/routes/page.server.spec.ts", "src/routes/watches/[id]/page.server.spec.ts"]
+description   = '''
+failure(reason, message, stage) and CheckFailure.stage become required, (product stays optional), so a failure without a stage no longer compiles: that is what holds c-6 for shops added in v0.3. Only types.ts changes behaviour; every other file is a spec whose fake failures get a fitting stage (blocked/wall, fetch_failed/request, parse_failed/parse, unavailable and variant_required/offer, unsupported/url). No assertion is weakened and no production file other than types.ts is edited: if svelte-check names one, t-11 or t-16 missed a site, so fix it there with `dross task edit` first. Size exception (12 files): one type change, the rest mechanical, and any split leaves `pnpm check` red between commits. Run pnpm check for the real list; a trial on a scratch copy found these files.
+'''
+covers        = ["c-6"]
+test_contract = [
+  '''if stage is optional again, a @ts-expect-error on failure('blocked', 'why') in types.spec makes `pnpm check` fail''',
+  '''if failure() is called from JavaScript without a stage and does not throw, types.spec fails''',
+  '''if any assertion about reasons, messages, alerts or recorded rows had to change beyond adding a stage, the diff review rejects it; the full unit suite is observed green''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-20"
+wave          = 3
+depends_on    = ["t-9"]
+title         = "Publish the report bridge before the server"
+files         = ["src/desktop/server.ts", "src/desktop/server.spec.ts"]
+description   = '''
+ServerBridges gains an optional reports: ReportBridge. loadAdapterHandler publishes it next to the notifier, before the handler import, because the server's startup can already fail in ways worth recording. Without it, nothing is published (main passes none until t-34).
+startDesktopServer gains an optional onError(error), called by failRequest after its existing log and answer logic; a throwing onError changes nothing. Access control, status codes and log text stay as they are.
+'''
+covers        = ["c-4", "c-13"]
+test_contract = [
+  '''if the bridge is not readable while the handler module is being imported, server.spec 'reports bridge is published first' fails''',
+  '''if readReportBridge() is defined after a load without reports, server.spec fails''',
+  '''if a handler that throws or rejects does not call onError once with that error, or a throwing onError changes the 500 answer, server.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-21"
+wave          = 3
+depends_on    = ["t-9"]
+title         = "Report unexpected server and scheduler errors"
+files         = ["src/hooks.server.ts", "src/hooks.server.spec.ts", "src/lib/server/scheduler.ts", "src/lib/server/scheduler.spec.ts"]
+description   = '''
+handleError: after its console.error, for kind 'unknown' only, call reportError('server', error). Expected errors (404) stay silent. It still returns nothing and never throws.
+Scheduler: createScheduler gains an optional onError(error), called next to the two log calls that hold an error (a check that threw, a pass that failed), not for the drain-timeout line. startScheduler passes (error) => reportError('scheduler', error). Log lines do not change, and a throwing onError does not stop the pass.
+'''
+covers        = ["c-4"]
+test_contract = [
+  '''if an unexpected error on a route does not reach a published fake bridge exactly once as source 'server', hooks.server.spec fails; a 404 must reach it zero times''',
+  '''if one check that throws does not give exactly one 'scheduler' report and the next watch is not still checked, scheduler.spec fails''',
+  '''if a failing due() does not give exactly one report and the next tick does not run, scheduler.spec fails''',
+  '''if the console output of either differs from before, the existing log assertions fail''',
+]
+status        = "done"
+
+[[task]]
+id = "t-41"
+wave = 4
+title = "Allowlist the fake report key in the client tests"
+files = [".gitleaks.toml"]
+description = "The secret scan flags the made-up 32-hex KEY in src/desktop/report-client.spec.ts (added by t-13, commit e5e922d, found before it was pushed). CI scans the whole history, so changing the spec would not clear it, and .gitleaksignore is ruled out by the config's own header. Add one [[allowlists]] entry in the existing form: generic-api-key, condition AND, the exact anchored file and the exact fake value. No other file or value."
+covers = ["c-12"]
+test_contract = ["if a gitleaks scan of the full history (the CI command) reports anything, the task is not done", "if a different 32-hex key in the same file, or the same value in another file, is no longer reported, the entry is too wide (checked in a throwaway repo)", "if the entry lacks the exact anchored path, the pinned value or condition AND, gitleaks-config.spec fails"]
+status = "done"
+depends_on = ["t-13"]
+
+[[task]]
+id            = "t-22"
+wave          = 3
+depends_on    = ["t-9"]
+title         = "Accept page errors on the server"
+files         = ["src/routes/reports/page-error/+server.ts", "src/routes/reports/page-error/page-error.server.spec.ts"]
+description   = '''
+The page never talks to the report server: the CSP allows 'self' only and stays as it is. It will post (t-40) to this endpoint on our own loopback server, which is behind the session cookie and the local-request guard like every route.
+POST only. Reads at most 16 KB, accepts only { name: string, stack: string } where stack is empty or every line of it starts with four spaces and "at " (a stack that still has its "Name: message" header gets 400, because without the message main cannot tell message text from frames), rebuilds a plain Error with that name and stack and an empty message, and calls reportError('page', error). It answers 204 whether or not a bridge exists, 400 for a malformed body, 413 above the limit. It logs nothing from the body. The main-side builder does the real filtering.
+'''
+covers        = ["c-4", "c-7"]
+test_contract = ["if the endpoint gives the bridge anything but source 'page' and an Error with name and stack, reads past 16 KB, or answers other than 204, 400 or 413 in those cases, page-error.server.spec fails", "if an extra body field (message, url, title) reaches the bridge or the console, page-error.server.spec fails", "if the endpoint fails without a bridge, page-error.server.spec fails", "if a stack with any line that does not start with four spaces and 'at ' is accepted (a V8 header with a multi-line message whose lines look like frames included), or an empty stack is refused, page-error.server.spec fails"]
+status        = "done"
+
+[[task]]
+id            = "t-23"
+wave          = 3
+depends_on    = ["t-9"]
+title         = "Serve the diagnostics as a download"
+files         = ["src/routes/reports/diagnostics/+server.ts", "src/routes/reports/diagnostics/diagnostics.server.spec.ts", "e2e/security-headers.e2e.ts"]
+description   = '''
+GET /reports/diagnostics answers readReportBridge()?.diagnostics() as application/json with Content-Disposition: attachment; filename="price-check-diagnostics.json", Cache-Control: no-store and nosniff. Without a bridge it is a 404. It does not look at the consent or at whether an address exists, and it makes no request. In the app, Electron shows its own save dialog for an attachment, so main needs no new code. Read window.ts: its navigation guard allows same-origin URLs. The web e2e server has no bridge, so security-headers.e2e checks the 404 still carries the app's headers.
+'''
+covers        = ["c-11", "c-13"]
+test_contract = [
+  '''if the body differs from the bridge's diagnostics() text, or the answer lacks attachment, no-store or nosniff, diagnostics.server.spec fails''',
+  '''if any of answer 'yes', 'no', 'unset' or available false changes the result, diagnostics.server.spec 'whatever the consent' fails''',
+  '''if a missing bridge gives anything but 404, diagnostics.server.spec and the headless security-headers.e2e fail''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-40"
+wave          = 4
+depends_on    = ["t-22"]
+title         = "Send page errors from the page"
+files         = ["src/lib/page-errors.ts", "src/lib/page-errors.svelte.spec.ts", "src/hooks.client.ts", "src/hooks.client.svelte.spec.ts"]
+description   = '''
+page-errors.ts: listens for 'error' and 'unhandledrejection' and exposes report(error). It posts JSON { name, stack } only to /reports/page-error, where stack holds only the frames, at most 8 KB in whole lines, with keepalive. The header is cut off by its exact text (the name, ": " and the error's own message), never by filtering for "at ..." lines: a message can hold lines of that shape, and neither the endpoint nor main could tell. If the stack does not start with that exact header, stack is sent empty. Each frame is rebuilt as its location alone, without the function name (minified in a build, and possibly message text), and only if its script is one the page has really loaded. So no word of a message can be posted even where the cut cannot tell; a line or column number is all that could be made up. Frames are joined with a line feed and no newline at the end, and the whole JSON body stays within 16 KB: the endpoint refuses anything else. It never sends the message, location, document title or page text. The same error object is posted once; at most 10 posts per page load; a failed post is swallowed and causes nothing further. It never calls preventDefault, so the browser's own console output stays.
+hooks.client.ts is new. It installs the listeners and exports handleError. A client hooks file REPLACES Kit's default, which is ({ kind, error }) => { if (kind === 'unknown') console.error(error); } (@sveltejs/kit/src/core/sync/write_client_manifest.js). So handleError does exactly that first, with the same single argument, then report(error) for the same kind. It returns nothing and never throws.
+'''
+covers        = ["c-4", "c-7"]
+test_contract = ["if a thrown error, a rejected promise and a client handleError call do not each cause exactly one post, or the same error object seen by two of them causes two, page-errors.svelte.spec fails", "if a marker in the message (multi-line included), document.title or location appears in the posted body, page-errors.svelte.spec fails", "if a rejecting fetch causes another post or an unhandled rejection, or an 11th error posts, page-errors.svelte.spec fails", "if handleError with kind 'unknown' does not call console.error exactly once with exactly the error object, or logs or posts for any other kind, hooks.client.svelte.spec 'keeps Kit's default logging' fails", "if Kit's generated default changes, the hooks.client.svelte.spec case that looks for its text in Kit's write_client_manifest.js (imported with ?raw) fails and asks for a review", "if handleError does not still log when report throws, hooks.client.svelte.spec fails", "if a message line shaped like a frame ('    at MARKER (<page origin>/_app/x.js:1:2)', '    at <page origin>/_app/MARKER.js:1:2') appears in the posted body, page-errors.svelte.spec fails, also when the message was cut back to just before such a line after the error was made. A changed message leads to an empty stack unless all that is left has the form of frames; then nothing is posted but the address, line and column of scripts this page has really loaded"]
+status        = "done"
+
+[[task]]
+id            = "t-24"
+wave          = 5
+depends_on    = ["t-15", "t-19"]
+title         = "Record the stage of failed checks"
+files         = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts", "src/lib/server/watches.ts", "src/lib/server/watches.spec.ts"]
+description   = '''
+Two places write check_failure rows, and both must store result.stage: recordCheck in checks.ts (every later check), in its transaction, and the private insert() in watches.ts, which writes a failed first check itself in a db.batch with the new watch and does not call recordCheck. The column is nullable, so the type checker does not notice a missed one. Batch and transaction stay as they are. product is not stored. failureHistory keeps its shape; the stage is recorded, not shown. Rows with a null stage list exactly as before.
+'''
+covers        = ["c-6"]
+test_contract = [
+  '''if any of the seven failure kinds is recorded without the stage the check gave, checks.spec 'records the stage' fails (read back from the table)''',
+  '''if a failed first check kept by addWatch (blocked, fetch_failed, parse_failed and unavailable) stores a null or other stage, watches.spec 'the first failure records its stage' fails (read back from the table)''',
+  '''if failureHistory drops, reorders or changes a row whose stage is null, checks.spec 'failures from before stages still list' fails''',
+  '''if a third place inserts into check_failure without a stage, checks.spec's source scan over src/lib/server (every insert(checkFailure) names stage in its values, specs aside) fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-25"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Offer saving from the startup error"
+files         = ["src/desktop/startup-error.ts", "src/desktop/startup-error.spec.ts", "src/desktop/lifecycle.ts", "src/desktop/lifecycle.spec.ts"]
+description   = '''
+startup-error.ts: showStartupError({ dialog, title, content, diagnostics, defaultPath, writeFile, ready }) shows dialog.showMessageBoxSync (type error) with "Quit" (default and cancel) and "Save diagnostics...". Saving asks with showSaveDialogSync, suggests price-check-diagnostics.json in Documents, and writes diagnostics() synchronously, since the app exits next. A cancelled save returns to the message box; a failed write says so there. If the app is not ready yet, or a dialog call throws, it falls back to showErrorBox with the same title and content, so the error is never lost. It sends nothing.
+lifecycle.ts: LifecycleDeps gains optional onStartupFailure(error), called in startupFailure before the dialog; a throwing one changes nothing. Its dialog interface stays { showErrorBox }: main (t-34) supplies an implementation backed by showStartupError. So lifecycle.spec's ['showErrorBox','exit:1'] assertions stay as they are. A startup failure is recorded for the file and not reported: c-4 does not list it.
+Unit tests only, with a fake dialog; a real dialog would block every e2e suite.
+'''
+covers        = ["c-11"]
+test_contract = [
+  '''if choosing save does not write exactly diagnostics() to the chosen path, or choosing Quit writes anything, startup-error.spec fails''',
+  '''if a cancelled or failed save ends the dialog without showing the error again, startup-error.spec fails''',
+  '''if not ready, or a throwing showMessageBoxSync, does not end in showErrorBox with the same text, startup-error.spec fails''',
+  '''if diagnostics() throws and the startup error is not still shown, startup-error.spec fails''',
+  '''if a key or server failure does not call onStartupFailure once with the error before showErrorBox, or a throwing one prevents exit(1), lifecycle.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-39"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Observe unhandled rejections without changing them"
+files         = ["src/desktop/rejection-observer.ts", "src/desktop/rejection-observer.spec.ts"]
+description   = '''
+Baseline, from source: Electron 45.6.1 sets the main process's mode to warn-with-error-code (shell/browser/electron_browser_main_parts.cc line 351 at tag v45.6.1: node_env_->options()->unhandled_rejections = "warn-with-error-code"; its DEPS pins Node v24.23.0). In that mode Node (its internal process/promises module, function warnWithErrorCodeUnhandledRejectionsMode) does two things ONLY when no 'unhandledRejection' listener handled it: it emits two UnhandledPromiseRejectionWarning warnings and sets process.exitCode = 1. The process keeps running. Adding a listener removes both, so the listener has to do both itself. Plain Node defaults to throw mode and exits, so it is not the baseline.
+observeRejections(proc, onRejection) adds the one listener. It first emits the same two warnings through proc.emitWarning: the reason's stack (a non-error reason as its side-effect-free text) under the name UnhandledPromiseRejectionWarning, then Node's fixed explanation with a running rejection id. Then it sets proc.exitCode = 1. Last it calls onRejection(reason), whose errors are swallowed. A hostile reason (throwing stack getter, Symbol, null) must not make it throw: that would become an uncaught exception and open Electron's dialog.
+Own module so a child process can run it; main.ts uses it in t-34.
+'''
+covers        = ["c-4"]
+test_contract = [
+  '''if stderr (pid and rejection id normalised), the exit code, or "still running afterwards" differs between two children started with --unhandled-rejections=warn-with-error-code, one without any listener and one with observeRejections, rejection-observer.spec 'same as without a listener' fails; reasons: an Error, an Error subclass with a code, a string, undefined, and two rejections in a row''',
+  '''if the child without a listener does not print UnhandledPromiseRejectionWarning and exit 1, the baseline itself has changed and rejection-observer.spec fails''',
+  '''if onRejection is not called exactly once per rejection with the original object, or a throwing one changes the output, rejection-observer.spec fails''',
+  '''if a reason with a throwing stack getter, a Symbol or null raises an uncaught exception, rejection-observer.spec fails''',
+  '''if package.json's electron version is not 45.6.1, rejection-observer.spec 'baseline checked for this Electron' fails and asks for the source line to be read again''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-26"
+wave          = 3
+depends_on    = ["t-10"]
+title         = "Build the consent card"
+files         = ["src/lib/components/ReportConsent.svelte", "src/lib/components/ReportConsent.svelte.spec.ts"]
+description   = '''
+A section labelled by its question, with the body text and one form posting to /settings?/reports with two submit buttons named answer (value yes, value no) in the locked order and wording, from report-copy.ts. The question is text, not a heading: the card sits above each page's only h1. Both buttons share one class and no variant; neither is focused, preselected or marked primary. It is not a modal and does not trap or take focus. It has no close button, since only an answer closes it.
+With use:enhance, a success reloads the layout data so the card goes away and focus moves to the page's h1 rather than falling to the body; a failure shows the failed-save text in a role="alert" and keeps the card. While a post is pending both buttons are disabled. Without JavaScript the plain form works. Tokens only, light and dark; buttons at least 24 by 24 CSS px; it wraps at 320 px. Run the Svelte autofixer on it.
+'''
+covers        = ["c-2"]
+test_contract = [
+  '''if the rendered text or a button label differs from report-copy.ts, ReportConsent.svelte.spec fails''',
+  '''if the two buttons differ in class, computed background, border, colour, font weight or height, ReportConsent.svelte.spec 'equal weight' fails''',
+  '''if either button has focus after mounting, or a close control exists, ReportConsent.svelte.spec fails''',
+  '''if a button does not submit answer=yes or answer=no to /settings?/reports, or a failed post hides the card or shows no alert, ReportConsent.svelte.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-27"
+wave          = 5
+depends_on    = ["t-5", "t-6", "t-9", "t-12", "t-13", "t-17"]
+title         = "Compose the consent-gated reporter"
+files         = ["src/desktop/reporter.ts", "src/desktop/reporter.spec.ts"]
+description   = '''
+createReporter({ consent, limits, log, client, context }) takes context = { appVersion, os, arch, appRoot, serverCwd, pageOrigin(): string | null, now }. The reporter makes each event's eventId itself: 16 random bytes as 32 lower-case hex digits, new for every event (the builder leaves out any other form). pageOrigin is a function read for every event, because the server's port is only known after the reporter exists; null before that. Only 'page' events get it. It returns a ReportBridge plus recordOnly(error) and stop(). client is null without an address. It is the only caller of client.send. Nothing imports it until t-34.
+reportError: an error object seen before is ignored (a WeakSet; thrown primitives are not deduplicated), since the updater both emits and rejects with one error, and a server error can surface twice. Then build the event, add it to the log, and try to send.
+checkSettled: ok clears the watch's streaks. A failure of any kind outside report-event.ts's REPORTED_KINDS (blocked, parse_failed and fetch_failed) stops here and is not logged: checkEvent itself doesn't refuse the others. Otherwise build, log, try to send with the streak key from report-limits.ts's reportStreakKey(watchId, kind, stage), never one built here (succeeded() only clears keys of that form), or null without a watch id.
+Trying to send, in this order: no client, stop; not granted, stop; limits.reserve refused, stop; then, in the same tick and directly before client.send, check granted() again. Without an address or consent the limits are not touched, so a later consent starts clean. Consent withdrawn (consent.onWithdrawn) aborts every send in flight through one AbortController, which a new consent replaces.
+Failures recorded before consent are never sent afterwards: consent covers what happens from then on. Every entry point returns void synchronously and catches everything; an error inside reporting is dropped, not reported and not logged with its text. status() is { available: client !== null, answer }. setAnswer without a client resolves false. recordOnly logs without sending (startup failures). stop() aborts what is in flight and refuses later sends; it never waits.
+'''
+covers        = ["c-1", "c-3", "c-4", "c-5", "c-9", "c-10", "c-11", "c-13"]
+test_contract = [
+  '''if unset, 'no' or a withdrawn answer leads to a single client.send call for any source or check, reporter.spec 'no consent, no send' fails; the same calls after 'yes' must each send once''',
+  '''if consent withdrawn between building and sending, or during a send, does not stop it (send not called, or its signal aborted), reporter.spec 'withdrawal stops a report being prepared' fails''',
+  '''if something recorded before 'yes' is sent after it, reporter.spec fails''',
+  '''if one error object reported twice sends twice, or two different errors with equal text send once, reporter.spec fails''',
+  '''if unavailable, not_found, variant_required or unsupported sends or is logged, or one of the three reported kinds does not send, reporter.spec fails for that kind''',
+  '''if a throwing builder, limits, log or client escapes an entry point or causes another send, reporter.spec 'never causes another report' fails''',
+  '''if client null gives available true, a send, or a missing log entry, reporter.spec fails''',
+  '''if two events share an event_id, or one lacks a 32-digit lower-case hex event_id, reporter.spec fails''',
+  '''if reserve is called without consent or without a client, reporter.spec fails''',
+  '''if an entry point does not return before a hanging send settles, or stop() does not abort it, reporter.spec fails''',
+  '''if a page error reported after pageOrigin() starts returning an origin has no _app/... frame, because the value was read once at creation, reporter.spec 'page frames use the live origin' fails''',
+  '''if a server error with ../app.asar/src/... frames gives an event without frames, reporter.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id = "t-42"
+wave = 6
+title = "Send a report over one connection only"
+files = ["src/desktop/report-client.ts", "src/desktop/report-client.spec.ts", "src/desktop/reporter.spec.ts"]
+description = "Node's fetch opens a second, empty connection shortly after an abort or a timeout, so a no given during a send is followed by a new connection, and the server sees the IP address again (measured in t-27: about 10 ms later, in 120 of 120 runs). Replace fetch in report-client.ts with node:https, and node:http for the loopback test server, with agent: false: one call opens at most one connection, closed when the call ends, and none after an abort or a timeout. The interface stays: send(event, signal) gives 'sent' or 'dropped', never rejects, retries, follows a redirect or logs. The request on the wire stays as it is apart from headers only fetch adds. TLS certificates are checked as before. A report under way never holds up a quit. reporter.spec's withdrawal test drops its allowance for an empty connection."
+covers = ["c-3", "c-10", "c-14"]
+test_contract = ["if an abort or a timeout, at any point of a send (before connecting, while connecting, during the TLS handshake, after the headers, after the body, during the answer), is followed by another connection within 1 second, report-client.spec 'one connection only' fails; it must fail on the fetch version", "if a 2xx, 3xx, 421, 429, 5xx, a reset or a cut-off answer leads to a second connection or request, report-client.spec fails", "if the raw request holds a header outside the exact expected list, or the body differs from the envelope, report-client.spec fails", "if a server whose certificate is not trusted, or is for another name, is sent any request bytes, report-client.spec fails", "if send rejects, or an error event of the request or response is unhandled in any of these cases, or a send in its TLS handshake, waiting for an answer or during the answer keeps a child process alive, report-client.spec fails (a name lookup, a connect or an unfinished write still can; the app quits through app.exit(0) and does not wait)", "if reporter.spec's withdrawal test sees any second connection, with or without bytes, it fails"]
+status = "done"
+depends_on = ["t-13", "t-27"]
+
+[[task]]
+id            = "t-28"
+wave          = 4
+depends_on    = ["t-9", "t-10", "t-23"]
+title         = "Add the Settings page"
+files         = ["src/routes/settings/+page.server.ts", "src/routes/settings/+page.svelte", "src/routes/settings/page.server.spec.ts", "src/routes/settings/page.svelte.spec.ts", "e2e/action-endpoints.ts", "src/lib/report-copy.ts", "src/lib/report-copy.spec.ts"]
+description   = '''
+load returns the bridge's status, or available false without a bridge, and whether diagnostics can be saved (a bridge exists).
+One named action, reports: answer must be exactly yes or no, else fail 400; it awaits bridge.setAnswer and returns fail 500 with the failed-save text when that gives false (first comparing status().answer from before and after: a 'yes' overtaken by a 'no' also gives false, and only if the answer became 'no' in between does the page show the current answer without an error), or 404-like "not available" text without a bridge or address. No redirect. ACTION_ENDPOINTS gains ['/settings', 'reports'], which brings it under the CSRF e2e.
+The page: one h1 "Settings"; a section "Error reports" with the current state in words. Available and unset: "You haven't answered yet." (the card from t-29 asks). Answered: the state, what a report contains (the same body text), and the two buttons as a labelled group, with the current choice shown by text and aria-pressed, not by colour alone. Unavailable: only "Error reports aren't available in this build." and no buttons. A section "Diagnostics" with a plain download link "Save diagnostics to a file" to /reports/diagnostics, with REPORT_SETTINGS.diagnostics as its text: The file lists recent errors and their times: what went wrong and where in the app's code, the app version, and your operating system and processor type. For a failed check, it also includes the shop and the product ID, which shows what you're tracking. Saving it sends nothing. (End of the text.) It shows in every state where a bridge exists. A change is announced in a role="status" element. The page is reachable but not linked until t-30. Run the Svelte autofixer.
+'''
+covers        = ["c-3", "c-11", "c-13"]
+test_contract = ["if an answer of '', 'YES', 'maybe' or a missing one reaches setAnswer, page.server.spec fails", "if a false from setAnswer is shown as saved, page.server.spec and page.svelte.spec fail", "if the page offers a choice or omits the not-available text when available is false, or hides the diagnostics link in that state, page.svelte.spec fails", "if the shown state does not follow load's answer for yes, no and unset, page.svelte.spec fails", "if the action is missing from ACTION_ENDPOINTS, action-endpoints.spec fails", "if the diagnostics link has a target attribute, page.svelte.spec fails: the window-open handler in window.ts would load the attachment as a page instead of saving it", "if the page relies on its form prop for an answer given on the card, a card answer leaves it stale: the card skips enhance's update(), so the shown state must come from load, and page.svelte.spec covers a load change without a form", "if REPORT_SETTINGS.diagnostics differs from its approved text, or the locked consent texts change in this task, report-copy.spec fails", "if a false from setAnswer is taken as overtaken although the current answer did not change while it ran (the answer was already no and the save failed), page.server.spec fails"]
+status        = "done"
+
+[[task]]
+id            = "t-29"
+wave          = 5
+depends_on    = ["t-26", "t-28"]
+title         = "Show the consent card in the layout"
+files         = ["src/routes/+layout.server.ts", "src/routes/layout.server.spec.ts", "src/routes/+layout.svelte", "src/lib/components/ReportConsent.svelte", "src/lib/components/ReportConsent.svelte.spec.ts", "src/routes/settings/page.svelte.spec.ts"]
+description   = '''
+A new root layout load returns askForReports: true only when a bridge exists, its status is available and the answer is 'unset'. It reads the bridge only: no database, no await on anything slow, and a throwing bridge counts as false, so it can never break or delay a page. It must rerun after the card's post (the card calls refreshAll(), since Kit 3.2 deprecates invalidateAll). The card brings its own column and top padding. On an address without a route (a 404) Kit's refreshAll() does nothing, so the card also calls an optional onanswered prop once an answer is saved, whether or not the reload worked, and the layout hides the card until the next page load. While it asks, the layout sends cache-control: no-store, or Back would show the stored page with the card after an answer.
++layout.svelte renders ReportConsent between the header and the page when askForReports is true, on every page including errors. Not a native dialog (locked consent_prompt). A launch at login has no window, so no page loads and the answer stays unset with no extra code. Without a bridge (web, dev) and in a build without an address the markup is exactly as before.
+'''
+covers        = ["c-2", "c-13"]
+test_contract = ["if askForReports is true for answer yes or no, for available false, or without a bridge, layout.server.spec fails; only available and unset gives true", "if a status() that throws makes load throw, layout.server.spec fails", "if the card does not call onanswered exactly once after a saved answer, also when refreshAll rejects, or calls it after any failure, ReportConsent.svelte.spec fails", "if cache-control: no-store is missing while the layout asks, or is sent when it does not, layout.server.spec fails"]
+status        = "done"
+
+[[task]]
+id            = "t-30"
+wave          = 5
+depends_on    = ["t-28"]
+title         = "Link Settings and extend page checks"
+files         = ["src/lib/nav.ts", "src/lib/nav.spec.ts", "src/routes/header.e2e.ts", "src/routes/focus.e2e.ts", "src/routes/layout.e2e.ts", "src/routes/contrast.e2e.ts", "src/routes/+layout.svelte"]
+description   = '''
+NavHref and ITEMS gain Settings (/settings), after Alerts. nav.spec's "and nothing else" case is updated to the three items. /settings joins PAGES in header.e2e and focus.e2e, the layout.e2e page list (no horizontal scroll at 320 px with the third item) and contrast.e2e in both colour schemes. These run headless and locally against the shared web server, which has no bridge, so they cover the not-available state; t-31 covers the others. Size exception (6 files): one nav item and the page lists that pin it.
+'''
+covers        = ["c-3"]
+test_contract = ["if Settings is missing, misplaced or not aria-current on /settings, nav.spec and header.e2e fail", "if /settings has a tab stop without a visible focus outline, or text or a control border below the repo's contrast floor in light or dark, focus.e2e or contrast.e2e fails", "if the header or the page scrolls sideways at 320 px, layout.e2e fails", "if the consent card is on any page of the shared web e2e server, which has no bridge, layout.e2e fails (header, layout and focus e2e were shown not to notice it)", "if a header link is smaller than 24 by 24 CSS px, or the header's height at 1280 and 320 px differs from before this task's one style rule, header.e2e or layout.e2e fails for the size and the report shows the measured heights"]
+status        = "done"
+
+[[task]]
+id            = "t-31"
+wave          = 6
+depends_on    = ["t-29", "t-40"]
+title         = "Test consent UI headlessly with fake bridge"
+files         = ["e2e/report-bridge-entry.ts", "e2e/report-consent.e2e.ts"]
+description   = '''
+Headless and local, no Electron. report-bridge-entry.ts publishes a fake ReportBridge on globalThis, then imports build/index.js; startNodeServer runs it through its existing entry option on its own port and database. Its env (passed through the existing env option) picks available and the starting answer, and names files the fake keeps its answer and received calls in, so a spec can restart the server and read what arrived. No production seam is added. If node-server.ts cannot pass something, add it to this task with `dross task edit`.
+report-consent.e2e.ts covers the card and Settings in all states, with the a11y helpers in e2e/a11y.ts: axe, tabWalk, text and control-border contrast in both schemes, target size, 320 px.
+'''
+covers        = ["c-2", "c-3", "c-4", "c-13"]
+test_contract = ["if the card is missing on /, /account/alerts, /settings or a 404 page while unset, or comes back after either answer, a reload or a server restart on the kept answer, report-consent.e2e 'asks until answered' fails", "if the two buttons differ in size or computed style, or the card or Settings fails axe, contrast, focus outline or 24 px target size in light or dark, report-consent.e2e fails", "if focus is on the body after answering by keyboard, report-consent.e2e fails", "if changing the choice in Settings does not reach the fake bridge, or the page shows another state than the bridge, without a restart, report-consent.e2e fails", "if the card works only with JavaScript, the case with JavaScript off fails", "if an error thrown in the page does not reach the fake bridge exactly once as 'page', report-consent.e2e fails", "if available false shows the card or any choice, report-consent.e2e fails; the diagnostics link must still download the fake's text", "if a client error Kit catches (a load that throws while navigating) is missing from the browser console, or is logged twice, report-consent.e2e fails", "if the card stays or comes back after either answer on an address without a route (404), a 404 from a matched route, a page whose load fails (500) or after going Back, or focus is not on the h1 then, report-consent.e2e fails"]
+status        = "done"
+
+[[task]]
+id            = "t-32"
+wave          = 6
+depends_on    = ["t-9", "t-24"]
+title         = "Report settled checks and failed adds"
+files         = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts", "src/lib/server/watches.ts", "src/lib/server/watches.spec.ts", "src/lib/server/scheduler.spec.ts"]
+description   = '''
+DueWatch gains shop and productId; dueWatches and checkNow's returning() select them. checkWatch calls reportCheckSettled after recordCheck and before the alert hooks, so every caller (scheduler, check now) is covered without changing: { ok: true, watchId } or { ok: false, watchId, shop, productId, reason, stage }. It is never awaited, and the message is never passed: build the object field by field, because a spread CheckFailure compiles with its message included. A test with a marker in the failure's message checks what the bridge received.
+addWatch: a first check that succeeds reports nothing. A failed one that is kept is reported once after the insert, with the new watch's id, so the scheduler failing the same way later is the same streak. A failed one that is refused is passed with watchId null. Its shop and productId come from the URL when that named the product, else from result.product, which the adapter sets for a short link that resolved and then failed (t-11). Only a link that never led to a product is passed without them. The add itself is still refused as today, and product goes nowhere else. The reporter drops the four other kinds. A check that throws is the scheduler's or the server's error, as today.
+'''
+covers        = ["c-5", "c-9", "c-10"]
+test_contract = [
+  '''if a scheduled check or a check now does not pass the watch's own shop and product id, kind and stage to a published fake bridge exactly once, checks.spec fails''',
+  '''if a success does not arrive as ok with the watch id, checks.spec fails''',
+  '''if the bridge receives a title, URL, image or message (marker values on the watch and in the failure), checks.spec and watches.spec fail''',
+  '''if a blocked first check while adding is not reported once with the stored watch's id, watches.spec fails''',
+  '''if a bridge that throws or never returns a settled promise changes the check's result, the stored rows or the alerts, checks.spec fails''',
+  '''if a short link that resolves and is then blocked, fetch_failed or parse_failed is not reported once with watchId null and the resolved shop and product id, watches.spec 'resolved, then failed' fails''',
+  '''if a short link that never resolved is reported with a shop or product id, or not reported once, watches.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-33"
+wave          = 7
+depends_on    = ["t-8", "t-21", "t-22", "t-27", "t-32"]
+title         = "Prove consent, markers and quiet hour"
+files         = ["src/desktop/report-sources.spec.ts"]
+description   = '''
+Integration spec over the real reporter, consent, limits, log and client, the real bridge and the t-8 fake server on loopback. Only clocks, temp folders and the shop check are faked. It runs before main wires the reporter, so the composition is proved first. The Electron-only part is covered in t-34 and t-35.
+Consent matrix: states unset, no, withdrawn, and a consent file that is missing, unreadable (a directory, so it holds on Windows too) or corrupt; sources main, server (through handleError), page (through the endpoint), scheduler, updater, and checks of the three kinds (through checkWatch and addWatch on a test database). Every state is paired with a consented run of the same sources. The limits stay on and unchanged, so each state is run twice on fresh stores, because all sources together are 11 and the daily total is 10. Errors run: the 5 sources once each, exactly 5 reports. Checks run: each of the 3 kinds once through checkWatch and once through addWatch on different watches, exactly 6 reports, 2 per kind. A third run goes past the cap on purpose: both sets on one store give exactly 10. Never raise a limit or loosen a count to make a run fit.
+Markers: plant unique values in messages, nested causes, stacks, file paths, the watch title, URL and image, a channel's settings, a cookie, process.env and page text. Search the raw bytes of every request, line, headers and body, and the saved diagnostics, also for their base64, percent-encoded and JSON-escaped forms.
+Quiet hour: with consent, fake timers and startScheduler's scheduler, one hour of passing checks, then stop. Zero TCP connections.
+'''
+covers        = ["c-1", "c-5", "c-7", "c-9", "c-11", "c-14"]
+test_contract = [
+  '''if any non-consented state opens one connection, report-sources.spec 'nothing without consent' fails and names the state; if the paired errors run does not deliver exactly 5 reports, one per source, or the checks run exactly 6, two per kind, it fails too''',
+  '''if any marker, plain or encoded, is in the raw request bytes or the diagnostics text, report-sources.spec 'no marker leaves' fails and names the marker's place, not a secret''',
+  '''if a received event's key paths are not within REPORT_KEYS, or a check report lacks kind, stage, shop, asin, release, os or arch, report-sources.spec fails''',
+  '''if an hour of passing checks with consent opens a connection, or a failing check at the end of it does not, report-sources.spec 'quiet hour' fails''',
+  '''if the same watch failing for a day sends more than once, or sends again after reopening the stores, report-sources.spec fails''',
+  '''if both sets on one limits file deliver anything but 10, report-sources.spec 'the daily total holds' fails''',
+  '''if the page report has no _app/... frame or the server report no src/... or build/... frame, report-sources.spec fails (real-looking stacks with the live origin and the packaged cwd)''',
+  '''if a short link that resolves and is then blocked arrives without its shop and ASIN, report-sources.spec fails''',
+  '''if a key of either envelope header line is outside t-13's lists, report-sources.spec fails''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-34"
+wave          = 8
+depends_on    = ["t-2", "t-14", "t-20", "t-21", "t-22", "t-25", "t-27", "t-30", "t-31", "t-32", "t-33", "t-39", "t-40", "t-42"]
+title         = "Wire the reporter into main"
+files         = ["src/desktop/main.ts", "src/desktop/main.spec.ts", "src/desktop/boundary.spec.ts"]
+description   = '''
+The first commit in which the app can send, so it comes after everything that asks, limits, filters and proves it.
+Early in main.ts, with the other read-and-delete variables and before serverEnv: address = resolveReportAddress({ baked: the define constant, guarded by typeof for tests, isPackaged: app.isPackaged, env: process.env }). Then the consent, limits and log stores from desktopPaths and one createReporter, client null without an address. All of it is synchronous and cannot throw: a broken store must not stop the app. The reporter is built before the server has a port, so its context gets pageOrigin: () => serverOrigin, the variable main already sets once the server is up, and serverCwd: SERVER_CWD.
+Sources: process.on('uncaughtExceptionMonitor') reports 'main'. Never add an 'uncaughtException' listener: it would suppress Electron's own error dialog. observeRejections(process, ...) from t-39 reports 'main' and keeps Electron's own warning and exit code; add no other 'unhandledRejection' listener. The updater's log.error callback reports 'updater' when it has an error (the reporter drops the second sighting of one object). startDesktopServer's onError reports 'server'. It rarely fires in the real app, because Kit's handleError answers route errors (t-21 reports those) and adapter-node catches and answers what escapes Kit, so main.spec's failed request needs a fake handler that throws or rejects. loadAdapterHandler gets reports: the reporter.
+Startup failures: onStartupFailure and the late rejection handler call recordOnly, and both dialogs go through showStartupError with the log's text. The raw startup error's message can hold the alerts key, so it goes to recordOnly only (which never keeps a message) and is not logged here. The writeFile and diagnostics functions main passes to showStartupError log a safe error code before rethrowing, because the dialog only tells the user that saving failed. defaultPath is the Documents folder joined with DIAGNOSTICS_FILE_NAME. When the app quits, reporter.stop() is called without waiting for any report. An answer still being written is waited for, at most 1 second, so quitting right after "Don't send" cannot leave an older 'yes' on disk: main keeps the last promise from the consent store's set(). Otherwise the existing shutdown order does not change. Update the header comment. main.spec mocks electron, so it runs locally; also push and observe the existing desktop and packaged suites in PR CI: they have no address, so nothing in them may change.
+'''
+covers        = ["c-1", "c-3", "c-4", "c-10", "c-11", "c-13"]
+test_contract = ["if main registers an 'uncaughtException' listener, main.spec 'keeps Electron's error dialog' fails", "if an uncaught exception, an unhandled rejection, an updater error and a failed request do not each reach the fake report server exactly once with consent, and zero times without, main.spec fails", "if one updater error that is both emitted and rejected sends two reports, main.spec fails", "if main registers an 'unhandledRejection' listener other than observeRejections, main.spec fails; the kept warning and exit code are proved in t-39 and t-36", "if a packaged app with the override variable set opens a connection to it, or the variable is still in process.env or the server's env, main.spec fails", "if an unreadable store, or a report server that hangs, changes the startup call order or delays quit, main.spec fails", "if quitting while a 'no' is being written does not wait for it, or a write that never ends delays quit by more than about 1 second, main.spec 'quit keeps the last answer' fails", "if a late startup failure is not in the diagnostics offered by its dialog, or is sent, main.spec fails", "if any non-spec module under src, outside src/desktop/testing itself, imports src/desktop/testing, boundary.spec 'test helpers never ship' fails (red-proved with a planted import)", "if the existing desktop and packaged suites are not observed green in PR CI on all three systems, the task is not done", "if a page error posted after startup reaches the fake report server without an _app/... frame, main.spec 'page origin is read live' fails", "if a report log flush() that never settles holds up quitting for more than 1 second in total with the consent write, or a normal quit does not wait for it at all, main.spec fails (flush has no time limit of its own)"]
+status        = "done"
+
+[[task]]
+id            = "t-35"
+wave          = 9
+depends_on    = ["t-2", "t-8", "t-34"]
+title         = "Test consent in the real app"
+files         = ["e2e/desktop/launch.ts", "e2e/desktop/harness.e2e.ts", "e2e/desktop/report-consent.e2e.ts"]
+description   = '''
+Observed in PR CI only: these open windows and steal focus, so never run them on Michal's Mac.
+launch.ts: LaunchOptions gains reportAddress, set as PRICE_CHECK_REPORT_OVERRIDE and refused by the launcher unless it is on 127.0.0.1. The launcher also refuses to start anything, naming only the variable or file, when PRICE_CHECK_REPORT_ADDRESS is set in its environment or dist-desktop/main.js holds an address-shaped string (REPORT_ADDRESS_SHAPE from t-7, checked as a boolean): no test may consent in a build that carries the real address. harness.e2e's 'launcher env' gains the new variable.
+report-consent.e2e.ts, against the t-8 fake server: a fresh install asks, and each answer persists across a relaunch; a v0.1.5 userData (seedV015) is asked and keeps its watches; a --hidden login launch opens no window, stays unset, and the next normal launch asks; withdrawing in Settings stops the next report at once; a consent file that is corrupt asks again; without an address there is no card, and Settings says not available. Saving the diagnostics from Settings writes a file, with the save path set through Electron's will-download event in the test.
+'''
+covers        = ["c-1", "c-2", "c-3", "c-11", "c-13"]
+test_contract = ["if the card is missing on a fresh or v0.1.5 profile, or returns after either answer and a relaunch, report-consent.e2e (desktop) fails", "if a login launch opens a window or stores an answer, it fails", "if an error in main after withdrawing, without a restart, opens a connection to the fake server, it fails; the same error before withdrawing must arrive", "if the saved file is not the diagnostics JSON, or saving it without consent opens a connection, it fails", "if the launcher starts with a non-loopback reportAddress, with the build variable set, or with an address-shaped string in the bundle (a temp copy built for the case), harness.e2e fails", "observed: test (linux), (macos) and (windows) green in PR CI", "if an error thrown in the real window, with consent, does not reach the fake server exactly once with source 'page' and at least one _app/ frame, or its message is anywhere in the request bytes, report-consent.e2e (desktop) fails: only there does the post go through the session cookie"]
+status        = "done"
+
+[[task]]
+id            = "t-36"
+wave          = 10
+depends_on    = ["t-35"]
+title         = "Test error sources in the real app"
+files         = ["e2e/desktop/report-sources.e2e.ts", "e2e/desktop/seed-child.ts"]
+description   = '''
+Observed in PR CI only (windows). Launches with reportAddress at the fake server and consent given by clicking "Send reports".
+Raises in the real process: an unhandled rejection in main, an error in the page, and an unexpected server error. An error thrown directly by evaluate has no stack in the app's files, so make the app's own code fail, without a production seam: in main, replace from the test an Electron method that a listener in main.ts calls and then emit that event from a timer; in the page, replace history.pushState with one that throws and click a nav link; on the server, drop a table through a second connection to the test's database and load the page. An uncaught exception in main opens Electron's modal dialog, which would block the suite: raise it only with the dialog's showErrorBox replaced from the test through electronApp.evaluate, and assert that it was called. A failed check uses the launcher's existing 'unsupported-only' scheduler mode, which makes no request (r-01) and must send nothing; the three reported kinds are covered in t-33 without a shop.
+Also: a server that hangs does not slow startup, a page or quit; a run with consent in which nothing goes wrong opens no connection; received frames are app-relative on each system, and each of the three has at least one.
+'''
+covers        = ["c-4", "c-8", "c-10", "c-14"]
+test_contract = [
+  '''if any of the four sources does not deliver exactly one event, report-sources.e2e fails''',
+  '''if Electron's own error dialog is not requested after an uncaught exception, or the app does not keep running as it does today, it fails''',
+  '''if the raw bytes contain the runner's home folder, user name or the temp userData path, or a frame is absolute, on linux, macos or windows, it fails; an empty frame list does not pass: the main event needs a dist-desktop/ frame, the page event an _app/ frame and the server event a src/ or build/ frame''',
+  '''if quitting while the fake server hangs takes longer than the existing quit limit, it fails''',
+  '''if a consented launch, use and quit without an error opens a connection, it fails''',
+  '''observed: test (linux), (macos) and (windows) green in PR CI''',
+  '''if an unhandled rejection in main does not leave UnhandledPromiseRejectionWarning in the app's stderr and process.exitCode 1 with the app still running, report-sources.e2e fails (t-39's baseline in the real Electron)''',
+]
+status        = "done"
+
+[[task]]
+id            = "t-37"
+wave          = 9
+depends_on    = ["t-2", "t-34"]
+title         = "Guard packaged smoke, document reports"
+files         = ["e2e/packaged/launch-packaged.ts", "e2e/packaged/smoke.packaged.ts", "README.md", "ARCHITECTURE.md"]
+description   = '''
+Observed in PR CI only. The packaged smoke also runs on release builds, which carry the real address, so it must never consent: it never clicks either button and never writes a consent file. launch-packaged.ts sets PRICE_CHECK_REPORT_OVERRIDE to a loopback fake server in every launch.
+smoke.packaged.ts asserts that exactly one of two states holds: no address (no card, Settings says not available) or an address (the card is shown, unanswered); that no consent file exists at the end; and that the fake server saw no connection. On a pull_request run the state must be "no address" although the override is set, which shows that a packaged app ignores it and that PR builds carry none. It also checks server frames in the real packaged layout, which needs no consent: drop a table through a second connection to the test's database, load / through the control channel's appGet, then read /reports/diagnostics the same way. The app's captured output holds no address-shaped string (REPORT_ADDRESS_SHAPE from t-7); a failure says so without printing the match.
+README: a short "Error reports" section: off until you say yes, what a report contains and never contains (the locked wording's facts), where to change it, and how to save the diagnostics instead. Line 3 says "no service in the middle", which stays true for price checks; make the one exception clear. No server name or address and nothing about the report endpoint.
+'''
+covers        = ["c-1", "c-8", "c-11", "c-12", "c-13"]
+test_contract = ["if a packaged PR build shows the card or an available state with the override set, smoke.packaged fails", "if the fake server records a connection, or a consent file holding any answer exists after the smoke, smoke.packaged fails", "if the app's output contains an address-shaped string, smoke.packaged fails without printing it", "if the README gains an address-shaped string, repo-hygiene.spec fails", "observed: the packaged steps of test (linux), (macos) and (windows) green in PR CI", "if the packaged app's diagnostics hold the server error without a src/ or build/ frame, or with app.asar, '..' or an absolute path in one, smoke.packaged 'packaged server frames' fails", "if ARCHITECTURE.md still says the header has Watchlist and Alerts only, or does not mention Settings, the consent card and the report path in main, the diff review rejects it (no private host name in it)"]
+status        = "done"
+
+[[task]]
+id            = "t-38"
+wave          = 11
+depends_on    = ["t-18", "t-35", "t-36", "t-37"]
+title         = "Send two real reports by hand"
+files         = []
+description   = '''
+MANUAL, with Michal present: it opens an app window on their Mac and takes focus. It sends two reports to the real server, one error and one failed check, so the stored form of both is seen. The start conditions are the preconditions below; the marker files are empty, gitignored and made by the coordinator only, each after Michal has said so in the conversation. The go-ahead marker covers both reports, counts for four hours, and is deleted at the end.
+1. Michal puts the address in a file outside the repo, readable only by them. I (Claude) never read, print or copy it. First `pnpm build`, without it. Then `pnpm build:desktop --require-address`, with PRICE_CHECK_REPORT_ADDRESS set for that one command from the file by the shell. Never in argv, never with shell tracing, never echoed. Check only the exit code.
+2. Start the unpackaged app with a fresh temporary PRICE_CHECK_USER_DATA, no override and SCHEDULER_DISABLED=1, through Playwright's _electron.launch in a throwaway script outside the repo (not e2e/desktop/launch.ts, which refuses such a build). Before the window is used, the script wraps globalThis.fetch in main so that every request to an Amazon host is answered locally with an HTTP 503 page without a product: no request reaches the shop (r-01). Everything else passes through. Michal clicks "Send reports" in the card.
+3. Error: the script makes the app's own main code fail once, the way t-36 does, with a made-up marker in the message. Expect one report with frames.
+4. Failed check: add a watch for a made-up ASIN in a /dp/ URL in the window. Expect one report with kind fetch_failed, stage request, the shop and that ASIN.
+5. Michal opens both stored events and compares them with REPORT_KEYS: only those fields, no marker text, no IP address, no location, no user. Anything else fails c-15: fix it, then repeat from 1. I read the events only if Michal asks for that.
+6. Quit, delete dist-desktop, the temporary folder and the go-ahead marker, and confirm `git status` is clean and the t-7 hygiene case passes. Record the date and result in the phase's verify notes, without the address, host or event links.
+'''
+covers        = ["c-15"]
+test_contract = [
+  '''if the error or the failed check arrives as no event or more than one, c-15 fails''',
+  '''if either stored event has an IP address, a location, a user, the marker text or any field outside REPORT_KEYS (fields the server itself derives from them aside, each listed in the notes), c-15 fails''',
+  '''if the error event has no dist-desktop/ frame, or the check event lacks kind, stage, shop or ASIN, c-15 fails''',
+  '''if the address appears in terminal output, shell history, a process list or a tracked file, stop, say so at once, and Michal replaces the key''',
+]
+preconditions = [
+  { run = "test -f .dross/security/07-error-reporting.server-limits-done", why = "Michal has finished the server_limits setup. Only the coordinator creates this empty file, after Michal says so." },
+  { run = "git diff --quiet HEAD -- src scripts e2e drizzle package.json pnpm-lock.yaml", why = "The build must come from the commit that CI tested." },
+  { run = '''gh api "repos/{owner}/{repo}/commits/$(git rev-parse HEAD)/check-runs?per_page=100" --jq '[.check_runs[]|select(.name|IN("static","gitleaks","test (linux)","test (macos)","test (windows)"))]|([.[]|select(.conclusion=="success").name]|unique|length)-([.[]|select(.conclusion!="success")]|length)' ''', min = 5, timeout = "60s", why = "All five required checks are green on the branch head. A commit that is not pushed, or a check that is missing, running or failed, refuses." },
+  { run = "find .dross/security/07-error-reporting.michal-go-ahead -mmin -240 | wc -l", min = 1, why = "Michal has agreed to the time, within the last four hours, for both reports. Only the coordinator creates this empty file, after Michal says so." },
+]
+status        = "done"
+
+[[task]]
+id = "t-43"
+wave = 1
+title = "Kill report-frames survivors"
+files = ["src/desktop/report-frames.ts", "src/desktop/report-frames.spec.ts"]
+description = "Amend after the first verify (fail): 19 mutant groups survived in src/desktop/report-frames.ts at lines 33, 46, 73, 99, 101, 112, 117, 142, 144, 145, 151 and 180 (exact spans and replacements in .dross/phases/07-error-reporting/tests.json and reports/mutation/mutation.json). Each is a path or frame check no test exercises. Add report-frames.spec cases that fail under each mutant, on all three path styles where it applies. If a survivor shows a real bug, fix it in report-frames.ts. A frame under C:\\Program Files (x86) is the known realistic one (line 142): it must keep its app-relative frame. Report any mutant you judge equivalent, with the reason, instead of bending a test."
+covers = ["c-7", "c-8"]
+test_contract = ["if any of the listed report-frames.ts mutants is applied, report-frames.spec fails, except those reported as equivalent with a reason", "if a Windows frame under a folder whose name holds parentheses, such as C:\\Program Files (x86), loses its app-relative frame or gains an absolute one, report-frames.spec fails"]
+status = "done"
+
+[[task]]
+id = "t-44"
+wave = 1
+title = "Kill page-errors survivors"
+files = ["src/lib/page-errors.ts", "src/lib/page-errors.svelte.spec.ts"]
+description = "Amend after the first verify (fail): 8 mutants at src/lib/page-errors.ts:76 survived, and with them a thrown function can be reported twice. Add page-errors.svelte.spec cases (browser project) that fail under each, and fix page-errors.ts if a double report is possible today. Report any mutant you judge equivalent, with the reason."
+covers = ["c-4"]
+test_contract = ["if any page-errors.ts:76 mutant is applied, page-errors.svelte.spec fails, except those reported as equivalent with a reason", "if a thrown function or other non-Error value is posted more than once, page-errors.svelte.spec fails"]
+status = "done"
+
+[[task]]
+id = "t-45"
+wave = 1
+title = "Kill rejection-observer survivors"
+files = ["src/desktop/rejection-observer.ts", "src/desktop/rejection-observer.spec.ts"]
+description = "Amend after the first verify (fail): 4 mutants at src/desktop/rejection-observer.ts:68 survived; with them, a function rejected with its own stack prints differently from Node's own warning. Add rejection-observer.spec cases that compare with Node's real output for such values, and fail under each mutant. Fix the code if it differs from Node today. Report any mutant you judge equivalent, with the reason."
+covers = ["c-4"]
+test_contract = ["if any rejection-observer.ts:68 mutant is applied, rejection-observer.spec fails, except those reported as equivalent with a reason", "if the warning printed for a rejected function, or another non-Error value with a stack property, differs from Node's own, rejection-observer.spec fails"]
+status = "done"
+
+[[task]]
+id = "t-46"
+wave = 1
+title = "Kill main.ts survivors, pin report context"
+files = ["src/desktop/main.ts", "src/desktop/main.spec.ts"]
+description = "Amend after the first verify (fail). Survivors: main.ts:486 (BlockStatement: a failed save of the startup diagnostics looks like success), main.ts:529 (an updater log call without an error would be reported), main.ts:656 (ObjectLiteral, inherited from phase 04: the Windows app id is lost). Add main.spec cases that fail under each. Fix main.ts only if a survivor shows a real bug. Also close three verify FLAGs in main.spec: a sent event carries main's real app version, os and arch (c-5); main's own limits store holds across two launches on one userData (c-9); and a consent answer holds after a launch with a different app version (c-2, across updates). main.spec mocks electron, so it runs locally."
+covers = ["c-2", "c-4", "c-5", "c-9", "c-11"]
+test_contract = ["if main.ts:486, :529 or :656's mutant is applied, main.spec fails", "if a sent event lacks main's app version, os or arch tag, main.spec fails", "if main's limits store forgets its counts across two launches on one userData, main.spec fails", "if a consent answer is lost or asked again after a launch with a different app version, main.spec fails"]
+status = "done"
+
+[[task]]
+id = "t-47"
+wave = 1
+title = "Kill workflow-policy survivor"
+files = ["scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts"]
+description = "Amend after the first verify (fail): scripts/workflow-policy.ts:785:54 (EqualityOperator) survived; with it, a secret on a build job's last line escapes the no-secret check. Add a workflow-policy.spec case that fails under the mutant, and fix the check if a last-line secret passes today."
+covers = ["c-12"]
+test_contract = ["if the workflow-policy.ts:785 mutant is applied, workflow-policy.spec fails", "if a secret on the last line of a build job's step passes the no-secret check, workflow-policy.spec fails"]
+status = "done"

@@ -1,11 +1,22 @@
 import { mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
-import { Agent, request, type IncomingHttpHeaders, type OutgoingHttpHeaders } from 'node:http';
+import {
+	Agent,
+	request,
+	type IncomingHttpHeaders,
+	type OutgoingHttpHeaders,
+	type ServerResponse
+} from 'node:http';
 import { connect } from 'node:net';
 import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readNotifier, type DesktopNotifier } from '#lib/server/notify-bridge.ts';
+import {
+	publishReportBridge,
+	readReportBridge,
+	type ReportBridge
+} from '#lib/server/report-bridge.ts';
 import { removeTempDir } from '#lib/server/testing/temp-dir.ts';
 import {
 	loadAdapterHandler,
@@ -414,6 +425,175 @@ describe('startDesktopServer: handler failures', () => {
 	});
 });
 
+describe('startDesktopServer: onError', () => {
+	const boom = new Error('boom');
+	const LOGGED = ['desktop server: request handler failed', boom];
+	/** Errors that got out of the server: in the app, Electron's error dialog or a warning. */
+	const escaped: unknown[] = [];
+	const onEscaped = (error: unknown) => escaped.push(error);
+
+	beforeEach(() => {
+		escaped.length = 0;
+		process.on('uncaughtException', onEscaped);
+		process.on('unhandledRejection', onEscaped);
+	});
+
+	afterEach(() => {
+		process.off('uncaughtException', onEscaped);
+		process.off('unhandledRejection', onEscaped);
+		vi.restoreAllMocks();
+	});
+
+	type Failure = [how: 'throws' | 'rejects', when: 'before' | 'after'];
+	const failures: Failure[] = [
+		['throws', 'before'],
+		['rejects', 'before'],
+		['throws', 'after'],
+		['rejects', 'after']
+	];
+
+	/**
+	 * Starts a server whose handler answers /ok and fails every other request with boom,
+	 * `when` the headers are sent. `res()` is the response of the last request handled.
+	 */
+	async function startFailing(
+		[how, when]: Failure,
+		onError?: DesktopServerOptions['onError']
+	): Promise<{ port: number; res: () => ServerResponse }> {
+		let last!: ServerResponse;
+		const server = await startDesktopServer({
+			secret: SECRET,
+			onError,
+			handler: (req, res) => {
+				last = res;
+				if (req.url === '/ok') return void res.end('ok');
+				if (when === 'after') {
+					res.writeHead(200, { 'content-type': 'text/plain' });
+					res.write('partial');
+				}
+				if (how === 'throws') throw boom;
+				return Promise.reject(boom);
+			}
+		});
+		started.push(server);
+		return { port: server.port, res: () => last };
+	}
+
+	/** What the client sees of one request: status, body and headers but the date, or 'aborted'. */
+	function seenByClient(port: number): Promise<unknown> {
+		return new Promise((resolve) => {
+			const options = { host: '127.0.0.1', port, agent: false, headers: { cookie: COOKIE } };
+			const req = request(options, (res) => {
+				let body = '';
+				res.setEncoding('utf8');
+				res.on('data', (chunk: string) => (body += chunk));
+				// The cut connection, which 'close' below already tells apart.
+				res.on('error', () => {});
+				res.on('close', () => {
+					const { complete, statusCode: status, headers } = res;
+					resolve(complete ? { status, body, headers: { ...headers, date: null } } : 'aborted');
+				});
+			});
+			// Cut before the head was parsed: the same abort, seen earlier.
+			req.on('error', () => resolve('aborted'));
+			req.end();
+		});
+	}
+
+	it.each(failures)(
+		'a handler that %s %s the headers are sent: logged, answered, then onError once with that error',
+		async (...failure) => {
+			const steps: string[] = [];
+			const logged = vi.spyOn(console, 'error').mockImplementation(() => {
+				steps.push('log');
+			});
+			const onError = vi.fn<(error: unknown) => void>(() => {
+				const { writableEnded, destroyed, statusCode } = res();
+				steps.push(`onError: ended ${writableEnded}, destroyed ${destroyed}, ${statusCode}`);
+			});
+			const { port, res } = await startFailing(failure, onError);
+
+			await seenByClient(port);
+
+			expect(steps).toEqual([
+				'log',
+				failure[1] === 'before'
+					? 'onError: ended true, destroyed false, 500'
+					: 'onError: ended false, destroyed true, 200'
+			]);
+			expect(onError).toHaveBeenCalledTimes(1);
+			// The object itself: the reporter reads its stack and drops a second sighting of it.
+			expect(onError.mock.calls[0]).toHaveLength(1);
+			expect(onError.mock.calls[0][0]).toBe(boom);
+			expect(logged.mock.calls).toEqual([LOGGED]);
+		}
+	);
+
+	const broken: [string, () => unknown][] = [
+		[
+			'throws',
+			() => {
+				throw new Error('reporter broke');
+			}
+		],
+		['returns a rejecting promise', () => Promise.reject(new Error('reporter broke'))],
+		['never settles', () => new Promise(() => {})]
+	];
+
+	const brokenCases = broken.flatMap(([label, onError]) =>
+		failures.map(([how, when]) => [label, how, when, onError] as const)
+	);
+	it.each(brokenCases)(
+		'an onError that %s changes nothing when the handler %s %s the headers are sent',
+		async (_label, how, when, onError) => {
+			const failure: Failure = [how, when];
+			const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+			const without = await startFailing(failure);
+			const expected = await seenByClient(without.port);
+			expect(expected).toEqual(
+				failure[1] === 'before'
+					? expect.objectContaining({ status: 500, body: 'Internal Server Error' })
+					: 'aborted'
+			);
+			logged.mockClear();
+
+			// Not vi.fn: it handles the rejection of a promise its function returns.
+			let calls = 0;
+			const { port } = await startFailing(failure, () => {
+				calls++;
+				return onError();
+			});
+
+			expect(await seenByClient(port)).toEqual(expected);
+			expect(calls).toBe(1);
+			expect(await send(port, { path: '/ok' })).toEqual({ status: 200, body: 'ok' });
+			// Nothing of the broken onError is logged, only the handler's own failure.
+			expect(logged.mock.calls).toEqual([LOGGED]);
+			expect(escaped).toEqual([]);
+		}
+	);
+
+	it('is not called for a request that is answered or refused', async () => {
+		const onError = vi.fn();
+		const server = await startDesktopServer({
+			secret: SECRET,
+			onError,
+			handler: (req, res, next) => (req.url === '/ok' ? void res.end('ok') : next?.())
+		});
+		started.push(server);
+
+		const statuses = [
+			await send(server.port, { path: '/ok' }),
+			await send(server.port, { path: '/missing' }),
+			await send(server.port, { cookie: null }),
+			await send(server.port, { headers: { host: 'evil.example' } })
+		].map(({ status }) => status);
+
+		expect(statuses).toEqual([200, 404, 403, 403]);
+		expect(onError).not.toHaveBeenCalled();
+	});
+});
+
 describe('startDesktopServer: close with keep-alive', () => {
 	it('closes within 1s with an idle keep-alive connection, then refuses connections', async () => {
 		const server = await startDesktopServer({
@@ -469,7 +649,19 @@ type Recorded = { protocolHeader: string | null; cwd: string; notifierPublished:
 const NOTIFIER_KEY = Symbol.for('price-check.notifier');
 const notifier: DesktopNotifier = { show: async () => ({ ok: true }) };
 
-describe('loadAdapterHandler: env, cwd and notifier before import', () => {
+const REPORTS_KEY = Symbol.for('price-check.reports');
+
+function fakeReports(): ReportBridge {
+	return {
+		status: () => ({ available: true, answer: 'unset' }),
+		setAnswer: async () => true,
+		reportError: () => {},
+		checkSettled: () => {},
+		diagnostics: () => '{}'
+	};
+}
+
+describe('loadAdapterHandler: env, cwd and bridges before import', () => {
 	const originalCwd = process.cwd();
 	const originalEnv = { ...process.env };
 	const moduleUrl = new URL('./testing/fake-handler.ts', import.meta.url).href;
@@ -488,6 +680,7 @@ describe('loadAdapterHandler: env, cwd and notifier before import', () => {
 		}
 		Object.assign(process.env, originalEnv);
 		delete (globalThis as { [NOTIFIER_KEY]?: DesktopNotifier })[NOTIFIER_KEY];
+		delete (globalThis as { [REPORTS_KEY]?: ReportBridge })[REPORTS_KEY];
 		removeTempDir(appRoot);
 	});
 
@@ -526,6 +719,53 @@ describe('loadAdapterHandler: env, cwd and notifier before import', () => {
 		// The server's startup registers the desktop driver only if it sees a notifier.
 		expect((await recordedBy(handler)).notifierPublished).toBe(true);
 		expect(readNotifier()).toBe(notifier);
+	});
+
+	it('reports bridge is published first', async () => {
+		// A handler module that records, at import time, the bridge it saw. It looks the
+		// symbol up itself, as the server bundle's own copy of report-bridge.ts does.
+		const reportsModule = join(appRoot, 'reports-handler.mjs');
+		writeFileSync(
+			reportsModule,
+			`globalThis.__reportsSeenAtImport = globalThis[Symbol.for('price-check.reports')] ?? null;
+export function handler(_req, res) { res.end('ok'); }
+`
+		);
+		const seen = globalThis as { __reportsSeenAtImport?: ReportBridge | null };
+		delete seen.__reportsSeenAtImport;
+		expect(readReportBridge()).toBeUndefined();
+		const reports = fakeReports();
+
+		await loadAdapterHandler(
+			{ PATH: process.env.PATH ?? '' },
+			pathToFileURL(reportsModule).href,
+			appRoot,
+			{ notifier, reports }
+		);
+
+		// The server's startup can already fail in ways worth reporting.
+		expect(seen.__reportsSeenAtImport).toBe(reports);
+		expect(readReportBridge()).toBe(reports);
+		expect(readNotifier()).toBe(notifier);
+		delete seen.__reportsSeenAtImport;
+	});
+
+	it.each([
+		['left out', { notifier }],
+		['undefined', { notifier, reports: undefined }]
+	])('publishes no reports bridge when reports is %s', async (_label, bridges) => {
+		const load = () =>
+			loadAdapterHandler({ PATH: process.env.PATH ?? '' }, moduleUrl, appRoot, bridges);
+
+		await load();
+		expect(readReportBridge()).toBeUndefined();
+		expect(REPORTS_KEY in globalThis).toBe(false);
+
+		// One published earlier in this process is left alone, as a notifier is.
+		const earlier = fakeReports();
+		publishReportBridge(earlier);
+		await load();
+		expect(readReportBridge()).toBe(earlier);
 	});
 
 	it('key gone after load', async () => {

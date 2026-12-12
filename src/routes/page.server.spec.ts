@@ -259,7 +259,7 @@ describe('actions.add', () => {
 		expect(data.watches.map((w) => [w.label, w.target])).toEqual([['New Blender', '£40.00']]);
 
 		// A stored failure is labelled by its canonical URL.
-		state.checkUrl.mockResolvedValueOnce(failure('blocked', 'captcha'));
+		state.checkUrl.mockResolvedValueOnce(failure('blocked', 'captcha', 'wall'));
 		expect(
 			await actions.add!(event({ url: 'https://www.amazon.co.uk/dp/B0FAILED01', target: '' }))
 		).toEqual({ added: 'https://www.amazon.co.uk/dp/B0FAILED01' });

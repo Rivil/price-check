@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { createDb } from '../lib/server/db/client.ts';
 import { notifyChannel } from '../lib/server/db/schema.ts';
+import { REPORT_SETTINGS } from '../lib/report-copy.ts';
 import { contrastRatio, parseColour, parseTokens, schemeTokens } from '../lib/styles/tokens.ts';
 import { controlBorderContrast, expectTextContrast, type Scheme } from '../../e2e/a11y.ts';
 import { E2E_DATABASE_URL, SEEDED_DESIGN_TOPIC_URL, SEEDED_WATCHES } from '../../e2e/accounts.ts';
@@ -246,6 +247,17 @@ for (const scheme of schemes) {
 						3
 					);
 				}
+			});
+		});
+
+		test(`settings ${scheme}`, async ({ browser }) => {
+			await withPage(browser, scheme, async (page) => {
+				await page.goto('/settings');
+				// This server has no report bridge: the page says so and offers nothing.
+				await expect(page.locator('main [role="status"]')).toHaveText(REPORT_SETTINGS.unavailable);
+				await expect(page.locator('main section')).toHaveCount(1);
+				await expect(page.locator('main').locator('a, button, input')).toHaveCount(0);
+				await expectState(page, scheme, '/settings (not available)', { controls: false });
 			});
 		});
 

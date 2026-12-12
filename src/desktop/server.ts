@@ -24,6 +24,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 import { isLoopbackHost } from '#lib/server/local-request.ts';
 import { publishNotifier, type DesktopNotifier } from '#lib/server/notify-bridge.ts';
+import { publishReportBridge, type ReportBridge } from '#lib/server/report-bridge.ts';
 import { isAuthorized } from './session-gate.ts';
 
 export const LOOPBACK_ADDRESS = '127.0.0.1';
@@ -75,16 +76,40 @@ function forcePlainHttp(req: IncomingMessage): void {
 	req.rawHeaders = raw;
 }
 
-function failRequest(res: ServerResponse, error: unknown): void {
+type OnError = (error: unknown) => void;
+
+function failRequest(res: ServerResponse, error: unknown, onError?: OnError): void {
 	console.error('desktop server: request handler failed', error);
 	if (res.headersSent) res.destroy();
 	else sendText(res, 500, 'Internal Server Error');
+	if (onError) void passOn(error, onError);
+}
+
+/**
+ * Calls onError at once, inside the caller's turn. Async only for the await: a callback
+ * typed void may still return a promise, and its rejection has to land in the catch too.
+ */
+async function passOn(error: unknown, onError: OnError): Promise<void> {
+	try {
+		await onError(error);
+	} catch {
+		// Dropped on purpose. The request is already logged and answered, and a broken
+		// reporter must not change that: not by an unhandled rejection, and not by a log
+		// line, since its message could hold private data.
+	}
 }
 
 export type DesktopServerOptions = {
 	handler: NodeHandler;
 	/** This launch's session secret (session-gate.ts createSessionSecret). */
 	secret: string;
+	/**
+	 * Gets the error itself, once, when the handler throws or rejects, after the failure
+	 * has been logged and answered. Whatever it does, throwing included, changes nothing.
+	 * Errors inside routes never get here: Kit answers those and calls handleError, and
+	 * adapter-node logs and answers whatever escapes Kit.
+	 */
+	onError?: OnError;
 };
 
 /**
@@ -94,7 +119,8 @@ export type DesktopServerOptions = {
  */
 export function startDesktopServer({
 	handler,
-	secret
+	secret,
+	onError
 }: DesktopServerOptions): Promise<DesktopServer> {
 	if (typeof secret !== 'string' || secret.length === 0) {
 		return Promise.reject(new Error('startDesktopServer: a session secret is required'));
@@ -117,9 +143,11 @@ export function startDesktopServer({
 		};
 		try {
 			const result = handler(req, res, next);
-			if (result instanceof Promise) result.catch((error: unknown) => failRequest(res, error));
+			if (result instanceof Promise) {
+				result.catch((error: unknown) => failRequest(res, error, onError));
+			}
 		} catch (error) {
-			failRequest(res, error);
+			failRequest(res, error, onError);
 		}
 	});
 
@@ -146,6 +174,8 @@ export function startDesktopServer({
 export type ServerBridges = {
 	/** Published on the notify bridge, where the server's desktop driver finds it. */
 	notifier: DesktopNotifier;
+	/** Published on the report bridge, where the server's error reports find it. */
+	reports?: ReportBridge;
 };
 
 /** The server's alerts key variable: main drops it once the handler has loaded. */
@@ -160,7 +190,8 @@ const ALERTS_KEY_ENV = 'ALERTS_ENCRYPTION_KEY';
  *
  * The notifier is published before the import too (decision notify_bridge): the
  * server's startup decides whether to register the desktop driver by whether one is
- * there, so one published after the import would never be seen.
+ * there, so one published after the import would never be seen. So is the report
+ * bridge, when there is one: the startup can already fail in ways worth reporting.
  *
  * Once the import settles, whether it resolved or threw, ALERTS_ENCRYPTION_KEY is
  * deleted from process.env (SEC-11): Kit's init hook has taken the key by then, and
@@ -171,7 +202,7 @@ export async function loadAdapterHandler(
 	env: Record<string, string>,
 	moduleUrl: string,
 	appRoot: string,
-	{ notifier }: ServerBridges
+	{ notifier, reports }: ServerBridges
 ): Promise<NodeHandler> {
 	for (const name of Object.keys(process.env)) {
 		if (!(name in env)) delete process.env[name];
@@ -179,6 +210,7 @@ export async function loadAdapterHandler(
 	Object.assign(process.env, env);
 	process.chdir(appRoot);
 	publishNotifier(notifier);
+	if (reports) publishReportBridge(reports);
 	let mod: { handler?: unknown };
 	try {
 		mod = (await import(/* @vite-ignore */ moduleUrl)) as { handler?: unknown };

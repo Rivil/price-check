@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createTestDb, MIGRATIONS_FOLDER, type TestDb } from '../testing/test-db.ts';
+import { ADAPTER_STAGES } from '../shops/types.ts';
 import { createDb, type Db } from './client.ts';
 import { migrateDb } from './migrate.ts';
 import { checkFailure, watch } from './schema.ts';
@@ -47,6 +48,27 @@ describe('check_failure table', () => {
 
 		await h.db.delete(watch).where(eq(watch.id, 'w2'));
 		expect(await h.db.select().from(checkFailure)).toEqual([]);
+	});
+
+	it('stage', async () => {
+		await h.db
+			.insert(checkFailure)
+			.values([
+				{ ...failure('f0', 'w1') },
+				...ADAPTER_STAGES.map((stage) => ({ ...failure(`f-${stage}`, 'w1'), stage }))
+			]);
+
+		const rows = await h.db
+			.select({ id: checkFailure.id, stage: checkFailure.stage })
+			.from(checkFailure);
+		expect(Object.fromEntries(rows.map((row) => [row.id, row.stage]))).toEqual({
+			f0: null,
+			...Object.fromEntries(ADAPTER_STAGES.map((stage) => [`f-${stage}`, stage]))
+		});
+
+		// @ts-expect-error -- the stage is sent in reports, so free text must not compile
+		const freeText: typeof checkFailure.$inferInsert = { ...failure('f1', 'w1'), stage: 'oops' };
+		expect(freeText.stage).toBe('oops');
 	});
 
 	it('required', async () => {
@@ -128,7 +150,9 @@ describe('0006 backfill', () => {
 				watchId: 'failing',
 				reason: 'blocked',
 				message: 'captcha page',
-				checkedAt: CHECKED_AT
+				checkedAt: CHECKED_AT,
+				// Recorded before stages existed: not known, so not guessed.
+				stage: null
 			}
 		]);
 	});

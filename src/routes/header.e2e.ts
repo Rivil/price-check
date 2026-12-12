@@ -5,12 +5,15 @@ import { SEEDED_WATCHES } from '../../e2e/accounts.ts';
 // never touch a watch or reach amazon.co.uk (r-01).
 
 const SOURCE_URL = 'https://github.com/Rivil/price-check';
+/** The header's links, in order. */
+const LINKS = ['Watchlist', 'Alerts', 'Settings'];
 
 /** Every page shape, the status it answers with, and which header link it marks current. */
 const PAGES: { path: string; status: number; current: string | null }[] = [
 	{ path: '/', status: 200, current: 'Watchlist' },
 	{ path: `/watches/${SEEDED_WATCHES.layoutAtTarget.id}`, status: 200, current: null },
 	{ path: '/account/alerts', status: 200, current: 'Alerts' },
+	{ path: '/settings', status: 200, current: 'Settings' },
 	// The 404 page renders inside the root layout, so it carries the header and footer too.
 	{ path: '/no-such-page', status: 404, current: null }
 ];
@@ -26,7 +29,8 @@ test('nav on every page', async ({ page }) => {
 	for (const { path, status } of PAGES) {
 		await open(page, path, status);
 		const nav = mainNav(page);
-		for (const name of ['Watchlist', 'Alerts']) {
+		await expect(nav.getByRole('link'), path).toHaveText(LINKS);
+		for (const name of LINKS) {
 			await expect(page.getByRole('link', { name, exact: true }), `${path} ${name}`).toHaveCount(1);
 			await expect(nav.getByRole('link', { name, exact: true }), `${path} ${name}`).toHaveCount(1);
 		}
@@ -94,9 +98,31 @@ test('current link', async ({ browser }) => {
 	}
 });
 
+test('link target size', async ({ page }) => {
+	// WCAG 2.5.8: at least 24 by 24 CSS px, in the wide header and in the wrapped one.
+	const MIN = 24;
+	for (const viewport of [1280, 320]) {
+		await page.setViewportSize({ width: viewport, height: 800 });
+		for (const { path, status } of PAGES) {
+			await open(page, path, status);
+			const sizes = await page.locator('header a').evaluateAll((links) =>
+				links.map((a) => {
+					const { width, height } = a.getBoundingClientRect();
+					return { name: a.textContent, width, height };
+				})
+			);
+			expect(sizes.length, 'header has links').toBe(LINKS.length);
+			const small = sizes
+				.filter((link) => link.width < MIN || link.height < MIN)
+				.map((link) => `${link.name} is ${link.width} x ${link.height}`);
+			expect(small, `${path} at ${viewport}px`).toEqual([]);
+		}
+	}
+});
+
 test('no toggle', async ({ page }) => {
 	await open(page, '/', 200);
 	// No buttons at all: links wrap, nothing is hidden behind a menu (phone_nav).
 	await expect(mainNav(page).getByRole('button')).toHaveCount(0);
-	await expect(mainNav(page).getByRole('link')).toHaveCount(2);
+	await expect(mainNav(page).getByRole('link')).toHaveCount(LINKS.length);
 });

@@ -311,7 +311,12 @@ describe('watch page', () => {
 		expect(state.checkUrl).toHaveBeenCalledOnce();
 
 		// A failed check reports checked: false and keeps the price.
-		state.checkUrl.mockResolvedValue({ ok: false, reason: 'blocked', message: 'captcha' });
+		state.checkUrl.mockResolvedValue({
+			ok: false,
+			reason: 'blocked',
+			message: 'captcha',
+			stage: 'wall'
+		});
 		expect(await actions.check!(event('a2'))).toEqual({ checked: false });
 
 		expect(await status(() => actions.check!(event('missing')))).toBe('404 No such watch');

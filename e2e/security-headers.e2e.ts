@@ -75,3 +75,18 @@ test('the favicon is a file, not a data: URI img-src would block', async ({ requ
 	const file = await request.get(new URL(href!, res.url()).toString());
 	expect(file.status(), href).toBe(200);
 });
+
+// This server runs outside the app, so there is no report bridge and nothing to save.
+test('the diagnostics download is a 404 outside the app, with its headers', async ({ request }) => {
+	for (const method of ['GET', 'HEAD']) {
+		const res = await request.fetch('/reports/diagnostics', { method, maxRedirects: 0 });
+		expect(res.status(), method).toBe(404);
+		expect(res.headers()['x-frame-options'], method).toBe('DENY');
+		expect(res.headers()['x-content-type-options'], method).toBe('nosniff');
+		expect(res.headers()['cache-control'], method).toBe('no-store');
+		expect(res.headers()['content-disposition'], method).toBeUndefined();
+		// The endpoint's own answer, not the page an unknown path gets.
+		expect(res.headers()['content-type'], method).toBe('text/plain; charset=utf-8');
+		expect(await res.text(), method).toBe(method === 'GET' ? 'Not Found' : '');
+	}
+});

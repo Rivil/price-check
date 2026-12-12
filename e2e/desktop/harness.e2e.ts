@@ -11,12 +11,21 @@
 // Symbol.for('price-check.updater') handle.
 // rawRequest's timeoutMs gives up on a server that accepts and never answers, so the
 // packaged update test reports a hung relaunch instead of running out its own timeout.
+// Error reports (07-error-reporting c-1, c-13): the report override reaches the app only
+// when a launch asks for it, only for 127.0.0.1, and main drops it from its env once
+// read. Nothing starts when a real report address could be in the build: with
+// PRICE_CHECK_REPORT_ADDRESS set, or with an address in the bundle, shown on a temp
+// bundle that build:desktop makes with a made-up loopback address. No refusal quotes
+// the value, and no test here prints one: they are compared as booleans.
+import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo, Socket } from 'node:net';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { REPORT_ADDRESS_SHAPE } from '../../src/desktop/report-address.ts';
 import { databaseUrl } from '../../src/desktop/server-env.ts';
+import { startReportServer, type ReportServer } from '../../src/desktop/testing/report-server.ts';
 import {
 	DB_FILE_NAME,
 	desktopEnv,
@@ -25,12 +34,16 @@ import {
 	INHERITED_ENV,
 	KEY_FILE_NAME,
 	launchDesktop,
+	MAIN_JS,
 	makeTempDir,
 	rawRequest,
 	REPO_ROOT,
+	REPORT_ADDRESS_ENV,
+	REPORT_OVERRIDE_ENV,
 	seedWatches,
 	treeKillCommand,
-	type DesktopApp
+	type DesktopApp,
+	type LaunchOptions
 } from './launch.ts';
 
 const PARENT_ENV = {
@@ -88,7 +101,9 @@ test('launcher env', async () => {
 			...INHERITED_ENV,
 			'PRICE_CHECK_USER_DATA',
 			'XDG_CONFIG_HOME',
-			'SCHEDULER_DISABLED'
+			'SCHEDULER_DISABLED',
+			// Only with reportAddress; see 'a report address reaches main and stops there'.
+			REPORT_OVERRIDE_ENV
 		]);
 		for (const name of Object.keys(desktop.env)) expect(allowed, name).toContain(name);
 		expect(desktop.env.PRICE_CHECK_USER_DATA).toBe(userData);
@@ -100,6 +115,13 @@ test('launcher env', async () => {
 		expect(desktopEnv({ userData, configHome, notify: 'unsupported' })[E2E_NOTIFY_ENV]).toBe(
 			'unsupported'
 		);
+		// No reportAddress: the app has no report address, and the build variable never
+		// goes to it whatever this process holds.
+		expect(Object.keys(desktop.env)).not.toContain(REPORT_OVERRIDE_ENV);
+		expect(Object.keys(desktop.env)).not.toContain(REPORT_ADDRESS_ENV);
+		const address = loopbackAddress(9);
+		const withAddress = desktopEnv({ userData, configHome, reportAddress: address });
+		expect(withAddress[REPORT_OVERRIDE_ENV] === address, 'the override is the address').toBe(true);
 		// What electron.launch got: the app path with no trailing separator.
 		expect(desktop.args).toEqual(electronArgs());
 		for (const arg of desktop.args) expect(arg).not.toMatch(/[\\/]$/);
@@ -249,5 +271,149 @@ test('an unpackaged launch builds no updater', async () => {
 		expect(main).toEqual({ isPackaged: false, hasHandle: false });
 	} finally {
 		await desktop?.close();
+	}
+});
+
+/** A made-up report address: built here, so no key-shaped text is in the source. */
+function loopbackAddress(port: number, host = '127.0.0.1'): string {
+	return `http://${'0f'.repeat(16)}@${host}:${port}/1`;
+}
+
+/** Whether `text` quotes `value` or its key: a boolean, so neither is ever printed. */
+function quotes(text: string, value: string): boolean {
+	return text.includes(value) || text.includes('0f'.repeat(16));
+}
+
+/**
+ * The message a refused launch throws. Fails if the app launched instead, after quitting
+ * it: never with the launched app as the failure's value, which holds its env.
+ */
+async function refusal(options: LaunchOptions): Promise<string> {
+	const outcome = await launchDesktop(options).then(
+		async (desktop) => {
+			await desktop.close();
+			return null;
+		},
+		(error: unknown) => (error instanceof Error ? error.message : String(error))
+	);
+	expect(outcome === null, 'the launch went ahead').toBe(false);
+	return outcome ?? '';
+}
+
+test('a report address reaches main and stops there', async () => {
+	let server: ReportServer | undefined;
+	let desktop: DesktopApp | undefined;
+	try {
+		server = await startReportServer();
+		desktop = await launchDesktop({ reportAddress: server.address });
+		expect(desktop.env[REPORT_OVERRIDE_ENV] === server.address, 'handed to Electron').toBe(true);
+
+		// Main read it and deleted it before the server's env was built from its own.
+		const env = await mainEnv(desktop);
+		expect(Object.keys(env)).not.toContain(REPORT_OVERRIDE_ENV);
+		expect(Object.keys(env)).not.toContain(REPORT_ADDRESS_ENV);
+		// The app took it: it has an address, so it asks.
+		const status = await desktop.app.evaluate(() => {
+			// The bridge main publishes for the server (src/lib/server/report-bridge.ts).
+			const bridge = (globalThis as Record<symbol, { status(): unknown } | undefined>)[
+				Symbol.for('price-check.reports')
+			];
+			return bridge?.status() ?? null;
+		});
+		expect(status).toEqual({ available: true, answer: 'unset' });
+
+		// Unanswered and nothing went wrong: nothing was sent, up to the end of the process.
+		await desktop.close();
+		desktop = undefined;
+		await server.settled();
+		expect(server.connections.length).toBe(0);
+	} finally {
+		await desktop?.close();
+		await server?.close();
+	}
+});
+
+test('the launcher refuses a report address not on 127.0.0.1', async () => {
+	const userData = makeTempDir('refused-address');
+	try {
+		for (const address of [
+			loopbackAddress(9, 'report.e2e.invalid'),
+			loopbackAddress(9, 'localhost'),
+			loopbackAddress(9, '127.0.0.2'),
+			loopbackAddress(9, '[::1]'),
+			`https://${'0f'.repeat(16)}@report.e2e.invalid/1`,
+			'no-address-here'
+		]) {
+			const message = await refusal({ userData, reportAddress: address });
+			expect(quotes(message, address), 'the refusal quotes the address').toBe(false);
+			expect(message).toContain(`reportAddress (${REPORT_OVERRIDE_ENV})`);
+			// Electron never ran: it would have written the alerts key on first launch.
+			expect(existsSync(join(userData, KEY_FILE_NAME)), 'Electron ran').toBe(false);
+		}
+	} finally {
+		rmSync(userData, { recursive: true, force: true });
+	}
+});
+
+test('the launcher refuses to start with the build variable set', async () => {
+	const userData = makeTempDir('refused-build-env');
+	// Made up, and no address: the variable being set is enough.
+	const value = 'harness-build-variable-value';
+	try {
+		for (const reportAddress of [undefined, loopbackAddress(9)]) {
+			const message = await withParentEnv({ [REPORT_ADDRESS_ENV]: value }, () =>
+				refusal({ userData, reportAddress })
+			);
+			expect(quotes(message, value), 'the refusal quotes the value').toBe(false);
+			expect(message).toContain(`${REPORT_ADDRESS_ENV} is set`);
+			expect(existsSync(join(userData, KEY_FILE_NAME)), 'Electron ran').toBe(false);
+		}
+	} finally {
+		rmSync(userData, { recursive: true, force: true });
+	}
+});
+
+/** Runs build:desktop to `outfile` with `address` in its env (never in argv), as a release does. */
+function buildWithAddress(outfile: string, address: string): Promise<void> {
+	return new Promise((done, fail) => {
+		execFile(
+			process.execPath,
+			[join(REPO_ROOT, 'scripts', 'build-desktop.ts'), '--outfile', outfile],
+			{
+				cwd: REPO_ROOT,
+				env: { ...process.env, [REPORT_ADDRESS_ENV]: address },
+				windowsHide: true
+			},
+			// build:desktop prints no part of the address (scripts/build-desktop.ts).
+			(error, _stdout, stderr) => {
+				if (error) fail(new Error(`build:desktop failed (exit ${error.code}):\n${stderr}`));
+				else done();
+			}
+		);
+	});
+}
+
+test('the launcher refuses a bundle that holds a report address', async () => {
+	test.slow(); // Two esbuild passes in a child process before the launch is refused.
+	const userData = makeTempDir('refused-bundle');
+	const out = makeTempDir('refused-bundle-out');
+	const bundle = join(out, 'main.js');
+	const address = loopbackAddress(9);
+	try {
+		await buildWithAddress(bundle, address);
+		// The case is real: the address went into this bundle, and the shape finds it.
+		expect(REPORT_ADDRESS_SHAPE.test(readFileSync(bundle, 'utf8')), 'address in bundle').toBe(true);
+
+		const message = await refusal({ userData, bundle });
+		expect(quotes(message, address), 'the refusal quotes the address').toBe(false);
+		expect(message).toContain(`${bundle} holds a report address`);
+		expect(existsSync(join(userData, KEY_FILE_NAME)), 'Electron ran').toBe(false);
+
+		// The suite's own bundle has none: every other launch here runs it.
+		expect(REPORT_ADDRESS_SHAPE.test(readFileSync(MAIN_JS, 'utf8')), 'address in MAIN_JS').toBe(
+			false
+		);
+	} finally {
+		for (const dir of [userData, out]) rmSync(dir, { recursive: true, force: true });
 	}
 });

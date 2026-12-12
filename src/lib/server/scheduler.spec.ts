@@ -6,11 +6,18 @@ import { dueWatches, type DueWatch } from './checks.ts';
 import { watch } from './db/schema.ts';
 import { saveChannel } from './alerts/channels.ts';
 import { setAlertsKey } from './alerts/crypto.ts';
+import type { Db } from './db/client.ts';
+import { publishReportBridge, type ReportBridge } from './report-bridge.ts';
 import { STOP_DRAIN_MS, TICK_MS, createScheduler, startScheduler } from './scheduler.ts';
 import type { CheckResult } from './shops/types.ts';
 import { createTestDb, type TestDb } from './testing/test-db.ts';
 
-const w = (id: string): DueWatch => ({ id, canonicalUrl: `https://www.amazon.co.uk/dp/${id}` });
+const w = (id: string): DueWatch => ({
+	id,
+	shop: 'amazon-uk',
+	productId: `B0${id.toUpperCase()}`.padEnd(10, '0'),
+	canonicalUrl: `https://www.amazon.co.uk/dp/${id}`
+});
 
 /** A promise plus the function that settles it. */
 function deferred() {
@@ -59,6 +66,78 @@ describe('createScheduler', () => {
 		);
 		// The next tick runs again.
 		expect(scheduler.tick()).not.toBeNull();
+	});
+
+	it('onError gets a thrown check error once, and the next watch is still checked', async () => {
+		const boom = new Error('boom');
+		const checked: string[] = [];
+		const onError = vi.fn();
+		await createScheduler({
+			due: async () => [w('a'), w('b'), w('c')],
+			checkOne: async (watch) => {
+				checked.push(watch.id);
+				if (watch.id === 'b') throw boom;
+			},
+			log: vi.fn(),
+			onError
+		}).tick();
+
+		expect(checked).toEqual(['a', 'b', 'c']);
+		expect(onError.mock.calls).toEqual([[boom]]);
+		expect(onError.mock.calls[0][0]).toBe(boom);
+	});
+
+	it('onError gets a failed pass once, and the next tick runs', async () => {
+		const down = new Error('db down');
+		const due = vi
+			.fn<() => Promise<DueWatch[]>>()
+			.mockRejectedValueOnce(down)
+			.mockResolvedValue([]);
+		const onError = vi.fn();
+		const scheduler = createScheduler({ due, checkOne: vi.fn(), log: vi.fn(), onError });
+
+		await scheduler.tick();
+		expect(onError.mock.calls).toEqual([[down]]);
+		expect(onError.mock.calls[0][0]).toBe(down);
+
+		await scheduler.tick();
+		expect(due).toHaveBeenCalledTimes(2);
+		expect(onError).toHaveBeenCalledOnce();
+	});
+
+	it('a throwing onError stops neither the pass nor the next tick', async () => {
+		const checked: string[] = [];
+		const log = vi.fn();
+		const onError = vi.fn(() => {
+			throw new Error('report broke');
+		});
+		const due = vi
+			.fn<() => Promise<DueWatch[]>>()
+			.mockResolvedValueOnce([w('a'), w('b')])
+			.mockRejectedValueOnce(new Error('db down'))
+			.mockResolvedValue([w('c')]);
+		const scheduler = createScheduler({
+			due,
+			checkOne: async (watch) => {
+				checked.push(watch.id);
+				if (watch.id === 'a') throw new Error('boom');
+			},
+			log,
+			onError
+		});
+
+		await expect(scheduler.tick()).resolves.toBeUndefined();
+		expect(checked).toEqual(['a', 'b']);
+		await expect(scheduler.tick()).resolves.toBeUndefined();
+		await expect(scheduler.tick()).resolves.toBeUndefined();
+		expect(checked).toEqual(['a', 'b', 'c']);
+
+		// One call and one line per failure, and no line about onError's own.
+		expect(onError).toHaveBeenCalledTimes(2);
+		expect(log.mock.calls).toEqual([
+			[expect.stringMatching(/^check of watch a failed: Error\n {4}at /)],
+			[expect.stringMatching(/^pass failed: Error\n {4}at /)]
+		]);
 	});
 
 	it('default log', async () => {
@@ -335,10 +414,12 @@ describe('createScheduler', () => {
 
 	it('stop gives up on a pass that never settles', async () => {
 		const log = vi.fn();
+		const onError = vi.fn();
 		const scheduler = createScheduler({
 			due: async () => [w('a')],
 			checkOne: () => new Promise(() => {}),
-			log
+			log,
+			onError
 		});
 		scheduler.start();
 		await vi.advanceTimersByTimeAsync(0);
@@ -355,6 +436,8 @@ describe('createScheduler', () => {
 		expect(log).toHaveBeenCalledExactlyOnceWith(
 			'stop: the pass in flight did not finish within 1000ms'
 		);
+		// A slow pass is not an error: there is nothing to report.
+		expect(onError).not.toHaveBeenCalled();
 	});
 
 	it('stop waits STOP_DRAIN_MS by default', async () => {
@@ -479,7 +562,8 @@ describe('startScheduler', () => {
 		const check = vi.fn(async (): Promise<CheckResult> => ({
 			ok: false,
 			reason: 'blocked',
-			message: 'x'
+			message: 'x',
+			stage: 'wall'
 		}));
 
 		// 4h interval: only the watch checked 5h ago is due.
@@ -546,6 +630,90 @@ describe('startScheduler alerts', () => {
 		const [target, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
 		expect(target).toBe('https://ntfy.sh/');
 		expect(JSON.parse(String(init.body))).toMatchObject({ topic: 'sched-topic' });
+	});
+});
+
+describe('startScheduler reports', () => {
+	const KEY = Symbol.for('price-check.reports');
+	let h: TestDb;
+	let consoleError: ReturnType<typeof vi.spyOn>;
+	const reported = vi.fn<ReportBridge['reportError']>();
+
+	beforeEach(async () => {
+		h = await createTestDb();
+		vi.useFakeTimers({
+			now: new Date('2026-11-02T12:00:00Z'),
+			toFake: ['setInterval', 'clearInterval', 'Date']
+		});
+		consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+		reported.mockReset();
+		publishReportBridge({
+			status: () => ({ available: true, answer: 'yes' }),
+			setAnswer: async () => true,
+			reportError: reported,
+			checkSettled: () => {},
+			diagnostics: () => '{}'
+		});
+	});
+	afterEach(() => {
+		delete (globalThis as { [KEY]?: unknown })[KEY];
+		consoleError.mockRestore();
+		vi.useRealTimers();
+		h.dispose();
+	});
+
+	it('a check that throws', async () => {
+		for (const id of ['a', 'b']) {
+			await h.db.insert(watch).values({
+				id,
+				shop: 'amazon-uk',
+				productId: `B0${id.toUpperCase()}`.padEnd(10, '0'),
+				canonicalUrl: `https://www.amazon.co.uk/dp/${id}`
+			});
+		}
+		const boom = new TypeError('boom');
+		const check = vi
+			.fn<(url: string) => Promise<CheckResult>>()
+			.mockRejectedValueOnce(boom)
+			.mockResolvedValue({ ok: false, reason: 'not_found', message: 'x', stage: 'request' });
+
+		const controls = startScheduler({ db: h.db, check, env: {}, building: false });
+		await controls?.stop();
+
+		expect(check.mock.calls).toEqual([
+			['https://www.amazon.co.uk/dp/a'],
+			['https://www.amazon.co.uk/dp/b']
+		]);
+		expect(reported.mock.calls).toEqual([['scheduler', boom]]);
+		expect(reported.mock.calls[0][1]).toBe(boom);
+		expect(consoleError.mock.calls).toEqual([
+			[expect.stringMatching(/^\[scheduler\] check of watch a failed: TypeError\n {4}at /)]
+		]);
+	});
+
+	it('a due query that fails', async () => {
+		const down = new RangeError('db down');
+		// The real db, except that its first query fails.
+		const select = vi.fn(h.db.select.bind(h.db)).mockImplementationOnce(() => {
+			throw down;
+		});
+		const db = new Proxy(h.db, {
+			get: (target, key) => (key === 'select' ? select : Reflect.get(target, key))
+		}) as Db;
+
+		const controls = startScheduler({ db, check: vi.fn(), env: {}, building: false });
+		await vi.waitFor(() => expect(reported).toHaveBeenCalled());
+		expect(select).toHaveBeenCalledOnce();
+
+		await vi.advanceTimersByTimeAsync(TICK_MS);
+		expect(select).toHaveBeenCalledTimes(2);
+		await controls?.stop();
+
+		expect(reported.mock.calls).toEqual([['scheduler', down]]);
+		expect(reported.mock.calls[0][1]).toBe(down);
+		expect(consoleError.mock.calls).toEqual([
+			[expect.stringMatching(/^\[scheduler\] pass failed: RangeError\n {4}at /)]
+		]);
 	});
 });
 

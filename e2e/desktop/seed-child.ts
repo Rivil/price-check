@@ -13,10 +13,12 @@
 //   urls                          prints every watch's canonical URL as a JSON array
 //   v015      {key, smtp}         a v0.1.5 install: migrates, saves an SMTP channel
 //                                 sealed under `key` (base64), writes alerts.key raw
+//   drop      {table}             drops one table, while the app may hold the DB open:
+//                                 report-sources.e2e makes the server fail with it
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { asc, inArray } from 'drizzle-orm';
+import { asc, inArray, sql } from 'drizzle-orm';
 import { createDb } from '../../src/lib/server/db/client.ts';
 import { migrateDb, migrationsFolder } from '../../src/lib/server/db/migrate.ts';
 import { notifyChannel, watch } from '../../src/lib/server/db/schema.ts';
@@ -25,7 +27,7 @@ import { DB_FILE_NAME, KEY_FILE_NAME } from '../../src/desktop/app-paths.ts';
 import { databaseUrl } from '../../src/desktop/server-env.ts';
 
 const REPO_ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const OPS = ['insert', 'age', 'snapshot', 'urls', 'v015'] as const;
+const OPS = ['insert', 'age', 'snapshot', 'urls', 'v015', 'drop'] as const;
 type Op = (typeof OPS)[number];
 
 const [op, userData, payload] = process.argv.slice(2);
@@ -92,6 +94,15 @@ try {
 			if (!saved.ok) throw new Error(`seed-child v015: SMTP channel refused: ${saved.message}`);
 			// v0.1.5 wrote the key as plain base64, owner-only.
 			writeFileSync(join(userData, KEY_FILE_NAME), key.toString('base64'), { mode: 0o600 });
+			break;
+		}
+		case 'drop': {
+			// A name only: it is put into the statement as it stands.
+			const { table } = parsed(
+				(v): v is { table: string } =>
+					isRecord(v) && typeof v.table === 'string' && /^[a-z_]+$/.test(v.table)
+			);
+			await db.run(sql.raw(`DROP TABLE ${table}`));
 			break;
 		}
 		case 'urls': {

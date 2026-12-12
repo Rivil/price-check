@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
+import ts from 'typescript';
 import {
 	CHECK_COOLDOWN_MS,
 	COOLDOWN_MESSAGE,
@@ -13,12 +14,24 @@ import {
 	type CheckDeps
 } from './checks.ts';
 import { checkFailure, pricePoint, watch } from './db/schema.ts';
-import { failure, type CheckResult, type FailureReason } from './shops/types.ts';
+import { publishReportBridge, type ReportBridge } from './report-bridge.ts';
+import { failure, type AdapterStage, type CheckResult, type FailureReason } from './shops/types.ts';
 import { createTestDb, type TestDb } from './testing/test-db.ts';
 
 const HOUR = 60 * 60 * 1000;
 const NOW = new Date('2026-11-02T12:00:00.000Z');
 const ago = (ms: number) => new Date(NOW.getTime() - ms);
+
+/** Where each kind of failure usually happens, for the fake failures below. */
+const STAGES: Record<FailureReason, AdapterStage> = {
+	unsupported: 'url',
+	blocked: 'wall',
+	unavailable: 'offer',
+	variant_required: 'offer',
+	parse_failed: 'parse',
+	not_found: 'request',
+	fetch_failed: 'request'
+};
 
 let h: TestDb;
 let ids = 0;
@@ -37,11 +50,22 @@ function ok(pricePence = 1999, extra: Partial<CheckResult> = {}): CheckResult {
 	} as CheckResult;
 }
 
+/** The product id addWatchRow gives a watch. */
+const productIdOf = (id: string) => `B0${id.padEnd(8, '0')}`.slice(0, 10);
+
+/** The due-watch view of a row from addWatchRow, as dueWatches selects it. */
+const dueOf = (id: string) => ({
+	id,
+	shop: 'amazon-uk',
+	productId: productIdOf(id),
+	canonicalUrl: `https://www.amazon.co.uk/dp/${id}`
+});
+
 async function addWatchRow(id: string, fields: Partial<typeof watch.$inferInsert> = {}) {
 	await h.db.insert(watch).values({
 		id,
 		shop: 'amazon-uk',
-		productId: `B0${id.padEnd(8, '0')}`.slice(0, 10),
+		productId: productIdOf(id),
 		canonicalUrl: `https://www.amazon.co.uk/dp/${id}`,
 		title: 'Old Title',
 		imageUrl: 'https://img.example/old.jpg',
@@ -102,7 +126,13 @@ describe('recordCheck', () => {
 		for (const reason of reasons) {
 			await addWatchRow(reason, { lastCheckedAt: ago(HOUR) });
 
-			await recordCheck(h.db, reason, failure(reason, `${reason} message`), NOW, newId);
+			await recordCheck(
+				h.db,
+				reason,
+				failure(reason, `${reason} message`, STAGES[reason]),
+				NOW,
+				newId
+			);
 
 			expect(await stored(reason), reason).toMatchObject({
 				title: 'Old Title',
@@ -119,13 +149,40 @@ describe('recordCheck', () => {
 	it('failure recorded', async () => {
 		await addWatchRow('w1');
 
-		await recordCheck(h.db, 'w1', failure('blocked', 'captcha'), NOW, newId);
+		await recordCheck(h.db, 'w1', failure('blocked', 'captcha', 'wall'), NOW, newId);
 
 		const { lastCheckedAt } = await stored('w1');
 		expect(lastCheckedAt).toEqual(NOW);
 		expect(await failures('w1')).toEqual([
-			{ id: 'p1', watchId: 'w1', reason: 'blocked', message: 'captcha', checkedAt: lastCheckedAt }
+			{
+				id: 'p1',
+				watchId: 'w1',
+				reason: 'blocked',
+				message: 'captcha',
+				checkedAt: lastCheckedAt,
+				stage: 'wall'
+			}
 		]);
+	});
+
+	it('records the stage', async () => {
+		for (const reason of Object.keys(STAGES) as FailureReason[]) {
+			await addWatchRow(reason);
+			// The kind's usual stage, then one usual for no kind: the stage is the
+			// check's own, never worked out from the reason.
+			for (const stage of [STAGES[reason], 'adapter'] as const) {
+				const id = newId();
+				await recordCheck(h.db, reason, failure(reason, 'message', stage), NOW, () => id);
+
+				expect(
+					await h.db
+						.select({ reason: checkFailure.reason, stage: checkFailure.stage })
+						.from(checkFailure)
+						.where(eq(checkFailure.id, id)),
+					`${reason} in ${stage}`
+				).toEqual([{ reason, stage }]);
+			}
+		}
 	});
 
 	it('consecutive failures', async () => {
@@ -133,7 +190,7 @@ describe('recordCheck', () => {
 
 		// The same reason and message each time: every one is still its own row.
 		for (const at of [ago(3 * HOUR), ago(2 * HOUR), ago(1 * HOUR)]) {
-			await recordCheck(h.db, 'w1', failure('blocked', 'captcha'), at, newId);
+			await recordCheck(h.db, 'w1', failure('blocked', 'captcha', 'wall'), at, newId);
 		}
 
 		expect(await failureHistory(h.db, 'w1')).toEqual([
@@ -145,7 +202,7 @@ describe('recordCheck', () => {
 
 	it('success keeps failures', async () => {
 		await addWatchRow('w1');
-		await recordCheck(h.db, 'w1', failure('blocked', 'captcha'), ago(HOUR), newId);
+		await recordCheck(h.db, 'w1', failure('blocked', 'captcha', 'wall'), ago(HOUR), newId);
 		const before = await failures('w1');
 		expect(before).toHaveLength(1);
 
@@ -157,11 +214,17 @@ describe('recordCheck', () => {
 
 	it('atomic', async () => {
 		await addWatchRow('w1');
-		await recordCheck(h.db, 'w1', failure('blocked', 'captcha'), ago(HOUR), () => 'same-id');
+		await recordCheck(
+			h.db,
+			'w1',
+			failure('blocked', 'captcha', 'wall'),
+			ago(HOUR),
+			() => 'same-id'
+		);
 		const before = await stored('w1');
 
 		await expect(
-			recordCheck(h.db, 'w1', failure('unavailable', 'gone'), NOW, () => 'same-id')
+			recordCheck(h.db, 'w1', failure('unavailable', 'gone', 'offer'), NOW, () => 'same-id')
 		).rejects.toThrow();
 
 		expect(await stored('w1')).toEqual(before);
@@ -174,7 +237,7 @@ describe('recordCheck', () => {
 		await addWatchRow('w2');
 
 		await recordCheck(h.db, 'w1', ok(1000), NOW, newId);
-		await recordCheck(h.db, 'w1', failure('blocked', 'captcha'), NOW, newId);
+		await recordCheck(h.db, 'w1', failure('blocked', 'captcha', 'wall'), NOW, newId);
 
 		expect(await stored('w2')).toMatchObject({
 			pricePence: 2500,
@@ -197,7 +260,7 @@ describe('dueWatches', () => {
 		const due = await dueWatches(h.db, NOW, 6 * HOUR);
 
 		expect(due.map((w) => w.id)).toEqual(['never1', 'never2', 'older', 'old', 'edge']);
-		expect(due[0]).toEqual({ id: 'never1', canonicalUrl: 'https://www.amazon.co.uk/dp/never1' });
+		expect(due[0]).toEqual(dueOf('never1'));
 		// A longer interval excludes the edge watch.
 		expect((await dueWatches(h.db, NOW, 7 * HOUR)).map((w) => w.id)).not.toContain('edge');
 	});
@@ -222,11 +285,7 @@ describe('checkWatch', () => {
 		await addWatchRow('w1');
 		const check = vi.fn<CheckDeps['check']>(async () => ok(1500));
 
-		const result = await checkWatch(
-			h.db,
-			{ id: 'w1', canonicalUrl: 'https://www.amazon.co.uk/dp/w1' },
-			{ check, now: () => NOW, newId }
-		);
+		const result = await checkWatch(h.db, dueOf('w1'), { check, now: () => NOW, newId });
 
 		expect(result).toEqual(ok(1500));
 		expect(check).toHaveBeenCalledExactlyOnceWith('https://www.amazon.co.uk/dp/w1');
@@ -238,7 +297,7 @@ describe('checkWatch', () => {
 		await addWatchRow('w1');
 		await addWatchRow('w2');
 		const afterSuccess = vi.fn(async () => {});
-		const due = (id: string) => ({ id, canonicalUrl: `https://www.amazon.co.uk/dp/${id}` });
+		const due = dueOf;
 
 		await checkWatch(h.db, due('w1'), {
 			check: async () => ok(),
@@ -250,7 +309,7 @@ describe('checkWatch', () => {
 
 		// A failed check: no call.
 		await checkWatch(h.db, due('w2'), {
-			check: async () => failure('blocked', 'captcha'),
+			check: async () => failure('blocked', 'captcha', 'wall'),
 			afterSuccess,
 			now: () => NOW
 		});
@@ -289,9 +348,9 @@ describe('checkWatch', () => {
 	it('after failure', async () => {
 		await addWatchRow('w1');
 		await addWatchRow('w2');
-		const blocked = failure('blocked', 'captcha');
+		const blocked = failure('blocked', 'captcha', 'wall');
 		const afterFailure = vi.fn(async () => {});
-		const due = (id: string) => ({ id, canonicalUrl: `https://www.amazon.co.uk/dp/${id}` });
+		const due = dueOf;
 
 		// Called once the failure is on record.
 		afterFailure.mockImplementationOnce(async () => {
@@ -342,11 +401,7 @@ describe('checkWatch', () => {
 		await addWatchRow('w1');
 		const before = Date.now();
 
-		await checkWatch(
-			h.db,
-			{ id: 'w1', canonicalUrl: 'https://www.amazon.co.uk/dp/w1' },
-			{ check: async () => ok() }
-		);
+		await checkWatch(h.db, dueOf('w1'), { check: async () => ok() });
 
 		const [point] = await points('w1');
 		expect(point.id).toMatch(
@@ -394,7 +449,7 @@ describe('checkNow', () => {
 
 	it('check now failure', async () => {
 		await addWatchRow('w1');
-		const check = vi.fn<CheckDeps['check']>(async () => failure('blocked', 'captcha'));
+		const check = vi.fn<CheckDeps['check']>(async () => failure('blocked', 'captcha', 'wall'));
 		const deps: CheckDeps = { check, now: () => NOW, newId };
 
 		expect(await checkNow(h.db, 'w1', deps)).toMatchObject({ kind: 'checked' });
@@ -438,7 +493,7 @@ describe('checkNow', () => {
 
 	it('failure starts the cooldown', async () => {
 		await addWatchRow('w1', { lastCheckedAt: ago(HOUR) });
-		const check = vi.fn<CheckDeps['check']>(async () => failure('blocked', 'captcha'));
+		const check = vi.fn<CheckDeps['check']>(async () => failure('blocked', 'captcha', 'wall'));
 		const at = (ms: number): CheckDeps => ({
 			check,
 			now: () => new Date(NOW.getTime() + ms),
@@ -510,6 +565,217 @@ describe('checkNow', () => {
 	});
 });
 
+describe('reports', () => {
+	const REPORTS_KEY = Symbol.for('price-check.reports');
+	/** Planted where a report must never look: the watch's title, URL and image, and the failure's message. */
+	const MARKER = 'MARKER-7f3a';
+	const marked = {
+		title: `${MARKER} title`,
+		imageUrl: `https://img.example/${MARKER}.jpg`
+	};
+
+	afterEach(() => {
+		delete (globalThis as { [REPORTS_KEY]?: unknown })[REPORTS_KEY];
+	});
+
+	/** Publishes a fake bridge, as main does before it loads the server. */
+	function publishFake(checkSettled: ReportBridge['checkSettled'] = () => {}) {
+		const bridge = {
+			status: vi.fn(() => ({ available: true, answer: 'yes' as const })),
+			setAnswer: vi.fn(async () => true),
+			reportError: vi.fn(),
+			checkSettled: vi.fn(checkSettled),
+			diagnostics: vi.fn(() => '{}')
+		} satisfies ReportBridge;
+		publishReportBridge(bridge);
+		return bridge;
+	}
+
+	/** A watch whose title, URL and image all carry the marker. */
+	async function addMarkedRow(id: string, fields: Partial<typeof watch.$inferInsert> = {}) {
+		await addWatchRow(id, {
+			...marked,
+			canonicalUrl: `https://www.amazon.co.uk/dp/${id}?${MARKER}`,
+			...fields
+		});
+	}
+
+	it('a scheduled check reports the watch, kind and stage once', async () => {
+		const reasons = Object.keys(STAGES) as FailureReason[];
+		for (const reason of reasons) await addMarkedRow(reason);
+		const bridge = publishFake();
+
+		for (const due of await dueWatches(h.db, NOW, 6 * HOUR)) {
+			const reason = due.id as FailureReason;
+			await checkWatch(h.db, due, {
+				check: async () => failure(reason, `${MARKER} ${reason}`, STAGES[reason]),
+				now: () => NOW,
+				newId
+			});
+		}
+
+		// Every kind reaches the bridge: dropping the four unreported ones is main's job.
+		expect(bridge.checkSettled.mock.calls).toEqual(
+			[...reasons].sort().map((reason) => [
+				{
+					ok: false,
+					watchId: reason,
+					shop: 'amazon-uk',
+					productId: productIdOf(reason),
+					reason,
+					stage: STAGES[reason]
+				}
+			])
+		);
+		expect(JSON.stringify(bridge.checkSettled.mock.calls)).not.toContain(MARKER);
+		expect(bridge.reportError).not.toHaveBeenCalled();
+	});
+
+	it('check now reports the watch, kind and stage once', async () => {
+		await addMarkedRow('w1', { shop: 'other-shop', productId: 'B0OWNPID01' });
+		const bridge = publishFake();
+
+		await checkNow(h.db, 'w1', {
+			check: async () => failure('parse_failed', `${MARKER} no price`, 'adapter'),
+			now: () => NOW,
+			newId
+		});
+
+		// The watch's own shop and id, and the stage the check gave, not the kind's usual one.
+		expect(bridge.checkSettled.mock.calls).toEqual([
+			[
+				{
+					ok: false,
+					watchId: 'w1',
+					shop: 'other-shop',
+					productId: 'B0OWNPID01',
+					reason: 'parse_failed',
+					stage: 'adapter'
+				}
+			]
+		]);
+		expect(JSON.stringify(bridge.checkSettled.mock.calls)).not.toContain(MARKER);
+
+		// A refusal is no check, and reports nothing.
+		await checkNow(h.db, 'w1', { check: async () => ok(), now: () => NOW, newId });
+		expect(bridge.checkSettled).toHaveBeenCalledOnce();
+	});
+
+	it('a success arrives as ok with the watch id only', async () => {
+		await addMarkedRow('w1');
+		await addMarkedRow('w2');
+		const bridge = publishFake();
+		const fresh = ok(1500, {
+			title: `${MARKER} fresh`,
+			imageUrl: `https://img.example/${MARKER}-fresh.jpg`,
+			canonicalUrl: `https://www.amazon.co.uk/dp/B0ABC12345?${MARKER}`
+		});
+
+		await checkWatch(h.db, dueOf('w1'), { check: async () => fresh, now: () => NOW, newId });
+		await checkNow(h.db, 'w2', { check: async () => fresh, now: () => NOW, newId });
+
+		expect(bridge.checkSettled.mock.calls).toEqual([
+			[{ ok: true, watchId: 'w1' }],
+			[{ ok: true, watchId: 'w2' }]
+		]);
+		expect(JSON.stringify(bridge.checkSettled.mock.calls)).not.toContain(MARKER);
+	});
+
+	it('reported once the check is on record, before the alert hooks', async () => {
+		await addWatchRow('w1');
+		await addWatchRow('w2');
+		const order: string[] = [];
+		publishFake(() => order.push('report'));
+		const hooks = {
+			afterSuccess: async () => void order.push('after success'),
+			afterFailure: async () => void order.push('after failure')
+		};
+		const check = vi.fn<CheckDeps['check']>(async () => {
+			order.push('check');
+			return failure('blocked', 'captcha', 'wall');
+		});
+
+		await checkWatch(h.db, dueOf('w1'), { check, ...hooks, now: () => NOW, newId });
+		check.mockImplementationOnce(async () => {
+			order.push('check');
+			return ok();
+		});
+		await checkWatch(h.db, dueOf('w2'), { check, ...hooks, now: () => NOW, newId });
+
+		expect(order).toEqual(['check', 'report', 'after failure', 'check', 'report', 'after success']);
+
+		// A check whose recording fails (p1 is already the first failure's id) reports nothing.
+		const reported = order.length;
+		await expect(
+			checkWatch(h.db, dueOf('w1'), { check, ...hooks, now: () => NOW, newId: () => 'p1' })
+		).rejects.toThrow();
+		expect(order.slice(reported)).toEqual(['check']);
+	});
+
+	it('a broken bridge changes nothing about the check', async () => {
+		const bridges: [string, ReportBridge['checkSettled']][] = [
+			[
+				'throws',
+				() => {
+					throw new Error(`bridge broke ${MARKER}`);
+				}
+			],
+			['rejects', () => Promise.reject(new Error('bridge broke'))],
+			['never settles', () => new Promise(() => {})]
+		];
+		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			for (const [i, [name, checkSettled]] of bridges.entries()) {
+				const bridge = publishFake(checkSettled);
+				// Short ids: addWatchRow's product id is the id's first eight characters.
+				const passing = `b${i}ok`;
+				const failing = `b${i}no`;
+				await addWatchRow(passing);
+				await addWatchRow(failing);
+				const afterSuccess = vi.fn(async () => {});
+				const afterFailure = vi.fn(async () => {});
+				const blocked = failure('blocked', 'captcha', 'wall');
+				const deps = (result: CheckResult): CheckDeps => ({
+					check: async () => result,
+					afterSuccess,
+					afterFailure,
+					now: () => NOW,
+					newId
+				});
+
+				expect(await checkWatch(h.db, dueOf(passing), deps(ok(1500))), name).toEqual(ok(1500));
+				expect(await checkNow(h.db, failing, deps(blocked)), name).toEqual({
+					kind: 'checked',
+					result: blocked
+				});
+
+				expect(bridge.checkSettled, name).toHaveBeenCalledTimes(2);
+				expect(await stored(passing), name).toMatchObject({
+					pricePence: 1500,
+					lastCheckedAt: NOW,
+					lastCheckReason: null
+				});
+				expect(await points(passing), name).toMatchObject([{ pricePence: 1500 }]);
+				expect(await stored(failing), name).toMatchObject({
+					pricePence: 2500,
+					lastCheckedAt: NOW,
+					lastCheckReason: 'blocked',
+					lastCheckMessage: 'captcha'
+				});
+				expect(await failures(failing), name).toMatchObject([
+					{ reason: 'blocked', message: 'captcha', stage: 'wall' }
+				]);
+				expect(afterSuccess, name).toHaveBeenCalledExactlyOnceWith(passing);
+				expect(afterFailure, name).toHaveBeenCalledExactlyOnceWith(failing, blocked);
+			}
+			// Nor does it log: a broken bridge would add a line per check.
+			expect(consoleError).not.toHaveBeenCalled();
+		} finally {
+			consoleError.mockRestore();
+		}
+	});
+});
+
 describe('priceHistory', () => {
 	it('history', async () => {
 		await addWatchRow('w1');
@@ -563,6 +829,148 @@ describe('failureHistory', () => {
 			{ reason: 'blocked', message: 'other watch', checkedAt: ago(1 * HOUR) }
 		]);
 		expect(await failureHistory(h.db, 'missing')).toEqual([]);
+	});
+
+	it('failures from before stages still list', async () => {
+		await addWatchRow('w1');
+		const row = (
+			id: string,
+			checkedAt: Date,
+			message: string | null,
+			stage: AdapterStage | null
+		) => ({ id, watchId: 'w1', reason: 'blocked', message, checkedAt, stage });
+		// Rows without a stage before, between and at the same time as rows with one.
+		await h.db
+			.insert(checkFailure)
+			.values([
+				row('a', ago(4 * HOUR), 'oldest', null),
+				row('b', ago(2 * HOUR), 'same time, staged', 'wall'),
+				row('c', ago(2 * HOUR), null, null),
+				row('d', ago(3 * HOUR), 'staged', 'landing'),
+				row('e', ago(1 * HOUR), 'newest', null)
+			]);
+
+		// Strict: a listed failure has these three keys and no stage, not even undefined.
+		expect(await failureHistory(h.db, 'w1')).toStrictEqual([
+			{ reason: 'blocked', message: 'newest', checkedAt: ago(1 * HOUR) },
+			{ reason: 'blocked', message: null, checkedAt: ago(2 * HOUR) },
+			{ reason: 'blocked', message: 'same time, staged', checkedAt: ago(2 * HOUR) },
+			{ reason: 'blocked', message: 'staged', checkedAt: ago(3 * HOUR) },
+			{ reason: 'blocked', message: 'oldest', checkedAt: ago(4 * HOUR) }
+		]);
+	});
+});
+
+// The stage column is nullable, so the type checker accepts an insert that leaves
+// it out. This scan does not: every insert(checkFailure) in the server's sources
+// must name the stage in its values.
+describe('check_failure inserts', () => {
+	// Stryker disable all: import.meta.glob needs literal args for Vite's static transform
+	const sources = import.meta.glob<string>(
+		['/src/lib/server/**/*.{ts,js}', '!**/*.{spec,test,e2e}.{ts,js}'],
+		{ query: '?raw', import: 'default', eager: true }
+	);
+	// Stryker restore all
+
+	/** Whether every row these values can hold names a stage; unreadable values do not. */
+	function namesStage(values: ts.Expression | undefined): boolean {
+		if (values === undefined) return false;
+		if (ts.isParenthesizedExpression(values)) return namesStage(values.expression);
+		if (ts.isArrayLiteralExpression(values)) return values.elements.every(namesStage);
+		if (ts.isConditionalExpression(values)) {
+			// Stryker's sandbox holds instrumented sources: mutated ? {} : (covered, { ... }).
+			const instrumented = values.condition.getText().startsWith('stryMutAct_');
+			return (instrumented || namesStage(values.whenTrue)) && namesStage(values.whenFalse);
+		}
+		if (ts.isBinaryExpression(values) && values.operatorToken.kind === ts.SyntaxKind.CommaToken) {
+			return namesStage(values.right);
+		}
+		if (!ts.isObjectLiteralExpression(values)) return false;
+		return values.properties.some((p) => {
+			if (p.name?.getText() !== 'stage') return false;
+			if (ts.isPropertyAssignment(p)) {
+				return !['null', 'undefined'].includes(p.initializer.getText());
+			}
+			return ts.isShorthandPropertyAssignment(p);
+		});
+	}
+
+	/** Every insert(checkFailure) in a source, in order: does it name the stage? */
+	function failureInserts(source: string): boolean[] {
+		const file = ts.createSourceFile('x.ts', source, ts.ScriptTarget.Latest, true);
+		const tables = new Set(['checkFailure']);
+		const found: boolean[] = [];
+		const visit = (node: ts.Node): void => {
+			// import { checkFailure as other }
+			if (ts.isImportSpecifier(node) && node.propertyName?.text === 'checkFailure') {
+				tables.add(node.name.text);
+			}
+			if (
+				ts.isCallExpression(node) &&
+				ts.isPropertyAccessExpression(node.expression) &&
+				node.expression.name.text === 'insert' &&
+				node.arguments.length > 0
+			) {
+				const table = node.arguments[0];
+				// checkFailure, or schema.checkFailure
+				const name = ts.isPropertyAccessExpression(table) ? table.name.text : table.getText();
+				if (tables.has(name)) {
+					const values = node.parent;
+					const call = values.parent;
+					found.push(
+						ts.isPropertyAccessExpression(values) &&
+							values.name.text === 'values' &&
+							ts.isCallExpression(call) &&
+							namesStage(call.arguments[0])
+					);
+				}
+			}
+			ts.forEachChild(node, visit);
+		};
+		visit(file);
+		return found;
+	}
+
+	it('the scan tells an insert with a stage from one without', () => {
+		for (const staged of [
+			'db.insert(checkFailure).values({ id, stage: result.stage });',
+			'await tx\n\t.insert(checkFailure)\n\t.values({ ...first, stage });',
+			'db.insert(schema.checkFailure).values([{ id, stage }, { id, stage: s }]);',
+			'db.insert(checkFailure).values(a ? { stage } : { id, stage });',
+			'db.insert(checkFailure).values(stryMutAct_9fa48("1") ? {} : (stryCov_9fa48("1"), { stage }));'
+		]) {
+			expect(failureInserts(staged), staged).toEqual([true]);
+		}
+		for (const stageless of [
+			'db.insert(checkFailure).values({ id, reason: result.reason });',
+			'db.insert(checkFailure).values({ id, stage: null });',
+			'db.insert(checkFailure).values({ id, stage: undefined });',
+			'db.insert(checkFailure).values({ id /* stage: result.stage */ });',
+			'db.insert(checkFailure).values({ id, message: "stage: wall" });',
+			'db.insert(checkFailure).values([{ id, stage }, { id }]);',
+			'db.insert(checkFailure).values(a ? { id } : { id, stage });',
+			'db.insert(checkFailure).values(row);',
+			'db.insert(checkFailure).select(rows);',
+			'db.insert(schema.checkFailure).values({ id });',
+			"import { checkFailure as f } from './schema.ts';\ndb.insert(f).values({ id });"
+		]) {
+			expect(failureInserts(stageless), stageless).toEqual([false]);
+		}
+		expect(failureInserts('db.insert(pricePoint).values({ id });')).toEqual([]);
+		expect(failureInserts('// db.insert(checkFailure).values({ id })')).toEqual([]);
+	});
+
+	it('every insert names the stage', () => {
+		const inserts = Object.entries(sources).flatMap(([path, source]) =>
+			failureInserts(source).map((staged) => ({ path, staged }))
+		);
+
+		// The two known places are seen, so the scan reads real sources.
+		const paths = inserts.map(({ path }) => path);
+		expect(paths).toContain('/src/lib/server/checks.ts');
+		expect(paths).toContain('/src/lib/server/watches.ts');
+		expect(paths.filter((path) => /\.spec\.ts$/.test(path))).toEqual([]);
+		expect(inserts.filter(({ staged }) => !staged)).toEqual([]);
 	});
 });
 

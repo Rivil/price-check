@@ -128,12 +128,16 @@ _introduced 05-release · 4a43cac · extended 05-release · 89db383_
 
 ### Check failure history
 
-Every failed check and failed first add stores its own check_failure row atomically, and migration 0006 backfills each watch's current failure; failureHistory reads them newest first.
+Every failed check and failed first add stores its own check_failure row atomically, with the adapter stage it failed in (from a closed list, set where the failure is created; migration 0012 adds the column, so older rows keep no stage and still list), and migration 0006 backfills each watch's current failure; failureHistory reads them newest first.
 
-- checkFailure — src/lib/server/db/check-failure.schema.ts:8
-- failureHistory — src/lib/server/checks.ts:180
+- checkFailure — src/lib/server/db/check-failure.schema.ts:9
+- recordCheck — src/lib/server/checks.ts:50
+- ADAPTER_STAGES — src/lib/server/shops/types.ts:60
+- failure — src/lib/server/shops/types.ts:135
+- crashed — src/lib/server/shops/registry.ts:37
+- failureHistory — src/lib/server/checks.ts:215
 
-_introduced price-chart · 042974d_
+_introduced price-chart · 042974d · extended 07-error-reporting · bc7a633_
 
 ### Check now
 
@@ -211,12 +215,13 @@ _introduced 03-desktop-shell · 40cba9a · extended 03-desktop-shell · e7f79f2_
 
 ### Desktop build
 
-esbuild bundles the Electron main process to dist-desktop/main.js and refuses any $app, libsql or drizzle-orm/libsql import, so the server stays in the adapter-node build.
+esbuild bundles the Electron main process to dist-desktop/main.js and refuses any $app, libsql or drizzle-orm/libsql import, so the server stays in the adapter-node build; the error-report address is baked in through a define (an empty string without one), a release build run with --require-address fails naming only the variable, and the address is never printed.
 
-- buildDesktop — scripts/build-desktop.ts:80
-- REFUSED — scripts/build-desktop.ts:34
+- buildDesktop — scripts/build-desktop.ts:105
+- runCli — scripts/build-desktop.ts:137
+- REFUSED — scripts/build-desktop.ts:52
 
-_introduced 03-desktop-shell · 981d0d9 · extended 03-desktop-shell · 2674302_
+_introduced 03-desktop-shell · 981d0d9 · extended 03-desktop-shell · 2674302 · extended 07-error-reporting · 3dc84e4_
 
 ### Desktop first launch
 
@@ -278,6 +283,33 @@ Playwright runs against a freshly migrated database seeded with one install's da
 
 _introduced accounts · 62effc6 · extended app-design · 5944cfe · extended price-chart · 54fd517 · extended 02-single-user · 93a5f70 · extended 03-desktop-shell · 84ac028_
 
+### Error reports
+
+The desktop app sends an error report only with the user's consent, asked once on a card in the app window (two equal buttons, the locked wording) and changed in Settings; main keeps the answer in a JSON file in userData, and anything it cannot read counts as not given. The report path runs in main: an uncaught exception or unhandled rejection in main, an unexpected server error and a scheduler error (through the globalThis report bridge), a page error (posted to /reports/page-error with the session cookie), an updater error, and a check that failed as blocked, parse_failed or fetch_failed each go to the one reporter. It builds the event from allowlisted fields only, with no message and frames rebuilt as app-relative paths, keeps it for the diagnostics file, and sends it only when the build has an address, the answer is yes and the daily limits have room: one envelope over one connection, dropped without a retry when it cannot be delivered. The address is added to the main bundle at build time in release builds only; a build without one never asks or sends, and an override for tests counts only unpackaged and on loopback. The same diagnostics can be saved from Settings or from the startup error, whatever the answer, and saving sends nothing.
+
+- resolveReportAddress — src/desktop/report-address.ts:88
+- createReporter — src/desktop/reporter.ts:70
+- reporter wiring — src/desktop/main.ts:382
+- errorEvent — src/desktop/report-event.ts:253
+- reportFrames — src/desktop/report-frames.ts:177
+- createReportClient — src/desktop/report-client.ts:44
+- createReportConsent — src/desktop/report-consent.ts:171
+- createReportLimits — src/desktop/report-limits.ts:207
+- createReportLog — src/desktop/report-log.ts:238
+- publishReportBridge — src/lib/server/report-bridge.ts:49
+- handleError — src/hooks.server.ts:85
+- page errors — src/routes/reports/page-error/+server.ts:15
+- diagnostics download — src/routes/reports/diagnostics/+server.ts:10
+- Settings — src/routes/settings/+page.server.ts:18
+- showStartupError — src/desktop/startup-error.ts:90
+- observeRejections — src/desktop/rejection-observer.ts:76
+- isObject — src/lib/page-errors.ts:46
+- CONSENT_BODY — src/lib/report-copy.ts:10
+- startReportServer — src/desktop/testing/report-server.ts:79
+- nothing without consent — src/desktop/report-sources.spec.ts:660
+
+_introduced 07-error-reporting · b34b3c4 · extended 07-error-reporting · d987b1e · aac47a2_
+
 ### Failed-check alerts
 
 A failed check tells every enabled failures channel in parallel, every time, with no claim and no retry; a channel this install's key cannot decrypt is logged by kind and skipped while the others are still told, and the check never fails.
@@ -289,14 +321,15 @@ _extended 02-single-user · aa810e8_
 
 ### Header and footer
 
-Every page shows a header with Watchlist and Alerts only (the current link marked with aria-current, no sign-in chrome) and a footer Source link to the public repo (AGPL-3.0 §13).
+Every page shows a header with Watchlist, Alerts and Settings (the current link marked with aria-current, no sign-in chrome), below it the consent card asking about error reports while that question is unanswered in a build that can send, and a footer Source link to the public repo (AGPL-3.0 §13).
 
-- navItems — src/lib/nav.ts:35
+- navItems — src/lib/nav.ts:36
 - Main nav — src/routes/+layout.svelte:25
+- ReportConsent in the layout — src/routes/+layout.svelte:42
 - SiteFooter — src/lib/components/SiteFooter.svelte:9
 - source link on every page — src/routes/header.e2e.ts:48
 
-_introduced app-design · 2f29576 · extended 02-single-user · 32275bd_
+_introduced app-design · 2f29576 · extended 02-single-user · 32275bd · extended 07-error-reporting · aaa7098_
 
 ### Health probe
 
@@ -309,12 +342,15 @@ _introduced health · 8bb016d_
 
 ### Packaged app checks
 
-verify-packaged checks a packaged build's app.asar file set, unpacked per-OS libsql, stamped versions and latest*.yml files, the Electron fuses in every slice, the macOS universal slices, signing and entitlements, and the Windows per-user install and AUMID; the packaged smoke launches the real app on a guarded temp home, drives it over Chromium remote debugging and a test-only control channel that no normal launch starts, and checks the empty watchlist, the alerts key file, libsql outside asar, that no Node inspector opens, a watch persisting across relaunch, the session gate and the x64 slice.
+verify-packaged checks a packaged build's app.asar file set, unpacked per-OS libsql, stamped versions and latest*.yml files, the Electron fuses in every slice, the macOS universal slices, signing and entitlements, and the Windows per-user install and AUMID; the packaged smoke launches the real app on a guarded temp home, drives it over Chromium remote debugging and a test-only control channel that no normal launch starts, and checks the empty watchlist, the alerts key file, libsql outside asar, that no Node inspector opens, a watch persisting across relaunch, the session gate and the x64 slice. Every launch also points the app at its own fake report server on loopback, which a packaged app ignores; the smoke never answers the question about reports, accepts only "no address" (no card, Settings says not available) or "address" (the card, unanswered), requires the first on a pull request, finds no consent file and no connection to any fake server at the end and no address-shaped string in the app's output (shown with each one replaced), and checks a server error's frames in the diagnostics of the real packaged layout.
 
 - verifyLayout — scripts/verify-packaged.ts:685
 - verifyWin — scripts/verify-packaged.ts:382
 - locate — scripts/packaged-app.ts:133
-- launchPackaged — e2e/packaged/launch-packaged.ts:526
+- launchPackaged — e2e/packaged/launch-packaged.ts:592
+- withoutReportAddresses — e2e/packaged/launch-packaged.ts:412
+- report state — e2e/packaged/smoke.packaged.ts:349
+- packaged server frames — e2e/packaged/smoke.packaged.ts:442
 - verifyFuses — scripts/verify-packaged.ts:287
 - forbiddenEntitlements — scripts/verify-packaged.ts:197
 - packAsar — scripts/verify-packaged.spec.ts:1033
@@ -362,17 +398,18 @@ _introduced push-alerts · extended alert-fixes · extended alert-channels · 5a
 
 ### Release publishing
 
-Pushing a v* tag on a main commit whose version matches package.json builds and smoke-tests all three OSes, then one gh-only job holding the workflow's sole contents: write publishes a single GitHub Release (a pre-release for -rc.N) with every artefact at once, refusing an existing release; the macOS app is built unsigned, signed and notarised by the one job that holds the Apple credentials, then verified and smoke-tested by another, and the signing job runs no project install, build or test code: it checks the build's sha256, then signs it with a separately pinned toolchain, while the workflow policy admits only listed commands there and a spec locks the job's exact text; any failed build, wrong tag or missing Apple credential publishes nothing.
+Pushing a v* tag on a main commit whose version matches package.json builds and smoke-tests all three OSes, then one gh-only job holding the workflow's sole contents: write publishes a single GitHub Release (a pre-release for -rc.N) with every artefact at once, refusing an existing release; the macOS app is built unsigned, signed and notarised by the one job that holds the Apple credentials, then verified and smoke-tested by another, and the signing job runs no project install, build or test code: it checks the build's sha256, then signs it with a separately pinned toolchain, while the workflow policy admits only listed commands there and a spec locks the job's exact text; the error-report address secret reaches only the build:desktop step of the three build jobs, and the policy refuses it, or any other secret, anywhere else in those jobs; any failed build, wrong tag or missing Apple credential publishes nothing.
 
 - checkReleaseTag — scripts/release-tag.ts:38
 - WRITE_SCOPE_ALLOWLIST — scripts/workflow-policy.ts:50
 - sign-macos job — .github/workflows/release.yml:120
 - sign-macos verified download — .github/workflows/release.yml:149
 - signingPackagerFactory — scripts/sign-mac.ts:70
-- checkSecretJobs — scripts/workflow-policy.ts:555
+- checkSecretJobs — scripts/workflow-policy.ts:561
+- checkReportAddress — scripts/workflow-policy.ts:775
 - sign-macos text lock — scripts/release-workflow.spec.ts:588
 
-_introduced 05-release · 61c138b · extended 05-release · 0d932af · extended 06-remediate-security · d6b3a56_
+_introduced 05-release · 61c138b · extended 05-release · 0d932af · extended 06-remediate-security · d6b3a56 · extended 07-error-reporting · 51cd0fa_
 
 ### Repository settings checks
 

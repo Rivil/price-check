@@ -85,12 +85,12 @@ describe('runCheckCommand', () => {
 		expect(ok.stderr()).toBe('');
 
 		for (const result of [
-			failure('blocked', 'Amazon served a robot-check (captcha) page'),
-			failure('unavailable', 'no buy-box offer'),
-			failure('variant_required', 'pick a size/colour'),
-			failure('parse_failed', 'no buy-box price found'),
-			failure('not_found', 'product not found (HTTP 404)'),
-			failure('fetch_failed', 'product page returned HTTP 500')
+			failure('blocked', 'Amazon served a robot-check (captcha) page', 'wall'),
+			failure('unavailable', 'no buy-box offer', 'offer'),
+			failure('variant_required', 'pick a size/colour', 'offer'),
+			failure('parse_failed', 'no buy-box price found', 'parse'),
+			failure('not_found', 'product not found (HTTP 404)', 'request'),
+			failure('fetch_failed', 'product page returned HTTP 500', 'request')
 		]) {
 			const failed = setup(result);
 			expect(await failed.run([URL_OK]), result.ok ? '' : result.reason).toBe(1);
@@ -146,8 +146,8 @@ describe('runCheckCommand', () => {
 
 	it('save on failure', async () => {
 		for (const [name, result] of [
-			['blocked-page', failure('blocked', 'captcha')],
-			['unavailable-page', failure('unavailable', 'currently unavailable')]
+			['blocked-page', failure('blocked', 'captcha', 'wall')],
+			['unavailable-page', failure('unavailable', 'currently unavailable', 'offer')]
 		] as const) {
 			expect(await setup(result).run([URL_OK, '--save-fixture', name]), name).toBe(1);
 			expect(readFileSync(join(fixturesDir, `${name}.html`), 'utf8')).toBe(PAGE);
@@ -160,7 +160,7 @@ describe('runCheckCommand', () => {
 		expect(unsupported.request).toHaveBeenCalledTimes(0);
 
 		const noBody = setup(
-			failure('fetch_failed', 'product page request failed (network error)'),
+			failure('fetch_failed', 'product page request failed (network error)', 'request'),
 			Object.assign(new Error('down'), { kind: 'network' })
 		);
 		// The stub adapter lets the client error escape; the registry maps it to fetch_failed.

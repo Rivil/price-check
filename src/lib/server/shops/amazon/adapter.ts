@@ -2,6 +2,7 @@
 // under Node type stripping: no $app/* or $env/* imports, explicit .ts
 // extensions, erasable syntax only.
 import { fileURLToPath } from 'node:url';
+import { crashed } from '../registry.ts';
 import {
 	clientErrorKind,
 	failure,
@@ -104,23 +105,29 @@ async function checkProduct(
 		}
 	} catch (error) {
 		const kind = clientErrorKind(error);
-		if (kind === 'timeout') return failure('fetch_failed', 'product page request timed out');
-		return failure('fetch_failed', 'product page request failed (network error)');
+		if (kind === 'timeout') {
+			return failure('fetch_failed', 'product page request timed out', 'request');
+		}
+		return failure('fetch_failed', 'product page request failed (network error)', 'request');
 	}
 
 	const body = response.body ?? '';
 	// Amazon serves its robot check with a 200 or a 503: look before mapping the status.
-	if (isBotWall(body)) return failure('blocked', 'Amazon served a robot-check (captcha) page');
-	if (response.status === 404) return failure('not_found', 'product not found (HTTP 404)');
+	if (isBotWall(body)) {
+		return failure('blocked', 'Amazon served a robot-check (captcha) page', 'wall');
+	}
+	if (response.status === 404) {
+		return failure('not_found', 'product not found (HTTP 404)', 'request');
+	}
 	if (response.status < 200 || response.status > 299) {
-		return failure('fetch_failed', `product page returned HTTP ${response.status}`);
+		return failure('fetch_failed', `product page returned HTTP ${response.status}`, 'request');
 	}
 	const landed = landing(response.url, asin);
 	if (landed === 'off-site') {
-		return failure('fetch_failed', 'product page redirected off amazon.co.uk');
+		return failure('fetch_failed', 'product page redirected off amazon.co.uk', 'landing');
 	}
 	if (landed === 'other-page') {
-		return failure('fetch_failed', 'product page redirected to a different page');
+		return failure('fetch_failed', 'product page redirected to a different page', 'landing');
 	}
 
 	const page = classifyProductPage(body);
@@ -155,14 +162,24 @@ export function createAmazonAdapter(jar: CookieJar = createCookieJar()): ShopAda
 
 		async check(url, { client }) {
 			const target = normaliseAmazonUrl(url.href);
-			if (target.kind === 'unsupported') return failure('unsupported', 'unsupported URL');
+			if (target.kind === 'unsupported') return failure('unsupported', 'unsupported URL', 'url');
 			if (target.kind === 'product') {
 				return checkProduct(target.asin, target.canonicalUrl, client, jar);
 			}
 
 			const resolved = await resolveShortLink(target.url, client);
 			if (!resolved.ok) return resolved;
-			return checkProduct(resolved.asin, resolved.canonicalUrl, client, jar);
+			// The short link does not name the product, so a failure from here on says which it
+			// was. A crash too: left to the registry, it would lose the product.
+			let result: CheckResult;
+			try {
+				result = await checkProduct(resolved.asin, resolved.canonicalUrl, client, jar);
+			} catch (error) {
+				result = crashed(error);
+			}
+			return result.ok
+				? result
+				: { ...result, product: { shop: AMAZON_UK, productId: resolved.asin } };
 		}
 	};
 }

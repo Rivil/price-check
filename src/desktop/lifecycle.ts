@@ -56,7 +56,9 @@
 //
 // A startup that fails (bad key file, server that does not start) shows an error box
 // and exits with code 1. It never lingers without a window or tray: a zombie would
-// keep the lock and swallow every relaunch.
+// keep the lock and swallow every relaunch. The failure goes to onStartupFailure
+// before the box is shown, so the diagnostics offered there include it
+// (07-error-reporting c-11).
 //
 // Runs in the Electron main bundle. Every step is injected through the structural
 // types below; main.ts wires the real Electron objects and the window, tray,
@@ -145,6 +147,11 @@ export type LifecycleDeps = {
 	app: LifecycleApp;
 	powerMonitor: { on(event: 'resume', listener: () => void): unknown };
 	dialog: { showErrorBox(title: string, content: string): void };
+	/**
+	 * Told of a startup failure before its error box is shown. The error is as thrown:
+	 * its message can hold the alerts key.
+	 */
+	onStartupFailure?(error: unknown): void;
 	/** The resolved userData dir, and the key and DB files inside it. */
 	paths: { userData: string; keyFile: string; dbFile: string };
 	loadKey(keyFile: string): Promise<Buffer>;
@@ -328,6 +335,13 @@ function startupFailure(
 			: `The app's server did not start. Its database is:\n${dbFile}`;
 	const content = redactKey(`${lead}\n\n${messageOf(error)}\n\nData folder: ${userData}`, key);
 	console.error(`desktop startup: ${stage} failed`, redactKey(messageOf(error), key));
+	try {
+		deps.onStartupFailure?.(error);
+	} catch (hookError) {
+		// Redacted too: it may be the startup error thrown again.
+		const message = redactKey(messageOf(hookError), key);
+		console.error('desktop startup: recording the failure failed', message);
+	}
 	try {
 		deps.dialog.showErrorBox(STARTUP_ERROR_TITLE, content);
 	} catch (boxError) {

@@ -22,8 +22,18 @@
 // with EPERM; seed-child.ts does the DB work in a process that has exited before
 // any rmSync. And app.process() is Playwright's cmd wrapper there, so a kill takes
 // the whole tree (taskkill /T /F), not just the wrapper.
+//
+// Error reports (07-error-reporting c-1, c-13, decision e2e_address_override): a launch
+// with reportAddress sets PRICE_CHECK_REPORT_OVERRIDE, which points the unpackaged app
+// at a fake report server. The launcher refuses any address that is not a report
+// address on 127.0.0.1, so no test can send anywhere else. No test may consent in a
+// build that carries the real address either, so before anything starts the launcher
+// also refuses when PRICE_CHECK_REPORT_ADDRESS is set in its own environment (the
+// suite's build would have baked it in) or when the bundle holds anything of the
+// address's shape (REPORT_ADDRESS_SHAPE, tested as a boolean). Every refusal names
+// the variable or the file and never the value: the CI log is public.
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -37,6 +47,12 @@ import {
 	E2E_NOTIFY_ENV,
 	type ShownNotification
 } from '../../src/desktop/notify-seam.ts';
+import {
+	parseReportAddress,
+	REPORT_ADDRESS_ENV,
+	REPORT_ADDRESS_SHAPE,
+	REPORT_OVERRIDE_ENV
+} from '../../src/desktop/report-address.ts';
 
 // resolve() drops the trailing separator fileURLToPath keeps for a directory URL. On
 // Windows a trailing backslash breaks Playwright's shell quoting of the app path:
@@ -45,7 +61,7 @@ export const REPO_ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)
 const SEED_CHILD = join(REPO_ROOT, 'e2e', 'desktop', 'seed-child.ts');
 export const MAIN_JS = join(REPO_ROOT, 'dist-desktop', 'main.js');
 export const HANDLER_JS = join(REPO_ROOT, 'build', 'handler.js');
-export { DB_FILE_NAME, E2E_NOTIFY_ENV, KEY_FILE_NAME };
+export { DB_FILE_NAME, E2E_NOTIFY_ENV, KEY_FILE_NAME, REPORT_ADDRESS_ENV, REPORT_OVERRIDE_ENV };
 
 /** The only variables taken from this process: enough to run Electron on every OS. */
 export const INHERITED_ENV = [
@@ -206,7 +222,55 @@ export type DesktopEnvInput = {
 	 * so a test SMTP server signed by the test CA verifies. Unset by default.
 	 */
 	caFile?: string;
+	/**
+	 * A fake report server's address on 127.0.0.1, set as REPORT_OVERRIDE_ENV. Unset by
+	 * default: the app then has no report address and never asks.
+	 */
+	reportAddress?: string;
 };
+
+/**
+ * Throws unless `address` is a report address whose reports go to 127.0.0.1. The app
+ * would also take [::1]; the harness takes only the one host its fake server uses.
+ * The message never quotes the address.
+ */
+export function assertLoopbackReportAddress(address: string): void {
+	const parsed = parseReportAddress(address);
+	if (parsed === null || new URL(parsed.endpoint).hostname !== '127.0.0.1') {
+		throw new Error(
+			`launchDesktop: refused, reportAddress (${REPORT_OVERRIDE_ENV}) is not a report address on 127.0.0.1`
+		);
+	}
+}
+
+/**
+ * Throws, before anything starts, when a launch could run a build that carries a real
+ * report address: REPORT_ADDRESS_ENV set in `env` at all, or `bundle` holding text of
+ * the address's shape. A bundle that cannot be read is refused too. The messages name
+ * the variable or the file, never what either holds.
+ */
+export function assertNoRealReportAddress(env: NodeJS.ProcessEnv, bundle: string): void {
+	if (env[REPORT_ADDRESS_ENV] !== undefined) {
+		throw new Error(
+			`launchDesktop: refused, ${REPORT_ADDRESS_ENV} is set in this environment; unset it and rebuild`
+		);
+	}
+	let text: string;
+	try {
+		text = readFileSync(bundle, 'utf8');
+	} catch (error) {
+		// The fs error quotes the path only, never the file's contents.
+		const code = (error as NodeJS.ErrnoException | undefined)?.code ?? 'unknown';
+		throw new Error(`launchDesktop: refused, ${bundle} could not be read (${code})`, {
+			cause: error
+		});
+	}
+	if (REPORT_ADDRESS_SHAPE.test(text)) {
+		throw new Error(
+			`launchDesktop: refused, ${bundle} holds a report address; rebuild it without ${REPORT_ADDRESS_ENV}`
+		);
+	}
+}
 
 /** The launched app's whole environment: the allowlist plus the harness's own settings. */
 export function desktopEnv({
@@ -214,8 +278,10 @@ export function desktopEnv({
 	configHome,
 	scheduler = 'disabled',
 	notify,
-	caFile
+	caFile,
+	reportAddress
 }: DesktopEnvInput): Record<string, string> {
+	if (reportAddress !== undefined) assertLoopbackReportAddress(reportAddress);
 	const env: Record<string, string> = {};
 	for (const name of INHERITED_ENV) {
 		const value = process.env[name];
@@ -227,6 +293,7 @@ export function desktopEnv({
 	if (scheduler !== 'unsupported-only') env.SCHEDULER_DISABLED = '1';
 	if (notify !== undefined) env[E2E_NOTIFY_ENV] = notify;
 	if (caFile !== undefined) env.NODE_EXTRA_CA_CERTS = caFile;
+	if (reportAddress !== undefined) env[REPORT_OVERRIDE_ENV] = reportAddress;
 	return env;
 }
 
@@ -259,6 +326,14 @@ export type LaunchOptions = {
 	timeoutMs?: number;
 	/** Extra CA PEM file for the app's TLS (see DesktopEnvInput.caFile). */
 	caFile?: string;
+	/** A fake report server on 127.0.0.1 (see DesktopEnvInput.reportAddress). */
+	reportAddress?: string;
+	/**
+	 * The bundle the report address check reads; MAIN_JS by default. Electron always runs
+	 * MAIN_JS (package.json main): only harness.e2e sets this, to a temp copy built with
+	 * an address, to prove that the check refuses one.
+	 */
+	bundle?: string;
 };
 
 export type DesktopApp = {
@@ -429,6 +504,9 @@ function assertNoCspViolations(record: CspRecord): void {
 /** Launches the app and waits until its server is listening. */
 export async function launchDesktop(options: LaunchOptions = {}): Promise<DesktopApp> {
 	assertBuilt();
+	// Before any dir is made or anything starts (see the header).
+	assertNoRealReportAddress(process.env, options.bundle ?? MAIN_JS);
+	if (options.reportAddress !== undefined) assertLoopbackReportAddress(options.reportAddress);
 	const scheduler = options.scheduler ?? 'disabled';
 	const owned: string[] = [];
 	const own = (prefix: string) => {
@@ -452,7 +530,8 @@ export async function launchDesktop(options: LaunchOptions = {}): Promise<Deskto
 			configHome,
 			scheduler,
 			notify: options.notify,
-			caFile: options.caFile
+			caFile: options.caFile,
+			reportAddress: options.reportAddress
 		});
 		const args = electronArgs(options.args);
 

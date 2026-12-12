@@ -70,6 +70,35 @@
 // starts the app through Explorer (StartApp's ExecShellAsUser), so that version gets
 // Explorer's env and starts no channel. The same holds for the capture and predecessor
 // variables, which an installer-started version never sees on Windows.
+//
+// Error reports (07-error-reporting c-1, c-3, c-4, c-10, c-11, c-13): the report address
+// is resolved with the other read-and-delete variables (report-address.ts), so the test
+// override PRICE_CHECK_REPORT_OVERRIDE is gone from process.env before the server's env
+// is built from it. A release build bakes the address in through an esbuild define, read
+// here behind typeof so that vitest, which has no define, gets none. Without an address
+// the client is null and nothing can be sent, but the consent, limits and log stores and
+// the one reporter are built all the same: Settings and the startup error still save the
+// diagnostics. They are built at module load, synchronously, and none of them throws, so
+// a broken store cannot stop the app; the reporter reads serverOrigin for every event,
+// because the server's port is only known later. loadAdapterHandler publishes it on the
+// report bridge for the server.
+//
+// What main reports itself, as 'main': uncaught exceptions through the
+// 'uncaughtExceptionMonitor' event, never an 'uncaughtException' listener, which would
+// take Electron's own error dialog away; unhandled rejections through observeRejections,
+// which keeps Electron's warning and exit code, and no other 'unhandledRejection'
+// listener. The updater's errors go out as 'updater' (one error both emitted and thrown
+// is sent once: the reporter drops a second sighting), and a request the server's handler
+// fails as 'server'. A startup failure, early or late, is only recorded for the
+// diagnostics, never sent, and its dialog offers to save them (startup-error.ts). Its
+// message can hold the alerts key, so main logs a startup error, and any error met while
+// starting up or showing one, by its type and a safe code only (loggedError).
+//
+// Quitting stops the reporter at the first 'before-quit', without waiting for any report.
+// It does wait, before app.exit, for the last answer given to be written and for the
+// recent errors to be on disk, both together at most REPORT_FILES_WAIT_MS: quitting right
+// after "Don't send" must not leave an older 'yes' on disk. The shutdown order itself is
+// runDesktop's, unchanged.
 import {
 	app,
 	autoUpdater,
@@ -84,11 +113,12 @@ import {
 	Tray
 } from 'electron';
 import electronUpdater from 'electron-updater';
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { formatError } from '#lib/server/error-log.ts';
 import { readRuntime } from '#lib/server/runtime-bridge.ts';
 import { loadOrCreateAlertsKey } from './alerts-key.ts';
 import { appUserModelIdFor } from './app-id.ts';
@@ -104,14 +134,23 @@ import {
 	PREDECESSOR_PID_ENV,
 	runDesktop,
 	STARTUP_ERROR_TITLE,
+	type LifecycleApp,
 	type LifecycleUpdates
 } from './lifecycle.ts';
 import { createLoginItem } from './login-item.ts';
 import { createNotifier } from './notifier.ts';
 import { notificationClassFor } from './notify-seam.ts';
+import { observeRejections } from './rejection-observer.ts';
+import { resolveReportAddress } from './report-address.ts';
+import { createReportClient } from './report-client.ts';
+import { createReportConsent, type ReportConsent } from './report-consent.ts';
+import { createReportLimits } from './report-limits.ts';
+import { createReportLog } from './report-log.ts';
+import { createReporter } from './reporter.ts';
 import { serverEnv } from './server-env.ts';
 import { loadAdapterHandler, startDesktopServer } from './server.ts';
 import { cookieDetails, createSessionSecret, SESSION_COOKIE } from './session-gate.ts';
+import { DIAGNOSTICS_FILE_NAME, showStartupError } from './startup-error.ts';
 import { createTray, type TrayHandle } from './tray.ts';
 import {
 	createUpdater,
@@ -129,6 +168,11 @@ const HANDLER_URL = new URL('../build/handler.js', import.meta.url).href;
 const ICON_DIR = join(APP_ROOT, 'src', 'desktop', 'assets');
 /** How long a notification may go unreported before it counts as delivered. */
 const NOTIFY_SETTLE_MS = 4_000;
+/** The longest quitting waits for the last answer and the recent errors, together. */
+export const REPORT_FILES_WAIT_MS = 1_000;
+
+/** The release build's report address (REPORT_ADDRESS_DEFINE); undeclared under vitest. */
+declare const __PRICE_CHECK_REPORT_ADDRESS__: string | undefined;
 
 /** Test-only: names the output capture file (see the header). */
 export const OUTPUT_CAPTURE_ENV = 'PRICE_CHECK_E2E_OUTPUT_CAPTURE';
@@ -267,6 +311,14 @@ if (outputCapture !== null) startOutputCapture(outputCapture, process);
 /** Test-only: the control channel's directory (see the header); null on every real launch. */
 const e2eControlDir = takeE2eControlDir(process.env);
 
+/** Where error reports go, or null for a build that cannot send. Deletes the override. */
+const reportAddress = resolveReportAddress({
+	baked:
+		typeof __PRICE_CHECK_REPORT_ADDRESS__ === 'string' ? __PRICE_CHECK_REPORT_ADDRESS__ : undefined,
+	isPackaged: app.isPackaged,
+	env: process.env
+});
+
 /** This launch's session secret (see the header): in memory only. */
 const sessionSecret = createSessionSecret();
 
@@ -304,6 +356,142 @@ let restartToUpdate: (() => void) | null = null;
 /** The server's origin once it is up and the cookie set; null before. */
 let serverOrigin: string | null = null;
 
+const appVersion = app.getVersion();
+
+const reportLog = createReportLog({
+	file: paths.reportLogFile,
+	appVersion,
+	os: process.platform,
+	arch: process.arch
+});
+
+const reportConsent = createReportConsent(paths.reportConsentFile);
+/** What the last answer given in this launch resolves to once written: quit waits for it. */
+let answerWritten: Promise<unknown> = Promise.resolve();
+/** The consent store, keeping the promise of each set() for quit. */
+const trackedConsent: ReportConsent = {
+	...reportConsent,
+	set(answer) {
+		const written = reportConsent.set(answer);
+		answerWritten = written;
+		return written;
+	}
+};
+
+/** The one reporter (see the header); its client is null without an address. */
+const reporter = createReporter({
+	consent: trackedConsent,
+	limits: createReportLimits({ file: paths.reportLimitsFile, appVersion, now: () => new Date() }),
+	log: reportLog,
+	client: reportAddress === null ? null : createReportClient(reportAddress, { appVersion }),
+	context: {
+		appVersion,
+		os: process.platform,
+		arch: process.arch,
+		appRoot: APP_ROOT,
+		serverCwd: SERVER_CWD,
+		pageOrigin: () => serverOrigin,
+		now: () => new Date()
+	}
+});
+
+// Only observers: Electron's own handling of both stays as it is (see the header).
+process.on('uncaughtExceptionMonitor', (error) => reporter.reportError('main', error));
+observeRejections(process, (reason) => reporter.reportError('main', reason));
+
+/** Settles once the report files are written, or REPORT_FILES_WAIT_MS after quitting began. */
+let reportFilesSaved: Promise<void> | null = null;
+
+/** Stops the reporter and starts waiting for the report files, once. Never rejects. */
+function finishReporting(): Promise<void> {
+	reportFilesSaved ??= new Promise<void>((resolve) => {
+		reporter.stop();
+		const timer = setTimeout(resolve, REPORT_FILES_WAIT_MS);
+		void Promise.allSettled([answerWritten, reportLog.flush()]).then(() => {
+			clearTimeout(timer);
+			resolve();
+		});
+	});
+	return reportFilesSaved;
+}
+
+// Registered before runDesktop's own, which does not wait for it: only exit does.
+app.on('before-quit', () => void finishReporting());
+
+/** Electron's app as runDesktop drives it; exit waits for the report files first. */
+const lifecycleApp: LifecycleApp = {
+	setPath: app.setPath.bind(app),
+	requestSingleInstanceLock: app.requestSingleInstanceLock.bind(app),
+	setAppUserModelId: app.setAppUserModelId.bind(app),
+	whenReady: app.whenReady.bind(app),
+	on: app.on.bind(app),
+	quit: app.quit.bind(app),
+	exit(exitCode) {
+		void finishReporting().then(() => app.exit(exitCode));
+	}
+};
+
+/**
+ * A plain code like EACCES or ERR_FS_EISDIR, else 'unknown' (as in report-consent.ts).
+ * Never throws: anything can be thrown, a getter that throws included.
+ */
+function safeCode(error: unknown): string {
+	try {
+		const code = (error as NodeJS.ErrnoException | undefined)?.code;
+		return typeof code === 'string' && /^E[A-Z0-9_]+$/.test(code) ? code : 'unknown';
+	} catch {
+		return 'unknown';
+	}
+}
+
+/**
+ * A startup error for the log: its type and a safe code. Never its message, which can
+ * hold the alerts key, nor its stack, which repeats the message and holds paths.
+ */
+function loggedError(error: unknown): string {
+	const [type] = formatError(error).split('\n', 1);
+	return `${type}, code ${safeCode(error)}`;
+}
+
+/** Where the startup error's save dialog starts: in Documents, else wherever the OS picks. */
+function diagnosticsDefaultPath(): string {
+	try {
+		return join(app.getPath('documents'), DIAGNOSTICS_FILE_NAME);
+	} catch {
+		return DIAGNOSTICS_FILE_NAME;
+	}
+}
+
+/**
+ * Shows a startup error with the offer to save the diagnostics. The dialog only says that
+ * saving failed, so why is logged here, as a code: a message would quote the path.
+ */
+function showStartupDialog(title: string, content: string): void {
+	showStartupError({
+		dialog,
+		title,
+		content,
+		diagnostics() {
+			try {
+				return reporter.diagnostics();
+			} catch (error) {
+				console.error(`desktop startup: preparing the diagnostics failed (${safeCode(error)})`);
+				throw error;
+			}
+		},
+		defaultPath: diagnosticsDefaultPath(),
+		writeFile(file, text) {
+			try {
+				writeFileSync(file, text, 'utf8');
+			} catch (error) {
+				console.error(`desktop startup: saving the diagnostics failed (${safeCode(error)})`);
+				throw error;
+			}
+		},
+		ready: app.isReady()
+	});
+}
+
 /** The process an update replaced, read before the server's env replaces process.env. */
 const predecessorPid = parsePid(process.env[PREDECESSOR_PID_ENV]);
 delete process.env[PREDECESSOR_PID_ENV];
@@ -336,7 +524,10 @@ const updater: UpdaterController | null = app.isPackaged
 				timers: { setInterval, clearInterval },
 				log: {
 					info: (message) => console.log(`[updater] ${message}`),
-					error: (message, error) => console.error(`[updater] ${message}`, error ?? '')
+					error(message, error) {
+						console.error(`[updater] ${message}`, error ?? '');
+						if (error !== undefined) reporter.reportError('updater', error);
+					}
 				}
 			}),
 			e2eControlDir,
@@ -416,24 +607,32 @@ function installAppMenu(): void {
 }
 
 runDesktop({
-	app,
+	app: lifecycleApp,
 	powerMonitor,
-	dialog,
+	// Only startup failures use it: they get the offer to save the diagnostics.
+	dialog: { showErrorBox: showStartupDialog },
+	// Recorded for the diagnostics, never sent; not logged (see the header).
+	onStartupFailure: (error) => reporter.recordOnly(error),
 	paths,
 	// Called after app ready, when safeStorage can report its backend (SEC-15).
 	loadKey: (keyFile) => loadOrCreateAlertsKey(keyFile, { safeStorage, platform: process.platform }),
 	async startServer(key) {
 		const env = serverEnv(process.env, { dbFile: paths.dbFile, key });
 		const handler = await loadAdapterHandler(env, HANDLER_URL, SERVER_CWD, {
-			notifier: notifications.notifier
+			notifier: notifications.notifier,
+			reports: reporter
 		});
-		const server = await startDesktopServer({ handler, secret: sessionSecret });
+		const server = await startDesktopServer({
+			handler,
+			secret: sessionSecret,
+			onError: (error) => reporter.reportError('server', error)
+		});
 		try {
 			// Before resolving: runDesktop creates the first window only after this.
 			await session.defaultSession.cookies.set(cookieDetails(server.origin, sessionSecret));
 		} catch (error) {
 			await server.close().catch((closeError: unknown) => {
-				console.error('desktop startup: closing the server failed', closeError);
+				console.error(`desktop startup: closing the server failed (${loggedError(closeError)})`);
 			});
 			throw error;
 		}
@@ -482,15 +681,16 @@ runDesktop({
 	(error: unknown) => {
 		// A step after the server started threw (the tray, the window): exit rather
 		// than linger without a way back, holding the lock against every relaunch.
-		console.error('desktop startup failed', error);
+		console.error(`desktop startup failed (${loggedError(error)})`);
+		reporter.recordOnly(error);
 		try {
-			dialog.showErrorBox(
+			showStartupDialog(
 				STARTUP_ERROR_TITLE,
 				error instanceof Error ? error.message : String(error)
 			);
 		} catch (boxError) {
-			console.error('desktop startup: showing the error failed', boxError);
+			console.error(`desktop startup: showing the error failed (${loggedError(boxError)})`);
 		}
-		app.exit(1);
+		lifecycleApp.exit(1);
 	}
 );

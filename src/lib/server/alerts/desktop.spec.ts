@@ -310,7 +310,12 @@ describe('send', () => {
 			await saveChannel(h.db, KEY, 'desktop', {}, { priceDrops: true, checkFailures: true })
 		).toEqual({ ok: true });
 
-		const report = await alertAfterFailure(h.db, 'w1', failure('blocked', 'robot check'), deps());
+		const report = await alertAfterFailure(
+			h.db,
+			'w1',
+			failure('blocked', 'robot check', 'wall'),
+			deps()
+		);
 		expect(report).toEqual({ outcome: 'sent', channels: { desktop: 'sent' } });
 		expect(await notice().clickPath()).toBe('/watches/w1');
 	});
@@ -321,7 +326,12 @@ describe('channel row', () => {
 		await install();
 		await addWatch('w1');
 
-		const report = await alertAfterFailure(h.db, 'w1', failure('blocked', 'robot check'), deps());
+		const report = await alertAfterFailure(
+			h.db,
+			'w1',
+			failure('blocked', 'robot check', 'wall'),
+			deps()
+		);
 		expect(report).toEqual({ outcome: 'no_channel', channels: {} });
 		expect(show).not.toHaveBeenCalled();
 	});

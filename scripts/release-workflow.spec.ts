@@ -1,11 +1,12 @@
 // Pins .github/workflows/release.yml (05-release c-1, c-2, c-4; decisions
 // release_pipeline and release_secrets, amended by 06-remediate-security
 // signing_job_split: c-8, c-15, c-26): a v* tag push runs tag -> three OS builds ->
-// publish, macOS as build-macos (unsigned, no secrets) -> sign-macos (the only job with
-// the release environment and the five signing secrets) -> verify-macos (no secrets);
-// the unsigned .app and the signed release travel between them as tars. Only publish
-// writes, and it runs nothing but gh and one SHA-pinned download-artifact; every
-// release path verifies its layout and fuses and runs the packaged smoke before
+// publish, macOS as build-macos (unsigned, no signing secret) -> sign-macos (the only
+// job with the release environment and the five signing secrets) -> verify-macos (no
+// secrets); the unsigned .app and the signed release travel between them as tars. Each
+// build's desktop bundle step alone reads the report address (07-error-reporting c-12).
+// Only publish writes, and it runs nothing but gh and one SHA-pinned download-artifact;
+// every release path verifies its layout and fuses and runs the packaged smoke before
 // uploading; any failed job publishes nothing, and publish refuses an existing release
 // or draft for the tag. SHA pins, the permissions allowlist and what a secret-bearing
 // job may run are `pnpm ci:policy`'s (scripts/workflow-policy.ts). The sign-macos job is
@@ -77,6 +78,9 @@ const SECRETS = [
 	'APPLE_API_ISSUER',
 	'CSC_KEY_PASSWORD'
 ];
+/** 07-error-reporting c-12: the one step of each build job that reads a secret. */
+const DESKTOP_BUILD = 'pnpm build:desktop --require-address';
+const REPORT_ADDRESS_REF = '${{ secrets.PRICE_CHECK_REPORT_ADDRESS }}';
 const VERSION_REF = '${{ needs.tag.outputs.version }}';
 const PRERELEASE_REF = '${{ needs.tag.outputs.prerelease }}';
 const MAC_APP = '"dist-packaged/mac-universal/Price Check.app"';
@@ -107,6 +111,7 @@ const indexWhere = (list: Step[], pred: (s: Step) => boolean) => list.findIndex(
 const runs = (s: Step, text: string) => s.run.some((r) => r.includes(text));
 const uses = (s: Step, action: string) => s.get('uses')?.startsWith(`${action}@`) ?? false;
 const stepEnv = (s: Step) => map(block(s.lines, 'env', 8));
+const isDesktopBuild = (s: Step) => s.run.length === 1 && s.run[0] === DESKTOP_BUILD;
 
 // Read afresh before each test, never at collection (Stryker counts load-time
 // coverage as static, as in ci-desktop.spec).
@@ -224,11 +229,22 @@ describe('secrets and the release environment', () => {
 		);
 	});
 
+	it.each(Object.keys(BUILDS))(
+		'%s gives the report address, and nothing else, to its desktop build step',
+		(id) => {
+			const desktop = jobSteps[id].filter(isDesktopBuild);
+			expect(desktop).toHaveLength(1);
+			expect(stepEnv(desktop[0])).toEqual({ PRICE_CHECK_REPORT_ADDRESS: REPORT_ADDRESS_REF });
+		}
+	);
+
 	it('reads secrets nowhere else, and never inside a run script', () => {
-		const envLines = block(signStep.lines, 'env', 8);
+		const desktopSteps = Object.keys(BUILDS).flatMap((id) => jobSteps[id].filter(isDesktopBuild));
+		const envLines = [signStep, ...desktopSteps].flatMap((s) => block(s.lines, 'env', 8));
 		const secretLines = wf.lines.filter((l) => l.includes('secrets.'));
-		expect(secretLines).toHaveLength(SECRETS.length);
-		for (const line of secretLines) expect(envLines).toContain(line);
+		expect(secretLines).toHaveLength(SECRETS.length + Object.keys(BUILDS).length);
+		// Sorted, not a set: the address line is the same text in all three jobs.
+		expect(secretLines.sort()).toEqual(envLines.filter((l) => l.includes('secrets.')).sort());
 		for (const s of allSteps) expect(s.run.filter((r) => r.includes('secrets.'))).toEqual([]);
 		expect(text).not.toMatch(/secrets\s*:\s*inherit/);
 	});
@@ -241,13 +257,15 @@ describe('secrets and the release environment', () => {
 		}
 	});
 
-	it('names no signing secret and reads no secret in any job but sign-macos', () => {
+	it('names no signing secret in any job but sign-macos, and reads one secret in a build job and none in the rest', () => {
 		const named = new RegExp(`\\b(${SECRETS.join('|')})\\b|\\bsecrets\\b`);
 		for (const id of JOBS.filter((j) => j !== SIGN_JOB))
 			expect(
 				jobCode(id).filter((l) => named.test(l)),
 				id
-			).toEqual([]);
+			).toEqual(
+				id in BUILDS ? [`          PRICE_CHECK_REPORT_ADDRESS: ${REPORT_ADDRESS_REF}`] : []
+			);
 	});
 
 	it('verify-macos holds no secret and no environment', () => {
@@ -275,16 +293,22 @@ describe('builds', () => {
 		for (const s of jobSteps[id]) expect(stepEnv(s).RELEASE_VERSION).toBeUndefined();
 	});
 
-	it.each(Object.keys(BUILDS))('%s builds the web and desktop bundles before packaging', (id) => {
-		const list = jobSteps[id];
-		const build = indexWhere(
-			list,
-			(s) => s.run.includes('pnpm build') && s.run.includes('pnpm build:desktop')
-		);
-		const pack = indexWhere(list, (s) => runs(s, 'pnpm package:desktop'));
-		expect(build).toBeGreaterThan(0);
-		expect(pack).toBeGreaterThan(build);
-	});
+	it.each(Object.keys(BUILDS))(
+		'%s builds the web bundle, then the desktop bundle, before packaging',
+		(id) => {
+			const list = jobSteps[id];
+			const builds = list.flatMap((s) => s.run).filter((r) => /\bpnpm (run )?build\b/.test(r));
+			expect(builds).toEqual(['pnpm build', DESKTOP_BUILD]);
+			const web = indexWhere(list, (s) => s.run.includes('pnpm build'));
+			const desktop = indexWhere(list, isDesktopBuild);
+			const pack = indexWhere(list, (s) => runs(s, 'pnpm package:desktop'));
+			expect(list[web].run).toEqual(['pnpm build']);
+			expect(stepEnv(list[web])).toEqual({ DATABASE_URL: 'file:build-only.db' });
+			expect(web).toBeGreaterThan(0);
+			expect(desktop).toBeGreaterThan(web);
+			expect(pack).toBeGreaterThan(desktop);
+		}
+	);
 
 	it('no build signs, and none bakes in a feed URL', () => {
 		for (const id of Object.keys(BUILDS)) {
