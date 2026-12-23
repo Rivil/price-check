@@ -343,7 +343,7 @@ test_contract = [
   "if scripts/readme.spec's existing assertions fail on the new paragraph, the wording is wrong",
   "if `grep -c` on ARCHITECTURE.md finds none of 'browser bridge', 'persist:shop-browser', '24 h', \"'browser' stage\", 'check_started_at' or 'stopping the browser', the per-task review rejects it (review-only: no spec pins prose)",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id = "t-22"

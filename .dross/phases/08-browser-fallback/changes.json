@@ -194,6 +194,22 @@
         }
       ]
     },
+    "t-20": {
+      "files": [
+        "ARCHITECTURE.md",
+        "README.md"
+      ],
+      "commit": "16b504a",
+      "completed_at": "2026-12-23T08:31:15.853888Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "Browser fallback entry",
+          "loc": "ARCHITECTURE.md:131",
+          "what": "documents the hidden browser retry and the check claim for developers and the retry for users"
+        }
+      ]
+    },
     "t-21": {
       "files": [
         "src/lib/server/shops/amazon/adapter.ts",
@@ -720,6 +736,26 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The contract's second line, packaged steps green on linux, macos and windows, can only be observed in PR CI after the commit. It is not evidenced by this diff.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-20": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "ARCHITECTURE.md 'Interrupted checks' cites init at src/hooks.server.ts:53, but init is declared at line 49; line 53 is the settleUnfinishedChecks call inside it. Still useful as a pointer to the call site.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "ARCHITECTURE.md 'Interrupted checks' describes checks cut off by a crash or hang; settleUnfinishedChecks (src/lib/server/checks.ts:240) also covers a check cut off by a quit. The following 'every watch still claimed' sentence is accurate, so this is only an incomplete lead sentence.",
           "resolution": "non-blocking, left"
         }
       ]
