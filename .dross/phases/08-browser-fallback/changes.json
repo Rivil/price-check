@@ -195,6 +195,25 @@
         }
       ]
     },
+    "t-23": {
+      "files": [
+        "package.json",
+        "pnpm-lock.yaml",
+        "scripts/lockfile.spec.ts",
+        "src/lib/server/shops/parse-guard.spec.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts"
+      ],
+      "commit": "0cdb6eb",
+      "completed_at": "2026-12-23T07:22:04.444827Z",
+      "landmarks": [
+        {
+          "feature": "dependency advisory floors",
+          "symbol": "PARSER_FLOORS",
+          "loc": "scripts/lockfile.spec.ts:119",
+          "what": "holds the shipped HTML parser's domutils and css-what above their advisories"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -662,6 +681,20 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The atomicity tests use SQLite triggers that RAISE(ABORT) on each statement in turn, including per-watch refusals for settling, so a batch that wasn't atomic would fail them.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-23": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "src/lib/server/shops/amazon/adapter.spec.ts:1389 and :1646 repeat the literal '\u003cdiv\u003e'.repeat(30_000) because PATHOLOGICAL is scoped to another describe block; a module-level constant would keep the three uses in step the next time the parser changes. The duplication predates this diff.",
           "resolution": "non-blocking, left"
         }
       ]
