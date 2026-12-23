@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'node-html-parser';
-import { BOT_WALL_TEXT, VARIANT_MESSAGE, classifyProductPage, isBotWall } from './classify.ts';
+import {
+	BOT_WALL_TEXT,
+	VARIANT_MESSAGE,
+	classifyParsedPage,
+	classifyProductPage,
+	isBotWall,
+	isBotWallRoot
+} from './classify.ts';
 import { FIXTURES } from './fixtures/manifest.ts';
 
 // Every fixture page, keyed by name without .html; recorded pages join automatically.
@@ -323,5 +330,53 @@ describe('wall phrases on product pages', () => {
 		const html = inject('recorded-plain', '<form action="/errors/validateCaptcha"></form>');
 		expect(isBotWall(html)).toBe(true);
 		expect(classifyProductPage(html)).toMatchObject({ ok: false, reason: 'blocked' });
+	});
+});
+
+describe('parsed-root variants', () => {
+	it('classifyParsedPage gives every fixture its manifest outcome', () => {
+		for (const [name, { expect: expected }] of Object.entries(FIXTURES)) {
+			const result = classifyParsedPage(parse(page(name)));
+			if (expected.ok) {
+				expect(result, name).toEqual(expected);
+			} else {
+				expect(result, name).toMatchObject({ ok: false, reason: expected.reason });
+				if (expected.message !== undefined) {
+					expect(result.ok === false && result.message, name).toBe(expected.message);
+				}
+			}
+			expect(result, name).toStrictEqual(classifyProductPage(page(name)));
+		}
+	});
+
+	it('isBotWallRoot agrees with isBotWall', () => {
+		const samples = [
+			...Object.values(pages),
+			'<p>Sorry, we just need to make sure you&#39;re not a robot.</p>',
+			'<form action="/errors/validateCaptcha"></form>',
+			'<a href="/">Continue shopping</a>',
+			''
+		];
+		for (const html of samples) {
+			expect(isBotWallRoot(parse(html)), html.slice(0, 60)).toBe(isBotWall(html));
+		}
+		expect(isBotWallRoot(parse(page('synthetic-captcha')))).toBe(true);
+		expect(isBotWallRoot(parse(page('recorded-plain')))).toBe(false);
+	});
+
+	it('reads the root it is given, not the page it came from', () => {
+		const root = parse(page('recorded-plain'));
+		root.querySelector('#productTitle')?.remove();
+		expect(classifyParsedPage(root)).toStrictEqual({
+			ok: false,
+			reason: 'parse_failed',
+			message: 'no product title found',
+			stage: 'parse'
+		});
+
+		const wall = parse(page('synthetic-captcha'));
+		for (const form of wall.querySelectorAll('form')) form.remove();
+		wall.querySelector('body')?.set_content('<p>nothing here</p>');
+		expect(isBotWallRoot(wall)).toBe(false);
 	});
 });

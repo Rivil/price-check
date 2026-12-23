@@ -1,11 +1,42 @@
+import { Buffer } from 'node:buffer';
 import { existsSync } from 'node:fs';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createRateLimitedClient } from '../http-client.ts';
+import { parse } from 'node-html-parser';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	publishBrowserBridge,
+	type BrowserBridge,
+	type BrowserLoadOptions,
+	type BrowserPage,
+	type BrowserRefusal
+} from '../../browser-bridge.ts';
+import { createRateLimitedClient, MAX_PAGE_BYTES, type FetchLike } from '../http-client.ts';
 import { checkUrl, getSharedClient } from '../index.ts';
-import type { ShopClient, ShopRequestOptions, ShopResponse } from '../types.ts';
-import { amazonAdapter, createAmazonAdapter, REQUEST_HEADERS } from './adapter.ts';
+import type { GuardOptions } from '../parse-guard.ts';
+import type {
+	CheckResult,
+	ShopClient,
+	ShopClientErrorKind,
+	ShopRequestOptions,
+	ShopResponse,
+	ShopSlotOptions
+} from '../types.ts';
+import {
+	amazonAdapter,
+	BROWSER_LOAD_TIMEOUT_MS,
+	createAmazonAdapter,
+	REQUEST_HEADERS
+} from './adapter.ts';
+import { BROWSER_FIRST_MS } from './browser-mode.ts';
 import { classifyProductPage } from './classify.ts';
+import { FIXTURES } from './fixtures/manifest.ts';
 import { clickThroughUrl } from './wall.ts';
+
+// The real parser, counted: every fetched body must be parsed exactly once.
+vi.mock('node-html-parser', async (importOriginal) => {
+	const real = await importOriginal<typeof import('node-html-parser')>();
+	return { ...real, parse: vi.fn(real.parse) };
+});
+const parseSpy = vi.mocked(parse);
 
 const fixtures = Object.fromEntries(
 	Object.entries(
@@ -23,31 +54,75 @@ type Reply =
 	| { status: number; body?: string | null; location?: string; url?: string; setCookies?: string[] }
 	| Error;
 
-/** A fake client answering from a URL table; it records every call and never touches the network. */
-function fakeClient(replies: Record<string, Reply | Reply[]> = {}) {
-	const request = vi.fn(
-		async (url: string, options?: ShopRequestOptions): Promise<ShopResponse> => {
-			void options;
-			const entry = replies[url];
-			// An array answers one call each, in order; running out is an unexpected request.
-			const reply = Array.isArray(entry) ? entry.shift() : entry;
-			if (reply === undefined) throw new Error(`unexpected request to ${url}`);
-			if (reply instanceof Error) throw reply;
-			const headers = new Headers();
-			if (reply.location !== undefined) headers.set('location', reply.location);
-			for (const cookie of reply.setCookies ?? []) headers.append('set-cookie', cookie);
-			return { status: reply.status, url: reply.url ?? url, headers, body: reply.body ?? null };
-		}
-	);
-	const client: ShopClient = { request };
-	return { client, request, urls: () => request.mock.calls.map(([url]) => url) };
-}
-
-function clientError(kind: 'timeout' | 'network') {
+function clientError(kind: ShopClientErrorKind) {
 	return Object.assign(new Error(kind), { kind });
 }
 
+/**
+ * A fake client answering from a URL table; it records every call and never touches
+ * the network. Unless the request is 'manual', a reply with a Location is followed
+ * as the real client does, one hop at a time, each hop asked of allowRedirect first
+ * (a request without one follows anywhere); a refused hop rejects 'redirect_refused'
+ * and is never requested. fetched() lists every URL requested, hops included.
+ */
+function fakeClient(replies: Record<string, Reply | Reply[]> = {}) {
+	const fetched: string[] = [];
+	const answer = (url: string): Exclude<Reply, Error> => {
+		fetched.push(url);
+		const entry = replies[url];
+		// An array answers one call each, in order; running out is an unexpected request.
+		const reply = Array.isArray(entry) ? entry.shift() : entry;
+		if (reply === undefined) throw new Error(`unexpected request to ${url}`);
+		if (reply instanceof Error) throw reply;
+		return reply;
+	};
+	const request = vi.fn(
+		async (url: string, options?: ShopRequestOptions): Promise<ShopResponse> => {
+			const allowRedirect = options?.allowRedirect ?? (() => true);
+			let current = url;
+			let reply = answer(current);
+			while (options?.redirect !== 'manual' && reply.location !== undefined) {
+				const next = new URL(reply.location, current).href;
+				if (!allowRedirect(next)) throw clientError('redirect_refused');
+				current = next;
+				reply = answer(current);
+			}
+			const headers = new Headers();
+			if (reply.location !== undefined) headers.set('location', reply.location);
+			for (const cookie of reply.setCookies ?? []) headers.append('set-cookie', cookie);
+			return { status: reply.status, url: reply.url ?? current, headers, body: reply.body ?? null };
+		}
+	);
+	const client: ShopClient = { request };
+	return {
+		client,
+		request,
+		urls: () => request.mock.calls.map(([url]) => url),
+		fetched: () => [...fetched]
+	};
+}
+
 const plainPage = (): Reply => ({ status: 200, body: fixtures['synthetic-plain'] });
+
+/** node-html-parser is quadratic on unclosed tags: seconds unguarded, far over a 10 ms guard. */
+const PATHOLOGICAL = '<div>'.repeat(30_000);
+
+/**
+ * The guard for an adapter that is served PATHOLOGICAL. It stays on the default limit
+ * until serve() hands that page over, then drops to 10 ms: an ordinary or wall page read
+ * before it can take over 10 ms on a busy machine. Call serve() from a getter, so it
+ * runs when the page is read and not when the replies are listed.
+ */
+function outrunGuard() {
+	const guard: GuardOptions = {};
+	return {
+		guard,
+		serve() {
+			guard.timeoutMs = 10;
+			return PATHOLOGICAL;
+		}
+	};
+}
 
 describe('amazonAdapter', () => {
 	afterEach(() => {
@@ -309,8 +384,7 @@ describe('amazonAdapter', () => {
 		for (const finalUrl of [
 			'https://www.amazon.co.uk/dp/B0OTHERASN?psc=1',
 			'https://www.amazon.co.uk/ap/signin?x=1',
-			// Still amazon.co.uk: over http:, on the bare host, and on smile.
-			'http://www.amazon.co.uk/ap/signin',
+			// Still amazon.co.uk: on the bare host, and on smile.
 			'https://amazon.co.uk/ap/signin',
 			'https://smile.amazon.co.uk/gp/help'
 		]) {
@@ -373,6 +447,20 @@ describe('amazonAdapter', () => {
 				'timeout',
 				clientError('timeout'),
 				{ reason: 'fetch_failed', message: 'product page request timed out', stage: 'request' }
+			],
+			[
+				'too large',
+				clientError('too_large'),
+				{ reason: 'fetch_failed', message: 'product page too large', stage: 'request' }
+			],
+			[
+				'refused hop',
+				clientError('redirect_refused'),
+				{
+					reason: 'fetch_failed',
+					message: 'product page redirected off amazon.co.uk',
+					stage: 'landing'
+				}
 			],
 			[
 				'unreadable page',
@@ -643,5 +731,1015 @@ describe('click-through wall', () => {
 			message: 'product page request timed out',
 			stage: 'request'
 		});
+	});
+});
+
+describe('hops, size and parse limits', () => {
+	const OFF_SITE = {
+		ok: false,
+		reason: 'fetch_failed',
+		message: 'product page redirected off amazon.co.uk',
+		stage: 'landing'
+	};
+	const TOO_LARGE = {
+		ok: false,
+		reason: 'fetch_failed',
+		message: 'product page too large',
+		stage: 'request'
+	};
+	const TOO_SLOW = {
+		ok: false,
+		reason: 'parse_failed',
+		message: 'product page took too long to read',
+		stage: 'parse'
+	};
+	const plainHtml = fixtures['synthetic-plain'];
+	const wallHtml = fixtures['recorded-captcha-continue'];
+	const SUBMIT = clickThroughUrl(wallHtml) as string;
+	const wall = (): Reply => ({ status: 200, body: wallHtml });
+	const cleared = (): Reply => ({ status: 302, location: '/' });
+	/** The plain page padded with a trailing comment to exactly `bytes` UTF-8 bytes. */
+	const padded = (bytes: number) => {
+		const filler = bytes - Buffer.byteLength(plainHtml) - '<!---->'.length;
+		return `${plainHtml}<!--${'x'.repeat(filler)}-->`;
+	};
+	const check = (client: ShopClient, adapter = createAmazonAdapter()) =>
+		adapter.check(new URL(PLAIN_URL), { client });
+
+	it('per-hop: every product request checks each hop against amazon.co.uk over https', async () => {
+		const { client, request } = fakeClient({
+			[PLAIN_FETCH]: [wall(), plainPage()],
+			[SUBMIT]: cleared()
+		});
+
+		expect(await check(client)).toMatchObject({ ok: true, pricePence: 1999 });
+		const productCalls = request.mock.calls.filter(([url]) => url === PLAIN_FETCH);
+		expect(productCalls).toHaveLength(2);
+		for (const [, options] of productCalls) {
+			const allow = options?.allowRedirect;
+			expect(allow).toBeTypeOf('function');
+			for (const hop of [
+				`https://www.amazon.co.uk/dp/${PLAIN_ASIN}?psc=1`,
+				'https://amazon.co.uk/gp/help',
+				'https://smile.amazon.co.uk/ap/signin'
+			]) {
+				expect(allow?.(hop), hop).toBe(true);
+			}
+			for (const hop of [
+				`http://www.amazon.co.uk/dp/${PLAIN_ASIN}?psc=1`,
+				'http://amazon.co.uk/',
+				`https://www.amazon.com/dp/${PLAIN_ASIN}`,
+				'https://evil.example/',
+				'https://evilamazon.co.uk/',
+				'https://www.amazon.co.uk.evil.example/',
+				'https://www.amazon.co.uk:8443/',
+				'https://someone@www.amazon.co.uk/',
+				'https://:pw@www.amazon.co.uk/',
+				'ftp://www.amazon.co.uk/',
+				'not a url'
+			]) {
+				expect(allow?.(hop), hop).toBe(false);
+			}
+		}
+	});
+
+	it('no http landing (SEC-40)', async () => {
+		for (const finalUrl of [
+			`http://www.amazon.co.uk/dp/${PLAIN_ASIN}?psc=1`,
+			`http://amazon.co.uk/Some-Slug/dp/${PLAIN_ASIN}`
+		]) {
+			const { client } = fakeClient({
+				[PLAIN_FETCH]: { status: 200, body: plainHtml, url: finalUrl }
+			});
+			expect(await check(client), finalUrl).toStrictEqual(OFF_SITE);
+		}
+
+		// A redirect to the page over http: is refused before it is requested.
+		const httpPage = `http://www.amazon.co.uk/dp/${PLAIN_ASIN}?psc=1`;
+		const { client, fetched } = fakeClient({
+			[PLAIN_FETCH]: { status: 301, location: httpPage },
+			[httpPage]: plainPage()
+		});
+		expect(await check(client)).toStrictEqual(OFF_SITE);
+		expect(fetched()).toEqual([PLAIN_FETCH]);
+	});
+
+	it('an off-site hop is never fetched, and its cookies are never kept', async () => {
+		const adapter = createAmazonAdapter();
+		await check(
+			fakeClient({
+				[PLAIN_FETCH]: { status: 200, body: plainHtml, setCookies: ['session-id=abc; path=/'] }
+			}).client,
+			adapter
+		);
+
+		const HOP = 'https://www.amazon.co.uk/gp/redirect';
+		const EVIL = 'https://evil.example/dp/x';
+		const { client, fetched } = fakeClient({
+			[PLAIN_FETCH]: { status: 302, location: HOP },
+			[HOP]: { status: 302, location: EVIL, setCookies: ['hop=1'] },
+			[EVIL]: { status: 200, body: plainHtml, setCookies: ['evil=1'] }
+		});
+		expect(await check(client, adapter)).toStrictEqual(OFF_SITE);
+		expect(fetched()).toEqual([PLAIN_FETCH, HOP]);
+
+		const next = fakeClient({ [PLAIN_FETCH]: plainPage() });
+		await check(next.client, adapter);
+		expect(next.request.mock.calls[0][1]?.headers).toMatchObject({ cookie: 'session-id=abc' });
+	});
+
+	it('the real client follows only the hops the adapter allows', async () => {
+		const BARE = `https://amazon.co.uk/dp/${PLAIN_ASIN}?psc=1`;
+		const routes: Record<string, () => Response> = {
+			[PLAIN_FETCH]: () => new Response(null, { status: 302, headers: { location: BARE } }),
+			[BARE]: () => new Response(plainHtml, { status: 200 })
+		};
+		const offSite: Record<string, () => Response> = {
+			[PLAIN_FETCH]: () =>
+				new Response(null, { status: 302, headers: { location: 'https://evil.example/' } }),
+			'https://evil.example/': () => new Response(plainHtml, { status: 200 })
+		};
+		const realClient = (table: Record<string, () => Response>) => {
+			const fetch = vi.fn<FetchLike>(async (input) => {
+				const route = table[input];
+				if (route === undefined) throw new Error(`unexpected fetch of ${input}`);
+				return route();
+			});
+			const client = createRateLimitedClient({
+				fetch,
+				sleep: async () => {},
+				minGapMs: 1,
+				jitterMs: 0
+			});
+			return { client, fetched: () => fetch.mock.calls.map(([input]) => input) };
+		};
+
+		// Another amazon.co.uk host: the client's own default (same host only) would refuse it.
+		const allowed = realClient(routes);
+		expect(await check(allowed.client)).toMatchObject({ ok: true, pricePence: 1999 });
+		expect(allowed.fetched()).toEqual([PLAIN_FETCH, BARE]);
+
+		const refused = realClient(offSite);
+		expect(await check(refused.client)).toStrictEqual(OFF_SITE);
+		expect(refused.fetched()).toEqual([PLAIN_FETCH]);
+	});
+
+	it('too large: a refused body or a page over the cap is fetch_failed at request', async () => {
+		for (const [name, replies] of [
+			['rejected', { [PLAIN_FETCH]: clientError('too_large') }],
+			[
+				'rejected after the click',
+				{ [PLAIN_FETCH]: [wall(), clientError('too_large')], [SUBMIT]: cleared() }
+			],
+			['6 MB page', { [PLAIN_FETCH]: { status: 200, body: padded(6 * 1024 * 1024) } }],
+			['one byte over', { [PLAIN_FETCH]: { status: 200, body: padded(MAX_PAGE_BYTES + 1) } }],
+			[
+				'over the cap with a 404',
+				{ [PLAIN_FETCH]: { status: 404, body: padded(MAX_PAGE_BYTES + 1) } }
+			]
+		] as [string, Record<string, Reply | Reply[]>][]) {
+			parseSpy.mockClear();
+			const { client } = fakeClient(replies);
+			expect(await check(client), name).toStrictEqual(TOO_LARGE);
+			// Refused before parsing: an oversized body never reaches the parser.
+			const oversized = parseSpy.mock.calls.some(([html]) => html.length > MAX_PAGE_BYTES);
+			expect(oversized, name).toBe(false);
+		}
+
+		// Exactly at the cap is read.
+		const { client } = fakeClient({ [PLAIN_FETCH]: { status: 200, body: padded(MAX_PAGE_BYTES) } });
+		expect(await check(client)).toMatchObject({ ok: true, pricePence: 1999 });
+	});
+
+	it('a refused redirect is reported at landing, whichever request it ends', async () => {
+		for (const [name, replies] of [
+			['product page', { [PLAIN_FETCH]: clientError('redirect_refused') }],
+			['wall submit', { [PLAIN_FETCH]: wall(), [SUBMIT]: clientError('redirect_refused') }],
+			[
+				'page after the click',
+				{ [PLAIN_FETCH]: [wall(), clientError('redirect_refused')], [SUBMIT]: cleared() }
+			]
+		] as [string, Record<string, Reply | Reply[]>][]) {
+			const { client } = fakeClient(replies);
+			expect(await check(client), name).toStrictEqual(OFF_SITE);
+		}
+	});
+
+	it('parse timeout: a page that outruns the guard is parse_failed at parse', async () => {
+		for (const [name, replies] of [
+			['product page', (slow) => ({ [PLAIN_FETCH]: slow })],
+			['page after the click', (slow) => ({ [PLAIN_FETCH]: [wall(), slow], [SUBMIT]: cleared() })]
+		] as [string, (slow: Reply) => Record<string, Reply | Reply[]>][]) {
+			const { guard, serve } = outrunGuard();
+			const adapter = createAmazonAdapter(undefined, { guard });
+			const slow: Reply = {
+				status: 200,
+				get body() {
+					return serve();
+				}
+			};
+			const { client } = fakeClient(replies(slow));
+			const started = performance.now();
+			expect(await check(client, adapter), name).toStrictEqual(TOO_SLOW);
+			// Ended by the guard, not by the parse finishing on its own (over a second).
+			expect(performance.now() - started, name).toBeLessThan(1000);
+
+			// The same adapter still reads an ordinary page afterwards, on the default limit.
+			delete guard.timeoutMs;
+			const next = fakeClient({ [PLAIN_FETCH]: plainPage() });
+			expect(await check(next.client, adapter), name).toMatchObject({ ok: true, pricePence: 1999 });
+		}
+	});
+
+	it('a parse error that is not the timeout passes through', async () => {
+		// vm refuses a limit of 0 with a range error: a bug here, not a slow page.
+		const adapter = createAmazonAdapter(undefined, { guard: { timeoutMs: 0 } });
+		await expect(
+			check(fakeClient({ [PLAIN_FETCH]: plainPage() }).client, adapter)
+		).rejects.toMatchObject({ name: 'RangeError', code: 'ERR_OUT_OF_RANGE' });
+	});
+
+	it('parsed once: each fetched body goes through the parser exactly once', async () => {
+		parseSpy.mockClear();
+		await check(fakeClient({ [PLAIN_FETCH]: plainPage() }).client);
+		expect(parseSpy.mock.calls.map(([html]) => html)).toEqual([plainHtml]);
+
+		parseSpy.mockClear();
+		await check(fakeClient({ [PLAIN_FETCH]: [wall(), plainPage()], [SUBMIT]: cleared() }).client);
+		expect(parseSpy.mock.calls.map(([html]) => html)).toEqual([wallHtml, plainHtml]);
+
+		for (const [name, reply] of [
+			['robot check', { status: 503, body: fixtures['synthetic-captcha'] }],
+			['HTTP 500', { status: 500, body: 'oops' }],
+			['no price', { status: 200, body: fixtures['synthetic-no-price'] }]
+		] as [string, Reply][]) {
+			parseSpy.mockClear();
+			await check(fakeClient({ [PLAIN_FETCH]: reply }).client);
+			expect(parseSpy, name).toHaveBeenCalledOnce();
+		}
+	});
+
+	it('every recorded and synthetic fixture keeps its manifest outcome', async () => {
+		expect(Object.keys(FIXTURES).sort()).toEqual(Object.keys(fixtures).sort());
+		for (const [name, { expect: expected }] of Object.entries(FIXTURES)) {
+			// The button-only wall is pressed, so the click-through specs cover it.
+			if (name === 'recorded-captcha-continue') continue;
+			const result = await check(
+				fakeClient({ [PLAIN_FETCH]: { status: 200, body: fixtures[name] } }).client
+			);
+			if (expected.ok) {
+				expect(result, name).toStrictEqual({
+					ok: true,
+					shop: 'amazon-uk',
+					productId: PLAIN_ASIN,
+					canonicalUrl: PLAIN_URL,
+					title: expected.title,
+					pricePence: expected.pricePence,
+					imageUrl: expected.imageUrl
+				});
+			} else {
+				expect(result, name).toMatchObject({ ok: false, reason: expected.reason });
+				if (expected.message !== undefined) {
+					expect(result.ok === false && result.message, name).toBe(expected.message);
+				}
+				expect(result, name).toStrictEqual(classifyProductPage(fixtures[name]));
+			}
+		}
+	});
+});
+
+describe('browser fallback', () => {
+	const BRIDGE_KEY = Symbol.for('price-check.browser');
+	const LANE_KEY = Symbol.for('price-check.browser-lane');
+	const clearBridge = () => {
+		const holder = globalThis as { [BRIDGE_KEY]?: unknown; [LANE_KEY]?: unknown };
+		delete holder[BRIDGE_KEY];
+		delete holder[LANE_KEY];
+	};
+	beforeEach(clearBridge);
+	afterEach(() => {
+		clearBridge();
+		vi.useRealTimers();
+	});
+
+	const wallHtml = fixtures['recorded-captcha-continue'];
+	const SUBMIT = clickThroughUrl(wallHtml) as string;
+	const wall = (): Reply => ({ status: 200, body: wallHtml });
+	const cleared = (): Reply => ({ status: 302, location: '/' });
+	/** A plain path that still walls after its one click: page, click, page. */
+	const wallsAfterClick = () => ({ [PLAIN_FETCH]: [wall(), wall()], [SUBMIT]: cleared() });
+	const PLAIN_WALL = [`plain ${PLAIN_FETCH}`, `plain ${SUBMIT}`, `plain ${PLAIN_FETCH}`];
+	const recordedPlain = FIXTURES['recorded-plain'].expect;
+	/** The success a browser load of recorded-plain.html gives. */
+	const RECORDED_SUCCESS = {
+		ok: true,
+		shop: 'amazon-uk',
+		productId: PLAIN_ASIN,
+		canonicalUrl: PLAIN_URL,
+		title: recordedPlain.ok ? recordedPlain.title : '',
+		pricePence: recordedPlain.ok ? recordedPlain.pricePence : 0,
+		imageUrl: recordedPlain.ok ? recordedPlain.imageUrl : null
+	};
+	const ROBOT_CHECK = 'Amazon served a robot-check (captcha) page';
+	const BLOCKED_IN_BROWSER = {
+		ok: false,
+		reason: 'blocked',
+		message: ROBOT_CHECK,
+		stage: 'browser'
+	};
+	const BLOCKED_AT_WALL = { ok: false, reason: 'blocked', message: ROBOT_CHECK, stage: 'wall' };
+
+	/** A main-frame page the browser loaded from the product page URL. */
+	const browserPage = (html: string, status = 200, url = PLAIN_FETCH): BrowserPage => ({
+		url,
+		status,
+		html
+	});
+
+	/** PATHOLOGICAL as a browser page, and the guard that drops to 10 ms once it is read. */
+	function outrunningPage(): { guard: GuardOptions; page: BrowserPage } {
+		const { guard, serve } = outrunGuard();
+		const page: BrowserPage = {
+			url: PLAIN_FETCH,
+			status: 200,
+			get html() {
+				return serve();
+			}
+		};
+		return { guard, page };
+	}
+
+	/**
+	 * A fake bridge giving one reply per load, in order; running out is an unexpected
+	 * load. Every load is logged to `log` as 'browser <url>'.
+	 */
+	function fakeBrowser(replies: (BrowserPage | Error)[], log: string[] = []) {
+		const load = vi.fn(async (url: string, options: BrowserLoadOptions): Promise<BrowserPage> => {
+			void options;
+			log.push(`browser ${url}`);
+			const reply = replies.shift();
+			if (reply === undefined) throw new Error(`unexpected browser load of ${url}`);
+			if (reply instanceof Error) throw reply;
+			return reply;
+		});
+		const bridge: BrowserBridge = { load };
+		return { bridge, load };
+	}
+
+	/**
+	 * fakeClient with a slot that runs its task at once. Every plain request is logged to
+	 * `log` as 'plain <url>', so the order of plain and browser work can be read back.
+	 */
+	function slotClient(replies: Record<string, Reply | Reply[]> = {}, log: string[] = []) {
+		const fake = fakeClient(replies);
+		// Recorded with its options, so a spec can read the timeout the slot was asked for.
+		const slot = vi.fn<
+			(
+				url: string,
+				task: (signal: AbortSignal) => Promise<unknown>,
+				options: ShopSlotOptions
+			) => Promise<unknown>
+		>((_url, task) => task(new AbortController().signal));
+		const client: ShopClient = {
+			request(url, options) {
+				log.push(`plain ${url}`);
+				return fake.request(url, options);
+			},
+			slot: <T>(url: string, task: (signal: AbortSignal) => Promise<T>, options: ShopSlotOptions) =>
+				slot(url, task, options) as Promise<T>
+		};
+		return { ...fake, client, slot };
+	}
+
+	/** One check of PLAIN_URL through `adapter`, logging plain and browser work to one list. */
+	function rig(
+		replies: Record<string, Reply | Reply[]>,
+		browserReplies: (BrowserPage | Error)[],
+		log: string[] = []
+	) {
+		const client = slotClient(replies, log);
+		const browser = fakeBrowser(browserReplies, log);
+		return {
+			...client,
+			...browser,
+			log,
+			check: (adapter: ReturnType<typeof createAmazonAdapter>) =>
+				adapter.check(new URL(PLAIN_URL), { client: client.client, browser: browser.bridge })
+		};
+	}
+
+	/** An adapter on a settable clock, armed browser-first by one plain wall at time 0. */
+	async function armed() {
+		let time = 0;
+		const adapter = createAmazonAdapter(undefined, { now: () => time });
+		const first = rig(wallsAfterClick(), [browserPage(fixtures['recorded-plain'])]);
+		expect(await first.check(adapter)).toStrictEqual(RECORDED_SUCCESS);
+		return {
+			adapter,
+			setTime(ms: number) {
+				time = ms;
+			}
+		};
+	}
+
+	it('wall, then the browser clears it', async () => {
+		const { check, load, slot, log } = rig(wallsAfterClick(), [
+			browserPage(fixtures['recorded-plain'])
+		]);
+
+		expect(await check(createAmazonAdapter())).toStrictEqual(RECORDED_SUCCESS);
+		expect(log).toEqual([...PLAIN_WALL, `browser ${PLAIN_FETCH}`]);
+		expect(slot).toHaveBeenCalledOnce();
+		expect(slot.mock.calls[0][0]).toBe(PLAIN_FETCH);
+		expect(load).toHaveBeenCalledExactlyOnceWith(PLAIN_FETCH, {
+			signal: expect.any(AbortSignal)
+		});
+	});
+
+	it('retries once', async () => {
+		for (const [name, replies, plain] of [
+			['a wall after the click', wallsAfterClick, PLAIN_WALL],
+			[
+				'a real captcha, never clicked',
+				() => ({ [PLAIN_FETCH]: { status: 503, body: fixtures['synthetic-captcha'] } }),
+				[`plain ${PLAIN_FETCH}`]
+			]
+		] as [string, () => Record<string, Reply | Reply[]>, string[]][]) {
+			// Whether the browser's page reads or not, it is the check's only browser load.
+			for (const html of [fixtures['recorded-plain'], fixtures['synthetic-no-price']]) {
+				const { check, load, slot, log } = rig(replies(), [browserPage(html)]);
+				await check(createAmazonAdapter());
+				// One browser load, last: no plain request once the browser has started.
+				expect(log, name).toEqual([...plain, `browser ${PLAIN_FETCH}`]);
+				expect(load, name).toHaveBeenCalledOnce();
+				expect(slot, name).toHaveBeenCalledOnce();
+			}
+		}
+	});
+
+	it('60 s, then fetch_failed', async () => {
+		expect(BROWSER_LOAD_TIMEOUT_MS).toBe(60_000);
+		const TIMED_OUT = {
+			ok: false,
+			reason: 'fetch_failed',
+			message: 'browser page load timed out',
+			stage: 'browser'
+		};
+
+		// The slot's own timeout, as the real client rejects it.
+		const { client, slot } = slotClient(wallsAfterClick());
+		slot.mockRejectedValueOnce(clientError('timeout'));
+		const { bridge, load } = fakeBrowser([browserPage(fixtures['recorded-plain'])]);
+		const result = await createAmazonAdapter().check(new URL(PLAIN_URL), {
+			client,
+			browser: bridge
+		});
+		expect(result).toStrictEqual(TIMED_OUT);
+		expect(slot.mock.calls[0][2]).toStrictEqual({ timeoutMs: 60_000 });
+		expect(load).not.toHaveBeenCalled();
+
+		// The real client: a load that never settles is abandoned at 60 s, its signal aborted.
+		vi.useFakeTimers();
+		const fetch = vi.fn<FetchLike>(
+			async () => new Response(fixtures['synthetic-captcha'], { status: 503 })
+		);
+		const real = createRateLimitedClient({
+			fetch,
+			sleep: async () => {},
+			minGapMs: 1,
+			jitterMs: 0
+		});
+		const signals: AbortSignal[] = [];
+		const hung: BrowserBridge = {
+			load: vi.fn((_url: string, { signal }: BrowserLoadOptions) => {
+				signals.push(signal);
+				return new Promise<BrowserPage>(() => {});
+			})
+		};
+		const pending = createAmazonAdapter().check(new URL(PLAIN_URL), {
+			client: real,
+			browser: hung
+		});
+		await vi.advanceTimersByTimeAsync(60_000);
+
+		expect(await pending).toStrictEqual(TIMED_OUT);
+		expect(fetch).toHaveBeenCalledOnce();
+		expect(signals).toHaveLength(1);
+		expect(signals[0].aborted).toBe(true);
+	});
+
+	it('refusals fail the check', async () => {
+		const refusals: [BrowserRefusal, string][] = [
+			['off_site', 'browser page left amazon.co.uk'],
+			['too_large', 'browser page too large'],
+			['crashed', 'browser page crashed'],
+			['stopped', 'browser was stopped before the page loaded']
+		];
+		const cases: [string, BrowserPage | Error, string][] = [
+			...refusals.map(([refused, message]): [string, BrowserPage, string] => [
+				refused,
+				{ refused },
+				message
+			]),
+			['a rejected load', new Error('load exploded'), 'browser page load failed'],
+			[
+				'an aborted load',
+				new DOMException('The operation was aborted.', 'AbortError'),
+				'browser page load failed'
+			],
+			// Outside the closed list: still a failure, never a throw.
+			['an unknown refusal', { refused: 'gremlins' as BrowserRefusal }, 'browser refused the page']
+		];
+		for (const [name, reply, message] of cases) {
+			const { check, log } = rig(wallsAfterClick(), [reply]);
+			const result: CheckResult = await check(createAmazonAdapter());
+
+			expect(result, name).toStrictEqual({
+				ok: false,
+				reason: 'fetch_failed',
+				message,
+				stage: 'browser'
+			});
+			expect('pricePence' in result, name).toBe(false);
+			expect(log, name).toEqual([...PLAIN_WALL, `browser ${PLAIN_FETCH}`]);
+		}
+	});
+
+	it('straight to the browser for 24 h', async () => {
+		const { adapter, setTime } = await armed();
+
+		setTime(BROWSER_FIRST_MS - 1);
+		const within = rig({}, [browserPage(fixtures['recorded-plain'])]);
+		expect(await within.check(adapter)).toStrictEqual(RECORDED_SUCCESS);
+		expect(within.log).toEqual([`browser ${PLAIN_FETCH}`]);
+
+		setTime(BROWSER_FIRST_MS);
+		const after = rig({ [PLAIN_FETCH]: plainPage() }, []);
+		expect(await after.check(adapter)).toMatchObject({ ok: true, pricePence: 1999 });
+		expect(after.log).toEqual([`plain ${PLAIN_FETCH}`]);
+		expect(after.load).not.toHaveBeenCalled();
+	});
+
+	it('only a plain wall arms browser-first', async () => {
+		let time = 0;
+		const adapter = createAmazonAdapter(undefined, { now: () => time });
+		// The browser's own wall is pressed, and walls again: blocked, and the 24 h stand.
+		const first = rig(wallsAfterClick(), [browserPage(wallHtml), browserPage(wallHtml)]);
+		expect(await first.check(adapter)).toStrictEqual(BLOCKED_IN_BROWSER);
+		expect(first.log).toEqual([...PLAIN_WALL, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
+
+		// A wall met inside the window, in the browser: it must not move the window's end.
+		time = BROWSER_FIRST_MS / 2;
+		const inside = rig({}, [browserPage(fixtures['synthetic-captcha'], 503)]);
+		expect(await inside.check(adapter)).toStrictEqual(BLOCKED_IN_BROWSER);
+		expect(inside.log).toEqual([`browser ${PLAIN_FETCH}`]);
+
+		time = BROWSER_FIRST_MS;
+		const after = rig({ [PLAIN_FETCH]: plainPage() }, []);
+		expect(await after.check(adapter)).toMatchObject({ ok: true, pricePence: 1999 });
+		expect(after.log).toEqual([`plain ${PLAIN_FETCH}`]);
+	});
+
+	it('memory only: a new adapter starts plain-first', async () => {
+		await armed();
+
+		const fresh = rig({ [PLAIN_FETCH]: plainPage() }, []);
+		expect(await fresh.check(createAmazonAdapter())).toMatchObject({ ok: true, pricePence: 1999 });
+		expect(fresh.log).toEqual([`plain ${PLAIN_FETCH}`]);
+		expect(fresh.load).not.toHaveBeenCalled();
+	});
+
+	it('no browser outside Electron', async () => {
+		// A slot but no bridge: exactly today's page, click, page and blocked at 'wall'.
+		const { client, slot, urls } = slotClient(wallsAfterClick());
+		expect(await createAmazonAdapter().check(new URL(PLAIN_URL), { client })).toStrictEqual(
+			BLOCKED_AT_WALL
+		);
+		expect(urls()).toEqual([PLAIN_FETCH, SUBMIT, PLAIN_FETCH]);
+		expect(slot).not.toHaveBeenCalled();
+
+		// Through checkUrl with nothing published.
+		const viaCheckUrl = slotClient(wallsAfterClick());
+		expect(await checkUrl(PLAIN_URL, { client: viaCheckUrl.client })).toStrictEqual(
+			BLOCKED_AT_WALL
+		);
+		expect(viaCheckUrl.urls()).toEqual([PLAIN_FETCH, SUBMIT, PLAIN_FETCH]);
+		expect(viaCheckUrl.slot).not.toHaveBeenCalled();
+	});
+
+	it('no bridge, no browser-first', async () => {
+		/** The check after a wall: with a bridge and a slot, it must still start plain. */
+		async function startsPlain(adapter: ReturnType<typeof createAmazonAdapter>) {
+			const next = rig({ [PLAIN_FETCH]: plainPage() }, []);
+			expect(await next.check(adapter)).toMatchObject({ ok: true, pricePence: 1999 });
+			expect(next.log).toEqual([`plain ${PLAIN_FETCH}`]);
+			expect(next.load).not.toHaveBeenCalled();
+		}
+
+		// No bridge.
+		const noBridge = createAmazonAdapter();
+		const { client } = slotClient(wallsAfterClick());
+		expect(await noBridge.check(new URL(PLAIN_URL), { client })).toStrictEqual(BLOCKED_AT_WALL);
+		await startsPlain(noBridge);
+
+		// A bridge, but a client with no slot (the adapter:check CLI's tap).
+		const noSlot = createAmazonAdapter();
+		const plainOnly = fakeClient(wallsAfterClick());
+		const { bridge, load } = fakeBrowser([browserPage(fixtures['recorded-plain'])]);
+		expect(
+			await noSlot.check(new URL(PLAIN_URL), { client: plainOnly.client, browser: bridge })
+		).toStrictEqual(BLOCKED_AT_WALL);
+		expect(plainOnly.urls()).toEqual([PLAIN_FETCH, SUBMIT, PLAIN_FETCH]);
+		expect(load).not.toHaveBeenCalled();
+		await startsPlain(noSlot);
+	});
+
+	it('one check holds the browser', async () => {
+		const { adapter } = await armed();
+		let releaseA!: (page: BrowserPage) => void;
+		const loads: string[] = [];
+		const bridge: BrowserBridge = {
+			load: vi.fn((url: string) => {
+				loads.push(url);
+				if (loads.length === 1) {
+					return new Promise<BrowserPage>((resolve) => {
+						releaseA = resolve;
+					});
+				}
+				return Promise.resolve(browserPage(fixtures['synthetic-plain']));
+			})
+		};
+		const flush = () => new Promise((resolve) => setImmediate(resolve));
+		const { client } = slotClient();
+		const deps = { client, browser: bridge };
+
+		const a = adapter.check(new URL(PLAIN_URL), deps);
+		await vi.waitFor(() => expect(loads).toHaveLength(1));
+		const b = adapter.check(new URL(PLAIN_URL), deps);
+		for (let i = 0; i < 5; i++) await flush();
+		// B waits for the browser while A's load is still out.
+		expect(loads).toHaveLength(1);
+
+		releaseA(browserPage(fixtures['recorded-plain']));
+		expect(await a).toStrictEqual(RECORDED_SUCCESS);
+		expect(await b).toMatchObject({ ok: true, pricePence: 1999 });
+		expect(loads).toEqual([PLAIN_FETCH, PLAIN_FETCH]);
+	});
+
+	it('read per check', async () => {
+		// A fresh index: published only after it has been imported, the bridge must be used.
+		vi.resetModules();
+		try {
+			const { checkUrl: freshCheckUrl } = await import('../index.ts');
+			const first = fakeBrowser([browserPage(fixtures['recorded-plain'])]);
+			publishBrowserBridge(first.bridge);
+
+			const walled = slotClient(wallsAfterClick());
+			expect(await freshCheckUrl(PLAIN_URL, { client: walled.client })).toStrictEqual(
+				RECORDED_SUCCESS
+			);
+			expect(first.load).toHaveBeenCalledOnce();
+
+			// A bridge published later still replaces it on the next check.
+			const second = fakeBrowser([browserPage(fixtures['recorded-plain'])]);
+			publishBrowserBridge(second.bridge);
+			const next = slotClient();
+			expect(await freshCheckUrl(PLAIN_URL, { client: next.client })).toStrictEqual(
+				RECORDED_SUCCESS
+			);
+			expect(second.load).toHaveBeenCalledOnce();
+			expect(first.load).toHaveBeenCalledOnce();
+		} finally {
+			vi.resetModules();
+		}
+	});
+
+	it('the browser page is capped and guarded too', async () => {
+		const plainHtml = fixtures['synthetic-plain'];
+		const padded = (bytes: number) => {
+			const filler = bytes - Buffer.byteLength(plainHtml) - '<!---->'.length;
+			return `${plainHtml}<!--${'x'.repeat(filler)}-->`;
+		};
+
+		parseSpy.mockClear();
+		const big = rig(wallsAfterClick(), [browserPage(padded(6 * 1024 * 1024))]);
+		const tooLarge = await big.check(createAmazonAdapter());
+		expect(tooLarge).toStrictEqual({
+			ok: false,
+			reason: 'fetch_failed',
+			message: 'browser page too large',
+			stage: 'browser'
+		});
+		expect(parseSpy.mock.calls.some(([html]) => html.length > MAX_PAGE_BYTES)).toBe(false);
+
+		const { guard, page } = outrunningPage();
+		const slow = rig(wallsAfterClick(), [page]);
+		const guarded = createAmazonAdapter(undefined, { guard });
+		const started = performance.now();
+		expect(await slow.check(guarded)).toStrictEqual({
+			ok: false,
+			reason: 'parse_failed',
+			message: 'product page took too long to read',
+			stage: 'parse'
+		});
+		expect(performance.now() - started).toBeLessThan(1000);
+
+		// Exactly at the cap is read.
+		const atCap = rig(wallsAfterClick(), [browserPage(padded(MAX_PAGE_BYTES))]);
+		expect(await atCap.check(createAmazonAdapter())).toMatchObject({ ok: true, pricePence: 1999 });
+	});
+
+	it('the browser page is read like a plain one', async () => {
+		const cases: [string, BrowserPage, object][] = [
+			[
+				'another product',
+				browserPage(fixtures['recorded-plain'], 200, 'https://www.amazon.co.uk/dp/B0OTHERASN'),
+				{
+					reason: 'fetch_failed',
+					message: 'product page redirected to a different page',
+					stage: 'landing'
+				}
+			],
+			[
+				'off amazon.co.uk',
+				browserPage(fixtures['recorded-plain'], 200, `https://www.amazon.com/dp/${PLAIN_ASIN}`),
+				{
+					reason: 'fetch_failed',
+					message: 'product page redirected off amazon.co.uk',
+					stage: 'landing'
+				}
+			],
+			[
+				'HTTP 404',
+				browserPage('Not Found', 404),
+				{ reason: 'not_found', message: 'product not found (HTTP 404)', stage: 'request' }
+			],
+			[
+				'no price',
+				browserPage(fixtures['synthetic-no-price']),
+				classifyProductPage(fixtures['synthetic-no-price'])
+			]
+		];
+		for (const [name, page, expected] of cases) {
+			const { check } = rig(wallsAfterClick(), [page]);
+			expect(await check(createAmazonAdapter()), name).toMatchObject({ ok: false, ...expected });
+		}
+	});
+
+	/** Where Amazon sends a press (the form's amzn-r, '/'): an amazon.co.uk page, not the product. */
+	const HOME = 'https://www.amazon.co.uk/';
+	const pressedHome = (): BrowserPage =>
+		browserPage('<html><body><p>Hello, sign in</p></body></html>', 200, HOME);
+
+	/**
+	 * Runs `pages` as the browser's replies twice, after a plain wall and browser-first,
+	 * and gives each run's result and the loads it made, plain requests included.
+	 */
+	async function bothWays(pages: () => (BrowserPage | Error)[]) {
+		const afterWall = rig(wallsAfterClick(), pages());
+		const walledResult = await afterWall.check(createAmazonAdapter());
+		const { adapter } = await armed();
+		const first = rig({}, pages());
+		const firstResult = await first.check(adapter);
+		return [
+			{ name: 'after a plain wall', result: walledResult, run: afterWall, before: PLAIN_WALL },
+			{ name: 'browser-first', result: firstResult, run: first, before: [] as string[] }
+		];
+	}
+
+	it('one press, the same as plain', async () => {
+		for (const [landedAt, landedPage] of [
+			['the home page', pressedHome],
+			[
+				'another product',
+				() => browserPage(fixtures['recorded-plain'], 200, `${HOME}dp/B0OTHERASN`)
+			]
+		] as [string, () => BrowserPage][]) {
+			const runs = await bothWays(() => [
+				browserPage(wallHtml),
+				landedPage(),
+				browserPage(fixtures['recorded-plain'])
+			]);
+			for (const { name, result, run, before } of runs) {
+				const label = `${name}, press landing on ${landedAt}`;
+				expect(result, label).toStrictEqual(RECORDED_SUCCESS);
+				// Product, press, product: the press lands elsewhere, so the page is loaded once more.
+				expect(run.log, label).toEqual([
+					...before,
+					`browser ${PLAIN_FETCH}`,
+					`browser ${SUBMIT}`,
+					`browser ${PLAIN_FETCH}`
+				]);
+				// A GET form's press: one load of its URL, the product page as referer.
+				expect(run.load.mock.calls, label).toEqual([
+					[PLAIN_FETCH, { signal: expect.any(AbortSignal) }],
+					[SUBMIT, { referer: PLAIN_FETCH, signal: expect.any(AbortSignal) }],
+					[PLAIN_FETCH, { signal: expect.any(AbortSignal) }]
+				]);
+				expect(run.load.mock.calls[0][1], label).not.toHaveProperty('referer');
+				expect(run.load.mock.calls[2][1], label).not.toHaveProperty('referer');
+				// Each load is its own turn in the queue, under the same 60 s.
+				expect(
+					run.slot.mock.calls.map(([url, , options]) => [url, options]),
+					label
+				).toEqual([
+					[PLAIN_FETCH, { timeoutMs: BROWSER_LOAD_TIMEOUT_MS }],
+					[SUBMIT, { timeoutMs: BROWSER_LOAD_TIMEOUT_MS }],
+					[PLAIN_FETCH, { timeoutMs: BROWSER_LOAD_TIMEOUT_MS }]
+				]);
+
+				// The press carries the form's hidden fields and nothing else.
+				const press = new URL(run.load.mock.calls[1][0]);
+				expect(`${press.origin}${press.pathname}`, label).toBe(
+					'https://www.amazon.co.uk/errors_page/validateCaptcha'
+				);
+				expect([...press.searchParams], label).toEqual([
+					['amzn', 'BViCudyBCTZOr0cbtJ45lA=='],
+					['amzn-r', '/'],
+					['field-keywords', 'BJLEFX']
+				]);
+			}
+		}
+	});
+
+	it('no reload after a clean landing', async () => {
+		for (const landedAt of [PLAIN_FETCH, PLAIN_URL]) {
+			const runs = await bothWays(() => [
+				browserPage(wallHtml),
+				browserPage(fixtures['recorded-plain'], 200, landedAt)
+			]);
+			for (const { name, result, run, before } of runs) {
+				const label = `${name}, landing on ${landedAt}`;
+				expect(result, label).toStrictEqual(RECORDED_SUCCESS);
+				expect(run.log, label).toEqual([...before, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
+				expect(run.load, label).toHaveBeenCalledTimes(2);
+			}
+		}
+	});
+
+	it('a real captcha is never submitted', async () => {
+		for (const status of [200, 503]) {
+			const runs = await bothWays(() => [browserPage(fixtures['synthetic-captcha'], status)]);
+			for (const { name, result, run, before } of runs) {
+				const label = `${name}, HTTP ${status}`;
+				expect(result, label).toStrictEqual(BLOCKED_IN_BROWSER);
+				// Nothing typed or submitted: no further load, and no plain request.
+				expect(run.log, label).toEqual([...before, `browser ${PLAIN_FETCH}`]);
+				expect(run.load, label).toHaveBeenCalledOnce();
+			}
+		}
+	});
+
+	it('one press only', async () => {
+		const wallAgain = [
+			['the button-only wall at the press', () => browserPage(wallHtml, 200, SUBMIT)],
+			['the button-only wall at the product page', () => browserPage(wallHtml)],
+			['a real captcha', () => browserPage(fixtures['synthetic-captcha'], 503)]
+		] as [string, () => BrowserPage][];
+		for (const [wallName, wallPage] of wallAgain) {
+			// The press itself walls again.
+			for (const { name, result, run, before } of await bothWays(() => [
+				browserPage(wallHtml),
+				wallPage()
+			])) {
+				const label = `${name}, ${wallName} after the press`;
+				expect(result, label).toStrictEqual(BLOCKED_IN_BROWSER);
+				expect(run.log, label).toEqual([...before, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
+			}
+			// The press lands elsewhere and the reload walls.
+			for (const { name, result, run, before } of await bothWays(() => [
+				browserPage(wallHtml),
+				pressedHome(),
+				wallPage()
+			])) {
+				const label = `${name}, ${wallName} at the reload`;
+				expect(result, label).toStrictEqual(BLOCKED_IN_BROWSER);
+				expect(run.log, label).toEqual([
+					...before,
+					`browser ${PLAIN_FETCH}`,
+					`browser ${SUBMIT}`,
+					`browser ${PLAIN_FETCH}`
+				]);
+			}
+		}
+	});
+
+	it('a reload that fails after the press fails the check', async () => {
+		for (const [reload, message] of [
+			[{ refused: 'off_site' }, 'browser page left amazon.co.uk'],
+			[clientError('timeout'), 'browser page load timed out']
+		] as [BrowserPage | Error, string][]) {
+			for (const { name, result, run, before } of await bothWays(() => [
+				browserPage(wallHtml),
+				pressedHome(),
+				reload
+			])) {
+				const label = `${name}, ${message}`;
+				expect(result, label).toStrictEqual({
+					ok: false,
+					reason: 'fetch_failed',
+					message,
+					stage: 'browser'
+				});
+				expect(run.log, label).toEqual([
+					...before,
+					`browser ${PLAIN_FETCH}`,
+					`browser ${SUBMIT}`,
+					`browser ${PLAIN_FETCH}`
+				]);
+			}
+		}
+	});
+
+	it('a landing on another page is fetch_failed at landing', async () => {
+		const ELSEWHERE = {
+			ok: false,
+			reason: 'fetch_failed',
+			message: 'product page redirected to a different page',
+			stage: 'landing'
+		};
+		for (const url of [`${HOME}dp/B0OTHERASN`, HOME, `${HOME}ap/signin`]) {
+			const elsewhere = () => browserPage(fixtures['recorded-plain'], 200, url);
+			// The product load itself, and the reload after a press.
+			for (const [when, pages] of [
+				['the product load', () => [elsewhere()]],
+				['the reload', () => [browserPage(wallHtml), pressedHome(), elsewhere()]]
+			] as [string, () => BrowserPage[]][]) {
+				for (const { name, result } of await bothWays(pages)) {
+					expect(result, `${name}, ${when} landing on ${url}`).toStrictEqual(ELSEWHERE);
+				}
+			}
+		}
+	});
+
+	it('a read page keeps its stage', async () => {
+		for (const fixture of ['synthetic-no-buy-box', 'synthetic-no-price']) {
+			const read = () => browserPage(fixtures[fixture]);
+			const expected = classifyProductPage(fixtures[fixture]);
+			expect(expected, fixture).toMatchObject({ ok: false });
+			expect(expected, fixture).not.toMatchObject({ stage: 'browser' });
+			for (const [when, pages] of [
+				['the product load', () => [read()]],
+				['the press landing', () => [browserPage(wallHtml), read()]],
+				['the reload', () => [browserPage(wallHtml), pressedHome(), read()]]
+			] as [string, () => BrowserPage[]][]) {
+				for (const { name, result } of await bothWays(pages)) {
+					expect(result, `${name}, ${fixture} at ${when}`).toStrictEqual(expected);
+				}
+			}
+		}
+		expect(classifyProductPage(fixtures['synthetic-no-buy-box'])).toMatchObject({
+			stage: 'offer'
+		});
+	});
+
+	it('the press landing is capped and guarded', async () => {
+		const plainHtml = fixtures['recorded-plain'];
+		const filler = 5 * 1024 * 1024 + 1 - Buffer.byteLength(plainHtml) - '<!---->'.length;
+		const overCap = `${plainHtml}<!--${'x'.repeat(filler)}-->`;
+		expect(Buffer.byteLength(overCap)).toBeGreaterThan(MAX_PAGE_BYTES);
+
+		parseSpy.mockClear();
+		for (const { name, result, run, before } of await bothWays(() => [
+			browserPage(wallHtml),
+			browserPage(overCap)
+		])) {
+			expect(result, name).toStrictEqual({
+				ok: false,
+				reason: 'fetch_failed',
+				message: 'browser page too large',
+				stage: 'browser'
+			});
+			expect(run.log, name).toEqual([...before, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
+		}
+		expect(parseSpy.mock.calls.some(([html]) => html.length > MAX_PAGE_BYTES)).toBe(false);
+
+		const { guard, page } = outrunningPage();
+		const guarded = createAmazonAdapter(undefined, { guard });
+		const slow = rig(wallsAfterClick(), [browserPage(wallHtml), page]);
+		const started = performance.now();
+		const result: CheckResult = await slow.check(guarded);
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'parse_failed',
+			message: 'product page took too long to read',
+			stage: 'parse'
+		});
+		expect('pricePence' in result).toBe(false);
+		expect(performance.now() - started).toBeLessThan(1000);
+		expect(slow.log).toEqual([...PLAIN_WALL, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
+	});
+
+	it('short links still resolve by plain fetch', async () => {
+		const SHORT = 'https://amzn.eu/d/abc';
+		const { adapter } = await armed();
+		const log: string[] = [];
+		const client = slotClient({ [SHORT]: { status: 301, location: `${PLAIN_URL}?ref=x` } }, log);
+		const { bridge } = fakeBrowser([browserPage(fixtures['recorded-plain'])], log);
+
+		expect(
+			await adapter.check(new URL(SHORT), { client: client.client, browser: bridge })
+		).toStrictEqual(RECORDED_SUCCESS);
+		expect(log).toEqual([`plain ${SHORT}`, `browser ${PLAIN_FETCH}`]);
 	});
 });

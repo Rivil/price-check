@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { ClientError, type ClientErrorKind } from './http-client.ts';
 import {
 	ADAPTER_STAGES,
 	MAX_FAILURE_MESSAGE,
+	clientErrorKind,
 	clipMessage,
 	failure,
 	type AdapterStage,
 	type CheckFailure,
-	type FailureReason
+	type FailureReason,
+	type ShopClientErrorKind
 } from './types.ts';
 
 const REASONS: FailureReason[] = [
@@ -68,8 +71,23 @@ describe('failure', () => {
 			'landing',
 			'offer',
 			'parse',
-			'adapter'
+			'adapter',
+			'browser'
 		]);
+	});
+
+	it('browser stage: taken, and a near miss is not', () => {
+		expect(failure('blocked', 'captcha in the browser', 'browser')).toStrictEqual({
+			ok: false,
+			reason: 'blocked',
+			message: 'captcha in the browser',
+			stage: 'browser'
+		});
+		for (const stage of ['browsr', 'Browser', 'browser ']) {
+			expect(() => failure('blocked', 'why', stage as AdapterStage)).toThrow(
+				`unknown adapter stage: ${stage}`
+			);
+		}
 	});
 
 	it('allows a product but never a price or any other key', () => {
@@ -125,5 +143,38 @@ describe('clipMessage', () => {
 		expect(clipped).toBe(`${'c'.repeat(119)}…`);
 		// Whatever it returns is a valid failure message.
 		expect(() => failure('fetch_failed', clipMessage('x '.repeat(500)), 'request')).not.toThrow();
+	});
+});
+
+describe('clientErrorKind', () => {
+	const KINDS: ShopClientErrorKind[] = ['timeout', 'network', 'too_large', 'redirect_refused'];
+
+	it('reads every kind the real client rejects with', () => {
+		// The two lists match both ways: svelte-check fails here if they drift apart.
+		const same: [ClientErrorKind, ShopClientErrorKind] extends [
+			ShopClientErrorKind,
+			ClientErrorKind
+		]
+			? true
+			: false = true;
+		expect(same).toBe(true);
+		for (const kind of KINDS) {
+			expect(clientErrorKind(new ClientError(kind, 'why')), kind).toBe(kind);
+		}
+	});
+
+	it('reads a fake that only carries the kind', () => {
+		for (const kind of KINDS) {
+			expect(clientErrorKind(Object.assign(new Error(kind), { kind })), kind).toBe(kind);
+		}
+	});
+
+	it('is null for anything else', () => {
+		for (const kind of ['other', 'Timeout', 'too-large', 'toString', '', 1, undefined]) {
+			expect(clientErrorKind(Object.assign(new Error('x'), { kind })), String(kind)).toBeNull();
+		}
+		expect(clientErrorKind(new Error('plain'))).toBeNull();
+		expect(clientErrorKind({ kind: 'too_large' })).toBeNull();
+		expect(clientErrorKind('redirect_refused')).toBeNull();
 	});
 });

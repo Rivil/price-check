@@ -11,6 +11,11 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	publishBrowserBridge,
+	readBrowserBridge,
+	type BrowserBridge
+} from '#lib/server/browser-bridge.ts';
 import { readNotifier, type DesktopNotifier } from '#lib/server/notify-bridge.ts';
 import {
 	publishReportBridge,
@@ -661,6 +666,12 @@ function fakeReports(): ReportBridge {
 	};
 }
 
+const BROWSER_KEY = Symbol.for('price-check.browser');
+
+function fakeBrowser(): BrowserBridge {
+	return { load: async () => ({ refused: 'stopped' }) };
+}
+
 describe('loadAdapterHandler: env, cwd and bridges before import', () => {
 	const originalCwd = process.cwd();
 	const originalEnv = { ...process.env };
@@ -681,6 +692,7 @@ describe('loadAdapterHandler: env, cwd and bridges before import', () => {
 		Object.assign(process.env, originalEnv);
 		delete (globalThis as { [NOTIFIER_KEY]?: DesktopNotifier })[NOTIFIER_KEY];
 		delete (globalThis as { [REPORTS_KEY]?: ReportBridge })[REPORTS_KEY];
+		delete (globalThis as { [BROWSER_KEY]?: BrowserBridge })[BROWSER_KEY];
 		removeTempDir(appRoot);
 	});
 
@@ -766,6 +778,66 @@ export function handler(_req, res) { res.end('ok'); }
 		publishReportBridge(earlier);
 		await load();
 		expect(readReportBridge()).toBe(earlier);
+	});
+
+	it('browser bridge: published when given one', async () => {
+		expect(readBrowserBridge()).toBeUndefined();
+		const browser = fakeBrowser();
+
+		await loadAdapterHandler({ PATH: process.env.PATH ?? '' }, moduleUrl, appRoot, {
+			notifier,
+			browser
+		});
+
+		expect(readBrowserBridge()).toBe(browser);
+		expect(readNotifier()).toBe(notifier);
+	});
+
+	it.each([
+		['left out', { notifier }],
+		['undefined', { notifier, browser: undefined }]
+	])('browser bridge: none published when browser is %s', async (_label, bridges) => {
+		const load = () =>
+			loadAdapterHandler({ PATH: process.env.PATH ?? '' }, moduleUrl, appRoot, bridges);
+
+		// Outside Electron (c-5): no browser, so a bot wall stays recorded as blocked.
+		await load();
+		expect(readBrowserBridge()).toBeUndefined();
+		expect(BROWSER_KEY in globalThis).toBe(false);
+
+		// One published earlier in this process is left alone, as a reports bridge is.
+		const earlier = fakeBrowser();
+		publishBrowserBridge(earlier);
+		await load();
+		expect(readBrowserBridge()).toBe(earlier);
+	});
+
+	it('bridges before import: the browser bridge is there at module load', async () => {
+		// A handler module that records, at import time, the browser it saw. It looks the
+		// symbol up itself, as the server bundle's own copy of browser-bridge.ts does.
+		const browserModule = join(appRoot, 'browser-handler.mjs');
+		writeFileSync(
+			browserModule,
+			`globalThis.__browserSeenAtImport = globalThis[Symbol.for('price-check.browser')] ?? null;
+export function handler(_req, res) { res.end('ok'); }
+`
+		);
+		const seen = globalThis as { __browserSeenAtImport?: BrowserBridge | null };
+		delete seen.__browserSeenAtImport;
+		const browser = fakeBrowser();
+		const reports = fakeReports();
+
+		await loadAdapterHandler(
+			{ PATH: process.env.PATH ?? '' },
+			pathToFileURL(browserModule).href,
+			appRoot,
+			{ notifier, reports, browser }
+		);
+
+		expect(seen.__browserSeenAtImport).toBe(browser);
+		expect(readBrowserBridge()).toBe(browser);
+		expect(readReportBridge()).toBe(reports);
+		delete seen.__browserSeenAtImport;
 	});
 
 	it('key gone after load', async () => {

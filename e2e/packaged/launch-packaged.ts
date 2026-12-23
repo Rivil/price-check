@@ -50,6 +50,13 @@
 // it, its reports reach that server, never the real one, and the smoke sees them there.
 // The server closes once the app has gone, so its connection count is then final.
 //
+// The fallback browser's e2e seam (08-browser-fallback c-4): every launch, spawnX64's
+// included, also has PRICE_CHECK_E2E_BROWSER_ORIGIN set to a loopback origin
+// (BROWSER_TEST_ORIGIN), a value an unpackaged app would accept. A packaged app must
+// start as if it were not there; the smoke's 'no fallback at launch' looks at what the
+// launches left behind. That the app refuses the value is proved by browser-seam.spec
+// and main.spec, not here: no packaged launch loads a shop page.
+//
 // The app's output is never shown as it was printed: output() has every address-shaped
 // string (REPORT_ADDRESS_SHAPE) replaced, so no failure message, here or in a spec, can
 // print one. printedReportAddress() says whether the raw output held one, as a boolean.
@@ -91,6 +98,7 @@ import {
 	type LinuxProc,
 	type ProcessDetail
 } from '../../scripts/process-probe.ts';
+import { BROWSER_TEST_ORIGIN_ENV } from '../../src/desktop/browser-seam.ts';
 import { E2E_CONTROL_ENV, type AppGetResult, type E2eInfo } from '../../src/desktop/e2e-control.ts';
 import { MARKER_FILE_NAME } from '../../src/desktop/login-item.ts';
 import {
@@ -128,6 +136,13 @@ export const REMOTE_DEBUGGING_ARG = '--remote-debugging-port=0';
 
 /** Where Chromium writes the port REMOTE_DEBUGGING_ARG picked, in userData. */
 const DEVTOOLS_PORT_FILE = 'DevToolsActivePort';
+
+/**
+ * What every launch has as PRICE_CHECK_E2E_BROWSER_ORIGIN (see the header): exactly
+ * http://127.0.0.1:<port>, as the seam accepts it. Nothing is served there, and nothing
+ * should ever ask: 9 is the discard port, which Chromium refuses to load from.
+ */
+export const BROWSER_TEST_ORIGIN = 'http://127.0.0.1:9';
 
 /** The first window's page, once it shows the app's own server. */
 const APP_URL = /^http:\/\/127\.0\.0\.1:\d+\//;
@@ -206,6 +221,8 @@ export function packagedEnv(
 	}
 	// A packaged launch must never check a shop (r-01).
 	env.SCHEDULER_DISABLED = '1';
+	// A packaged app must ignore it (see the header).
+	env[BROWSER_TEST_ORIGIN_ENV] = BROWSER_TEST_ORIGIN;
 	return env;
 }
 
@@ -351,6 +368,11 @@ export type PackagedApp = {
 	browser: Browser;
 	/** The first window, on the app's own server. */
 	page: Page;
+	/**
+	 * Every window the app has open now, hidden ones included: the packaged counterpart
+	 * of electronApp.windows(), read over CDP.
+	 */
+	windows(): Page[];
 	/** http://127.0.0.1:<port>, from the first window's URL. */
 	origin: string;
 	/** The port Chromium's remote debugging listens on (DevToolsActivePort). */
@@ -578,9 +600,13 @@ function devtoolsPortIn(userData: string): number | null {
 	return Number(port.trim());
 }
 
+/** Every page the connected app has, whichever context Playwright lists it under. */
+const openPages = (browser: Browser): Page[] =>
+	browser.contexts().flatMap((context) => context.pages());
+
 /** The app's window, once it shows the app's own server. */
 function appWindow(started: Started, browser: Browser, deadline: number): Promise<Page> {
-	const pages = () => browser.contexts().flatMap((context) => context.pages());
+	const pages = () => openPages(browser);
 	return untilStarted(
 		started,
 		() => `no window on the app's server (pages: ${JSON.stringify(pages().map((p) => p.url()))})`,
@@ -708,6 +734,7 @@ export async function launchPackaged(
 			controlDir,
 			browser: connected,
 			page,
+			windows: () => openPages(connected),
 			origin,
 			devtoolsPort,
 			args,

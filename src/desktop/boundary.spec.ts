@@ -304,6 +304,90 @@ describe('test helpers', () => {
 	});
 });
 
+// 08-browser-fallback c-4, c-5: the fallback browser, its policy and its e2e seam live in
+// Electron main only. main.ts hands the server the fetcher through the browser bridge
+// (#lib/server/browser-bridge.ts); nothing that ships outside src/desktop, the SvelteKit
+// app and the build scripts included, may reach the modules themselves, so the retry
+// exists only where main wires it, and nothing else can point the browser at an origin.
+// The e2e harnesses (e2e/) are test code and may name the seam's variable.
+const SCRIPTS = join(ROOT, 'scripts');
+const BROWSER_MODULES = ['browser-fetcher.ts', 'browser-policy.ts', 'browser-seam.ts'].map((name) =>
+	join(DESKTOP, name)
+);
+
+/** Why `specifier` in `fromFile` reaches a fallback browser module, or null. */
+function browserModuleViolation(specifier: string, fromFile: string): string | null {
+	const target = localTarget(specifier, fromFile);
+	if (target === null) return null;
+	const reached = BROWSER_MODULES.find((module) => target === module);
+	return reached === undefined ? null : `imports ${rel(reached)}`;
+}
+
+/** Every import of a fallback browser module in `files`, as "file why (specifier)". */
+function browserModuleImports(files: string[], refs: (file: string) => ModuleRef[]): string[] {
+	return files.flatMap((file) =>
+		refs(file).flatMap((r) => {
+			const why = browserModuleViolation(r.specifier, file);
+			return why ? [`${rel(file)} ${why} (${r.specifier})`] : [];
+		})
+	);
+}
+
+describe('fallback browser modules', () => {
+	it('flags an import of each module however it is written, type-only included', () => {
+		const fromLib = join(LIB, 'server', 'shops', 'amazon.ts');
+		const fromScript = join(SCRIPTS, 'build-desktop.ts');
+		expect(browserModuleViolation('../../../desktop/browser-fetcher.ts', fromLib)).toBe(
+			'imports src/desktop/browser-fetcher.ts'
+		);
+		expect(browserModuleViolation('$lib/../desktop/browser-policy.ts', fromLib)).toBe(
+			'imports src/desktop/browser-policy.ts'
+		);
+		expect(browserModuleViolation('/src/desktop/browser-seam.ts', fromLib)).toBe(
+			'imports src/desktop/browser-seam.ts'
+		);
+		expect(browserModuleViolation('../src/desktop/browser-seam.ts', fromScript)).toBe(
+			'imports src/desktop/browser-seam.ts'
+		);
+		expect(browserModuleViolation('#lib/server/browser-bridge.ts', fromLib)).toBeNull();
+		expect(browserModuleViolation('../src/desktop/browser-seam.spec.ts', fromScript)).toBeNull();
+		expect(browserModuleViolation('electron', fromLib)).toBeNull();
+	});
+
+	it('finds a planted import, in a module, a script and a .svelte file', () => {
+		const planted = new Map([
+			[
+				join(LIB, 'server', 'shops', 'amazon.ts'),
+				"import { createBrowserFetcher } from '../../../desktop/browser-fetcher.ts';"
+			],
+			[
+				join(SCRIPTS, 'build-desktop.ts'),
+				"import type { BrowserPolicy } from '../src/desktop/browser-policy.ts';"
+			],
+			[
+				join(ROUTES, '+page.svelte'),
+				'<script lang="ts">\n\tconst s = await import(\'/src/desktop/browser-seam.ts\');\n</script>'
+			]
+		]);
+		const refs = (file: string) => moduleRefs(scriptSource(file, planted.get(file)!), file);
+		expect(browserModuleImports([...planted.keys()], refs)).toEqual([
+			'src/lib/server/shops/amazon.ts imports src/desktop/browser-fetcher.ts (../../../desktop/browser-fetcher.ts)',
+			'scripts/build-desktop.ts imports src/desktop/browser-policy.ts (../src/desktop/browser-policy.ts)',
+			'src/routes/+page.svelte imports src/desktop/browser-seam.ts (/src/desktop/browser-seam.ts)'
+		]);
+	});
+
+	it('no non-spec module outside src/desktop imports them', () => {
+		const files = [...walk(SRC), ...walk(SCRIPTS)].filter(
+			(f) => (CODE.test(f) || f.endsWith('.svelte')) && !SPEC.test(f) && !within(f, DESKTOP)
+		);
+		for (const module of BROWSER_MODULES) expect(desktopSources).toContain(module);
+		expect(files.some((f) => within(f, LIB))).toBe(true);
+		expect(files.some((f) => within(f, SCRIPTS))).toBe(true);
+		expect(browserModuleImports(files, refsOf)).toEqual([]);
+	});
+});
+
 // 06-remediate-security c-27: the e2e control channel replaces the Node inspector in
 // the packaged suites, so it must never become one: no network, no code evaluation.
 const E2E_CONTROL = join(DESKTOP, 'e2e-control.ts');

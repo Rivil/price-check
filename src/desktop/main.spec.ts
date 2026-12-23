@@ -24,6 +24,15 @@
 // its stores and its client are the real ones, on a temp userData. Only the consent and
 // log stores' file system can be swapped, to hold a write.
 //
+// And the fallback browser's wiring (08-browser-fallback c-3, c-4, c-5, c-8): one fetcher,
+// built at load with Electron's app, makes no window and no partition until its first
+// load, and then only persist:shop-browser, never the default session where the app's
+// cookie is; the server is given it, quitting stops it, and the seam's variable is gone
+// from process.env and the server's env. Packaged, the variable is ignored. Only under the
+// seam is there a request record; a test origin the seam refuses, or one equal to the app
+// server's own origin, fails startup, and under the seam no load starts before the app's
+// origin is known. The fetcher and the policy are the real ones, over a fake partition.
+//
 // main.ts value-imports Electron and starts the app at module load, so Electron,
 // electron-updater, the tray and the server's loading are mocked: the import builds
 // nothing real. Every import goes through importMain, which keeps main's process-wide
@@ -42,6 +51,10 @@ import { removeTempDir } from '#lib/server/testing/temp-dir.ts';
 import { parseCaptureRecords } from '../../scripts/process-probe.ts';
 import { APP_ID } from './app-id.ts';
 import { REPORT_CONSENT_FILE_NAME, REPORT_LOG_FILE_NAME } from './app-paths.ts';
+import type { BrowserBridge, BrowserPage } from '#lib/server/browser-bridge.ts';
+import type { BrowserFetcher, BrowserFetcherDeps } from './browser-fetcher.ts';
+import type { BrowserPolicyOptions } from './browser-policy.ts';
+import { BROWSER_TEST_ORIGIN_ENV, BROWSER_TEST_ORIGIN_REFUSED } from './browser-seam.ts';
 import type { DesktopOutcome, LifecycleDeps, LifecycleUpdates } from './lifecycle.ts';
 import type { CaptureProcess } from './main.ts';
 import mainRaw from './main.ts?raw';
@@ -57,6 +70,20 @@ import {
 	type ReportServer,
 	type ReportServerMode
 } from './testing/report-server.ts';
+
+/** The fake Session fromPartition gives: what the fetcher and the policy did to it. */
+type FakePartition = {
+	name: string;
+	/** Every onBeforeRequest listener the policy installed. */
+	requestListeners: ((
+		details: { url: string; resourceType: string },
+		callback: (response: { cancel: boolean }) => void
+	) => void)[];
+	/** The user agent the fetcher set, '' before. */
+	userAgent: string;
+	/** Every cookie set on this partition: the app's must never be one. */
+	cookies: unknown[];
+};
 
 /** Shared with the mock factories, which vitest hoists above everything else. */
 const h = vi.hoisted(() => ({
@@ -109,17 +136,67 @@ const h = vi.hoisted(() => ({
 	/** The process each observeRejections call got. */
 	observed: [] as unknown[],
 	/** The log main handed each createUpdater. */
-	updaterLogs: [] as { error(message: string, error?: unknown): void }[]
+	updaterLogs: [] as { error(message: string, error?: unknown): void }[],
+	/** What main handed each createBrowserPolicy, and each createBrowserFetcher. */
+	policyOptions: [] as (BrowserPolicyOptions | undefined)[],
+	fetcherDeps: [] as BrowserFetcherDeps[],
+	/** The fetcher each createBrowserFetcher returned: shutdown() logs 'browser.shutdown'. */
+	fetchers: [] as BrowserFetcher[],
+	/** Every partition session.fromPartition made. */
+	partitions: [] as FakePartition[],
+	/** Every window constructed: its options, and whether it was destroyed. */
+	windows: [] as { options: unknown; destroyed: boolean }[]
 }));
 
 const ORIGIN = 'http://127.0.0.1:43210';
 
+/** What every fake page reads as; the fake partition's default user agent. */
+const FAKE_HTML = '<html><body><span id="productTitle">A product</span></body></html>';
+const FAKE_USER_AGENT =
+	'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) price-check-app/0.2.2 Chrome/140.0.0.0 Electron/39.0.0 Safari/537.36';
+
 vi.mock('electron', () => {
 	const fake = {};
+	type ContentsListener = (...args: unknown[]) => void;
+	/** Enough of a WebContents for the app window and for one fetcher load. */
+	class FakeContents {
+		private readonly listeners = new Map<string, ContentsListener[]>();
+		private url = '';
+		constructor(private readonly owner: { destroyed: boolean }) {}
+		setWindowOpenHandler() {}
+		on(event: string, listener: ContentsListener) {
+			this.listeners.set(event, [...(this.listeners.get(event) ?? []), listener]);
+			return this;
+		}
+		setAudioMuted() {}
+		/** Lands on `url` with a 200, as a main-frame did-navigate reports it. */
+		async loadURL(url: string) {
+			this.url = url;
+			for (const listener of this.listeners.get('did-navigate') ?? []) listener({}, url, 200);
+		}
+		getURL() {
+			return this.url;
+		}
+		stop() {}
+		isDestroyed() {
+			return this.owner.destroyed;
+		}
+		async executeJavaScriptInIsolatedWorld() {
+			return { html: FAKE_HTML };
+		}
+	}
 	class FakeWindow {
-		webContents = { setWindowOpenHandler() {}, on() {} };
-		constructor() {
-			h.log.push('BrowserWindow');
+		private readonly record: { options: unknown; destroyed: boolean };
+		webContents: FakeContents;
+		constructor(options?: { webPreferences?: { partition?: string } }) {
+			const partition = options?.webPreferences?.partition;
+			h.log.push(partition === undefined ? 'BrowserWindow' : `BrowserWindow ${partition}`);
+			this.record = { options, destroyed: false };
+			h.windows.push(this.record);
+			this.webContents = new FakeContents(this.record);
+		}
+		destroy() {
+			this.record.destroyed = true;
 		}
 		loadURL(url: string) {
 			h.log.push(`loadURL ${url}`);
@@ -129,7 +206,7 @@ vi.mock('electron', () => {
 			return this;
 		}
 		isDestroyed() {
-			return false;
+			return this.record.destroyed;
 		}
 		isMinimized() {
 			return false;
@@ -140,6 +217,7 @@ vi.mock('electron', () => {
 	}
 	const app = {
 		name: 'Price Check',
+		getName: () => 'price-check-app',
 		get isPackaged() {
 			return h.isPackaged;
 		},
@@ -182,6 +260,32 @@ vi.mock('electron', () => {
 		powerMonitor: fake,
 		safeStorage: fake,
 		session: {
+			fromPartition(name: string) {
+				h.log.push(`fromPartition ${name}`);
+				const partition: FakePartition = { name, requestListeners: [], userAgent: '', cookies: [] };
+				h.partitions.push(partition);
+				return {
+					webRequest: {
+						onBeforeRequest: (listener: FakePartition['requestListeners'][number]) =>
+							void partition.requestListeners.push(listener)
+					},
+					setPermissionRequestHandler() {},
+					setPermissionCheckHandler() {},
+					setDevicePermissionHandler() {},
+					on() {},
+					getUserAgent: () => FAKE_USER_AGENT,
+					setUserAgent(userAgent: string) {
+						partition.userAgent = userAgent;
+					},
+					cookies: {
+						set(details: unknown) {
+							partition.cookies.push(details);
+							return Promise.resolve();
+						}
+					}
+				};
+			},
+			// Cookies only: a policy or a fetcher that used it would throw.
 			defaultSession: {
 				cookies: {
 					set(details: unknown) {
@@ -250,6 +354,35 @@ vi.mock('./server.ts', async (importOriginal) => {
 					h.log.push('server.close');
 				}
 			};
+		}
+	};
+});
+vi.mock('./browser-policy.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('./browser-policy.ts')>();
+	return {
+		...real,
+		createBrowserPolicy: (options?: BrowserPolicyOptions) => {
+			h.policyOptions.push(options);
+			return real.createBrowserPolicy(options);
+		}
+	};
+});
+vi.mock('./browser-fetcher.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('./browser-fetcher.ts')>();
+	return {
+		...real,
+		createBrowserFetcher: (deps: BrowserFetcherDeps) => {
+			h.fetcherDeps.push(deps);
+			const fetcher = real.createBrowserFetcher(deps);
+			const recorded: BrowserFetcher = {
+				load: (url, options) => fetcher.load(url, options),
+				shutdown() {
+					h.log.push('browser.shutdown');
+					fetcher.shutdown();
+				}
+			};
+			h.fetchers.push(recorded);
+			return recorded;
 		}
 	};
 });
@@ -344,6 +477,8 @@ type MainSetup = {
 	/** process.platform and process.arch while main loads, else the real ones. */
 	platform?: NodeJS.Platform;
 	arch?: NodeJS.Architecture;
+	/** PRICE_CHECK_E2E_BROWSER_ORIGIN while main loads, else unset. */
+	browserOrigin?: string;
 };
 
 type Imported = {
@@ -372,6 +507,9 @@ async function importMain(setup: MainSetup = {}): Promise<Imported> {
 	for (const list of [h.log, h.serverOptions, h.handlerEnvs, h.bridges, h.cookieDetails]) {
 		list.length = 0;
 	}
+	for (const list of [h.policyOptions, h.fetcherDeps, h.fetchers, h.partitions, h.windows]) {
+		list.length = 0;
+	}
 	h.appListeners.length = 0;
 	h.exits.length = 0;
 	h.observed.length = 0;
@@ -393,7 +531,10 @@ async function importMain(setup: MainSetup = {}): Promise<Imported> {
 	// Unpackaged, main reads it; packaged, it is ignored and lands in the same folder.
 	setEnv('PRICE_CHECK_USER_DATA', userData);
 	setEnv(REPORT_OVERRIDE_ENV, setup.override);
+	setEnv(BROWSER_TEST_ORIGIN_ENV, setup.browserOrigin);
 	const holder = globalThis as Record<string, unknown>;
+	// An earlier launch's record must not pass for this one's.
+	delete holder[BROWSER_REQUESTS_KEY as never];
 	if (setup.baked !== undefined) {
 		holder[REPORT_ADDRESS_DEFINE] = setup.baked;
 		cleanups.push(() => delete holder[REPORT_ADDRESS_DEFINE]);
@@ -408,6 +549,7 @@ async function importMain(setup: MainSetup = {}): Promise<Imported> {
 	cleanups.push(() => {
 		delete holder[Symbol.for('price-check.reports') as never];
 		delete holder[Symbol.for('price-check.updater') as never];
+		delete holder[BROWSER_REQUESTS_KEY as never];
 	});
 
 	const registrations: Registration[] = [];
@@ -445,6 +587,9 @@ async function importMain(setup: MainSetup = {}): Promise<Imported> {
 		for (const restore of restoreProcess) restore();
 	}
 }
+
+/** Where main publishes the fallback browser's request record, under the seam only. */
+const BROWSER_REQUESTS_KEY = Symbol.for('price-check.e2e-browser-requests');
 
 /** True while a test has pinned the clock: importMain then keeps it pinned. */
 let clockPinned = false;
@@ -792,6 +937,8 @@ describe('main.ts wiring of the session gate', () => {
 				'startDesktopServer',
 				'cookies.set',
 				'server.close',
+				// A failed startup shuts the fallback browser too.
+				'browser.shutdown',
 				// The startup error, with the offer to save the diagnostics; Quit is chosen.
 				'showMessageBoxSync',
 				'exit 1'
@@ -1213,7 +1360,7 @@ describe('main.ts wiring of the error reports', () => {
 
 		const began = quit();
 		expect((await exited()) - began).toBeLessThan(REPORT_FILES_WAIT_MS / 2);
-		expect(h.log.slice(5)).toEqual(['server.close', 'exit 0']);
+		expect(h.log.slice(5)).toEqual(['browser.shutdown', 'server.close', 'exit 0']);
 	});
 
 	it("quit keeps the last answer: it waits for a 'no' being written", async () => {
@@ -1507,4 +1654,245 @@ describe('main.ts report context and stores across launches', () => {
 			);
 		}
 	);
+});
+
+describe('main.ts wiring of the fallback browser', () => {
+	/** A loopback fixture origin, as the desktop e2e suite would give: not the app's. */
+	const TEST_ORIGIN = 'http://127.0.0.1:43999';
+	const PAGE_URL = `${TEST_ORIGIN}/dp/B0TESTASIN`;
+	const AMAZON_PAGE = 'https://www.amazon.co.uk/dp/B0TESTASIN';
+	/** What the app's own start logs, with no fallback window or partition in it. */
+	const STARTED = ['loadAdapterHandler', 'startDesktopServer', 'cookies.set', 'BrowserWindow'];
+
+	/** The browser main handed loadAdapterHandler. */
+	function serverBrowser(): BrowserBridge {
+		expect(h.bridges).toHaveLength(1);
+		const { browser } = h.bridges[0] as ServerBridges;
+		expect(browser).toBeDefined();
+		return browser!;
+	}
+
+	/** The one fetcher this launch built. */
+	function builtFetcher(): BrowserFetcher {
+		expect(h.fetchers).toHaveLength(1);
+		return h.fetchers[0];
+	}
+
+	function load(browser: BrowserBridge, url = PAGE_URL): Promise<BrowserPage> {
+		return browser.load(url, { signal: new AbortController().signal });
+	}
+
+	const requestRecord = () => (globalThis as Record<symbol, unknown>)[BROWSER_REQUESTS_KEY];
+
+	it.each([
+		['a real launch', undefined],
+		['a launch under the seam', TEST_ORIGIN]
+	] as const)('no fallback window at launch: %s', async (_name, browserOrigin) => {
+		quiet();
+		const run = await launchMain({ browserOrigin });
+		expect(await run.outcome).toBe('started');
+		// One fetcher, built at load, and nothing of it made: the app's window is the only one.
+		builtFetcher();
+		expect(h.log).toEqual([...STARTED, `loadURL ${ORIGIN}`]);
+		expect(h.partitions).toEqual([]);
+		expect(h.windows).toHaveLength(1);
+	});
+
+	it('a real launch hands loadAdapterHandler the fetcher itself, on the Amazon hosts', async () => {
+		quiet();
+		const run = await launchMain();
+		expect(await run.outcome).toBe('started');
+		expect(serverBrowser()).toBe(builtFetcher());
+		expect(h.policyOptions).toEqual([{}]);
+		const { policy, app } = h.fetcherDeps[0];
+		expect(policy.allowNavigation(AMAZON_PAGE, true)).toBe(true);
+		expect(policy.allowNavigation(PAGE_URL, true)).toBe(false);
+		// Electron's app, whose name and version the fetcher takes out of the user agent.
+		expect(app.getName()).toBe('price-check-app');
+		expect(app.getVersion()).toBe('0.2.2');
+	});
+
+	it('app cookies stay out: the first load makes persist:shop-browser, never the default session', async () => {
+		quiet();
+		const run = await launchMain({ browserOrigin: TEST_ORIGIN });
+		expect(await run.outcome).toBe('started');
+
+		expect(await load(serverBrowser())).toEqual({ url: PAGE_URL, status: 200, html: FAKE_HTML });
+		expect(h.log).toEqual([
+			...STARTED,
+			`loadURL ${ORIGIN}`,
+			'fromPartition persist:shop-browser',
+			'BrowserWindow persist:shop-browser'
+		]);
+		expect(h.partitions.map((partition) => partition.name)).toEqual(['persist:shop-browser']);
+		const [partition] = h.partitions;
+		// The policy is on the partition, and the session cookie only on the default session.
+		expect(partition.requestListeners).toHaveLength(1);
+		expect(partition.cookies).toEqual([]);
+		expect(h.cookieDetails).toEqual([cookieDetails(ORIGIN, launchSecret())]);
+		// The app's own token is gone, so main gave the fetcher Electron's app.
+		expect(partition.userAgent).not.toBe('');
+		expect(partition.userAgent).not.toContain('price-check-app');
+		expect(partition.userAgent).not.toContain('Electron');
+	});
+
+	it('the variable reaches neither process.env nor the server env', async () => {
+		quiet();
+		const run = await launchMain({ browserOrigin: TEST_ORIGIN });
+		expect(await run.outcome).toBe('started');
+		expect(process.env[BROWSER_TEST_ORIGIN_ENV]).toBeUndefined();
+		expect(h.handlerEnvs).toHaveLength(1);
+		expect(BROWSER_TEST_ORIGIN_ENV in h.handlerEnvs[0]).toBe(false);
+		expect(Object.values(h.handlerEnvs[0])).not.toContain(TEST_ORIGIN);
+	});
+
+	it('a packaged app with the variable set ignores it: the fetcher gets amazon.co.uk only', async () => {
+		quiet();
+		await importMain({ packaged: true, browserOrigin: TEST_ORIGIN });
+		expect(process.env[BROWSER_TEST_ORIGIN_ENV]).toBeUndefined();
+		expect(h.policyOptions).toEqual([{}]);
+		const { policy } = h.fetcherDeps[0];
+		expect(policy.allowNavigation(PAGE_URL, true)).toBe(false);
+		expect(policy.allowRequest(`${TEST_ORIGIN}/a.js`, 'script')).toBe(false);
+		expect(policy.allowNavigation(AMAZON_PAGE, true)).toBe(true);
+	});
+
+	it.each([
+		['without the test origin', false, undefined],
+		['in a packaged app', true, TEST_ORIGIN]
+	] as const)(
+		'request record only under the seam: none %s',
+		async (_name, packaged, browserOrigin) => {
+			quiet();
+			await importMain({ packaged, browserOrigin });
+			expect(requestRecord()).toBeUndefined();
+			expect(BROWSER_REQUESTS_KEY in globalThis).toBe(false);
+			expect(h.policyOptions).toEqual([{}]);
+		}
+	);
+
+	it('request record only under the seam: there, every request the partition sees', async () => {
+		quiet();
+		const run = await launchMain({ browserOrigin: TEST_ORIGIN });
+		expect(await run.outcome).toBe('started');
+		expect(h.policyOptions).toEqual([
+			{ testOrigin: TEST_ORIGIN, onDecision: expect.any(Function) }
+		]);
+		expect(requestRecord()).toEqual([]);
+
+		await load(serverBrowser());
+		const [listener] = h.partitions[0].requestListeners;
+		const answers: boolean[] = [];
+		listener({ url: PAGE_URL, resourceType: 'mainFrame' }, ({ cancel }) => answers.push(cancel));
+		const asset = 'https://m.media-amazon.com/images/I/a.js';
+		listener({ url: asset, resourceType: 'script' }, ({ cancel }) => answers.push(cancel));
+		expect(answers).toEqual([false, true]);
+		expect(requestRecord()).toEqual([
+			{ url: PAGE_URL, resourceType: 'mainFrame', allowed: true },
+			{ url: asset, resourceType: 'script', allowed: false }
+		]);
+	});
+
+	it.each([
+		['a real launch', undefined],
+		['a launch under the seam', TEST_ORIGIN]
+	] as const)('quit stops the browser: %s', async (_name, browserOrigin) => {
+		quiet();
+		const run = await launchMain({ browserOrigin });
+		expect(await run.outcome).toBe('started');
+		if (browserOrigin !== undefined) await load(serverBrowser());
+
+		quit();
+		await exited();
+		// First, before the server: then nothing loads any more.
+		const stopping = h.log.slice(h.log.indexOf('browser.shutdown'));
+		expect(stopping).toEqual(['browser.shutdown', 'server.close', 'exit 0']);
+		expect(h.windows.slice(1).map((window) => window.destroyed)).toEqual(
+			browserOrigin === undefined ? [] : [true]
+		);
+		expect(await load(serverBrowser())).toEqual({ refused: 'stopped' });
+	});
+
+	it('a test origin the seam refuses fails startup before the server env is built', async () => {
+		h.messageDetails.length = 0;
+		const consoleError = quiet();
+		const run = await launchMain({ browserOrigin: 'http://localhost:43999' });
+		expect(process.env[BROWSER_TEST_ORIGIN_ENV]).toBeUndefined();
+		expect(await run.outcome).toBe('failed');
+		await exited();
+		expect(h.log).toEqual(['browser.shutdown', 'showMessageBoxSync', 'exit 1']);
+		expect(h.handlerEnvs).toEqual([]);
+		// The fixed refusal, never the value; logged by its type only.
+		expect(consoleError.mock.calls.map((args) => format(...args)).join('\n')).not.toContain(
+			'localhost:43999'
+		);
+		expect(BROWSER_TEST_ORIGIN_REFUSED).not.toContain('localhost');
+		// The dialog gives the reason, and not the value either.
+		expect(h.messageDetails).toHaveLength(1);
+		expect(h.messageDetails[0]).toContain(BROWSER_TEST_ORIGIN_REFUSED);
+		expect(h.messageDetails[0]).not.toContain('localhost:43999');
+	});
+
+	it("a test origin equal to the app server's own origin fails startup; nothing loads", async () => {
+		h.messageDetails.length = 0;
+		quiet();
+		const run = await launchMain({ browserOrigin: ORIGIN });
+		expect(await run.outcome).toBe('failed');
+		await exited();
+		expect(h.log).toEqual([
+			'loadAdapterHandler',
+			'startDesktopServer',
+			'server.close',
+			'browser.shutdown',
+			'showMessageBoxSync',
+			'exit 1'
+		]);
+		// Written out: the constant would follow its own change.
+		expect(h.messageDetails).toHaveLength(1);
+		expect(h.messageDetails[0]).toContain(
+			"the fallback browser's test origin is the app's own origin: refused"
+		);
+		expect(h.cookieDetails).toEqual([]);
+		expect(await load(serverBrowser(), `${ORIGIN}/`)).toEqual({ refused: 'stopped' });
+		expect(h.partitions).toEqual([]);
+		expect(h.windows).toEqual([]);
+	});
+
+	it("under the seam no load starts before the app's own origin is known", async () => {
+		quiet();
+		const cookie = deferredCookie();
+		h.setCookie = () => cookie.settled;
+		cleanups.push(() => (h.setCookie = () => Promise.resolve()));
+		const run = await launchMain({ browserOrigin: TEST_ORIGIN });
+		await vi.waitFor(() => expect(h.log).toContain('cookies.set'));
+
+		let page: BrowserPage | undefined;
+		const loaded = load(serverBrowser()).then((result) => (page = result));
+		await sleep(20);
+		expect(page).toBeUndefined();
+		expect(h.partitions).toEqual([]);
+
+		cookie.release();
+		expect(await run.outcome).toBe('started');
+		await loaded;
+		expect(page).toEqual({ url: PAGE_URL, status: 200, html: FAKE_HTML });
+	});
+
+	it('under the seam a load that aborts while held is refused, and never loads', async () => {
+		quiet();
+		const cookie = deferredCookie();
+		h.setCookie = () => cookie.settled;
+		cleanups.push(() => (h.setCookie = () => Promise.resolve()));
+		const run = await launchMain({ browserOrigin: TEST_ORIGIN });
+		await vi.waitFor(() => expect(h.log).toContain('cookies.set'));
+
+		const controller = new AbortController();
+		const held = serverBrowser().load(PAGE_URL, { signal: controller.signal });
+		controller.abort();
+		expect(await held).toEqual({ refused: 'stopped' });
+		expect(h.partitions).toEqual([]);
+
+		cookie.release();
+		expect(await run.outcome).toBe('started');
+	});
 });

@@ -1,6 +1,7 @@
 // The shop-adapter contract. Imported by the adapter:check CLI, so it runs under
 // Node type stripping: no $app/* or $env/* imports, explicit .ts extensions,
 // erasable syntax only.
+import type { BrowserBridge } from '../browser-bridge.ts';
 
 /**
  * The HTTP client an adapter is handed. Declared here, not imported from
@@ -11,6 +12,11 @@ export type ShopRequestOptions = {
 	method?: 'GET' | 'HEAD';
 	headers?: Record<string, string>;
 	redirect?: 'follow' | 'manual' | 'error';
+	/**
+	 * Whether a followed redirect hop may be requested, given its absolute URL.
+	 * Default: the request URL's host only. A hop that isn't https: is refused first.
+	 */
+	allowRedirect?: (url: string) => boolean;
 	readBody?: boolean;
 };
 
@@ -21,17 +27,44 @@ export type ShopResponse = {
 	body: string | null;
 };
 
-export type ShopClient = {
-	/** Rejects with an Error carrying `kind: 'timeout' | 'network'` (see clientErrorKind). */
-	request(url: string, options?: ShopRequestOptions): Promise<ShopResponse>;
+export type ShopSlotOptions = {
+	/** Past this the task's signal aborts and the slot rejects with kind 'timeout'. */
+	timeoutMs: number;
 };
 
-export type ShopClientErrorKind = 'timeout' | 'network';
+export type ShopClient = {
+	/** Rejects with an Error carrying a ShopClientErrorKind as `kind` (see clientErrorKind). */
+	request(url: string, options?: ShopRequestOptions): Promise<ShopResponse>;
+	/**
+	 * One turn on the same queue and per-host gap as request() that runs `task`, such
+	 * as a browser page load, instead of a request. The task's own rejection is passed
+	 * on as it is. Optional: a client without it (the adapter:check CLI's tap) gives a
+	 * check no browser.
+	 */
+	slot?<T>(
+		url: string,
+		task: (signal: AbortSignal) => Promise<T>,
+		options: ShopSlotOptions
+	): Promise<T>;
+};
+
+/** timeout, network, a body over the size cap, or a redirect hop the client refused. */
+export type ShopClientErrorKind = 'timeout' | 'network' | 'too_large' | 'redirect_refused';
+
+const CLIENT_ERROR_KINDS = {
+	timeout: true,
+	network: true,
+	too_large: true,
+	redirect_refused: true
+} satisfies Record<ShopClientErrorKind, true>;
 
 /** The kind of a client rejection, read structurally so fakes need not import ClientError. */
 export function clientErrorKind(error: unknown): ShopClientErrorKind | null {
 	if (!(error instanceof Error) || !('kind' in error)) return null;
-	return error.kind === 'timeout' || error.kind === 'network' ? error.kind : null;
+	const { kind } = error;
+	return typeof kind === 'string' && Object.hasOwn(CLIENT_ERROR_KINDS, kind)
+		? (kind as ShopClientErrorKind)
+		: null;
 }
 
 export type FailureReason =
@@ -73,7 +106,9 @@ export const ADAPTER_STAGES = [
 	/** The title or price was not found. */
 	'parse',
 	/** The adapter threw. */
-	'adapter'
+	'adapter',
+	/** The retry in the app's bundled browser, or what that browser was refused. */
+	'browser'
 ] as const;
 
 export type AdapterStage = (typeof ADAPTER_STAGES)[number];
@@ -111,7 +146,11 @@ export type CheckFailure = {
 
 export type CheckResult = CheckSuccess | CheckFailure;
 
-export type CheckDeps = { client: ShopClient };
+export type CheckDeps = {
+	client: ShopClient;
+	/** The desktop app's fallback browser; absent outside Electron, where a wall stays blocked. */
+	browser?: BrowserBridge;
+};
 
 /** A product named from its URL alone, with no request made. */
 export type ProductIdentity = { productId: string; canonicalUrl: string };

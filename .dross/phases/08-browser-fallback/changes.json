@@ -1,0 +1,1182 @@
+{
+  "phase": "08-browser-fallback",
+  "pr": 20,
+  "base": "milestone/v0.2",
+  "base_commit": "6c6b6044cb836cd92b2d0132cba6994d90580a77",
+  "status": "shipped",
+  "tasks": {
+    "t-1": {
+      "files": [
+        ".gitleaks.toml"
+      ],
+      "commit": "866a42c",
+      "completed_at": "2026-12-12T20:45:23.337217Z",
+      "landmarks": [
+        {
+          "feature": "Secret scanning",
+          "symbol": "tests.json allowlist",
+          "loc": ".gitleaks.toml:89",
+          "what": "phase 08's verify output path row"
+        }
+      ]
+    },
+    "t-10": {
+      "files": [
+        "src/lib/server/shops/http-client.ts",
+        "src/lib/server/shops/http-client.spec.ts"
+      ],
+      "commit": "aa8aa45",
+      "completed_at": "2026-12-12T22:09:21.688048Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "slot",
+          "loc": "src/lib/server/shops/http-client.ts:327",
+          "what": "queued, gap-respecting turn for a browser load with its own timeout and abort signal"
+        }
+      ]
+    },
+    "t-11": {
+      "files": [
+        "src/lib/server/checks.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/scheduler.ts",
+        "src/hooks.server.ts",
+        "src/hooks.server.spec.ts"
+      ],
+      "commit": "c33023c",
+      "completed_at": "2026-12-12T22:22:31.949813Z",
+      "landmarks": [
+        {
+          "feature": "Checks",
+          "symbol": "settleUnfinishedChecks",
+          "loc": "src/lib/server/checks.ts:246",
+          "what": "at launch, records every check a crash or quit left claimed as one fetch_failed; sends nothing"
+        }
+      ]
+    },
+    "t-12": {
+      "files": [
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts",
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/types.spec.ts",
+        "src/lib/server/shops/amazon/classify.ts",
+        "src/lib/server/shops/amazon/classify.spec.ts",
+        "src/lib/server/shops/amazon/wall.ts",
+        "src/lib/server/shops/amazon/wall.spec.ts"
+      ],
+      "commit": "ae54ffe",
+      "completed_at": "2026-12-12T22:31:56.877643Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "loadPage",
+          "loc": "src/lib/server/shops/amazon/adapter.ts:113",
+          "what": "hop-checked plain fetch, parsed once through the size and time guard"
+        }
+      ]
+    },
+    "t-13": {
+      "files": [
+        "src/desktop/browser-fetcher.ts",
+        "src/desktop/browser-fetcher.spec.ts"
+      ],
+      "commit": "5e7c0bd",
+      "completed_at": "2026-12-12T22:51:51.241547Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "createBrowserFetcher",
+          "loc": "src/desktop/browser-fetcher.ts:203",
+          "what": "hidden, muted, unfocusable browser on its own partition; one page at a time, stops on abort"
+        }
+      ]
+    },
+    "t-14": {
+      "files": [
+        "src/desktop/server.ts",
+        "src/desktop/server.spec.ts",
+        "src/desktop/lifecycle.ts",
+        "src/desktop/lifecycle.spec.ts"
+      ],
+      "commit": "aa4f054",
+      "completed_at": "2026-12-12T22:58:41.326803Z",
+      "landmarks": [
+        {
+          "feature": "Desktop lifecycle",
+          "symbol": "BROWSER_STOP_MS",
+          "loc": "src/desktop/lifecycle.ts:80",
+          "what": "quit stops the fallback browser first, bounded at 1 s, before the scheduler and server drain"
+        }
+      ]
+    },
+    "t-15": {
+      "files": [
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts",
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/index.ts",
+        "src/lib/server/checks.spec.ts"
+      ],
+      "commit": "232d2a3",
+      "completed_at": "2026-12-12T23:10:31.239405Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "checkInBrowser",
+          "loc": "src/lib/server/shops/amazon/adapter.ts:299",
+          "what": "one browser retry for a walled check, inside the browser lane; a browser wall is blocked at 'browser'"
+        }
+      ]
+    },
+    "t-16": {
+      "files": [
+        "src/desktop/main.ts",
+        "src/desktop/main.spec.ts",
+        "src/desktop/boundary.spec.ts"
+      ],
+      "commit": "c3d249f",
+      "completed_at": "2026-12-12T23:24:38.002401Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "browserFetcher",
+          "loc": "src/desktop/main.ts:417",
+          "what": "main's one fallback browser: bridge to the server, stopped first at quit, gated under the e2e seam"
+        }
+      ]
+    },
+    "t-17": {
+      "files": [
+        "src/lib/server/browser-fallback.spec.ts"
+      ],
+      "commit": "023ce98",
+      "completed_at": "2026-12-23T08:27:21.88065Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "browser fallback end to end",
+          "loc": "src/lib/server/browser-fallback.spec.ts:209",
+          "what": "proves wall to browser to recorded price, the shared browser queue, quit, restart and scheduler claims over the real composition with only fetch, bridges and clock faked"
+        }
+      ]
+    },
+    "t-18": {
+      "files": [
+        "e2e/desktop/launch.ts",
+        "e2e/desktop/harness.e2e.ts",
+        "src/desktop/testing/shop-server.ts",
+        "e2e/desktop/browser-fallback.e2e.ts"
+      ],
+      "commit": "263964d",
+      "completed_at": "2026-12-12T23:58:26.020463Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "browser-fallback.e2e",
+          "loc": "e2e/desktop/browser-fallback.e2e.ts:1",
+          "what": "desktop e2e of the real hidden browser against a loopback fixture server and hostile routes (PR CI only)"
+        }
+      ]
+    },
+    "t-19": {
+      "files": [
+        "e2e/packaged/launch-packaged.ts",
+        "e2e/packaged/smoke.packaged.ts"
+      ],
+      "commit": "f749369",
+      "completed_at": "2026-12-23T08:21:23.53039Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "no fallback at launch",
+          "loc": "e2e/packaged/smoke.packaged.ts:493",
+          "what": "packaged smoke guard: a launch with the seam variable set makes no fallback window or partition"
+        }
+      ]
+    },
+    "t-20": {
+      "files": [
+        "ARCHITECTURE.md",
+        "README.md"
+      ],
+      "commit": "16b504a",
+      "completed_at": "2026-12-23T08:31:15.853888Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "Browser fallback entry",
+          "loc": "ARCHITECTURE.md:131",
+          "what": "documents the hidden browser retry and the check claim for developers and the retry for users"
+        }
+      ]
+    },
+    "t-21": {
+      "files": [
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts"
+      ],
+      "commit": "d259704",
+      "completed_at": "2026-12-23T07:15:05.716589Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "checkInBrowser",
+          "loc": "src/lib/server/shops/amazon/adapter.ts:306",
+          "what": "presses a button-only wall once inside the browser phase and blocks on a real captcha or a second wall"
+        }
+      ]
+    },
+    "t-22": {
+      "files": [
+        "src/lib/server/checks.ts",
+        "src/lib/server/checks.spec.ts"
+      ],
+      "commit": "55eba9c",
+      "completed_at": "2026-12-12T23:31:23.479581Z",
+      "landmarks": [
+        {
+          "feature": "Checks",
+          "symbol": "recordCheck",
+          "loc": "src/lib/server/checks.ts:53",
+          "what": "each check's writes are one db.batch; libsql interactive transactions leak a native connection"
+        }
+      ]
+    },
+    "t-23": {
+      "files": [
+        "package.json",
+        "pnpm-lock.yaml",
+        "scripts/lockfile.spec.ts",
+        "src/lib/server/shops/parse-guard.spec.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts"
+      ],
+      "commit": "0cdb6eb",
+      "completed_at": "2026-12-23T07:22:04.444827Z",
+      "landmarks": [
+        {
+          "feature": "dependency advisory floors",
+          "symbol": "PARSER_FLOORS",
+          "loc": "scripts/lockfile.spec.ts:119",
+          "what": "holds the shipped HTML parser's domutils and css-what above their advisories"
+        }
+      ]
+    },
+    "t-24": {
+      "files": [
+        "pnpm-workspace.yaml",
+        "pnpm-lock.yaml",
+        "signing/package.json",
+        "signing/pnpm-lock.yaml",
+        "scripts/lockfile.spec.ts"
+      ],
+      "commit": "a27a42c",
+      "completed_at": "2026-12-23T08:36:29.609296Z",
+      "landmarks": [
+        {
+          "feature": "dependency advisory floors",
+          "symbol": "PLIST_CONSUMERS",
+          "loc": "scripts/lockfile.spec.ts:246",
+          "what": "plist pinned to 5.0.1 in the root and signing trees and loaded as each packaging tool loads it"
+        }
+      ]
+    },
+    "t-25": {
+      "files": [
+        "e2e/desktop/browser-fallback.e2e.ts"
+      ],
+      "commit": "71a1953",
+      "completed_at": "2026-12-23T08:38:34.189806Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "SHOP_PARTITION_DIR",
+          "loc": "e2e/desktop/browser-fallback.e2e.ts:524",
+          "what": "desktop e2e asserts a used fallback leaves Partitions/shop-browser in userData where the packaged smoke checks it is absent"
+        }
+      ]
+    },
+    "t-26": {
+      "files": [
+        "src/desktop/browser-fetcher.spec.ts"
+      ],
+      "commit": "767ee37",
+      "completed_at": "2026-12-23T09:30:59.248475Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "browser fetcher spec",
+          "loc": "src/desktop/browser-fetcher.spec.ts:699",
+          "what": "pins that late events from a dead fallback window never touch the next load"
+        }
+      ]
+    },
+    "t-27": {
+      "files": [
+        "src/lib/server/shops/amazon/wall.spec.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts"
+      ],
+      "commit": "4c30fa0",
+      "completed_at": "2026-12-23T09:34:04.129694Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "outrunGuard",
+          "loc": "src/lib/server/shops/amazon/adapter.spec.ts:116",
+          "what": "pins captcha refusal and reload failures and limits the 10 ms parse guard to the slow page"
+        }
+      ]
+    },
+    "t-28": {
+      "files": [
+        "src/desktop/lifecycle.spec.ts",
+        "src/desktop/main.spec.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/shops/http-client.spec.ts"
+      ],
+      "commit": "aeb144b",
+      "completed_at": "2026-12-23T09:38:33.563003Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "redirect gap spec",
+          "loc": "src/lib/server/shops/http-client.spec.ts:1012",
+          "what": "pins the quit log and startup refusal text and unfinished-check message and per-hop gap"
+        }
+      ]
+    },
+    "t-3": {
+      "files": [
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/types.spec.ts",
+        "src/desktop/report-event.spec.ts",
+        "src/desktop/report-log.spec.ts",
+        "src/lib/server/db/check-failure.schema.spec.ts"
+      ],
+      "commit": "324faf3",
+      "completed_at": "2026-12-12T21:06:44.071616Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "ADAPTER_STAGES",
+          "loc": "src/lib/server/shops/types.ts:60",
+          "what": "closed stage list now ends with browser, shared by reports, diagnostics and check_failure"
+        }
+      ]
+    },
+    "t-4": {
+      "files": [
+        "src/lib/server/shops/http-client.ts",
+        "src/lib/server/shops/http-client.spec.ts"
+      ],
+      "commit": "50d19d9",
+      "completed_at": "2026-12-12T21:18:11.734024Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "exchange",
+          "loc": "src/lib/server/shops/http-client.ts:170",
+          "what": "one request plus each checked redirect hop under one deadline, body read through the size cap"
+        }
+      ]
+    },
+    "t-5": {
+      "files": [
+        "src/lib/server/shops/parse-guard.ts",
+        "src/lib/server/shops/parse-guard.spec.ts"
+      ],
+      "commit": "e1819e6",
+      "completed_at": "2026-12-12T21:26:34.478856Z",
+      "landmarks": [
+        {
+          "feature": "Shop adapters",
+          "symbol": "guardedParse",
+          "loc": "src/lib/server/shops/parse-guard.ts:58",
+          "what": "byte cap and vm timeout around a page parse"
+        }
+      ]
+    },
+    "t-6": {
+      "files": [
+        "src/lib/server/db/watch.schema.ts",
+        "src/lib/server/db/watch.schema.spec.ts",
+        "drizzle/0013_check_started_at.sql",
+        "drizzle/meta/_journal.json",
+        "drizzle/meta/0013_snapshot.json",
+        "src/lib/server/db/migrate.spec.ts"
+      ],
+      "commit": "6a864c0",
+      "completed_at": "2026-12-12T21:31:39.570969Z",
+      "landmarks": [
+        {
+          "feature": "Database",
+          "symbol": "checkStartedAt",
+          "loc": "src/lib/server/db/watch.schema.ts:28",
+          "what": "nullable claim time for a check in progress (migration 0013)"
+        }
+      ]
+    },
+    "t-7": {
+      "files": [
+        "src/lib/server/browser-bridge.ts",
+        "src/lib/server/browser-bridge.spec.ts",
+        "src/lib/server/shops/amazon/browser-mode.ts",
+        "src/lib/server/shops/amazon/browser-mode.spec.ts"
+      ],
+      "commit": "6a0fd13",
+      "completed_at": "2026-12-12T21:38:28.514806Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "withBrowser",
+          "loc": "src/lib/server/browser-bridge.ts:52",
+          "what": "FIFO lane shared across bundles; one browser phase at a time"
+        }
+      ]
+    },
+    "t-8": {
+      "files": [
+        "src/desktop/browser-policy.ts",
+        "src/desktop/browser-policy.spec.ts"
+      ],
+      "commit": "8bd4962",
+      "completed_at": "2026-12-12T21:48:23.094095Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "createBrowserPolicy",
+          "loc": "src/desktop/browser-policy.ts:150",
+          "what": "fail-closed allow-list for the hidden browser's requests, navigations, permissions and downloads"
+        }
+      ]
+    },
+    "t-9": {
+      "files": [
+        "src/desktop/browser-seam.ts",
+        "src/desktop/browser-seam.spec.ts"
+      ],
+      "commit": "a1c8472",
+      "completed_at": "2026-12-12T21:54:26.241492Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "takeBrowserTestOrigin",
+          "loc": "src/desktop/browser-seam.ts:53",
+          "what": "reads and removes the e2e fixture origin; refused when packaged"
+        }
+      ]
+    }
+  },
+  "reviews": {
+    "t-1": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "Undeclared file: package.json version bumped 0.2.2 -\u003e 0.2.3, but the task only lists .gitleaks.toml. scripts/ci-packaged.spec.ts reads package.json version (build B is the next patch), so confirm the bump is intended in this commit and not a separate release step.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The new 08 row matches the exact string gitleaks-config.spec.ts:73 builds from the phase directory name, and it passes the anchored exact-path check at lines 42-47.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "test_contract is met by the existing 'every phase allowlisted' test in scripts/gitleaks-config.spec.ts:57-75, which checks paths for the exact anchored string per phase with a spec.toml; the added .gitleaks.toml row matches it exactly",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-10": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "When a slot times out, the queue moves on even if the task ignores the abort. A browser load that doesn't honour its signal could then overlap the next turn. The task record asks for this ('whether or not the task settles'), so the caller has to honour the signal, which SlotTask's doc comment says.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-8",
+          "text": "The test contract names an 'existing' spec to extend to slots, but this is a new spec with the same name inside describe('slot') (http-client.spec.ts:1198); no older spec with that name remains. It checks a rejected slot, a slot task that throws synchronously, an invalid URL, then a request and a slot that follow, so the contract line is met.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "withDeadline's extend() pushes the timer back by each hop's gap wait, so the time spent waiting doesn't count toward the request's deadline. The new hop spec pins the result (hungAt 18000).",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In http-client.ts enqueue(), the swallowed rejection (tail = result.catch(() =\u003e undefined)) has a comment giving the reason, and the caller still gets the rejection through result.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-11": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "src/lib/server/checks.ts settleUnfinishedChecks writes `stage: UNKNOWN_STAGE` (a module const equal to null). That gets past the 'check_failure inserts' scan in checks.spec.ts, which deliberately rejects a literal `stage: null` (namesStage checks the initializer text). Stage null is what the task requires, so the value is right. But hiding it behind a constant weakens the guard without saying so: the scan cannot tell this deliberate null from an accidental one. An explicit, commented exception in the scan would be safer.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "settleUnfinishedChecks runs in one transaction and is awaited in init, so a failure there stops startup the same way a failed migrateDb does. hooks.server.spec covers the real settle end to end in 'init settles a check the last run left unfinished'.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "No test drives the scheduler wiring. startScheduler returns null under VITEST, so if src/lib/server/scheduler.ts:146 went back to checkWatch, no test would fail. The contract tests call checkDue directly.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "If a scheduled check throws for a reason other than an abort, check_started_at stays set until a later check clears it or the next launch settles it. That failed attempt is only recorded at the next launch, which matches the record's design.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The check_failure insert scan now allows a literal null stage only inside settleUnfinishedChecks, and its own test pins that exception down.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-12": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-6",
+          "text": "requestFailure's default arm (src/lib/server/shops/amazon/adapter.ts, requestFailure) maps both 'network' and a null kind (any non-client throw, e.g. a bug in jar.store) to 'product page request failed (network error)'; this mislabelling was already there before this change, but a non-client error could be told apart or rethrown",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "the fake client now follows Location hops through allowRedirect as the real client does, and a separate spec runs the real createRateLimitedClient, so the hop check is tested both ways",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "the old 'other-page' table test dropped its http://www.amazon.co.uk case; this follows SEC-40, and 'no http landing' now asserts that case is off-site",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-13": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "Scope beyond the task record: the description says createBrowserFetcher({ BrowserWindow, fromPartition, policy }), but the diff adds an `app` dep and rewrites the partition's user agent (shopUserAgent plus setUserAgent with en-GB). This changes how requests look to Amazon, yet no locked decision or criterion this task claims covers it, and main.ts (a sibling task) must now also pass `app`.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "shutdown() and the abort grace timer call discard(window) before settle(refusal('stopped')). If destroying the window ever fired render-process-gone synchronously, the crashed handler would settle first and the caller would get 'crashed' instead of 'stopped'. Settling before discarding would remove that ordering dependency.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "A crash or unresponsive event during an abort's 2 s grace settles the load 'crashed' rather than 'stopped'. Both count as failed attempts, so this is harmless for c-8.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The fake page runs the fetcher's real READ_PAGE_SCRIPT against a stand-in document, so the over-5 MB tests check the script's own size check, including the byte count versus character count.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "browser-fetcher.ts crashed(): if render-process-gone or unresponsive fires after an abort but before the grace timer or stop() ends the load, the aborted turn ends 'crashed' instead of 'stopped'. Settle-first protects only the grace-destroy and shutdown paths. The caller has already given up, so the effect is limited to which refusal is reported.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "createBrowserFetcher also takes an `app` dependency and rewrites the partition's user agent (Electron and app tokens removed, en-GB Accept-Language). The task description does not mention this; it is tested and limited to the shop partition.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "load() lets a later load wait up to ABORT_GRACE_MS behind an aborted turn instead of rejecting it, which delivers the t-10 'no overlap' note. 'the next load never overlaps one still stopping' and 'stops a load waiting behind one still stopping' cover it.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-14": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "settlesWithin leaves a stopBrowser that is still running after BROWSER_STOP_MS to finish on its own. Promise.race has already attached a handler, so a late rejection is not an unhandled rejection, and the timeout is logged as 'the browser did not stop'.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'quit during a load' control test (no stopBrowser) shows the drain would run its full SCHEDULER_DRAIN_MS without the new step, so the main c-8 test is not passing vacuously.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-15": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "browserLoadFailure (src/lib/server/shops/amazon/adapter.ts) maps every non-timeout rejection, including a non-ClientError bug thrown inside bridge.load, to fetch_failed 'browser page load failed' and drops the cause with no log; a bridge defect would be indistinguishable from a network-style failure (surfaced as a check failure, so not a swallowed error)",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "'one check holds the browser' uses a slot that runs its task at once, so it isolates withBrowser as the serialising mechanism rather than the client queue",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-16": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "browserGate (src/desktop/main.ts) adds an abort listener to each held load's signal and never removes it once the gate opens; it only runs under the seam and each signal belongs to one check, but a removeEventListener after release would be tidier",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Under the seam the server gets a gated wrapper, not the fetcher itself, so the desktop e2e suite drives a slightly different object than a real launch. The header documents this, and a real launch is tested to get the fetcher itself",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The test_contract line 'test (linux), (macos) and (windows) green in PR CI' cannot be checked from the diff; it rests on the PR CI run after commit",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-17": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-8",
+          "text": "In 'c-8 queue', maxInFlight === 1 is also guaranteed by the rate-limited client's own single-turn queue, so it would not catch a broken withBrowser lane by itself. The turns/order assertion (each check's load, press and reload contiguous) is what proves the lane, and it is present.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "This reviewer has read-only tools: the tests, pnpm lint and pnpm check were not run here, and the context file carries no output showing the lint and check run that the task description requires before commit.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-18": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "text": "src/desktop/testing/shop-server.ts:299 stop() calls server.close(() =\u003e resolve()) and drops the error close passes (ERR_SERVER_NOT_RUNNING), with no comment giving the reason: an uncommented swallowed error. Reject on it, or add a comment saying why it can't happen (close() is memoised through closing ??=).",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-8",
+          "text": "browser-fallback.e2e.ts c-8 test: await desktop.app.evaluate(({ app }) =\u003e app.quit()) can reject if main exits before Playwright gets the reply, failing the test even though the quit worked; consider catching that one rejection, with a comment.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-3",
+          "text": "Existing specs that walk BrowserWindow.getAllWindows() (notify, guard, background, report-consent, report-sources) still don't exclude the fetcher's window; the task relies on those specs never making a browser load (no browserOrigin), which only holds while that stays true.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The window watch's contentsCreated == windowsCreated check counts on nothing else in main creating a webContents during the describe block; it is strict but sound for the current main.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The c-3 checks depend on the app window's focus settling under CI window managers (settledFocus polls isFocused() for 15 s). The focus-change checks could be flaky on the Linux runner; the PR CI result will show.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The wall test's single-press Referer check filters every request the shared describe-level shop server has logged, so it depends on no other test in that describe hitting CLICK_THROUGH_PATH. That holds today because the relaunch test starts its own server.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-19": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "e2e/packaged/smoke.packaged.ts:505-507: the partition check is a pure absence check on a hard-coded 'Partitions' folder name. If Electron's on-disk layout changed, it would pass without testing anything. No e2e test in the repo asserts that the folder does appear at that path when a fallback is made.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "e2e/packaged/smoke.packaged.ts:497: the comment says 'One window per launch', but the x64 slice has no CDP connection and never goes through quitCleanly, so its windows are not recorded. That launch is covered only by the partition check and by its successful start.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The contract's second line, packaged steps green on linux, macos and windows, can only be observed in PR CI after the commit. It is not evidenced by this diff.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-20": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "ARCHITECTURE.md 'Interrupted checks' cites init at src/hooks.server.ts:53, but init is declared at line 49; line 53 is the settleUnfinishedChecks call inside it. Still useful as a pointer to the call site.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "ARCHITECTURE.md 'Interrupted checks' describes checks cut off by a crash or hang; settleUnfinishedChecks (src/lib/server/checks.ts:240) also covers a check cut off by a quit. The following 'every watch still claimed' sentence is accurate, so this is only an incomplete lead sentence.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-21": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "In src/lib/server/shops/amazon/adapter.ts checkInBrowser, a press that lands anywhere other than the requested product page triggers the one reload whatever its HTTP status, so an error page answering the press is not reported itself; the reload's result is. This fits the task description, and the plain path differs only in requiring a 302 before reloading.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "In adapter.spec.ts 'the press landing is capped and guarded', the parse-timeout half runs only after a plain wall, not browser-first. Both routes share checkInBrowser, so coverage is adequate.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-22": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'no interactive transactions' describe repeats the import.meta.glob source set from 'check_failure inserts'; Vite needs literal arguments here, so the duplication is acceptable.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The atomicity tests use SQLite triggers that RAISE(ABORT) on each statement in turn, including per-watch refusals for settling, so a batch that wasn't atomic would fail them.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-23": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "src/lib/server/shops/amazon/adapter.spec.ts:1389 and :1646 repeat the literal '\u003cdiv\u003e'.repeat(30_000) because PATHOLOGICAL is scoped to another describe block; a module-level constant would keep the three uses in step the next time the parser changes. The duplication predates this diff.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-24": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "scripts/lockfile.spec.ts:245-247: PLIST_CONSUMERS is documented as listing each package's 'modules that load plist', but for app-builder-lib it omits out/util/macosIconComposer.js, which also has require(\"plist\") and calls plist.parse. The package-level require and round-trip still cover that call style, so only the list's claim is incomplete.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "@electron/osx-sign's unused ESM build (dist/esm/util-provisioning-profiles.js) does `import plist from 'plist'`, and plist 5.0.1 has no default export, so it would fail to link. It is unreachable today because osx-sign's main is dist/cjs/index.js with no exports map, but an osx-sign release that exposes its ESM build while this override stands would break signing.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Not verifiable from the diff or by reading: that minimumReleaseAge was respected (no setting found in the repo's .npmrc, package.json, pnpm-workspace.yaml or .github), and that pnpm lint, pnpm check, audit-shipped.ts over both trees and the macOS packaged CI steps were observed green.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-25": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "PARTITIONS_DIR and SHOP_PARTITION_DIR are copied from e2e/packaged/smoke.packaged.ts:150-153 rather than shared, so a later edit to the smoke's path alone would not fail this test. The two definitions are identical today and the comment names the counterpart.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The contract's observed line (desktop e2e green on linux, macos and windows in PR CI) and the lint/check runs cannot be confirmed from the diff; they remain to be observed.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-26": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Under some mutations (settle without its turn check at browser-fetcher.ts:309, discard without its window check at :211) the new tests would fail by hanging until the test timeout, because the extra load never settles, rather than by a direct assertion mismatch. They still fail, so the contract is met.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The redirect cases go slightly past the contract: they also pin the isMainFrame half of the will-redirect guard (:249) with a refused sub-frame redirect.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-27": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "The parse-timeout tests keep a wall-clock bound (under 1000 ms), and in three of the four slow cases the timed span now includes one or more wall-page parses under the default limit. A very heavily loaded machine could still trip it, but that is far less likely than the 10 ms flake this change removes.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "outrunGuard relies on the adapter keeping the guard object by reference and on guardedParse reading timeoutMs only after the body getter runs. Both hold today (adapter.ts parsePage, parse-guard.ts destructuring). If the adapter ever copied the guard, the pathological page would run under the default 2000 ms limit and the elapsed-time assertions should fail visibly rather than pass silently.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-28": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-4",
+          "text": "src/desktop/main.spec.ts:1832 uses toContain, so one change at src/desktop/main.ts:356 still passes: if the instanceof check always took its false arm, the refusal would be new Error(String(error)) and the dialog would read 'Error: PRICE_CHECK_...', which still contains the constant. Asserting that the detail does not contain 'Error: ', or matching the preceding blank line plus the message, would pin it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The seam-refusal test compares the dialog with the imported BROWSER_TEST_ORIGIN_REFUSED, so a wording change in src/desktop/browser-seam.ts:28 would not fail it. The contract names only main.ts:206 and :356, and the main.ts:206 text is asserted as a literal.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-3": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "report-event.ts and the check_failure $type derive their stage set from ADAPTER_STAGES, so the one-line types.ts edit covers every consumer; the specs pin 'browser' explicitly rather than only through the list",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "streak test builds keys with reportStreakKey from the event's tags rather than driving the real reporter; it still fails if the browser stage were tagged 'unknown' or merged with 'wall'",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-4": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-6",
+          "text": "http-client.ts run()/exchange(): waitForHost only waits on the starting host; a redirect hop to a different host allowed by a custom allowRedirect (e.g. amazon.co.uk vs www.amazon.co.uk) is requested at once even if that host settled moments ago. The gap after the chain is set for every visited host, but the gap before a hop is not checked",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "types.ts:32-34 clientErrorKind still maps only 'timeout'|'network' and returns null for the new 'too_large' and 'redirect_refused' kinds; the record leaves that mapping to t-12",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "r-04 (pnpm lint and pnpm check green) can't be checked from the diff",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-5": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "fn's errors are caught in the caller's realm and passed back as the script's value, so any throw from runInNewContext is vm's own; the lookalike-code and timeoutMs:0 cases in 'other errors pass through' test this directly",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "guardedParse is not yet called by any adapter or by the browser path; the diff does not claim that wiring for c-6, so it is left to a sibling task",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-6": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The empty-database test only checks the journal count, not the column itself; the column check comes from the existing 'schema matches snapshot' test, which compares the empty-db migrated pragma_table_info against the schema and the 0013 snapshot.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 0012-\u003e0013 upgrade test also checks the new column's pragma row (nullable, no default), that the other tables are unchanged, that the foreign keys are intact, and that a relaunch changes nothing.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-7": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "browser-bridge.spec 'a page is a loaded page or a refusal' is checked only at compile time: the @ts-expect-error lines are enforced by pnpm check, not by vitest, so the test's runtime assertion (length 7) cannot fail",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "the spec makes separate module copies with a '?bundle=' query import instead of report-bridge.spec's pattern; expect(server).not.toBe(main) guards that the copies really are distinct",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "withBrowser has no time limit of its own; the doc comment says each load inside fn must carry its own via the signal, which the bridge's load options require",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-8": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The description says 'xhr/fetch', but Electron has no 'fetch' resource type (node_modules/electron/electron.d.ts:23952 lists mainFrame..other, and fetch() arrives as 'xhr'). So src/desktop/browser-policy.ts allowing only 'xhr' is right, and the spec treating a literal 'fetch' as unlisted is harmless.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'every hop is checked' test drives two onBeforeRequest calls on the fake session. It would catch per-navigation caching, but it relies on Electron really sending a new onBeforeRequest for each redirect. The will-redirect listener covers the same thing as a second check.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The tests are thorough: host look-alikes, userinfo, IDN and punycode, loopback forms, strict test-origin parsing with a fixed error message that doesn't repeat the value, and compile-time checks that the real Session and WebContents fit the structural types.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-9": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "takeBrowserTestOrigin reads the env value before the isPackaged check (it has to, to delete it in both cases), but does not inspect it until after; this matches the record's 'checked first' intent and the 'removed from env' contract",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "the 'agrees with createBrowserPolicy' table test keeps the seam's duplicated loopback check in step with browser-policy.ts parseTestOrigin, so the two validators cannot drift apart without a test failing",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    }
+  }
+}

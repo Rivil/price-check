@@ -17,6 +17,10 @@
 // PRICE_CHECK_REPORT_ADDRESS set, or with an address in the bundle, shown on a temp
 // bundle that build:desktop makes with a made-up loopback address. No refusal quotes
 // the value, and no test here prints one: they are compared as booleans.
+// The fallback browser's origin (08-browser-fallback c-4, r-01) reaches the app only when
+// a launch asks for it, only as exactly http://127.0.0.1:<port>, and main drops it from
+// its env once read. With it, and only with it, the launch passes --host-resolver-rules,
+// and Chromium then resolves no host but 127.0.0.1.
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -27,15 +31,19 @@ import { REPORT_ADDRESS_SHAPE } from '../../src/desktop/report-address.ts';
 import { databaseUrl } from '../../src/desktop/server-env.ts';
 import { startReportServer, type ReportServer } from '../../src/desktop/testing/report-server.ts';
 import {
+	BROWSER_TEST_ORIGIN_ENV,
+	browserSwitches,
 	DB_FILE_NAME,
 	desktopEnv,
 	E2E_NOTIFY_ENV,
 	electronArgs,
+	HOST_RESOLVER_RULES,
 	INHERITED_ENV,
 	KEY_FILE_NAME,
 	launchDesktop,
 	MAIN_JS,
 	makeTempDir,
+	platformSwitches,
 	rawRequest,
 	REPO_ROOT,
 	REPORT_ADDRESS_ENV,
@@ -103,7 +111,9 @@ test('launcher env', async () => {
 			'XDG_CONFIG_HOME',
 			'SCHEDULER_DISABLED',
 			// Only with reportAddress; see 'a report address reaches main and stops there'.
-			REPORT_OVERRIDE_ENV
+			REPORT_OVERRIDE_ENV,
+			// Only with browserOrigin; see 'browser origin launch'.
+			BROWSER_TEST_ORIGIN_ENV
 		]);
 		for (const name of Object.keys(desktop.env)) expect(allowed, name).toContain(name);
 		expect(desktop.env.PRICE_CHECK_USER_DATA).toBe(userData);
@@ -122,8 +132,16 @@ test('launcher env', async () => {
 		const address = loopbackAddress(9);
 		const withAddress = desktopEnv({ userData, configHome, reportAddress: address });
 		expect(withAddress[REPORT_OVERRIDE_ENV] === address, 'the override is the address').toBe(true);
-		// What electron.launch got: the app path with no trailing separator.
+		// No browserOrigin: the fallback browser has no fixture origin.
+		expect(Object.keys(desktop.env)).not.toContain(BROWSER_TEST_ORIGIN_ENV);
+		const browserOrigin = 'http://127.0.0.1:9';
+		expect(desktopEnv({ userData, configHome, browserOrigin })[BROWSER_TEST_ORIGIN_ENV]).toBe(
+			browserOrigin
+		);
+		// What electron.launch got: the app path with no trailing separator, and no
+		// switch beyond the platform's.
 		expect(desktop.args).toEqual(electronArgs());
+		expect(desktop.switches).toEqual(platformSwitches());
 		for (const arg of desktop.args) expect(arg).not.toMatch(/[\\/]$/);
 
 		// What the running main process ended up with, after it set the server's env.
@@ -415,5 +433,106 @@ test('the launcher refuses a bundle that holds a report address', async () => {
 		);
 	} finally {
 		for (const dir of [userData, out]) rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+/** The host resolver switch as main's Chromium got it, and whether argv carries it. */
+const resolverSwitch = (desktop: DesktopApp) =>
+	desktop.app.evaluate(({ app }) => ({
+		has: app.commandLine.hasSwitch('host-resolver-rules'),
+		value: app.commandLine.getSwitchValue('host-resolver-rules'),
+		inArgv: process.argv.some((arg) => arg.startsWith('--host-resolver-rules'))
+	}));
+
+/** Whether Chromium resolves `host` in the app's default session, as true or an error name. */
+const resolves = (desktop: DesktopApp, host: string) =>
+	desktop.app.evaluate(async ({ session }, name) => {
+		try {
+			await session.defaultSession.resolveHost(name);
+			return true;
+		} catch (error) {
+			return error instanceof Error ? error.message : String(error);
+		}
+	}, host);
+
+test('browser origin launch', async () => {
+	expect(HOST_RESOLVER_RULES).toBe('MAP * ~NOTFOUND , EXCLUDE 127.0.0.1');
+	expect(browserSwitches(undefined)).toEqual([]);
+	expect(browserSwitches('http://127.0.0.1:9')).toEqual([
+		`--host-resolver-rules=${HOST_RESOLVER_RULES}`
+	]);
+
+	let desktop: DesktopApp | undefined;
+	try {
+		// Without browserOrigin: no switch, no variable, no request record.
+		desktop = await launchDesktop();
+		expect(desktop.switches).toEqual(platformSwitches());
+		expect(await resolverSwitch(desktop)).toEqual({ has: false, value: '', inArgv: false });
+		expect(
+			await desktop.app.evaluate(() => Symbol.for('price-check.e2e-browser-requests') in globalThis)
+		).toBe(false);
+		await desktop.close();
+		desktop = undefined;
+
+		// With it: the switch reaches Chromium, which then resolves nothing but 127.0.0.1.
+		// localhost is always resolved on the machine itself, so asking for it sends no
+		// query anywhere (r-01), and only the rules can make it NOTFOUND.
+		const browserOrigin = 'http://127.0.0.1:9';
+		desktop = await launchDesktop({ browserOrigin });
+		expect(desktop.env[BROWSER_TEST_ORIGIN_ENV]).toBe(browserOrigin);
+		expect(desktop.switches).toEqual([...platformSwitches(), ...browserSwitches(browserOrigin)]);
+		expect(await resolverSwitch(desktop)).toEqual({
+			has: true,
+			value: HOST_RESOLVER_RULES,
+			inArgv: true
+		});
+		expect(await resolves(desktop, 'localhost')).toMatch(/NAME_NOT_RESOLVED/);
+		expect(await resolves(desktop, '127.0.0.1')).toBe(true);
+		// Main read the variable and removed it, and the seam's request record is up.
+		expect(Object.keys(await mainEnv(desktop))).not.toContain(BROWSER_TEST_ORIGIN_ENV);
+		expect(
+			await desktop.app.evaluate(() => Symbol.for('price-check.e2e-browser-requests') in globalThis)
+		).toBe(true);
+	} finally {
+		await desktop?.close();
+	}
+});
+
+test('the launcher refuses a browser origin that is not exactly http://127.0.0.1:<port>', async () => {
+	const userData = makeTempDir('refused-browser-origin');
+	const refused = [
+		'',
+		'http://localhost:9',
+		'http://127.0.0.2:9',
+		'http://[::1]:9',
+		'http://shop.e2e.invalid:9',
+		'https://127.0.0.1:9',
+		'http://127.0.0.1',
+		'http://127.0.0.1:0',
+		'http://127.0.0.1:9/',
+		'http://127.0.0.1:9/dp',
+		'http://user@127.0.0.1:9',
+		' http://127.0.0.1:9'
+	];
+	try {
+		for (const browserOrigin of refused) {
+			const configHome = userData;
+			expect(() => desktopEnv({ userData, configHome, browserOrigin }), browserOrigin).toThrow(
+				`browserOrigin (${BROWSER_TEST_ORIGIN_ENV})`
+			);
+		}
+		// One launch per kind is enough to show nothing starts: a host, a scheme, a path.
+		for (const browserOrigin of [
+			'http://localhost:9',
+			'https://127.0.0.1:9',
+			'http://127.0.0.1:9/'
+		]) {
+			const message = await refusal({ userData, browserOrigin });
+			expect(message, browserOrigin).toContain(`browserOrigin (${BROWSER_TEST_ORIGIN_ENV})`);
+			// Electron never ran: it would have written the alerts key on first launch.
+			expect(existsSync(join(userData, KEY_FILE_NAME)), 'Electron ran').toBe(false);
+		}
+	} finally {
+		rmSync(userData, { recursive: true, force: true });
 	}
 });

@@ -2,16 +2,21 @@
 // cleared by submitting it and keeping the cookies it sets. Imported by the
 // adapter:check CLI, so it runs under Node type stripping: no $app/* or $env/*
 // imports, explicit .ts extensions, erasable syntax only.
-import { parse } from 'node-html-parser';
+import { parse, type HTMLElement } from 'node-html-parser';
 
 const AMAZON_ORIGIN = 'https://www.amazon.co.uk';
 
-/**
- * The URL that submits the button-only wall, or null for any other page. A form
- * asking for anything beyond its hidden fields is a real captcha: never submitted.
- */
+/** clickThroughFrom over the raw html. */
 export function clickThroughUrl(html: string): string | null {
-	const form = parse(html).querySelector('form[action*="validateCaptcha"]');
+	return clickThroughFrom(parse(html));
+}
+
+/**
+ * The URL that submits the button-only wall, or null for any other parsed page. A
+ * form asking for anything beyond its hidden fields is a real captcha: never submitted.
+ */
+export function clickThroughFrom(page: HTMLElement): string | null {
+	const form = page.querySelector('form[action*="validateCaptcha"]');
 	if (form === null || form.getAttribute('method')?.toLowerCase() !== 'get') return null;
 	if (form.querySelector('img') !== null) return null;
 

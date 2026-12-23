@@ -32,6 +32,14 @@
 // layout, which needs no consent: a table dropped through a second connection to the
 // DB, / loaded through main's appGet, then the diagnostics read the same way.
 //
+// 08-browser-fallback (c-4, c-5). Every launch has the fallback browser's e2e variable
+// set to a loopback origin (launch-packaged.ts), and none makes a check or loads a shop
+// page (r-01). So no launch may make the fallback browser: just before each quit the app
+// has its one window, and after the last launch userData holds no shop-browser
+// partition. A packaged app that started a fallback on the variable, or crashed on it,
+// fails here. That it refuses the variable's origin is proved by browser-seam.spec and
+// main.spec: with no page loaded, this smoke could not see it.
+//
 // The tests share one run and run in order: each picks up where the previous left.
 import { execFile, spawn } from 'node:child_process';
 import {
@@ -52,6 +60,8 @@ import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import { WRAPPED_PREFIX } from '../../src/desktop/alerts-key.ts';
 import { REPORT_CONSENT_FILE_NAME } from '../../src/desktop/app-paths.ts';
+import { SHOP_PARTITION } from '../../src/desktop/browser-fetcher.ts';
+import { BROWSER_TEST_ORIGIN_ENV } from '../../src/desktop/browser-seam.ts';
 import type { ReportServer } from '../../src/desktop/testing/report-server.ts';
 import {
 	CONSENT_BODY,
@@ -62,6 +72,7 @@ import {
 import { insertWatches, KEY_FILE_NAME, rawRequest } from '../desktop/launch.ts';
 import {
 	awaitControl,
+	BROWSER_TEST_ORIGIN,
 	controlClient,
 	createPackagedRun,
 	dropTable,
@@ -135,6 +146,12 @@ const isOutsideFrame = (file: string) =>
 	win32.isAbsolute(file) ||
 	/^[a-z][\w+.-]*:/i.test(file);
 
+/** Where Electron keeps persistent partitions, in userData: one folder each. */
+const PARTITIONS_DIR = 'Partitions';
+
+/** The fallback browser's partition folder: its name without Electron's persist: prefix. */
+const SHOP_PARTITION_DIR = SHOP_PARTITION.replace(/^persist:/, '');
+
 /** Which of the Settings page's report lines `text` is, by name; 'other' for none. */
 const settingsState = (text: string) =>
 	(Object.keys(REPORT_SETTINGS) as (keyof typeof REPORT_SETTINGS)[]).find(
@@ -199,6 +216,8 @@ test.describe.serial('packaged app', () => {
 	const pageErrors: string[] = [];
 	/** Every launch's fake report server, the x86_64 slice's included. */
 	const reportServers: ReportServer[] = [];
+	/** Each launch's open windows just before it quit: the app's origin and their URLs. */
+	const windowsAtQuit: { origin: string; urls: string[] }[] = [];
 
 	/**
 	 * After an app has gone: it printed no address-shaped string, and its fake report
@@ -243,6 +262,7 @@ test.describe.serial('packaged app', () => {
 	const quitCleanly = async () => {
 		const app = current;
 		if (!app) throw new Error('no app is running');
+		windowsAtQuit.push({ origin: app.origin, urls: app.windows().map((page) => page.url()) });
 		const exit = await app.quit();
 		current = undefined;
 		expect(exit, `quit:\n${app.output()}`).toEqual({ code: 0, signal: null });
@@ -468,6 +488,23 @@ test.describe.serial('packaged app', () => {
 		}
 		expect(pageErrors).toEqual([]);
 		await quitCleanly();
+	});
+
+	test('no fallback at launch', () => {
+		expect(current, 'an app is still running').toBeUndefined();
+		// Every launch above, the x86_64 slice's included, had the variable set.
+		expect(run.env[BROWSER_TEST_ORIGIN_ENV]).toBe(BROWSER_TEST_ORIGIN);
+		// One window per launch, the app's own: a fallback window would be listed, though hidden.
+		expect(windowsAtQuit.length).toBeGreaterThan(0);
+		for (const [i, { origin, urls }] of windowsAtQuit.entries()) {
+			const shown = `windows before quit ${i + 1}: ${JSON.stringify(urls)}`;
+			expect(urls, shown).toHaveLength(1);
+			expect(new URL(urls[0]).origin, shown).toBe(origin);
+		}
+		// The fallback browser makes its partition with its first window, and it stays on disk.
+		const partitions = join(run.userData, PARTITIONS_DIR);
+		const made = existsSync(partitions) ? readdirSync(partitions) : [];
+		expect(made, "the fallback browser's partition").not.toContain(SHOP_PARTITION_DIR);
 	});
 
 	test('no report sent, no answer stored', async () => {

@@ -2,19 +2,30 @@
 // under Node type stripping: no $app/* or $env/* imports, explicit .ts
 // extensions, erasable syntax only.
 import { fileURLToPath } from 'node:url';
+import { parse, type HTMLElement } from 'node-html-parser';
+import {
+	withBrowser,
+	type BrowserBridge,
+	type BrowserPage,
+	type BrowserRefusal
+} from '../../browser-bridge.ts';
+import { guardedParse, PageTooLarge, ParseTimeout, type GuardOptions } from '../parse-guard.ts';
 import { crashed } from '../registry.ts';
 import {
 	clientErrorKind,
 	failure,
+	type CheckDeps,
+	type CheckFailure,
 	type CheckResult,
 	type ShopAdapter,
 	type ShopClient,
 	type ShopResponse
 } from '../types.ts';
-import { classifyProductPage, isBotWall } from './classify.ts';
+import { createWallMemory, type WallMemory } from './browser-mode.ts';
+import { classifyParsedPage, isBotWallRoot } from './classify.ts';
 import { resolveShortLink } from './short-link.ts';
 import { canonicalAmazonUrl, normaliseAmazonUrl } from './url.ts';
-import { clickThroughUrl, createCookieJar, type CookieJar } from './wall.ts';
+import { clickThroughFrom, createCookieJar, type CookieJar } from './wall.ts';
 
 export const AMAZON_UK = 'amazon-uk';
 
@@ -26,13 +37,27 @@ export const REQUEST_HEADERS: Record<string, string> = {
 	accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'
 };
 
+/** The longest one browser page load may take before the check fails (c-3). */
+export const BROWSER_LOAD_TIMEOUT_MS = 60_000;
+
+const ROBOT_CHECK = 'Amazon served a robot-check (captcha) page';
+
 const AMAZON_UK_HOST = /^(?:www\.|smile\.)?amazon\.co\.uk$/;
 
+/**
+ * An amazon.co.uk URL over https, with no port or credentials. Every redirect hop
+ * of a product request is checked against it, and so is where the page landed: an
+ * http: page is never read (SEC-40).
+ */
 function isAmazonUk(href: string): boolean {
 	try {
 		const url = new URL(href);
 		return (
-			(url.protocol === 'https:' || url.protocol === 'http:') && AMAZON_UK_HOST.test(url.hostname)
+			url.protocol === 'https:' &&
+			AMAZON_UK_HOST.test(url.hostname) &&
+			url.port === '' &&
+			url.username === '' &&
+			url.password === ''
 		);
 	} catch {
 		return false;
@@ -45,9 +70,9 @@ function isAmazonUk(href: string): boolean {
  * amazon.co.uk page would report its price under the wrong ASIN.
  */
 function landing(href: string, asin: string): 'requested' | 'other-page' | 'off-site' {
+	if (!isAmazonUk(href)) return 'off-site';
 	const target = normaliseAmazonUrl(href);
-	if (target.kind === 'product' && target.asin === asin) return 'requested';
-	return isAmazonUk(href) ? 'other-page' : 'off-site';
+	return target.kind === 'product' && target.asin === asin ? 'requested' : 'other-page';
 }
 
 /**
@@ -64,10 +89,145 @@ function requestHeaders(jar: CookieJar): Record<string, string> {
 	return cookie === null ? REQUEST_HEADERS : { ...REQUEST_HEADERS, cookie };
 }
 
+/**
+ * A hop refused by isAmazonUk rejects the request, so cookies are only ever stored
+ * from a response the hop check allowed.
+ */
 async function fetchPage(url: string, client: ShopClient, jar: CookieJar): Promise<ShopResponse> {
-	const response = await client.request(url, { method: 'GET', headers: requestHeaders(jar) });
+	const response = await client.request(url, {
+		method: 'GET',
+		headers: requestHeaders(jar),
+		allowRedirect: isAmazonUk
+	});
 	jar.store(response.headers);
 	return response;
+}
+
+/** What a rejected product page or wall request is reported as. */
+function requestFailure(error: unknown): CheckFailure {
+	switch (clientErrorKind(error)) {
+		case 'timeout':
+			return failure('fetch_failed', 'product page request timed out', 'request');
+		case 'too_large':
+			return failure('fetch_failed', 'product page too large', 'request');
+		case 'redirect_refused':
+			return failure('fetch_failed', 'product page redirected off amazon.co.uk', 'landing');
+		default:
+			return failure('fetch_failed', 'product page request failed (network error)', 'request');
+	}
+}
+
+/** A product page read once, by the plain fetch or the browser. */
+type FetchedPage = {
+	ok: true;
+	response: Pick<ShopResponse, 'status' | 'url'>;
+	root: HTMLElement;
+};
+
+/**
+ * A page body parsed once under the size cap and the parse time limit; `tooLarge` is
+ * what a body over the cap is reported as. Any other throw from the parse is a bug and
+ * passes through.
+ */
+function parsePage(
+	response: Pick<ShopResponse, 'status' | 'url'>,
+	body: string,
+	guard: GuardOptions,
+	tooLarge: () => CheckFailure
+): FetchedPage | CheckFailure {
+	try {
+		return { ok: true, response, root: guardedParse(body, parse, guard) };
+	} catch (error) {
+		if (error instanceof PageTooLarge) return tooLarge();
+		if (error instanceof ParseTimeout) {
+			return failure('parse_failed', 'product page took too long to read', 'parse');
+		}
+		throw error;
+	}
+}
+
+/** One product page request and its body. */
+async function loadPage(
+	url: string,
+	client: ShopClient,
+	jar: CookieJar,
+	guard: GuardOptions
+): Promise<FetchedPage | CheckFailure> {
+	let response: ShopResponse;
+	try {
+		response = await fetchPage(url, client, jar);
+	} catch (error) {
+		return requestFailure(error);
+	}
+	return parsePage(response, response.body ?? '', guard, () =>
+		failure('fetch_failed', 'product page too large', 'request')
+	);
+}
+
+/** A client that can run a browser load in its queue. */
+type SlotClient = ShopClient & { slot: NonNullable<ShopClient['slot']> };
+
+/** The fallback browser and the client whose queue and gap its loads take turns in. */
+type Browser = { bridge: BrowserBridge; client: SlotClient };
+
+function hasSlot(client: ShopClient): client is SlotClient {
+	return typeof client.slot === 'function';
+}
+
+/**
+ * The browser a check may retry in: only with a published bridge and a client that has
+ * a slot. Neither, as outside Electron or in the adapter:check CLI, means none.
+ */
+function usableBrowser({ client, browser }: CheckDeps): Browser | null {
+	return browser !== undefined && hasSlot(client) ? { bridge: browser, client } : null;
+}
+
+/** What each of the browser's refusals is reported as. */
+const REFUSALS = {
+	off_site: 'browser page left amazon.co.uk',
+	too_large: 'browser page too large',
+	stopped: 'browser was stopped before the page loaded',
+	crashed: 'browser page crashed'
+} satisfies Record<BrowserRefusal, string>;
+
+function refusalFailure(refused: BrowserRefusal): CheckFailure {
+	// A bridge answering outside the closed list is still a refusal, never a throw.
+	const message = Object.hasOwn(REFUSALS, refused) ? REFUSALS[refused] : 'browser refused the page';
+	return failure('fetch_failed', message, 'browser');
+}
+
+/** A slot that timed out (the load's 60 s), or a load that rejected or was aborted. */
+function browserLoadFailure(error: unknown): CheckFailure {
+	return clientErrorKind(error) === 'timeout'
+		? failure('fetch_failed', 'browser page load timed out', 'browser')
+		: failure('fetch_failed', 'browser page load failed', 'browser');
+}
+
+/**
+ * One page load in the browser, as a turn in the client's queue under its own time
+ * limit, and its html parsed under the same cap and limit as a plain fetch's body.
+ * `referer` is sent only on a wall's press.
+ */
+async function loadInBrowser(
+	url: string,
+	{ bridge, client }: Browser,
+	guard: GuardOptions,
+	referer?: string
+): Promise<FetchedPage | CheckFailure> {
+	let page: BrowserPage;
+	try {
+		page = await client.slot(
+			url,
+			(signal) => bridge.load(url, referer === undefined ? { signal } : { referer, signal }),
+			{ timeoutMs: BROWSER_LOAD_TIMEOUT_MS }
+		);
+	} catch (error) {
+		return browserLoadFailure(error);
+	}
+	if ('refused' in page) return refusalFailure(page.refused);
+	return parsePage({ status: page.status, url: page.url }, page.html, guard, () =>
+		failure('fetch_failed', 'browser page too large', 'browser')
+	);
 }
 
 /** Submits the wall's form; a redirect means it took. The redirect itself isn't followed. */
@@ -87,35 +247,93 @@ async function submitWall(
 	return response.status === 302;
 }
 
+/** What one check's product page is read with. */
+type ProductDeps = {
+	client: ShopClient;
+	browser: Browser | null;
+	jar: CookieJar;
+	guard: GuardOptions;
+	memory: WallMemory;
+};
+
 async function checkProduct(
 	asin: string,
 	canonicalUrl: string,
-	client: ShopClient,
-	jar: CookieJar
+	{ client, browser, jar, guard, memory }: ProductDeps
 ): Promise<CheckResult> {
+	// While a recent plain wall stands, no plain product request is made at all.
+	if (browser !== null && memory.browserFirst()) {
+		return checkInBrowser(asin, canonicalUrl, browser, guard);
+	}
 	// Only the product page URL: tracking params and slugs never reach Amazon.
 	const pageUrl = productPageUrl(asin);
-	let response;
-	try {
-		response = await fetchPage(pageUrl, client, jar);
-		// One attempt only: a wall that comes back is reported as blocked below.
-		const submitUrl = clickThroughUrl(response.body ?? '');
-		if (submitUrl !== null && (await submitWall(submitUrl, pageUrl, client, jar))) {
-			response = await fetchPage(pageUrl, client, jar);
+	let page = await loadPage(pageUrl, client, jar, guard);
+	if (!page.ok) return page;
+	// One attempt only: a wall that comes back is reported as blocked below.
+	const submitUrl = clickThroughFrom(page.root);
+	if (submitUrl !== null) {
+		let cleared: boolean;
+		try {
+			cleared = await submitWall(submitUrl, pageUrl, client, jar);
+		} catch (error) {
+			return requestFailure(error);
 		}
-	} catch (error) {
-		const kind = clientErrorKind(error);
-		if (kind === 'timeout') {
-			return failure('fetch_failed', 'product page request timed out', 'request');
+		if (cleared) {
+			page = await loadPage(pageUrl, client, jar, guard);
+			if (!page.ok) return page;
 		}
-		return failure('fetch_failed', 'product page request failed (network error)', 'request');
 	}
 
-	const body = response.body ?? '';
 	// Amazon serves its robot check with a 200 or a 503: look before mapping the status.
-	if (isBotWall(body)) {
-		return failure('blocked', 'Amazon served a robot-check (captcha) page', 'wall');
+	if (isBotWallRoot(page.root)) {
+		if (browser === null) return failure('blocked', ROBOT_CHECK, 'wall');
+		// Only this, a plain fetch's wall with a browser to retry in, starts the 24 h
+		// (decision browser_after_wall).
+		memory.markWalled();
+		return checkInBrowser(asin, canonicalUrl, browser, guard);
 	}
+	return readProduct(asin, canonicalUrl, page);
+}
+
+/**
+ * The check's one browser phase. It holds the one browser throughout, product load,
+ * press and reload alike, so two checks' loads never interleave. A button-only wall is
+ * pressed once, as the plain fetch does: its form is a GET, so the press is a load of
+ * the form's URL with the product page as referer, never a click in the page. A real
+ * captcha, or a wall after the press, is blocked at 'browser'. No wall met here
+ * restarts the 24 h.
+ */
+function checkInBrowser(
+	asin: string,
+	canonicalUrl: string,
+	browser: Browser,
+	guard: GuardOptions
+): Promise<CheckResult> {
+	return withBrowser(async () => {
+		const pageUrl = productPageUrl(asin);
+		let page = await loadInBrowser(pageUrl, browser, guard);
+		if (!page.ok) return page;
+		if (!isBotWallRoot(page.root)) return readProduct(asin, canonicalUrl, page);
+
+		const pressUrl = clickThroughFrom(page.root);
+		if (pressUrl === null) return failure('blocked', ROBOT_CHECK, 'browser');
+		page = await loadInBrowser(pressUrl, browser, guard, pageUrl);
+		if (!page.ok) return page;
+		if (isBotWallRoot(page.root)) return failure('blocked', ROBOT_CHECK, 'browser');
+		// A press that lands on the product page is read as is; anywhere else, the
+		// product page is loaded once more.
+		if (landing(page.response.url, asin) !== 'requested') {
+			page = await loadInBrowser(pageUrl, browser, guard);
+			if (!page.ok) return page;
+			if (isBotWallRoot(page.root)) return failure('blocked', ROBOT_CHECK, 'browser');
+		}
+		return readProduct(asin, canonicalUrl, page);
+	});
+}
+
+/** A product page that is not a wall: its status, where it landed, then its offer. */
+function readProduct(asin: string, canonicalUrl: string, page: FetchedPage): CheckResult {
+	const { response, root } = page;
 	if (response.status === 404) {
 		return failure('not_found', 'product not found (HTTP 404)', 'request');
 	}
@@ -130,21 +348,35 @@ async function checkProduct(
 		return failure('fetch_failed', 'product page redirected to a different page', 'landing');
 	}
 
-	const page = classifyProductPage(body);
-	if (!page.ok) return page;
+	const outcome = classifyParsedPage(root);
+	if (!outcome.ok) return outcome;
 	return {
 		ok: true,
 		shop: AMAZON_UK,
 		productId: asin,
 		canonicalUrl,
-		title: page.title,
-		pricePence: page.pricePence,
-		imageUrl: page.imageUrl
+		title: outcome.title,
+		pricePence: outcome.pricePence,
+		imageUrl: outcome.imageUrl
 	};
 }
 
-/** An adapter with its own cookie jar, so a cleared wall stays cleared between its checks. */
-export function createAmazonAdapter(jar: CookieJar = createCookieJar()): ShopAdapter {
+export type AmazonAdapterOptions = {
+	/** The page size cap and parse time limit. Default: parse-guard's own. */
+	guard?: GuardOptions;
+	/** The wall memory's monotonic clock in ms. Default: performance.now. */
+	now?: () => number;
+};
+
+/**
+ * An adapter with its own cookie jar, so a cleared wall stays cleared between its
+ * checks, and its own wall memory, which starts plain-first.
+ */
+export function createAmazonAdapter(
+	jar: CookieJar = createCookieJar(),
+	{ guard = {}, now }: AmazonAdapterOptions = {}
+): ShopAdapter {
+	const memory = createWallMemory({ now });
 	return {
 		id: AMAZON_UK,
 		fixturesDir: fileURLToPath(new URL('./fixtures/', import.meta.url)),
@@ -160,20 +392,23 @@ export function createAmazonAdapter(jar: CookieJar = createCookieJar()): ShopAda
 				: null;
 		},
 
-		async check(url, { client }) {
+		async check(url, deps) {
 			const target = normaliseAmazonUrl(url.href);
 			if (target.kind === 'unsupported') return failure('unsupported', 'unsupported URL', 'url');
+			const { client } = deps;
+			const product: ProductDeps = { client, browser: usableBrowser(deps), jar, guard, memory };
 			if (target.kind === 'product') {
-				return checkProduct(target.asin, target.canonicalUrl, client, jar);
+				return checkProduct(target.asin, target.canonicalUrl, product);
 			}
 
+			// A short link is always resolved by a plain request, browser-first or not.
 			const resolved = await resolveShortLink(target.url, client);
 			if (!resolved.ok) return resolved;
 			// The short link does not name the product, so a failure from here on says which it
 			// was. A crash too: left to the registry, it would lose the product.
 			let result: CheckResult;
 			try {
-				result = await checkProduct(resolved.asin, resolved.canonicalUrl, client, jar);
+				result = await checkProduct(resolved.asin, resolved.canonicalUrl, product);
 			} catch (error) {
 				result = crashed(error);
 			}

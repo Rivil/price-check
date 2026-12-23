@@ -1,0 +1,409 @@
+task_seq = 28
+# Phase 08 plan. Drafted by a three-lens panel (risk / mvp / verification) and merged by a cold judge:
+# see panel/synthesis.md for the scores and the 11 disagreements, each settled at the judge's pick
+# Amended after REVIEW.md (1 blocking, 9 flags): test origin replaces the Amazon hosts; t-15 split into t-15 + t-21.
+# except the partition name (persist:shop-browser, shop-neutral for v0.3).
+# Standing rules: no live shop request (r-01), fixtures scrubbed and gitleaks-clean (r-02), no host or address in any file (r-03), pnpm lint and pnpm check observed green before the commit (r-04).
+# Nothing that opens a window runs on the developer's Mac: desktop and packaged suites are PR-CI evidence only.
+
+[phase]
+id = "08-browser-fallback"
+
+[[task]]
+id            = "t-1"
+wave          = 1
+title         = "Allowlist 08 verify output"
+files         = [".gitleaks.toml"]
+description   = "Add '''^\\.dross/phases/08-browser-fallback/tests\\.json$''' to the tests.json path list after the 07 row, in the same anchored form. scripts/gitleaks-config.spec.ts 'every phase allowlisted' is red on this branch until it lands (08 has a spec.toml, .gitleaks.toml has no 08 row), so every later 'suite green' waits on this task. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = []
+test_contract = [
+  "if the 08 row is missing, unanchored or misspelt, gitleaks-config.spec 'every phase allowlisted' fails (red before this task, green after)",
+]
+status        = "done"
+
+[[task]]
+id            = "t-2"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Open the draft PR for CI"
+files         = []
+description   = "No file changes. Read ~/.claude/memory/reference_ci_pipeline_optimisation.md first. Push phase/08-browser-fallback and open a DRAFT PR into milestone/v0.2 (ci.yml runs only on PRs into main and milestone/**; the windowed suites may only run there). The body says what the phase does and names no host or address. Later PR-CI tasks push once per finished wave, not per commit, and read results with `gh pr checks`. Same pattern as phase 07's t-2."
+covers        = []
+test_contract = [
+  "if the PR targets anything but milestone/v0.2, no workflow starts and `gh pr checks` lists nothing, so the task is not done",
+  "observed: static, gitleaks, test (linux), (macos) and (windows) green in PR CI on the t-1 commit; that run is the baseline later e2e failures are compared against",
+]
+status        = "done"
+
+[[task]]
+id            = "t-3"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Add the 'browser' stage to every list"
+files         = ["src/lib/server/shops/types.ts", "src/lib/server/shops/types.spec.ts", "src/desktop/report-event.spec.ts", "src/desktop/report-log.spec.ts", "src/lib/server/db/check-failure.schema.spec.ts"]
+description   = "Append 'browser' to ADAPTER_STAGES with a doc line (the bundled browser's retry, or what it was refused). report-event.ts, report-log.ts and check_failure's $type already derive from the list, so they need no code change; the specs pin it. No migration: stage is a plain text column. This is the only wave-2 edit to types.ts. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-2"]
+test_contract = [
+  "if ADAPTER_STAGES is not exactly the old eight followed by 'browser', types.spec 'stages' fails",
+  "if failure('blocked', ..., 'browser') throws, or failure(..., 'browsr') does not, types.spec fails",
+  "if a SettledCheck with stage 'browser' builds an event whose tags.stage is 'unknown' or missing, report-event.spec 'browser stage is tagged' fails",
+  "if the diagnostics file loses or rewrites a 'browser' stage on its round trip, report-log.spec 'keeps the browser stage' fails",
+  "if a check_failure row inserted with stage 'browser' does not read back as 'browser', check-failure.schema.spec 'stage' fails; the spec asserts 'browser' explicitly as well as iterating ADAPTER_STAGES, so the loop cannot pass vacuously",
+  "if a watch that fails 'blocked' at 'wall' and then at 'browser' gets one streak key instead of two, report-event.spec fails",
+]
+status        = "done"
+
+[[task]]
+id            = "t-4"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Harden the client: monotonic gap, size cap, hops"
+files         = ["src/lib/server/shops/http-client.ts", "src/lib/server/shops/http-client.spec.ts"]
+description   = "Clock: the default now becomes performance.now (still injectable). Body cap: bodies are read through the stream reader with a byte count; MAX_PAGE_BYTES = 5 MB on decompressed bytes, exported; a Content-Length over the cap is refused before any read; an overrun cancels the stream and rejects ClientError kind 'too_large'. Redirects: 'follow' is never passed to fetch; the client follows up to 5 hops itself with redirect 'manual', checks each with an allowRedirect(url) option (default: same host only), refuses http: and rejects kind 'redirect_refused'; the chain is one queued request under one deadline. readBody:false and redirect 'manual' callers (submitWall, short links) behave as today. The adapter-side clientErrorKind mapping in types.ts is t-12's. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-6", "c-7"]
+test_contract = [
+  "if the default clock is Date.now, http-client.spec 'a clock set back does not stretch the gap' fails (Date set back 1 h between two same-host requests, performance not faked; red on today's default)",
+  "if a clock set forward 1 h lets the second request start before minGap, 'a clock set forward does not shorten the gap' fails",
+  "if a stream of 64 KB chunks past 5 MB is read to its end, 'stops reading at the cap' fails (at most one chunk past the cap; cancel must be called)",
+  "if exactly 5 MB is refused or 5 MB + 1 byte accepted, 'the cap is inclusive' fails; a multibyte body under 5 M chars but over 5 MB is refused",
+  "if a ~50 KB gzip body from a loopback node:http server that inflates to 20 MB is not rejected 'too_large', or more than MAX_PAGE_BYTES + one chunk is read, 'decompressed cap' fails (loopback only, r-01)",
+  "if a Content-Length of 6 MB is read at all, 'a declared size over the cap is never read' fails",
+  "if a 301 to www.amazon.co.uk followed by a 302 to another host requests the other host, 'every hop is checked' fails (the fake fetch records every URL)",
+  "if an https-to-http: hop is followed, 'no hop to http' fails; if a sixth hop is followed, 'at most five hops' fails; if a relative Location is not resolved against the current hop, or a 3xx without Location is not rejected, the hop specs fail",
+  "if any request reaches the fake fetch with init.redirect === 'follow', 'never follow blindly' fails",
+  "if the response url is not the last hop's URL, 'url is the landing hop' fails",
+  "if a redirect chain gets one timeout per hop instead of one for the chain, 'one deadline for the chain' fails",
+  "if a 'too_large' or 'redirect_refused' rejection wedges the queue, the next request never settles and the spec fails",
+  "if submitWall's or a short link's redirect 'manual' request starts following hops, the existing manual-redirect specs fail",
+]
+status        = "done"
+
+[[task]]
+id            = "t-5"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Add a parse deadline guard"
+files         = ["src/lib/server/shops/parse-guard.ts", "src/lib/server/shops/parse-guard.spec.ts"]
+description   = "New module. guardedParse(html, fn, { maxBytes, timeoutMs }) refuses html over MAX_PAGE_BYTES (Buffer.byteLength) without calling fn; otherwise runs fn synchronously inside node:vm runInNewContext with timeout, so V8 ends it at the limit even inside node-html-parser. Returns fn's value, or throws PageTooLarge or ParseTimeout; any other throw passes through unchanged. PARSE_TIMEOUT_MS is a named constant (2000). Node builtins only, so it works under type stripping, vitest, adapter-node and Electron main. If the precondition fails, stop and re-plan: the fallback is a linear unclosed-comment pre-scan plus a post-parse elapsed check (the mvp/verification drafts), not a worker thread. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-6"]
+test_contract = [
+  "if a for(;;){} passed in as fn is not ended, parse-guard.spec 'ends a runaway parse' fails (deadline 50 ms; must reject ParseTimeout within 50 ms + 500 ms)",
+  "if node-html-parser's parse of a page under the cap that runs past the limit (a large unclosed comment, SEC-30) is not ended, 'ends a pathological page' fails",
+  "if the next guarded parse after a timeout fails or itself times out, 'a timeout leaves the parser usable' fails",
+  "if fn runs at all for html one byte over the cap, 'refuses before parsing' fails (spy fn not called); if html exactly at the cap is refused, 'cap boundary' fails (UTF-8 bytes, multibyte characters)",
+  "if any recorded or synthetic fixture under src/lib/server/shops/amazon/fixtures is refused or timed out at the production limit, 'fixtures pass' fails",
+  "if fn's own TypeError is wrapped or swallowed, 'other errors pass through' fails",
+  "if fn's return value (a CheckFailure object included) is not returned unchanged, 'returns the value' fails",
+]
+preconditions = [
+  { run = "node -e \"const vm=require('node:vm');const f=()=>{for(;;){}};try{vm.runInNewContext('f()',{f},{timeout:50})}catch(e){process.exit(e.code==='ERR_SCRIPT_EXECUTION_TIMEOUT'?0:1)}process.exit(1)\"", why = "The guard rests on vm's timeout ending a function from the outer realm. Observed exit 0 at plan time; if it fails here, stop and re-plan with the pre-scan fallback." },
+]
+status        = "done"
+
+[[task]]
+id            = "t-6"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Add watch.check_started_at with its migration"
+files         = ["src/lib/server/db/watch.schema.ts", "src/lib/server/db/watch.schema.spec.ts", "drizzle/0013_check_started_at.sql", "drizzle/meta/_journal.json", "drizzle/meta/0013_snapshot.json", "src/lib/server/db/migrate.spec.ts"]
+description   = "Add a nullable integer check_started_at (timestamp_ms) to watch: set when a check is claimed, cleared when its result is recorded. Generate with `DATABASE_URL=file:local.db pnpm db:generate --name check_started_at` so drizzle-kit writes drizzle/0013_check_started_at.sql, the journal entry and 0013_snapshot.json (never by hand); migrate.spec's 'a database already on 0012 is left as it is' moves to 0013. Additive only. Size exception (6 files): the schema, its generated migration trio and their two specs. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-7"]
+test_contract = [
+  "if upgrading a 0012 database seeded with watches and failures loses a row, changes a value or leaves check_started_at non-null, migrate.spec 'upgrade 0012->0013' fails",
+  "if the empty-database migration does not create the column, or the journal count does not include 0013, migrate.spec 'creates every table on an empty database, then is a no-op' fails; if the snapshot does not match the schema, 'schema matches snapshot' fails",
+  "if check_started_at is NOT NULL or has a default, watch.schema.spec 'starts null' fails (an insert without it reads back null)",
+  "if a Date written to checkStartedAt does not read back to the same ms, watch.schema.spec 'round trip' fails",
+]
+status        = "done"
+
+[[task]]
+id            = "t-7"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Add the browser bridge, lane and wall memory"
+files         = ["src/lib/server/browser-bridge.ts", "src/lib/server/browser-bridge.spec.ts", "src/lib/server/shops/amazon/browser-mode.ts", "src/lib/server/shops/amazon/browser-mode.spec.ts"]
+description   = "New modules. browser-bridge.ts follows report-bridge's pattern (a Symbol.for key, type-only imports): BrowserBridge = { load(url, { referer?, signal }): Promise<BrowserPage> }, where BrowserPage is { url, status, html } or a closed refusal { refused: 'off_site' | 'too_large' | 'stopped' | 'crashed' }; publishBrowserBridge and readBrowserBridge (undefined outside Electron); and one process-wide FIFO lane withBrowser(fn), so one check's whole browser phase (load, press, reload) holds the one browser. browser-mode.ts: createWallMemory({ now = performance.now }) with markWalled() and browserFirst(); a 24 h window kept in memory only. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-1", "c-5", "c-8"]
+test_contract = [
+  "if readBrowserBridge returns anything when nothing is published, browser-bridge.spec 'absent outside Electron' fails (c-5)",
+  "if two copies of the module (a second import via a cache-busting query) do not see the same published object, browser-bridge.spec 'two bundles' fails",
+  "if two withBrowser calls started together overlap (the second fn starts before the first's promise settles), 'one browser phase at a time' fails",
+  "if three leases (scheduled, Check now, add) do not run in request order, 'first come, first served' fails",
+  "if a lease whose fn rejects leaves the next waiting forever, 'a failed phase does not wedge the lane' fails",
+  "if browserFirst() is false at markWalled + 24 h - 1 ms or true at + 24 h, browser-mode.spec '24 hours exactly' fails (injected monotonic clock)",
+  "if moving Date (vi.setSystemTime) by +/-48 h changes browserFirst(), 'the system clock does not move the window' fails",
+  "if a fresh memory (a restart) starts browser-first, 'starts with plain fetch' fails (decision browser_after_wall: memory only)",
+  "if browser-bridge.ts gains a value import, or imports electron or $app/*, its 'type-only imports' check fails",
+]
+status        = "done"
+
+[[task]]
+id            = "t-8"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Write the fallback browser's session policy"
+files         = ["src/desktop/browser-policy.ts", "src/desktop/browser-policy.spec.ts"]
+description   = "New module: pure decisions plus one installer over a structural session/webContents slice, no electron import. Page hosts: https www.amazon.co.uk and amazon.co.uk only. Subresources: script, xhr/fetch and stylesheet only from the page hosts and a fixed list of Amazon static hosts. Cancelled: image, media, font, websocket, object and ping, every resource type not on the allowed list (subFrame, cspReport, beacon, other: default-deny), and every loopback, localhost, file: or app-origin request (no sound, no app pages). A test origin from t-9, when given, REPLACES the Amazon page and static hosts for every resource type: with it, only that one exact origin is allowed and every Amazon host is cancelled, so no e2e request can leave the machine (r-01). The installer takes an optional onDecision(url, resourceType, allowed) hook, called for every request it sees, cancelled ones included. The installer sets onBeforeRequest (each redirect hop is a new request, so every hop is checked), setPermissionRequestHandler and setPermissionCheckHandler denying everything, will-download with preventDefault, setWindowOpenHandler returning deny, and will-navigate / will-redirect / will-frame-navigate refusing targets off the list. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-3", "c-4", "c-6"]
+test_contract = [
+  "if a main-frame request to any host but the page hosts, or to http://www.amazon.co.uk, is not cancelled, browser-policy.spec 'pages are amazon.co.uk over https only' fails (table: amazon.com, amazon.co.uk.evil.example, www.amazon.co.uk:8443, https://www.amazon.co.uk@evil.example, 127.0.0.1, localhost, file:)",
+  "if a redirect hop (a second onBeforeRequest for the same navigation) to another host is let through, 'every hop is checked' fails",
+  "if a request to the app's 127.0.0.1 origin, or any loopback port that is not the exact test origin, is let through from any resource type (xhr/fetch included), 'no app pages' fails",
+  "if any image, media or font request is allowed from any host, 'no media, no sound' fails",
+  "if the permission handlers grant any of camera, microphone, geolocation, notifications, clipboard-read, midi or an unknown name, or the check handler returns true, 'every permission refused' fails",
+  "if will-download does not call preventDefault, or setWindowOpenHandler returns anything but { action: 'deny' }, the download and pop-up specs fail",
+  "if the test origin, when given, admits another port on the same loopback host, 'one test origin exactly' fails",
+  "if, with a test origin given, a script, stylesheet or xhr request to an Amazon static host or to www.amazon.co.uk is allowed, browser-policy.spec 'a test origin replaces Amazon' fails (r-01)",
+  "if a subFrame or 'other' request to a non-page host is let through, 'unlisted types are cancelled' fails",
+  "if onDecision is not called for a cancelled request, or is called with allowed true for one, 'every decision is reported' fails",
+]
+status        = "done"
+
+[[task]]
+id            = "t-9"
+wave          = 2
+depends_on    = ["t-1"]
+title         = "Add the test-only fixture-origin seam"
+files         = ["src/desktop/browser-seam.ts", "src/desktop/browser-seam.spec.ts"]
+description   = "New module following notify-seam's pattern. takeBrowserTestOrigin(env, isPackaged) reads and deletes PRICE_CHECK_E2E_BROWSER_ORIGIN; it returns the origin only when !isPackaged (checked first) and the value is exactly http://127.0.0.1:<port>. The origin replaces the Amazon allow-list in t-8, never adds to it. No imports. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-4"]
+test_contract = [
+  "if a packaged app (isPackaged true) gets the origin back, browser-seam.spec 'packaged ignores it' fails",
+  "if the variable is still in env after the call, in either case, 'removed from env' fails",
+  "if https://, a host name, localhost, a path or a non-loopback IP is accepted, 'loopback origin only' fails; the refusal message names the variable, never its value",
+  "if browser-seam.ts gains any import, its 'no imports' check fails",
+]
+status        = "done"
+
+[[task]]
+id            = "t-10"
+wave          = 3
+depends_on    = ["t-4"]
+title         = "Queue browser loads in the client's slot"
+files         = ["src/lib/server/shops/http-client.ts", "src/lib/server/shops/http-client.spec.ts"]
+description   = "client.slot(url, task, { timeoutMs }) is a queued turn on the same FIFO and per-host gap as request(); it runs task(signal) instead of fetch. At timeoutMs the signal aborts and the slot rejects ClientError 'timeout' whether or not the task settles; the host's settle time is recorded then and the queue moves on. The ShopClient type gains slot in t-15, as an optional member, so the other ShopClient literals (check-command.ts tap(), check-command.spec.ts, short-link.spec.ts) still type-check. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-3", "c-8"]
+test_contract = ["if a slot task for www.amazon.co.uk starts less than minGap after a plain request to it settled, or the reverse, http-client.spec 'browser and fetch share the gap' fails", "if three slots issued together ever have two tasks in flight, or run out of FIFO order, 'one page at a time' fails", "if a slot task that never settles holds the queue past timeoutMs, 'a hung load does not wedge the queue' fails (the next request starts after the timeout + gap)", "if the signal is not aborted at timeoutMs, or the slot is abandoned at timeoutMs - 1 (60_000 vs 59_999 under fake timers), 'abort reaches the browser' fails", "if a slot to another host waits for the Amazon gap, 'other hosts are not delayed' fails", "if a rejected slot task leaves later requests unserved, the existing 'a rejected request must never wedge the queue' spec, extended to slots, fails", "if a redirect hop to a different host that allowRedirect permits is requested before that host's own gap has passed, http-client.spec fails (t-4 review flag: waitForHost checks only the starting host)"]
+status        = "done"
+
+[[task]]
+id            = "t-11"
+wave          = 3
+depends_on    = ["t-6"]
+title         = "Claim before fetch, settle unfinished at launch"
+files         = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts", "src/lib/server/scheduler.ts", "src/hooks.server.ts", "src/hooks.server.spec.ts"]
+description   = "The scheduler path claims each due watch before its check with one conditional UPDATE setting last_checked_at and check_started_at to now, only while the watch is still due; no row back means another caller holds it and no request is made. checkNow's existing conditional claim also sets check_started_at, so checkWatch itself takes an already-claimed watch and does not claim twice. recordCheck clears check_started_at inside its transaction. settleUnfinishedChecks(db) gives each watch with check_started_at set one check_failure row (fetch_failed, 'the check did not finish', stage null, checked_at = check_started_at), sets its last-check fields and clears check_started_at, with no alert and no report. hooks init runs it after migrateDb and before startScheduler. addWatch is unchanged: no watch row exists before its check, so nothing can repeat at launch. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-7", "c-8"]
+test_contract = [
+  "if deps.check is called before check_started_at and last_checked_at are written, checks.spec 'attempt first' fails (the fake check reads the row when called and must see both set)",
+  "if a scheduled check whose check() never resolves leaves the watch due at the next launch (settle, then dueWatches at the same time), checks.spec 'a hung check is not fetched again at launch' fails",
+  "if after that simulated restart the watch does not have exactly one failure row (fetch_failed, stage null), or check_started_at is still set, 'a hung check shows as failed' fails",
+  "if Check now claims a watch after a pass listed it and the scheduled check still calls check(), 'the scheduler skips a watch Check now holds' fails (check() call count 1)",
+  "if Check now's check is not called exactly once (a double claim refusing its own watch), checks.spec 'check now still checks' fails",
+  "if a success leaves check_started_at set, or clears it outside the transaction that writes the price point, 'success clears the attempt' fails (the transaction is made to fail after the update; both values must stay as they were)",
+  "if a check rejected by an abort records a price_point, 'no partial price' fails (c-8)",
+  "if settleUnfinishedChecks calls afterFailure or reportCheckSettled, 'settling sends nothing' fails",
+  "if an add whose check never resolves leaves a watch row or a failure row, 'a hung add leaves nothing' fails",
+  "if init settles after the scheduler starts, or before migrateDb, hooks.server.spec 'order' fails",
+]
+status        = "done"
+
+[[task]]
+id            = "t-12"
+wave          = 3
+depends_on    = ["t-3", "t-4", "t-5"]
+title         = "Cap, guard and hop-check the plain product fetch"
+files         = ["src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops/amazon/adapter.spec.ts", "src/lib/server/shops/types.ts", "src/lib/server/shops/types.spec.ts", "src/lib/server/shops/amazon/classify.ts", "src/lib/server/shops/amazon/classify.spec.ts", "src/lib/server/shops/amazon/wall.ts", "src/lib/server/shops/amazon/wall.spec.ts"]
+description   = "fetchPage passes allowRedirect = amazon.co.uk over https, so http: landings are no longer accepted (SEC-40), and cookies are stored only from responses the hop check allowed. Every page body is parsed once through guardedParse: classify.ts and wall.ts gain variants over the parsed root (isBotWallRoot, classifyParsedPage, clickThroughFrom), the string exports stay as thin wrappers. clientErrorKind learns 'too_large' and 'redirect_refused'. Mapping: too large -> fetch_failed 'product page too large' at 'request'; refused hop -> fetch_failed 'product page redirected off amazon.co.uk' at 'landing'; parse timeout -> parse_failed 'product page took too long to read' at 'parse'. Size exception (8 files): four source files, each with its spec, in one layer. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-6"]
+test_contract = [
+  "if a product fetch redirected via amazon.co.uk to another host requests that host or stores its cookies, adapter.spec 'an off-site hop is never fetched' fails (the fake client asserts allowRedirect refuses the host; the jar header is unchanged)",
+  "if a product request goes out without allowRedirect, or with one that accepts http:// or an off-site host, adapter.spec 'per-hop' fails; if an http: landing is accepted, 'no http landing' fails (SEC-40)",
+  "if a 'too_large' rejection or a 6 MB page gives anything but fetch_failed at 'request', 'too large' fails",
+  "if a 'redirect_refused' rejection is reported at any stage but 'landing', adapter.spec fails",
+  "if a page that times out the guard (guard injected with a 10 ms limit) gives anything but parse_failed at 'parse', or the check never returns, 'parse timeout' fails",
+  "if node-html-parser's parse is called more than once per fetched body (spy), adapter.spec 'parsed once' fails",
+  "if any recorded fixture's result changes, the existing fixture specs in adapter.spec, classify.spec, wall.spec and fixtures/fixtures.spec fail",
+  "if clientErrorKind returns null for 'too_large' or 'redirect_refused', types.spec fails",
+]
+status        = "done"
+
+[[task]]
+id            = "t-13"
+wave          = 3
+depends_on    = ["t-7", "t-8"]
+title         = "Build the hidden fetcher in main"
+files         = ["src/desktop/browser-fetcher.ts", "src/desktop/browser-fetcher.spec.ts"]
+description   = "New module. createBrowserFetcher({ BrowserWindow, fromPartition, policy }) returns a BrowserBridge, Electron injected structurally as window.ts does. Created lazily on the first load: the session (fromPartition('persist:shop-browser'), its own on-disk cookies, decision browser_cookies) and the window (show false, focusable false, skipTaskbar, paintWhenInitiallyHidden false, sandbox, contextIsolation, no nodeIntegration, no preload, backgroundThrottling false), muted with setAudioMuted(true) before the first loadURL. The t-8 policy is installed on that partition only, never on defaultSession. load: one at a time (a second concurrent call rejects, since the lane makes it a bug); status from the main frame's did-navigate; html read in an isolated world with its length checked first, refused 'too_large' over 5 MB so it is never copied into main. Abort: webContents.stop(), then destroy the window if the load has not ended 2 s later. render-process-gone or unresponsive rejects 'crashed', destroys the window and recreates it on the next load. shutdown() rejects the load in flight and every later one 'stopped' and destroys the window. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-3", "c-4", "c-8"]
+test_contract = ["if show, showInactive, focus or moveTop is ever called on the fallback window, or it is constructed with show or focusable true or without skipTaskbar, browser-fetcher.spec 'never shown, never focused' fails (the fake class records every call)", "if webPreferences lacks sandbox:true, contextIsolation:true or nodeIntegration:false, or has a preload, 'locked webPreferences' fails", "if setAudioMuted(true) is not called before the first loadURL, 'muted before it loads' fails", "if the window or the partition session is created before the first load(), 'made only when needed' fails (so every existing e2e's firstWindow() still gets the app window, and a launch with no wall leaves no partition)", "if the partition is not 'persist:shop-browser', or any handler is registered on session.defaultSession, 'own on-disk cookie store' fails", "if the t-8 policy is not installed on the partition before the first loadURL, 'policy before the first load' fails", "if a second load() while one is in flight starts a navigation, 'one page at a time' fails", "if an aborted signal does not call stop(), or a load still pending 2 s later is not ended by destroying the window, 'abort ends the load' fails (fake timers)", "if after render-process-gone the next load() uses the dead webContents, 'a crashed page is replaced' fails", "if html is read when its length is over 5 MB, 'an oversized page never reaches main' fails", "if after shutdown() a load() calls loadURL, or the in-flight load still resolves with a page, 'stopped means stopped' fails", "if the fetcher's load keeps running after its abort signal fires (page not stopped or window not torn down), browser-fetcher.spec fails: the client's slot moves on at its timeout whether or not the task settles, so an unstopped load would overlap the next turn (t-10 review note)"]
+status        = "done"
+
+[[task]]
+id            = "t-14"
+wave          = 3
+depends_on    = ["t-7"]
+title         = "Publish the bridge; quit stops the browser first"
+files         = ["src/desktop/server.ts", "src/desktop/server.spec.ts", "src/desktop/lifecycle.ts", "src/desktop/lifecycle.spec.ts"]
+description   = "ServerBridges gains an optional browser: BrowserBridge, published before the handler import as reports is; none published means today's behaviour. LifecycleDeps gains an optional stopBrowser() (optional, so main.ts's runDesktop literal still type-checks until t-16 passes it); shutdown calls it first, when present, as a logged step that cannot throw and is waited for at most BROWSER_STOP_MS (1 s; step() itself has no time limit, so this step races a timer), then stops the scheduler, so a check in a browser load ends as fetch_failed inside the existing SCHEDULER_DRAIN_MS and is recorded before the database closes. The update path runs the same shutdown. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-5", "c-8"]
+test_contract = ["if loadAdapterHandler publishes no browser bridge when given one, or publishes one when given none, server.spec 'browser bridge' fails", "if the bridge is published after the handler import, server.spec 'bridges before import' fails (the fake handler reads it at module load)", "if shutdown's step order is not ['stopping the browser', 'stopping the scheduler', 'closing the server', 'closing the database'], lifecycle.spec 'shutdown order' fails", "if a stopBrowser that never settles delays the scheduler step by more than BROWSER_STOP_MS (1 s), lifecycle.spec 'a stuck browser does not hold quit' fails (fake timers); if one that throws skips any later step, the same spec fails", "if, after a stuck stopBrowser, the check in flight is not recorded before the database closes, lifecycle.spec 'a stuck browser still records the check' fails", "if, with a check whose browser load never settles until stop, quit does not reach app.exit(0) before SCHEDULER_DRAIN_MS elapses (fake timers), lifecycle.spec 'quit during a load' fails (c-8)", "if a restart for an update does not call stopBrowser before installOnExit, lifecycle.spec 'update quit stops the browser' fails"]
+status        = "done"
+
+[[task]]
+id            = "t-15"
+wave          = 4
+depends_on    = ["t-3", "t-7", "t-10", "t-11", "t-12"]
+title         = "Route walled checks to the browser"
+files         = ["src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops/amazon/adapter.spec.ts", "src/lib/server/shops/types.ts", "src/lib/server/shops/index.ts", "src/lib/server/checks.spec.ts"]
+description   = "Routing and the 24 h memory; what happens inside the browser phase is t-21's. ShopClient gains an optional slot (absent, as in the adapter:check CLI's tapped client, counts as no browser); CheckDeps gains an optional browser; checkUrl reads readBrowserBridge() on every check, never at module load; the adapter keeps one wall memory. When the plain path walls after its one click and a bridge exists, the adapter calls markWalled and retries in the browser; while browserFirst() holds, the product page goes straight to the browser. Only a plain-path wall arms the 24 h window, and only with a bridge. The browser phase holds withBrowser and each load goes through client.slot with BROWSER_LOAD_TIMEOUT_MS = 60_000. A slot timeout, abort or refusal is fetch_failed at 'browser'. Browser html goes through the same guardedParse (cap and parse limit), landing check and classify as plain. Until t-21 adds the press, any wall seen in the browser is blocked at 'browser' with no further load. Short links still resolve by plain fetch. No bridge: byte-for-byte today's blocked at 'wall', and the wall memory is never set. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-1", "c-3", "c-5"]
+test_contract = ["if a plain fetch of recorded-captcha-continue.html that still walls after its click, followed by a browser load of recorded-plain.html, does not end as a success with recorded-plain's title and pricePence, adapter.spec 'wall, then the browser clears it' fails (c-1)", "if that success, through checkWatch, is not recorded as a price point with the watch's failure cleared and check_started_at null, checks.spec 'a browser success is a normal check' fails", "if that check makes more than one browser product load, or any plain request after the browser starts, adapter.spec 'retries once' fails", "if a slot timeout gives anything but fetch_failed at 'browser' with no price, or the slot is asked for anything but 60_000 ms, '60 s, then fetch_failed' fails", "if a refusal ('off_site', 'too_large', 'crashed', 'stopped') gives anything but fetch_failed at 'browser' with no price, 'refusals fail the check' fails", "if the check within 24 h after a plain wall makes any plain product request, or a check at T + 24 h makes no plain request first, 'straight to the browser for 24 h' fails", "if a wall seen inside the browser calls markWalled (extending the 24 h), 'only a plain wall arms browser-first' fails", "if a new createAmazonAdapter() starts browser-first, adapter.spec fails (memory only)", "if with no bridge a wall gives anything but failure('blocked', 'Amazon served a robot-check (captcha) page', 'wall'), or makes more requests than today's (page, click, page), 'no browser outside Electron' fails (c-5)", "if a plain wall with no bridge, or with a client that has no slot, still flips the adapter into browser-first or attempts a browser load, 'no bridge, no browser-first' fails", "if two concurrent checks' browser phases interleave (B's first load starts before A's phase settles), 'one check holds the browser' fails", "if checkUrl reads the bridge once at import, 'read per check' fails (a bridge published after import must still be used)", "if a 6 MB browser html, or one that times out the guard, gives a price, adapter.spec 'the browser page is capped and guarded too' fails (c-6)", "if a wall served by the browser leads to a press or any further load in this task's code, or is not blocked at 'browser', adapter.spec 'a wall in the browser is blocked' fails (t-21 then narrows it to real captchas and walls after the press)"]
+status        = "done"
+
+[[task]]
+id            = "t-16"
+wave          = 4
+depends_on    = ["t-2", "t-9", "t-13", "t-14"]
+title         = "Wire the fetcher into main (PR CI)"
+files         = ["src/desktop/main.ts", "src/desktop/main.spec.ts", "src/desktop/boundary.spec.ts"]
+description   = "main builds one fetcher with BrowserWindow, a lazy fromPartition (session.fromPartition, called by the fetcher on its first load), the policy, and the seam's test origin; takeBrowserTestOrigin runs before serverEnv, like the other read-and-delete variables. Only when the seam gave a test origin, main passes the policy an onDecision hook that appends { url, resourceType, allowed } to a record published on a Symbol.for('price-check.e2e-browser-requests') global (as notify-seam does), which t-18 reads through electronApp.evaluate; without a test origin there is no hook and no global. main passes the fetcher as ServerBridges.browser and fetcher.shutdown as stopBrowser, and updates its header comment. main.spec mocks electron and runs locally; the rest of the evidence comes from PR CI: the existing desktop and packaged suites must stay green with the fetcher wired in, and they never run on the developer's Mac. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-3", "c-4", "c-5", "c-8"]
+test_contract = ["if main constructs any fallback BrowserWindow or calls fromPartition('persist:shop-browser') during startup, main.spec 'no fallback window at launch' fails", "if the fallback uses session.defaultSession, or the session-gate cookie is set on its partition, main.spec 'app cookies stay out' fails", "if loadAdapterHandler is not given the browser, main.spec fails", "if PRICE_CHECK_E2E_BROWSER_ORIGIN is still in process.env or the server env after launch, main.spec fails; if a packaged app with it set gives the fetcher any origin but amazon.co.uk, main.spec fails", "if quit does not call the fetcher's shutdown, main.spec 'quit stops the browser' fails", "if the e2e request record global is defined, or onDecision is passed, in a launch without the test origin or in a packaged app, main.spec 'request record only under the seam' fails", "if any non-spec module outside src/desktop imports browser-fetcher.ts, browser-policy.ts or browser-seam.ts, boundary.spec fails (red-proved with a planted import)", "observed: test (linux), (macos) and (windows) green in PR CI after this commit, the existing desktop and packaged suites included", "if main passes a test origin equal to the app server's own origin (same 127.0.0.1 port), main.spec fails: the fallback browser must never be able to load the app's pages (t-8 note: the policy itself does not know the app origin)", "if main does not pass Electron's app (getName, getVersion) to createBrowserFetcher, pnpm check or main.spec fails (t-13: the fetcher strips the app's own UA token using it)"]
+status        = "done"
+
+[[task]]
+id            = "t-18"
+wave          = 5
+depends_on    = ["t-2", "t-16"]
+title         = "Prove the hidden browser in desktop e2e (PR CI)"
+files         = ["e2e/desktop/launch.ts", "e2e/desktop/harness.e2e.ts", "src/desktop/testing/shop-server.ts", "e2e/desktop/browser-fallback.e2e.ts"]
+description   = "Observed in PR CI only: these open windows and never run on the developer's Mac, and the fallback window must never take focus in CI either. launch.ts gains browserOrigin, set as PRICE_CHECK_E2E_BROWSER_ORIGIN, refusing anything but http://127.0.0.1:<port>; with it set, launch.ts also passes Chromium's --host-resolver-rules switch mapping every host except 127.0.0.1 to NOTFOUND, because preconnect and DNS prefetch open connections that onBeforeRequest never sees. src/desktop/testing/shop-server.ts (new, next to report-server.ts) is a loopback server that logs every request and serves the scrubbed recorded fixtures under /dp/<ASIN> with their preconnect, dns-prefetch and prefetch links stripped, recorded-captcha-continue.html with its click-through answered by a 302 to the product page, and hostile routes: a redirect to a second loopback origin, a window.open page, a download, geolocation / notification / camera requests, an <audio autoplay> page, a page over 5 MB, a never-ending response, and a fetch() to the app's own origin with a Set-Cookie. The new spec drives the published bridge through electronApp.evaluate with the scheduler off, so no check runs; with the test origin set, t-8's policy cancels every Amazon host, and the spec proves that from main's request record (t-16), not from the fixture server's log, which never sees a request to another host. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-1", "c-2", "c-3", "c-4", "c-6", "c-8"]
+test_contract = ["if the real browser's html for /dp/<ASIN> serving recorded-plain.html does not classify (classifyProductPage in the spec) to the same price as the raw file, browser-fallback.e2e 'the live DOM classifies like the file' fails", "if, after loading recorded-captcha-continue.html and its press, the landing is not the product page (#productTitle present), it fails (c-1, c-2 in the real browser)", "if a BrowserWindow other than the app window ever reports isVisible() true or is BrowserWindow.getFocusedWindow(), the app window's focus state changes, or electronApp.windows() grows during loads, it fails (c-3)", "if webContents.isAudioMuted() is false, or the fixture log shows the audio file requested, it fails (c-3: no sound)", "if the request record read from main (every request the partition saw, cancelled ones included) holds any allowed request to an origin other than the fixture origin, it fails: the recorded pages' Amazon asset and script URLs must never leave the machine (r-01). The record must also show at least one cancelled request to an Amazon static host while recorded-plain.html loads, so the check cannot pass vacuously", "if the 302 or a renderer navigation to the second origin reaches the second server, or the load resolves instead of refusing, it fails (c-4, c-6 per hop)", "if window.open creates a window, the download leaves a file in a temp downloads path set through app.setPath, or any permission request reads 'granted', it fails (c-4)", "if the page's fetch to the app's origin reaches the app server, the partition holds pc_session, or defaultSession holds the fixture's cookie, it fails (c-4)", "if the fixture's cookie is gone from the partition after a quit and a second launch on the same userData (as background.e2e.ts does; launch.ts has no relaunch helper), it fails (decision browser_cookies)", "if the page over 5 MB returns html, it fails (c-6 on the browser's page)", "if quitting during the never-ending load takes longer than SHUTDOWN_DEADLINE_MS + 2 s, the app is still running, or the load is not rejected 'stopped', it fails (c-8)", "if launch.ts accepts a non-loopback browserOrigin, or harness.e2e's 'launcher env' does not list the new variable, harness.e2e fails", "if launch.ts with browserOrigin set does not pass --host-resolver-rules resolving every host but 127.0.0.1 to NOTFOUND, or passes it without browserOrigin, harness.e2e 'browser origin launch' fails", "if a fixture served by shop-server still holds a rel=preconnect, dns-prefetch or prefetch link to any host, shop-server's own check in browser-fallback.e2e fails", "if any shipped module imports src/desktop/testing/shop-server.ts, the existing boundary.spec 'test helpers never ship' fails", "observed: test (linux), (macos) and (windows) green in PR CI", "if an existing e2e/desktop spec that counts, closes, minimizes or picks windows via BrowserWindow.getAllWindows() miscounts or acts on the hidden fallback window once a browser load has created it, CI fails: such lookups must exclude the fetcher's window (t-13 note: the hidden window is a real BrowserWindow, created lazily on the first load)"]
+status        = "done"
+
+[[task]]
+id            = "t-19"
+wave          = 5
+depends_on    = ["t-2", "t-16"]
+title         = "Guard the packaged smoke (PR CI)"
+files         = ["e2e/packaged/launch-packaged.ts", "e2e/packaged/smoke.packaged.ts"]
+description   = "Observed in PR CI only; never run on the developer's Mac. launch-packaged sets PRICE_CHECK_E2E_BROWSER_ORIGIN to a loopback origin, so the packaged app runs with the seam variable present. The smoke makes no check and loads no page (r-01). It proves, against the real packaged artifact, that a launch with no wall, with the seam variable set, starts and creates no fallback window or partition; the seam's isPackaged refusal itself is unit-proved in browser-seam.spec and main.spec, because a packaged smoke loads no page and so could not observe it. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-4", "c-5"]
+test_contract = [
+  "if the packaged app has created the persist:shop-browser partition folder under userData by the end of the smoke, or electronApp.windows() holds more than the app window, smoke.packaged 'no fallback at launch' fails; the launch runs with the seam variable set, so a packaged app that started or crashed on it fails here too",
+  "observed: the packaged steps of test (linux), (macos) and (windows) green in PR CI",
+]
+status        = "done"
+
+[[task]]
+id            = "t-21"
+wave          = 5
+depends_on    = ["t-15"]
+title         = "Handle the wall inside the browser"
+files         = ["src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops/amazon/adapter.spec.ts"]
+description   = "Inside one browser phase. Button-only wall: one load of clickThroughFrom's URL with the product page as referer (a GET form press, no executeJavaScript click); if the press lands on the requested product page it is used as is, otherwise the product page is loaded once more. A real captcha (no click-through URL), or a wall after the press, is blocked at 'browser' with no further load. The press's landing page goes through t-15's guardedParse, landing check and classify like any browser page, so a read page with no offer or price keeps 'offer' or 'parse'; a landing on another ASIN or amazon page is fetch_failed at 'landing'. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-2", "c-6"]
+test_contract = ["if a browser serving recorded-captcha-continue.html, whose press lands elsewhere, does not log exactly [product, the click-through URL with the product page as referer, product], or the press carries anything but the form's hidden fields, adapter.spec 'one press, the same as plain' fails (c-2)", "if the press lands on the requested product page and a further product load is made, 'no reload after a clean landing' fails", "if synthetic-captcha.html in the browser leads to any further load, or the result is not blocked at 'browser', 'a real captcha is never submitted' fails", "if a wall served again after the press leads to a second press or any load, or is not blocked at 'browser', 'one press only' fails", "if a browser page landing on another ASIN or another amazon page gives a price or any stage but 'landing', the landing spec fails", "if a browser page with no buyable offer is reported at 'browser' instead of 'offer', 'a read page keeps its stage' fails", "if a press landing page over 5 MB, or one that times out the guard, gives a price, adapter.spec 'the press landing is capped and guarded' fails (c-6)"]
+status        = "done"
+
+[[task]]
+id = "t-23"
+wave = 6
+title = "Update the HTML parser past the domutils advisories"
+files = ["package.json", "pnpm-lock.yaml", "scripts/lockfile.spec.ts", "src/lib/server/shops/parse-guard.spec.ts", "src/lib/server/shops/amazon/adapter.spec.ts"]
+description = "Two high advisories in domutils <= 4.0.2 (published 2026-12-22, DoS on nested or wide documents) fail pnpm audit --audit-level=high --prod. domutils parses shop pages and ships through node-html-parser 9.0.5 > css-select 5 > domutils 3. Set node-html-parser to exactly 9.0.22 in package.json and refresh only that subtree with pnpm install --no-frozen-lockfile; respect the configured minimumReleaseAge, never bypass it. A first attempt confirmed this resolves css-select 7.0.0, domutils 4.1.2 and css-what 8.1.0 with nothing else moving. No override: a second domutils 3.2.2 stays under the dev-only mailparser > html-to-text > htmlparser2, which reads only our own test mail and never ships, so the lockfile floor follows the shipped chain (snapshots: node-html-parser > css-select > its domutils and css-what) instead of every copy; say so in a comment. The new parser is linear on unclosed comments, so '<!--'.repeat(40_000) no longer trips the guard in parse-guard.spec (1 constant) and adapter.spec (3 uses): replace it with '<div>'.repeat(30_000), measured at about 3 s unguarded on 9.0.22 and 9.0.5 and cut at about 12 ms by a 10 ms guard, and correct the comments that explain it. Change no expectation. No non-spec source changes: if one is needed, stop and report. Before committing: pnpm lint, pnpm check and pnpm audit --audit-level=high --prod observed green (r-04); dross test runs vitest only."
+test_contract = ["if the domutils or css-what version that the lockfile's css-select (the copy node-html-parser resolves) depends on is below 4.1.0 or 8.1.0, lockfile.spec 'advisory floors' fails; so does a missing link in that node-html-parser > css-select chain", "if the parse guard does not end a page that takes seconds unguarded, parse-guard.spec 'ends a pathological page' and the adapter.spec guard tests fail, with their expected results and time limits unchanged", "if the new parser reads any recorded or synthetic Amazon page differently, the existing amazon specs fail; no existing expectation is changed to make them pass"]
+status = "done"
+depends_on = ["t-21"]
+covers = ["c-6"]
+
+[[task]]
+id            = "t-17"
+wave          = 6
+depends_on    = ["t-11", "t-21"]
+title         = "Prove the fallback end to end in vitest"
+files         = ["src/lib/server/browser-fallback.spec.ts"]
+description   = "New integration spec in the server project over the real composition: real test DB, registry, Amazon adapter, rate-limited client and its lane, checkWatch, checkNow and addWatch; faked: fetch serving the recorded fixtures with a tiny gap, a published fake BrowserBridge, and the clocks. Nothing else is faked. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-1", "c-2", "c-5", "c-7", "c-8"]
+test_contract = ["if a scheduled check whose plain fetch walls (recorded-captcha-continue.html) and whose browser serves recorded-plain.html does not end with one price_point at the manifest price, no check_failure row and lastCheckReason null, browser-fallback.spec 'c-1' fails", "if the same check with the browser serving synthetic-captcha.html does not store a check_failure row with reason blocked at stage 'browser', and report one SettledCheck with stage 'browser' to a published fake report bridge, browser-fallback.spec 'c-2' fails", "if, with no bridge published, the wall does not store blocked at stage 'wall' exactly as before this phase, browser-fallback.spec 'c-5' fails", "if a scheduler pass, a Check now and an addWatch started together while browser-first is active ever have two fake-browser loads in flight, or any of the three ends without its row, browser-fallback.spec 'c-8 queue' fails", "if aborting the fake browser mid-load (as shutdown does) leaves a price_point or a non-null check_started_at once the check settles, browser-fallback.spec 'c-8 quit' fails", "if a check whose promise is dropped mid-load does not, after settleUnfinishedChecks, show one failed check and stay off dueWatches at 'restart', browser-fallback.spec 'c-7' fails", "if startScheduler (called with an injected env without VITEST, the real test DB and a fake check) fetches a watch that a checkNow claimed after the pass listed it, or fetches a watch without setting check_started_at first, browser-fallback.spec 'scheduler claims first' fails (t-11 review flag: the scheduler's checkDue wiring is otherwise untested); the test stops the scheduler before it ends"]
+status        = "done"
+
+[[task]]
+id            = "t-20"
+wave          = 6
+depends_on    = ["t-16", "t-21"]
+title         = "Document the browser fallback"
+files         = ["ARCHITECTURE.md", "README.md"]
+description   = "ARCHITECTURE.md: the browser bridge from main; the lane and the client slot (shared gap, 60 s, one page at a time); the 24 h memory armed by plain walls only; the own persist:shop-browser partition; the policy refusals; the 'browser' stage; the check_started_at claim and the launch settle; quit stopping the browser first. README: one short paragraph: when Amazon walls a check, the desktop app retries it in a hidden built-in browser that opens only amazon.co.uk pages and keeps its own Amazon cookies; nothing is signed in, typed or solved. Neither file names a host or address. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+covers        = ["c-1", "c-4", "c-5"]
+test_contract = [
+  "if either file gains a report-address-shaped string, scripts/repo-hygiene.spec fails; any other host name beyond amazon.co.uk is caught only by the per-task review (r-03), which greps the diff for it",
+  "if scripts/readme.spec's existing assertions fail on the new paragraph, the wording is wrong",
+  "if `grep -c` on ARCHITECTURE.md finds none of 'browser bridge', 'persist:shop-browser', '24 h', \"'browser' stage\", 'check_started_at' or 'stopping the browser', the per-task review rejects it (review-only: no spec pins prose)",
+]
+status        = "done"
+
+[[task]]
+id = "t-22"
+wave = 5
+title = "Stop leaking a database connection per transaction"
+files = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts"]
+description = "@libsql/client 0.17.4's transaction() hands its native connection to the Sqlite3Transaction and drops it from the client (lib-esm/sqlite3.js:155-159); the transaction's commit/rollback/close never close it, so every db.transaction leaves an open native connection that client.close() cannot reach (confirmed locally with lsof: 3 transactions, 3 handles after close). checks.ts has the only three: recordCheck's success and failure transactions and settleUnfinishedChecks. Likely cause of the Windows CI fork crash on run 49037455141 (checks.spec never reported). Replace all three with db.batch, as watches.ts already does; reads a transaction needed move before the batch only where the watch's claim (check_started_at) already rules out a concurrent writer, and the reason is stated in a comment. Behaviour is otherwise unchanged: every existing checks.spec test still passes unedited except where it asserts the transaction itself. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
+test_contract = ["if any db.transaction( call remains under src/lib/server outside spec files, a checks.spec source scan fails", "if recordCheck's success write can leave a price_point without the watch's last-check fields and cleared check_started_at (one statement of the batch made to fail), checks.spec 'a check's writes are all or nothing' fails", "if recordCheck's failure write can leave a check_failure row without the watch's failure fields and cleared check_started_at (one statement made to fail), the same spec fails for failures", "if settleUnfinishedChecks can leave a fetch_failed row while the watch keeps its claim, or clear the claim without the row (one statement made to fail), checks.spec 'settling is all or nothing' fails"]
+status = "done"
+depends_on = ["t-11", "t-15"]
+covers = ["c-7", "c-8"]
+
+[[task]]
+id = "t-24"
+wave = 7
+title = "Pin plist past the parser advisory in both trees"
+files = ["pnpm-workspace.yaml", "pnpm-lock.yaml", "signing/package.json", "signing/pnpm-lock.yaml", "scripts/lockfile.spec.ts"]
+description = "GHSA-rwwr-mcmf-whxp (high): uncontrolled recursion in plist's binary parser, fixed in 5.0.1. electron-builder 26.18.0 is the newest release and still asks for plist 3.1.0, so scripts/audit-shipped.ts fails the PR on the signing tree, which runs beside the signing secrets. Add the same plist override (~5.0.1 unless there is a reason for another line) to pnpm-workspace.yaml and to signing/package.json's resolutions, with the advisory id and when to drop it; refresh both lockfiles with nothing unrelated moving; respect the configured minimumReleaseAge, never bypass it. plist 4+ is ESM-only and 5.0.1 adds the default export condition, so CommonJS consumers depend on Node's require(esm): read how each consumer calls it (named or default) and check its engines and the Node versions in .github/workflows against that. If a consumer cannot work with it, stop and report; do not weaken audit-shipped.ts and do not add an exception. No workflow or non-spec script changes. Before committing: pnpm lint, pnpm check, and node scripts/audit-shipped.ts over fresh audits of both trees observed green (r-04)."
+test_contract = ["if any plist copy in pnpm-lock.yaml or signing/pnpm-lock.yaml is below 5.0.1, lockfile.spec 'advisory floors' fails", "if the pins in pnpm-workspace.yaml and signing/package.json differ, lockfile.spec fails (its existing both-trees check, extended to plist)", "if a packaging tool that requires plist (every consumer in both lockfiles, e.g. app-builder-lib, @electron/osx-sign) cannot load it with require() and round-trip parse and build under the repo's Node, a lockfile.spec test that resolves plist from that consumer fails", "observed: audit and the packaged steps of test (macos) green in PR CI"]
+status = "done"
+depends_on = ["t-23"]
+covers = ["c-6"]
+
+[[task]]
+id = "t-25"
+wave = 6
+title = "Prove where the fallback partition lives on disk"
+files = ["e2e/desktop/browser-fallback.e2e.ts"]
+description = "t-19 review NOTE: smoke.packaged's 'no fallback at launch' asserts that Partitions/shop-browser is absent, and nothing proves the folder appears there once the fallback is used. In the cookie-relaunch test, assert it exists after the first launch has loaded a page and quit. Observed in PR CI only; never run on the developer's Mac. Before committing: pnpm lint and pnpm check observed green (r-04)."
+test_contract = ["if a used fallback browser leaves no Partitions/shop-browser folder under userData, browser-fallback.e2e 'the fallback browser keeps its cookies across a relaunch' fails, so the packaged smoke's absence check cannot pass on a wrong path", "observed: the desktop e2e steps of test (linux), (macos) and (windows) green in PR CI"]
+status = "done"
+depends_on = ["t-19"]
+covers = ["c-4"]
+
+[[task]]
+id = "t-26"
+wave = 8
+title = "Pin the fallback fetcher's late events and refusals"
+files = ["src/desktop/browser-fetcher.spec.ts"]
+description = "Kills the browser-fetcher.ts survivors. Test-only amend from the failed verify of 2026-12-23: change no product code; if an assertion shows a product fault, stop and report it. Read the finding NOTEs in verify.toml. Prove each new assertion by hand: apply the named mutation to a scratch copy, see the test fail, never in the repo tree. Before committing: pnpm lint and pnpm check observed green (r-04). Never run desktop or packaged e2e on the developer's Mac."
+test_contract = ["if settle drops its turn check (browser-fetcher.ts:309), a test fails in which page 1 crashes, load 2 runs, page 1 answers late, and load 3 must still be refused while load 2 runs", "if ownTurn or crashed drops its window check (:211, :235), a late render-process-gone or navigation from window 1 while load 2 runs fails a test", "if the will-redirect guard changes (:249), a test fails: a redirect while no load runs must not throw, and a load that fails after an allowed redirect must reject instead of giving off_site", "if the read-failure handler is emptied or its message changes (:336, :342), a rejecting read script fails a test, with an abort (stopped) and without one (rejects with the exact text)", "if main's own size re-check goes (:181), a read that hands back html over the cap fails a test expecting too_large", "if onAbort calls stop() on destroyed contents (:297), or spellcheck is turned on (:168), a test fails"]
+status = "done"
+covers = ["c-3", "c-4", "c-6", "c-8"]
+
+[[task]]
+id = "t-27"
+wave = 8
+title = "Pin the captcha refusal, reload failures and hop edges"
+files = ["src/lib/server/shops/amazon/wall.spec.ts", "src/lib/server/shops/amazon/adapter.spec.ts"]
+description = "Kills the wall.ts and adapter.ts survivors and fixes the flaky parse-timeout test. Test-only amend from the failed verify of 2026-12-23: change no product code; if an assertion shows a product fault, stop and report it. Read the finding NOTEs in verify.toml. Prove each new assertion by hand: apply the named mutation to a scratch copy, see the test fail, never in the repo tree. Before committing: pnpm lint and pnpm check observed green (r-04). Never run desktop or packaged e2e on the developer's Mac."
+test_contract = ["if wall.ts:24 refuses only when every input is visible (some -> every), a form with a hidden and a text input and no img is submitted and a wall.spec test fails", "if wall.ts:29's empty-string fallbacks change, hidden inputs without a name or a value fail a wall.spec test on the exact URL", "if the reload after a press ignores a failed load (adapter.ts:327), a press landing elsewhere followed by a refused reload, and by a timed-out one, fails a test", "if a parse error other than ParseTimeout is reported as took too long (adapter.ts:142), a guard of timeoutMs 0, whose range error must pass through, fails a test", "if the hop check ignores a password (adapter.ts:60), the hop https://:pw@www.amazon.co.uk/ fails a test", "the 10 ms parse guard is applied only to pages meant to outrun it: the ordinary page near adapter.spec.ts:926 and the wall pages near :1391 and :1643 are read under the default limit, and the parse-timeout tests still fail when the guard is removed"]
+status = "done"
+covers = ["c-2", "c-3", "c-6"]
+
+[[task]]
+id = "t-28"
+wave = 8
+title = "Pin the drain log, messages and redirect gap"
+files = ["src/desktop/lifecycle.spec.ts", "src/desktop/main.spec.ts", "src/lib/server/checks.spec.ts", "src/lib/server/shops/http-client.spec.ts"]
+description = "Kills the lifecycle.ts, main.ts, checks.ts and http-client.ts survivors. Test-only amend from the failed verify of 2026-12-23: change no product code; if an assertion shows a product fault, stop and report it. Read the finding NOTEs in verify.toml. Prove each new assertion by hand: apply the named mutation to a scratch copy, see the test fail, never in the repo tree. Before committing: pnpm lint and pnpm check observed green (r-04). Never run desktop or packaged e2e on the developer's Mac."
+test_contract = ["if settlesWithin stops resolving true (lifecycle.ts:252), a browser that stops in time logs a timeout and a test fails", "if the refused-origin text or the refusal's shape changes (main.ts:206, :356), the startup dialog's text in the two refused-origin tests fails", "if UNFINISHED_MESSAGE changes (checks.ts:238), a test asserting the literal 'the check did not finish' fails", "if a hop waits when no gap is left (http-client.ts:245), a chain through a host last used long ago, then one used just now, fails a test on the waits"]
+status = "done"
+covers = ["c-3", "c-4", "c-7", "c-8"]

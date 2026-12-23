@@ -4,8 +4,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BrowserPage } from '#lib/server/browser-bridge.ts';
 import type { ServerRuntime } from '#lib/server/runtime-bridge.ts';
 import {
+	BROWSER_STOP_MS,
 	PREDECESSOR_PID_ENV,
 	PREDECESSOR_POLL_MS,
 	PREDECESSOR_WAIT_MS,
@@ -122,6 +124,8 @@ type HarnessOptions = {
 	platform?: NodeJS.Platform;
 	/** Gives deps.nativeUpdater, a fake Squirrel.Mac. */
 	nativeUpdater?: boolean;
+	/** Gives deps.stopBrowser: it logs 'stopBrowser', then runs this. */
+	stopBrowser?: () => Promise<void> | void;
 };
 
 function harness(options: HarnessOptions = {}): Harness {
@@ -243,6 +247,13 @@ function harness(options: HarnessOptions = {}): Harness {
 	if (h.native) h.deps.nativeUpdater = h.native;
 	if (options.predecessorPid !== undefined) h.deps.predecessorPid = options.predecessorPid;
 	if (options.isProcessAlive) h.deps.isProcessAlive = vi.fn(options.isProcessAlive);
+	const { stopBrowser } = options;
+	if (stopBrowser) {
+		h.deps.stopBrowser = vi.fn(() => {
+			log.push('stopBrowser');
+			return stopBrowser();
+		});
+	}
 	return h;
 }
 
@@ -788,6 +799,196 @@ describe('startup failure', () => {
 	});
 });
 
+describe('fallback browser on quit (08-browser-fallback c-8)', () => {
+	const STEPS = [
+		'stopping the browser',
+		'stopping the scheduler',
+		'closing the server',
+		'closing the database'
+	];
+
+	/** Resolves after `ms` on the timers in force when it is called. */
+	function sleep(ms: number): Promise<void> {
+		return new Promise((resolve) => setTimeout(resolve, ms));
+	}
+
+	/**
+	 * A check in flight on `page`, the browser load it waits for. It records
+	 * fetch_failed for a refused page (no price) and 'ok' otherwise. runtime.stop(ms)
+	 * drains it as the scheduler does: it waits for the check, at most `ms`.
+	 */
+	function checkInFlight(h: Harness, page: Promise<BrowserPage>): void {
+		const check = page.then((loaded) => {
+			h.log.push('refused' in loaded ? 'recorded:fetch_failed' : 'recorded:ok');
+		});
+		vi.mocked(h.runtime.stop).mockImplementation(async (ms) => {
+			h.log.push('runtime.stop');
+			await Promise.race([check, sleep(ms ?? SCHEDULER_DRAIN_MS)]);
+		});
+	}
+
+	it('shutdown order: browser, scheduler, server, database, then exit(0)', async () => {
+		const h = harness({
+			stopBrowser: async () => {
+				await Promise.resolve();
+				h.log.push('browser stopped');
+			}
+		});
+		await runDesktop(h.deps);
+		h.log.length = 0;
+		beforeQuit(h);
+		await settle();
+		expect(h.log).toEqual([
+			'stopBrowser',
+			'browser stopped',
+			'runtime.stop',
+			'server.close',
+			'runtime.closeDb',
+			'exit:0'
+		]);
+		expect(h.deps.stopBrowser).toHaveBeenCalledTimes(1);
+	});
+
+	it('shutdown order: each step is logged under its name, in order', async () => {
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const h = harness({
+			stopBrowser: () => {
+				throw new Error('browser');
+			}
+		});
+		vi.mocked(h.runtime.stop).mockRejectedValue(new Error('scheduler'));
+		vi.mocked(h.server.close).mockRejectedValue(new Error('server'));
+		vi.mocked(h.runtime.closeDb).mockRejectedValue(new Error('database'));
+		await runDesktop(h.deps);
+		beforeQuit(h);
+		await settle();
+		const failed = errors.mock.calls
+			.map(([message]) => /^desktop quit: (.+) failed$/.exec(String(message))?.[1])
+			.filter((name) => name !== undefined);
+		expect(failed).toEqual(STEPS);
+		expect(h.app.exit).toHaveBeenCalledWith(0);
+	});
+
+	it('a stuck browser does not hold quit: the scheduler stops BROWSER_STOP_MS in', async () => {
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const h = harness({ stopBrowser: () => new Promise<void>(() => {}) });
+		await runDesktop(h.deps);
+		vi.useFakeTimers();
+		beforeQuit(h);
+		await vi.advanceTimersByTimeAsync(BROWSER_STOP_MS - 1);
+		expect(h.deps.stopBrowser).toHaveBeenCalledTimes(1);
+		expect(h.runtime.stop).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(1);
+		expect(h.runtime.stop).toHaveBeenCalledWith(SCHEDULER_DRAIN_MS);
+		expect(h.app.exit).toHaveBeenCalledTimes(1);
+		expect(h.app.exit).toHaveBeenCalledWith(0);
+		expect(h.log.slice(-4)).toEqual(['runtime.stop', 'server.close', 'runtime.closeDb', 'exit:0']);
+		expect(errors.mock.calls.some(([m]) => String(m).includes('browser did not stop'))).toBe(true);
+	});
+
+	it('a browser that stops in time logs nothing', async () => {
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const h = harness({ stopBrowser: () => sleep(BROWSER_STOP_MS - 1) });
+		await runDesktop(h.deps);
+		vi.useFakeTimers();
+		beforeQuit(h);
+		await vi.advanceTimersByTimeAsync(BROWSER_STOP_MS);
+		expect(h.deps.stopBrowser).toHaveBeenCalledTimes(1);
+		expect(h.app.exit).toHaveBeenCalledWith(0);
+		expect(errors).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[
+			'throws',
+			() => {
+				throw new Error('window gone');
+			}
+		],
+		['rejects', () => Promise.reject(new Error('window gone'))]
+	])(
+		'a stuck browser does not hold quit: a stopBrowser that %s skips no later step',
+		async (_label, stop) => {
+			const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+			const h = harness({ stopBrowser: stop });
+			await runDesktop(h.deps);
+			h.log.length = 0;
+			beforeQuit(h);
+			await settle();
+			expect(h.log).toEqual([
+				'stopBrowser',
+				'runtime.stop',
+				'server.close',
+				'runtime.closeDb',
+				'exit:0'
+			]);
+			expect(errors).toHaveBeenCalledWith(
+				'desktop quit: stopping the browser failed',
+				expect.any(Error)
+			);
+		}
+	);
+
+	it('a stuck browser still records the check before the database closes', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const page = deferred<BrowserPage>();
+		// Refuses the load in flight, as the fetcher's shutdown does, then never returns.
+		const h = harness({
+			stopBrowser: () => {
+				page.resolve({ refused: 'stopped' });
+				return new Promise<void>(() => {});
+			}
+		});
+		await runDesktop(h.deps);
+		checkInFlight(h, page.promise);
+		h.log.length = 0;
+		vi.useFakeTimers();
+		beforeQuit(h);
+		await vi.advanceTimersByTimeAsync(BROWSER_STOP_MS);
+		expect(h.log).toEqual([
+			'stopBrowser',
+			'recorded:fetch_failed',
+			'runtime.stop',
+			'server.close',
+			'runtime.closeDb',
+			'exit:0'
+		]);
+	});
+
+	it('quit during a load reaches exit(0) before SCHEDULER_DRAIN_MS (c-8)', async () => {
+		// The load never settles until the browser is stopped; stopping refuses it.
+		const page = deferred<BrowserPage>();
+		const h = harness({ stopBrowser: () => page.resolve({ refused: 'stopped' }) });
+		await runDesktop(h.deps);
+		checkInFlight(h, page.promise);
+		h.log.length = 0;
+		vi.useFakeTimers();
+		beforeQuit(h);
+		await vi.advanceTimersByTimeAsync(SCHEDULER_DRAIN_MS - 1);
+		expect(h.app.exit).toHaveBeenCalledTimes(1);
+		expect(h.app.exit).toHaveBeenCalledWith(0);
+		// Ended as a failed attempt, no price, recorded while the database was open.
+		expect(h.log).not.toContain('recorded:ok');
+		expect(h.log.indexOf('recorded:fetch_failed')).toBeGreaterThan(-1);
+		expect(h.log.indexOf('recorded:fetch_failed')).toBeLessThan(h.log.indexOf('runtime.closeDb'));
+	});
+
+	it('quit during a load: no stopBrowser leaves the check to the full drain', async () => {
+		// The control for the case above: nothing stops the load, so the drain runs out.
+		const page = deferred<BrowserPage>();
+		const h = harness();
+		await runDesktop(h.deps);
+		checkInFlight(h, page.promise);
+		vi.useFakeTimers();
+		beforeQuit(h);
+		await vi.advanceTimersByTimeAsync(SCHEDULER_DRAIN_MS - 1);
+		expect(h.app.exit).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(1);
+		expect(h.app.exit).toHaveBeenCalledWith(0);
+		expect(h.log).not.toContain('recorded:fetch_failed');
+	});
+});
+
 describe('update install on quit (05-release c-5, c-6)', () => {
 	const ENV_NAMES = ['ALERTS_ENCRYPTION_KEY', 'DATABASE_URL', PREDECESSOR_PID_ENV] as const;
 	const savedEnv = new Map<string, string | undefined>();
@@ -902,6 +1103,26 @@ describe('update install on quit (05-release c-5, c-6)', () => {
 		await settle();
 		expect(h.app.quit).not.toHaveBeenCalled();
 		expect(h.log.slice(-2)).toEqual(['install:quit', 'exit:0']);
+	});
+
+	it('update quit stops the browser before the hand-over', async () => {
+		const h = await started({
+			pending: true,
+			quitEmitsBeforeQuit: true,
+			stopBrowser: () => {}
+		});
+		restartToUpdate(h);
+		await settle();
+		expect(h.log).toEqual([
+			'quit',
+			'stopBrowser',
+			'runtime.stop',
+			'server.close',
+			'runtime.closeDb',
+			'install:restart',
+			'exit:0'
+		]);
+		expect(h.deps.stopBrowser).toHaveBeenCalledTimes(1);
 	});
 
 	it('a quit with no update pending never installs and keeps the env', async () => {

@@ -578,8 +578,8 @@ describe('migrateDb', () => {
 		expect((await run('pragma foreign_key_check')).rows).toEqual([]);
 	});
 
-	// The update every v0.1.5 user gets: its journal ends at 0011. One column is added to
-	// check_failure; every value in every table stays as it was.
+	// The update every v0.1.5 user gets: its journal ends at 0011. Up to 0012, one column is
+	// added to check_failure; every value in every table stays as it was. 0013 is its own test.
 	it('a v0.1.5 database keeps its failures', async () => {
 		await migrateDb(db, folderUpTo(11));
 		expect(await lastApplied()).toEqual({ count: 12, when: entry(11).when });
@@ -595,7 +595,7 @@ describe('migrateDb', () => {
 		expect(before.data.check_failure).toHaveLength(8);
 		expect((await columns('check_failure')).map((c) => c.name)).not.toContain('stage');
 
-		await migrateDb(db, MIGRATIONS_FOLDER);
+		await migrateDb(db, folderUpTo(12));
 
 		expect(entry(12).tag).toBe('0012_check_failure_stage');
 		expect(entry(12).when).toBeGreaterThan(entry(11).when);
@@ -607,7 +607,7 @@ describe('migrateDb', () => {
 			check_failure: rowsBefore.check_failure.map((row) => ({ ...(row as object), stage: null }))
 		});
 		expect(appliedAfter.slice(0, appliedBefore.length)).toStrictEqual(appliedBefore);
-		expect(appliedAfter).toHaveLength(journal.entries.length);
+		expect(appliedAfter).toHaveLength(13);
 
 		// Only check_failure's own definition differs, by one nullable column at the end.
 		const others = (d: typeof before) =>
@@ -648,14 +648,12 @@ describe('migrateDb', () => {
 		// The next launch migrates again and finds nothing to do.
 		db.$client.close();
 		db = createDb(`file:${join(dir, 'app.db')}`);
-		await migrateDb(db, MIGRATIONS_FOLDER);
+		await migrateDb(db, folderUpTo(12));
 		expect(await dump()).toStrictEqual(after);
 	});
 
-	// A new install, or one updated earlier: stages already recorded are kept.
-	it('a database already on 0012 is left as it is', async () => {
-		await migrateDb(db, folderUpTo(12));
-		expect(await lastApplied()).toEqual({ count: 13, when: entry(12).when });
+	// An install updated to 0012 in use: v0.1.5's rows plus a failure at every stage.
+	async function seedAt0012() {
 		await seedV015();
 		await db.insert(checkFailure).values(
 			ADAPTER_STAGES.map((stage, i) => ({
@@ -666,13 +664,80 @@ describe('migrateDb', () => {
 				stage
 			}))
 		);
+	}
+
+	// One column is added to watch, null on every row (no check was claimed before it
+	// existed); every other value and every other definition stays as it was.
+	it('upgrade 0012->0013', async () => {
+		await migrateDb(db, folderUpTo(12));
+		expect(await lastApplied()).toEqual({ count: 13, when: entry(12).when });
+		await seedAt0012();
+		const before = await dump();
+		// Not vacuous: every table holds rows, and watch has no claim column yet.
+		for (const [table, rows] of Object.entries(before.data)) {
+			expect(rows.length, table).toBeGreaterThan(0);
+		}
+		expect(before.data.watch).toHaveLength(3);
+		expect(before.data.check_failure).toHaveLength(8 + ADAPTER_STAGES.length);
+		expect((await columns('watch')).map((c) => c.name)).not.toContain('check_started_at');
+
+		await migrateDb(db, MIGRATIONS_FOLDER);
+
+		expect(entry(13).tag).toBe('0013_check_started_at');
+		expect(entry(13).when).toBeGreaterThan(entry(12).when);
+		const after = await dump();
+		const { __drizzle_migrations: appliedBefore, ...rowsBefore } = before.data;
+		const { __drizzle_migrations: appliedAfter, ...rowsAfter } = after.data;
+		expect(rowsAfter).toStrictEqual({
+			...rowsBefore,
+			watch: rowsBefore.watch.map((row) => ({ ...(row as object), check_started_at: null }))
+		});
+		expect(appliedAfter.slice(0, appliedBefore.length)).toStrictEqual(appliedBefore);
+		expect(appliedAfter).toHaveLength(journal.entries.length);
+
+		// Only watch's own definition differs, by one nullable column at the end: no
+		// rebuild, so its index and every other table are as they were.
+		const others = (d: typeof before) =>
+			d.schema.filter((row) => !(row.type === 'table' && row.name === 'watch'));
+		expect(others(after)).toStrictEqual(others(before));
+		const info = await run("select * from pragma_table_info('watch') order by cid");
+		expect({ ...info.rows.at(-1) }).toEqual({
+			cid: 12,
+			name: 'check_started_at',
+			type: 'INTEGER',
+			notnull: 0,
+			dflt_value: null,
+			pk: 0
+		});
+		expect(Number((await run('pragma foreign_keys')).rows[0].foreign_keys)).toBe(1);
+		expect((await run('pragma foreign_key_check')).rows).toEqual([]);
+
+		// The next launch migrates again and finds nothing to do.
+		db.$client.close();
+		db = createDb(`file:${join(dir, 'app.db')}`);
+		await migrateDb(db, MIGRATIONS_FOLDER);
+		expect(await dump()).toStrictEqual(after);
+	});
+
+	// A new install, or one updated earlier: stages and claims already recorded are kept.
+	it('a database already on 0013 is left as it is', async () => {
+		await migrateDb(db, folderUpTo(13));
+		expect(await lastApplied()).toEqual({ count: 14, when: entry(13).when });
+		await seedAt0012();
+		await db
+			.update(watch)
+			.set({ checkStartedAt: new Date(V015_AT + 11) })
+			.where(eq(watch.id, 'w-failing'));
 		const before = await dump();
 		expect(before.data.check_failure).toHaveLength(8 + ADAPTER_STAGES.length);
+		expect(before.data.watch).toContainEqual(
+			expect.objectContaining({ id: 'w-failing', check_started_at: V015_AT + 11 })
+		);
 
 		for (const launch of ['first', 'second']) {
 			db.$client.close();
 			db = createDb(`file:${join(dir, 'app.db')}`);
-			await migrateDb(db, folderUpTo(12));
+			await migrateDb(db, folderUpTo(13));
 			expect(await dump(), launch).toStrictEqual(before);
 		}
 	});

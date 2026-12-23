@@ -23,13 +23,21 @@
 // window never quits: a 'window-all-closed' listener that does nothing replaces
 // Electron's default, which would quit on Windows and Linux. Only Quit ends the app.
 //
-// Quit runs one shutdown: stop the scheduler (draining the pass in flight), close the
-// server, close the DB, then app.exit(0). Every step is guarded and the whole run has
-// a deadline, so a step that throws, rejects or hangs can never keep the process
-// alive. Exiting is what makes a relaunch safe: on Windows libsql keeps the DB file
-// locked after close(), and only the end of the process releases it; the relaunch
-// cannot start its own server before then, because this process holds the
-// single-instance lock until it exits.
+// Quit runs one shutdown: stop the fallback browser, stop the scheduler (draining the
+// pass in flight), close the server, close the DB, then app.exit(0). Every step is
+// guarded and the whole run has a deadline, so a step that throws, rejects or hangs
+// can never keep the process alive. Exiting is what makes a relaunch safe: on Windows
+// libsql keeps the DB file locked after close(), and only the end of the process
+// releases it; the relaunch cannot start its own server before then, because this
+// process holds the single-instance lock until it exits.
+//
+// The browser goes first (08-browser-fallback c-8): stopping it refuses the load in
+// flight, so a check waiting on that load ends as fetch_failed and is recorded inside
+// the scheduler's drain, before the DB closes, instead of holding the drain for its
+// full SCHEDULER_DRAIN_MS. Its stop is waited for at most BROWSER_STOP_MS: step() has
+// no time limit of its own, and a browser that does not stop must not eat the drain's
+// time. Past that limit the scheduler stops anyway, its drain bounding the check. A
+// quit for an update runs the same shutdown, so it stops the browser first too.
 //
 // A downloaded update installs on the way out (spec c-5, c-6; decision update_flow):
 // after the shutdown (or its deadline), right before app.exit(0), quit hands it to
@@ -68,6 +76,8 @@ import type { ExitMode } from './updater.ts';
 
 /** How long quit lets the scheduler finish the pass in flight. */
 export const SCHEDULER_DRAIN_MS = 3_000;
+/** The longest quit waits for the fallback browser to stop before stopping the scheduler. */
+export const BROWSER_STOP_MS = 1_000;
 /** The longest quit waits for the whole shutdown before exiting anyway. */
 export const SHUTDOWN_DEADLINE_MS = 6_000;
 export const STARTUP_ERROR_TITLE = 'Price Check could not start';
@@ -180,6 +190,11 @@ export type LifecycleDeps = {
 	predecessorPid?: number | null;
 	/** Whether a process is still running (wired with predecessorPid). */
 	isProcessAlive?(pid: number): boolean;
+	/**
+	 * Stops the fallback browser (browser-fetcher.ts shutdown): refuses the load in
+	 * flight and every later one. Quit runs it first; absent, quit skips the step.
+	 */
+	stopBrowser?(): Promise<void> | void;
 };
 
 export type DesktopOutcome = 'second-instance' | 'started' | 'failed';
@@ -225,6 +240,24 @@ async function step(name: string, run: () => Promise<void> | void): Promise<void
 		await run();
 	} catch (error) {
 		console.error(`desktop quit: ${name} failed`, error);
+	}
+}
+
+/**
+ * Runs `run` and waits for it at most `ms`: true once it resolves, false when `ms`
+ * passes first (it is then left to settle on its own). Rejects as `run` does, thrown
+ * or rejected, within that time.
+ */
+async function settlesWithin(ms: number, run: () => Promise<void> | void): Promise<boolean> {
+	const work = Promise.resolve(run()).then(() => true);
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timedOut = new Promise<false>((resolve) => {
+		timer = setTimeout(() => resolve(false), ms);
+	});
+	try {
+		return await Promise.race([work, timedOut]);
+	} finally {
+		clearTimeout(timer);
 	}
 }
 
@@ -403,6 +436,15 @@ export async function runDesktop(deps: LifecycleDeps): Promise<DesktopOutcome> {
 
 	const shutdown = async (): Promise<void> => {
 		const { runtime, server } = running;
+		if (deps.stopBrowser) {
+			await step('stopping the browser', async () => {
+				if (!(await settlesWithin(BROWSER_STOP_MS, () => deps.stopBrowser?.()))) {
+					console.error(
+						`desktop quit: the browser did not stop in ${BROWSER_STOP_MS}ms, stopping the scheduler anyway`
+					);
+				}
+			});
+		}
 		if (runtime) await step('stopping the scheduler', () => runtime.stop(SCHEDULER_DRAIN_MS));
 		if (server) await step('closing the server', () => server.close());
 		if (runtime) await step('closing the database', () => runtime.closeDb());

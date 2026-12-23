@@ -1,7 +1,7 @@
 {
 	"name": "price-check-app",
 	"private": true,
-	"version": "0.2.2",
+	"version": "0.2.3",
 	"description": "A desktop app that watches Amazon product prices and sends a notification when one drops to your target price.",
 	"author": "Rivil",
 	"license": "AGPL-3.0-or-later",
@@ -76,7 +76,7 @@
 		"@libsql/client": "^0.17.4",
 		"drizzle-orm": "^0.45.4",
 		"electron-updater": "6.8.11",
-		"node-html-parser": "9.0.5",
+		"node-html-parser": "9.0.22",
 		"nodemailer": "10.3.1"
 	}
 }
