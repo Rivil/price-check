@@ -1,6 +1,10 @@
 import type { app, BrowserWindow, BrowserWindowConstructorOptions, session } from 'electron';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { BrowserLoadOptions, BrowserPage } from '#lib/server/browser-bridge.ts';
+import type {
+	BrowserLoadOptions,
+	BrowserPage,
+	CaptchaReading
+} from '#lib/server/browser-bridge.ts';
 import { MAX_PAGE_BYTES } from '#lib/server/shops/http-client.ts';
 import {
 	ABORT_GRACE_MS,
@@ -19,6 +23,7 @@ import {
 	type PolicyNavigationEvent,
 	type RequestCallbackResponse
 } from './browser-policy.ts';
+import { createShopSession, type GetShopSession } from './shop-session.ts';
 
 // Compile-time only (pnpm check): the real Electron BrowserWindow,
 // session.fromPartition and app must satisfy the structural deps main.ts passes in.
@@ -58,6 +63,8 @@ class FakeSession implements FetcherSession {
 	readonly userAgents: { userAgent: string; acceptLanguages?: string }[] = [];
 	beforeRequest: BeforeRequest | null = null;
 	userAgent = DEFAULT_UA;
+	/** The image requests, each answered by the test through its resolve. */
+	readonly fetches: { url: string; resolve(response: Response): void }[] = [];
 
 	readonly webRequest = {
 		onBeforeRequest: (listener: BeforeRequest) => {
@@ -93,6 +100,13 @@ class FakeSession implements FetcherSession {
 		this.record('setUserAgent');
 		this.userAgents.push({ userAgent, acceptLanguages });
 		this.userAgent = userAgent;
+	}
+
+	fetch(url: string): Promise<Response> {
+		this.record('fetch');
+		return new Promise((resolve) => {
+			this.fetches.push({ url, resolve });
+		});
 	}
 
 	private record(what: string): void {
@@ -283,9 +297,30 @@ type Harness = {
 	defaultSession: FakeSession;
 	installSession: ReturnType<typeof vi.spyOn>;
 	installContents: ReturnType<typeof vi.spyOn>;
+	/** The shop session given to the fetcher, as main shares it with the solve window. */
+	shopSession: GetShopSession;
 };
 
-function setup(): Harness {
+/** A 200 x 70 PNG as far as its header goes; the fake decoder and solver need no more. */
+const CAPTCHA_PNG = Buffer.concat([
+	Buffer.from('\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR', 'latin1'),
+	Buffer.from([0, 0, 0, 200, 0, 0, 0, 70])
+]);
+const CAPTCHA_URL = `${TEST_ORIGIN}/captcha/one.png`;
+
+const captcha: BrowserFetcherDeps['captcha'] = {
+	nativeImage: {
+		createFromBuffer: () => ({
+			isEmpty: () => false,
+			getSize: () => ({ width: 1, height: 1 }),
+			toBitmap: () => Buffer.alloc(4)
+		})
+	},
+	solve: () => 'KRJNBY'
+};
+
+/** `shared` builds the fetcher as main does with captchas: a shop session given to it. */
+function setup({ shared = false } = {}): Harness {
 	const policy = createBrowserPolicy({ testOrigin: TEST_ORIGIN });
 	const installSession = vi.spyOn(policy, 'installSession');
 	const installContents = vi.spyOn(policy, 'installContents');
@@ -302,11 +337,13 @@ function setup(): Harness {
 		}
 		return found;
 	});
+	const shopSession = createShopSession({ fromPartition, app: FAKE_APP, policy });
 	const fetcher = createBrowserFetcher({
 		BrowserWindow: FakeWindow,
 		fromPartition,
 		app: FAKE_APP,
-		policy
+		policy,
+		...(shared ? { shopSession, captcha } : {})
 	});
 	return {
 		fetcher,
@@ -315,8 +352,21 @@ function setup(): Harness {
 		sessions,
 		defaultSession,
 		installSession,
-		installContents
+		installContents,
+		shopSession
 	};
+}
+
+/** Asks the fetcher to read the captcha image; the test answers it with answerImage. */
+function readCaptcha(h: Harness, controller = new AbortController()): Promise<CaptchaReading> {
+	if (h.fetcher.readCaptcha === undefined) throw new Error('the fetcher reads no captcha');
+	return h.fetcher.readCaptcha(CAPTCHA_URL, opts(controller));
+}
+
+const imageRequests = (h: Harness) => h.sessions.get(SHOP_PARTITION)?.fetches ?? [];
+
+function answerImage(h: Harness): void {
+	imageRequests(h).at(-1)?.resolve(new Response(CAPTCHA_PNG));
 }
 
 /** Lets the fetcher's promise chains run. */
@@ -1033,6 +1083,112 @@ describe('browser fetcher', () => {
 			expect((error as Error).cause).toBeUndefined();
 			// The window survives a failed load and serves the next one.
 			await expect(loadOk(h, 0)).resolves.toMatchObject({ status: 200 });
+		});
+	});
+
+	describe('captcha images', () => {
+		it('has no image reader unless it is given one', () => {
+			expect(setup().fetcher).not.toHaveProperty('readCaptcha');
+		});
+
+		it.each([
+			['the hidden browser', async (h: Harness) => void (await loadOk(h, 0))],
+			['the solve window', async (h: Harness) => void h.shopSession()],
+			[
+				'an image read',
+				async (h: Harness) => {
+					const reading = readCaptcha(h);
+					await flush();
+					answerImage(h);
+					await reading;
+				}
+			]
+		])('one shop session, when %s asks first', async (_name, first) => {
+			const h = setup({ shared: true });
+			expect(h.fromPartition).not.toHaveBeenCalled();
+			await first(h);
+
+			await loadOk(h, 0);
+			const reading = readCaptcha(h);
+			await flush();
+			answerImage(h);
+			await expect(reading).resolves.toEqual({ answer: 'KRJNBY' });
+
+			expect(h.fromPartition.mock.calls).toEqual([[SHOP_PARTITION]]);
+			const shop = h.sessions.get(SHOP_PARTITION);
+			expect(h.shopSession()).toBe(shop);
+			expect(h.installSession.mock.calls).toEqual([[shop]]);
+			expect(shop?.userAgents).toHaveLength(1);
+			// Both are on it before any window exists and before any request.
+			const ready = Math.max(
+				log.indexOf(`session(${SHOP_PARTITION}).onBeforeRequest`),
+				log.indexOf(`session(${SHOP_PARTITION}).setUserAgent`)
+			);
+			expect(ready).toBeLessThan(log.indexOf('new BrowserWindow#1'));
+			expect(ready).toBeLessThan(log.indexOf(`session(${SHOP_PARTITION}).fetch`));
+		});
+
+		describe('one page at a time', () => {
+			it('refuses an image read while a page loads', async () => {
+				const h = setup({ shared: true });
+				const loading = h.fetcher.load(PAGE_URL, opts());
+				await expect(readCaptcha(h)).rejects.toThrow(/one page at a time/);
+				expect(imageRequests(h)).toHaveLength(0);
+				await flush();
+				win(0).contents.respond();
+				await expect(loading).resolves.toMatchObject({ status: 200 });
+			});
+
+			it('refuses a page, or a second image, while an image is read', async () => {
+				const h = setup({ shared: true });
+				const reading = readCaptcha(h);
+				await expect(h.fetcher.load(PAGE_URL, opts())).rejects.toThrow(/one page at a time/);
+				await expect(readCaptcha(h)).rejects.toThrow(/one page at a time/);
+				expect(FakeWindow.instances).toHaveLength(0);
+				expect(imageRequests(h)).toHaveLength(1);
+
+				answerImage(h);
+				await expect(reading).resolves.toEqual({ answer: 'KRJNBY' });
+				await expect(loadOk(h, 0)).resolves.toMatchObject({ status: 200 });
+			});
+
+			it('an image read waits for an aborted page to end', async () => {
+				vi.useFakeTimers();
+				const h = setup({ shared: true });
+				const controller = new AbortController();
+				const loading = h.fetcher.load(PAGE_URL, opts(controller));
+				await flush();
+				win(0).contents.stopEnds = false;
+				controller.abort();
+				const reading = readCaptcha(h);
+				await vi.advanceTimersByTimeAsync(ABORT_GRACE_MS - 1);
+				expect(imageRequests(h)).toHaveLength(0);
+				await vi.advanceTimersByTimeAsync(1);
+				await expect(loading).resolves.toEqual({ refused: 'stopped' });
+				expect(imageRequests(h)).toHaveLength(1);
+				answerImage(h);
+				await expect(reading).resolves.toEqual({ answer: 'KRJNBY' });
+			});
+
+			it('a page asked for as an image read is aborted still loads', async () => {
+				const h = setup({ shared: true });
+				const controller = new AbortController();
+				const reading = readCaptcha(h, controller);
+				controller.abort();
+				const loading = loadOk(h, 0);
+				await expect(reading).resolves.toEqual({ refused: 'stopped' });
+				await expect(loading).resolves.toMatchObject({ status: 200 });
+			});
+		});
+
+		it('stopped is not unreadable: quitting ends the read in flight and every later one', async () => {
+			const h = setup({ shared: true });
+			const reading = readCaptcha(h);
+			await flush();
+			h.fetcher.shutdown();
+			await expect(reading).resolves.toEqual({ refused: 'stopped' });
+			await expect(readCaptcha(h)).resolves.toEqual({ refused: 'stopped' });
+			expect(imageRequests(h)).toHaveLength(1);
 		});
 	});
 });
