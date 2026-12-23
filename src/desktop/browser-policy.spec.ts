@@ -1,6 +1,7 @@
 import type { Session, WebContents } from 'electron';
 import { describe, expect, it, vi } from 'vitest';
 import {
+	LOAD_FAILED_PAGE,
 	PAGE_HOSTS,
 	STATIC_HOSTS,
 	createBrowserPolicy,
@@ -9,13 +10,16 @@ import {
 	type PolicyNavigationEvent,
 	type PolicySession,
 	type PolicyWebContents,
-	type RequestCallbackResponse
+	type RequestCallbackResponse,
+	type TrustedWebContents
 } from './browser-policy.ts';
 
 // Compile-time only (pnpm check): the real Electron Session and WebContents must
 // satisfy the structural slices the fetcher hands the installers.
 const realSessionFits = (session: Session): PolicySession => session;
 const realContentsFits = (contents: WebContents): PolicyWebContents => contents;
+const realTrustedFits = (contents: WebContents): TrustedWebContents => contents;
+void realTrustedFits;
 void realSessionFits;
 void realContentsFits;
 
@@ -48,7 +52,7 @@ const UNLISTED_TYPES = ALL_TYPES.filter((type) => !ALLOWED_TYPES.includes(type))
 const PRODUCT = 'https://www.amazon.co.uk/dp/B000000000';
 
 type BeforeRequestListener = (
-	details: { url: string; resourceType: string },
+	details: { url: string; resourceType: string; webContentsId?: number },
 	callback: (response: RequestCallbackResponse) => void
 ) => void;
 type PermissionRequestHandler = (
@@ -93,16 +97,18 @@ class FakeSession implements PolicySession {
 	}
 
 	/** What Electron does for one request (or one redirect hop): asks, then obeys. */
-	request(url: string, resourceType: string): RequestCallbackResponse[] {
+	request(url: string, resourceType: string, webContentsId?: number): RequestCallbackResponse[] {
 		if (!this.beforeRequest) throw new Error('no onBeforeRequest listener');
 		const responses: RequestCallbackResponse[] = [];
-		this.beforeRequest({ url, resourceType }, (response) => responses.push(response));
+		this.beforeRequest({ url, resourceType, webContentsId }, (response) =>
+			responses.push(response)
+		);
 		return responses;
 	}
 
 	/** Cancelled when the listener answered exactly once, with cancel: true. */
-	cancelled(url: string, resourceType: string): boolean {
-		const responses = this.request(url, resourceType);
+	cancelled(url: string, resourceType: string, webContentsId?: number): boolean {
+		const responses = this.request(url, resourceType, webContentsId);
 		expect(responses).toHaveLength(1);
 		return responses[0].cancel === true;
 	}
@@ -119,7 +125,8 @@ class FakeSession implements PolicySession {
 	}
 }
 
-class FakeContents implements PolicyWebContents {
+class FakeContents implements TrustedWebContents {
+	constructor(readonly id = 1) {}
 	openHandler: OpenHandler | null = null;
 	readonly listeners = new Map<string, NavigationListener[]>();
 
@@ -560,6 +567,293 @@ describe('browser policy: permissions, downloads, pop-ups', () => {
 		for (const url of [PRODUCT, `${TEST_ORIGIN}/`, 'https://evil.example/', 'about:blank', '']) {
 			expect(contents.open(url), url).toStrictEqual({ action: 'deny' });
 		}
+	});
+});
+
+const IMAGE = 'https://images-eu.ssl-images-amazon.com/captcha/abcd/Captcha_efgh.jpg?x=1';
+const SOLVE_ID = 77;
+const PUZZLE = 'https://puzzle.example/captcha/part';
+const PUZZLE_TYPES = ['subFrame', 'script', 'xhr', 'stylesheet', 'image', 'font', 'media'];
+
+/** The installed policy with a trusted solve window beside the hidden one. */
+function withSolveWindow(options?: BrowserPolicyOptions) {
+	const base = installed(options);
+	const solve = new FakeContents(SOLVE_ID);
+	base.policy.trustWindow(solve);
+	return { ...base, solve };
+}
+
+describe('browser policy: image grants', () => {
+	it('no image without a grant', () => {
+		const { session } = installed();
+		for (const type of ['image', 'media', 'font', 'other', 'subFrame', 'mainFrame']) {
+			expect(session.cancelled(IMAGE, type), type).toBe(true);
+		}
+	});
+
+	it('one image exactly: one request, whatever its type', () => {
+		for (const type of ALL_TYPES.filter((type) => !SUBRESOURCE_TYPES.includes(type))) {
+			const { session, policy } = installed();
+			expect(policy.grantImage(IMAGE), type).toBeTypeOf('function');
+			expect(session.cancelled(IMAGE, type), type).toBe(false);
+			expect(session.cancelled(IMAGE, type), `${type}, again`).toBe(true);
+		}
+	});
+
+	it('one image exactly: no other URL uses or gets the grant', () => {
+		const { session, policy } = installed();
+		policy.grantImage(IMAGE);
+		for (const url of [
+			IMAGE.replace('efgh', 'ijkl'),
+			IMAGE.replace('x=1', 'x=2'),
+			IMAGE.replace('?x=1', ''),
+			IMAGE.replace('images-eu', 'images-na'),
+			IMAGE.replace('https:', 'http:'),
+			IMAGE.replace('.jpg', '.jpg/more'),
+			'https://evil.example/captcha/x.jpg'
+		]) {
+			expect(session.cancelled(url, 'image'), url).toBe(true);
+		}
+		expect(session.cancelled(IMAGE, 'image')).toBe(false);
+	});
+
+	it('one image exactly: the redirect it answers with is refused, back to itself too', () => {
+		const { session, policy } = installed();
+		policy.grantImage(IMAGE);
+		expect(session.cancelled(IMAGE, 'other')).toBe(false);
+		expect(session.cancelled('https://evil.example/x.jpg', 'other')).toBe(true);
+		expect(session.cancelled(IMAGE, 'other')).toBe(true);
+	});
+
+	it('one image exactly: nothing after release, and only its own grant is released', () => {
+		const { session, policy } = installed();
+		const release = policy.grantImage(IMAGE);
+		release?.();
+		expect(session.cancelled(IMAGE, 'image')).toBe(true);
+		policy.grantImage(IMAGE);
+		release?.();
+		expect(session.cancelled(IMAGE, 'image')).toBe(false);
+	});
+
+	it('a grant ignores the fragment, which no request carries', () => {
+		const { session, policy } = installed();
+		policy.grantImage(`${IMAGE}#part`);
+		expect(session.cancelled(IMAGE, 'image')).toBe(false);
+	});
+
+	it('every image host is accepted', () => {
+		for (const host of STATIC_HOSTS) {
+			expect(amazonPolicy().grantImage(`https://${host}/captcha/a.jpg`), host).not.toBeNull();
+		}
+	});
+
+	it('grant refused', () => {
+		const { session, policy } = installed();
+		for (const url of [
+			IMAGE.replace('https:', 'http:'),
+			IMAGE.replace('.com/', '.com:8443/'),
+			IMAGE.replace('https://', 'https://user@'),
+			IMAGE.replace('https://', 'https://:pw@'),
+			'https://evil.example/captcha/a.jpg',
+			'https://m.media-amazon.com.evil.example/captcha/a.jpg',
+			'https://www.amazon.co.uk/captcha/a.jpg',
+			'https://m.media-amazon.com/images/a.jpg',
+			'https://m.media-amazon.com/captcha/../images/a.jpg',
+			'https://m.media-amazon.com/captcha',
+			`http://127.0.0.1:${APP_PORT}/captcha/a.jpg`,
+			'data:image/png;base64,AAAA',
+			'',
+			'not a url'
+		]) {
+			expect(policy.grantImage(url), url).toBeNull();
+			expect(session.cancelled(url, 'image'), url).toBe(true);
+		}
+	});
+});
+
+describe('browser policy: the solve window', () => {
+	it('puzzle parts load', () => {
+		const { session, solve } = withSolveWindow();
+		for (const type of PUZZLE_TYPES) {
+			expect(session.cancelled(PUZZLE, type, SOLVE_ID), type).toBe(false);
+			expect(session.cancelled(IMAGE, type, SOLVE_ID), type).toBe(false);
+		}
+		for (const event of ['will-frame-navigate', 'will-redirect']) {
+			for (const url of [PUZZLE, 'about:blank', 'about:srcdoc']) {
+				expect(solve.navigate(event, url, false).prevented, `${event} ${url}`).toBe(false);
+			}
+		}
+	});
+
+	it('solve window: its page is amazon.co.uk over https only', () => {
+		const { session, solve } = withSolveWindow();
+		for (const [url, why] of [...OFF_PAGE_URLS, [PUZZLE, 'the puzzle site']]) {
+			expect(session.cancelled(url, 'mainFrame', SOLVE_ID), `${why}: ${url}`).toBe(true);
+			// A sub-frame navigating the top window is a main-frame navigation too.
+			for (const event of ['will-navigate', 'will-redirect', 'will-frame-navigate']) {
+				expect(solve.navigate(event, url).prevented, `${event} ${why}: ${url}`).toBe(true);
+			}
+		}
+		expect(session.cancelled(PRODUCT, 'mainFrame', SOLVE_ID)).toBe(false);
+		expect(solve.navigate('will-navigate', PRODUCT).prevented).toBe(false);
+	});
+
+	it('solve window: no part from loopback, an IP, another port or scheme', () => {
+		const { session, solve } = withSolveWindow();
+		for (const url of [
+			'http://puzzle.example/',
+			'https://puzzle.example:8443/',
+			'https://user@puzzle.example/',
+			'https://:pw@puzzle.example/',
+			'wss://puzzle.example/',
+			'file:///etc/passwd',
+			'data:text/html,hi',
+			LOAD_FAILED_PAGE,
+			'https://localhost/',
+			'https://localhost./',
+			'https://localhost../',
+			'https://app.localhost../',
+			'https://127.0.0.1../',
+			'https://LOCALHOST/',
+			'https://app.localhost/',
+			'https://app.localhost./',
+			`http://localhost:${APP_PORT}/`,
+			`http://127.0.0.1:${APP_PORT}/`,
+			'https://127.0.0.1/',
+			'https://127.0.0.1./',
+			'https://127.1/',
+			'https://2130706433/',
+			'https://0x7f000001/',
+			'https://0.0.0.0/',
+			'https://192.168.1.1/',
+			'https://203.0.113.7/',
+			'https://[::1]/',
+			'https://[::ffff:127.0.0.1]/',
+			'https://[2001:db8::1]/',
+			'https://router/',
+			'',
+			'not a url'
+		]) {
+			for (const type of ALL_TYPES) {
+				if (url === LOAD_FAILED_PAGE && type === 'mainFrame') continue;
+				expect(session.cancelled(url, type, SOLVE_ID), `${type} ${url}`).toBe(true);
+			}
+			for (const event of ['will-redirect', 'will-frame-navigate']) {
+				expect(solve.navigate(event, url, false).prevented, `${event} ${url}`).toBe(true);
+			}
+		}
+		// Not vacuous: names that only look like those load.
+		for (const host of ['notlocalhost.example', '127.0.0.1.example', '1.2.3.example']) {
+			expect(session.cancelled(`https://${host}/`, 'script', SOLVE_ID), host).toBe(false);
+		}
+	});
+
+	it('solve window: unlisted types, pop-ups, downloads and permissions stay refused', () => {
+		const { session, solve } = withSolveWindow();
+		const listed = ['mainFrame', ...PUZZLE_TYPES];
+		for (const type of ALL_TYPES.filter((type) => !listed.includes(type))) {
+			expect(session.cancelled(PRODUCT, type, SOLVE_ID), type).toBe(true);
+		}
+		expect(solve.open(PRODUCT)).toStrictEqual({ action: 'deny' });
+		expect(solve.open(PUZZLE)).toStrictEqual({ action: 'deny' });
+		expect(session.download().prevented).toBe(true);
+		const callback = vi.fn();
+		session.permissionRequest?.(solve, 'geolocation', callback);
+		expect(callback).toHaveBeenCalledExactlyOnceWith(false);
+		expect(session.permissionCheck?.(solve, 'geolocation')).toBe(false);
+	});
+
+	it('the hidden window is unchanged', () => {
+		const { session, contents, policy } = withSolveWindow();
+		for (const type of PUZZLE_TYPES) {
+			expect(session.cancelled(PUZZLE, type, contents.id), type).toBe(true);
+		}
+		for (const type of ['subFrame', 'image', 'font', 'media']) {
+			expect(session.cancelled(PRODUCT, type, contents.id), type).toBe(true);
+		}
+		expect(contents.navigate('will-frame-navigate', PRODUCT, false).prevented).toBe(true);
+		expect(contents.navigate('will-frame-navigate', 'about:blank', false).prevented).toBe(true);
+		expect(policy.allowNavigation(PRODUCT, false)).toBe(false);
+		expect(session.cancelled(PRODUCT, 'mainFrame', contents.id)).toBe(false);
+	});
+
+	it('rights belong to one window', () => {
+		const { session, policy } = withSolveWindow();
+		for (const id of [undefined, 0, SOLVE_ID + 1]) {
+			for (const type of PUZZLE_TYPES) {
+				expect(session.cancelled(PUZZLE, type, id), `${type} ${id}`).toBe(true);
+				expect(policy.allowRequest(PUZZLE, type, id), `${type} ${id}`).toBe(false);
+			}
+		}
+		expect(policy.allowRequest(PUZZLE, 'script', SOLVE_ID)).toBe(true);
+		expect(amazonPolicy().allowRequest(PUZZLE, 'script', SOLVE_ID)).toBe(false);
+	});
+
+	it('one fixed page', () => {
+		const { session, solve, contents, policy } = withSolveWindow();
+		expect(new URL(LOAD_FAILED_PAGE).href).toBe(LOAD_FAILED_PAGE);
+		expect(session.cancelled(LOAD_FAILED_PAGE, 'mainFrame', SOLVE_ID)).toBe(false);
+		for (const url of [
+			`${LOAD_FAILED_PAGE}x`,
+			`${LOAD_FAILED_PAGE}#x`,
+			LOAD_FAILED_PAGE.slice(0, -1),
+			'data:text/html,hi',
+			'data:,'
+		]) {
+			expect(session.cancelled(url, 'mainFrame', SOLVE_ID), url).toBe(true);
+			expect(solve.navigate('will-navigate', url).prevented, url).toBe(true);
+		}
+		for (const id of [undefined, contents.id]) {
+			expect(session.cancelled(LOAD_FAILED_PAGE, 'mainFrame', id)).toBe(true);
+		}
+		expect(contents.navigate('will-navigate', LOAD_FAILED_PAGE).prevented).toBe(true);
+		expect(policy.allowNavigation(LOAD_FAILED_PAGE, true)).toBe(false);
+	});
+
+	it('the fixed page says what happened and links to nothing', () => {
+		const html = decodeURIComponent(LOAD_FAILED_PAGE.slice(LOAD_FAILED_PAGE.indexOf(',') + 1));
+		expect(html).toContain("Amazon's page did not load");
+		expect(html).toContain('Solve captcha');
+		expect(html).not.toMatch(/https?:|<script|<a\b|<img|src=/i);
+	});
+});
+
+describe('browser policy: a test origin replaces everything', () => {
+	it('in both windows, for every type', () => {
+		const { session, solve } = withSolveWindow({ testOrigin: TEST_ORIGIN });
+		for (const id of [undefined, 1, SOLVE_ID]) {
+			for (const type of ALL_TYPES) {
+				for (const url of [
+					PRODUCT,
+					IMAGE,
+					PUZZLE,
+					`http://127.0.0.1:${APP_PORT}/`,
+					`http://localhost:${TEST_PORT}/`,
+					`http://user@127.0.0.1:${TEST_PORT}/`
+				]) {
+					expect(session.cancelled(url, type, id), `${id} ${type} ${url}`).toBe(true);
+				}
+			}
+		}
+		for (const type of ['mainFrame', ...PUZZLE_TYPES]) {
+			expect(session.cancelled(`${TEST_ORIGIN}/x`, type, SOLVE_ID), type).toBe(false);
+		}
+		// Not a network load, so the fixed page still shows.
+		expect(session.cancelled(LOAD_FAILED_PAGE, 'mainFrame', SOLVE_ID)).toBe(false);
+		expect(solve.navigate('will-navigate', `${TEST_ORIGIN}/x`).prevented).toBe(false);
+		expect(solve.navigate('will-navigate', PRODUCT).prevented).toBe(true);
+		expect(solve.navigate('will-frame-navigate', PUZZLE, false).prevented).toBe(true);
+	});
+
+	it('for image grants', () => {
+		const { session, policy } = installed({ testOrigin: TEST_ORIGIN });
+		for (const url of [IMAGE, `http://127.0.0.1:${APP_PORT}/captcha/a.jpg`, PUZZLE]) {
+			expect(policy.grantImage(url), url).toBeNull();
+			expect(session.cancelled(url, 'image'), url).toBe(true);
+		}
+		expect(policy.grantImage(`${TEST_ORIGIN}/captcha/a.jpg`)).not.toBeNull();
+		expect(session.cancelled(`${TEST_ORIGIN}/captcha/a.jpg`, 'image')).toBe(false);
+		expect(session.cancelled(`${TEST_ORIGIN}/captcha/a.jpg`, 'image')).toBe(true);
 	});
 });
 
