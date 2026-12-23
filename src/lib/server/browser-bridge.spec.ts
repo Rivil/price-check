@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import bridgeSource from './browser-bridge.ts?raw';
-import type { BrowserBridge, BrowserPage } from './browser-bridge.ts';
+import type { BrowserBridge, BrowserPage, CaptchaReading } from './browser-bridge.ts';
 
 const BRIDGE_KEY = Symbol.for('price-check.browser');
 const LANE_KEY = Symbol.for('price-check.browser-lane');
@@ -68,6 +68,51 @@ describe('the bridge', () => {
 		expect(main.readBrowserBridge()).toBe(bridge);
 	});
 
+	it('two bundles share the captcha parts too', async () => {
+		const main = await copy('captcha-main');
+		const server = await copy('captcha-server');
+		const url = 'https://www.example.com/dp/B000000000';
+		const signal = new AbortController().signal;
+		const judge = async () => 'keep' as const;
+		const bridge = {
+			...fakeBridge(),
+			readCaptcha: vi.fn(async () => ({ answer: 'ABCXYZ' })),
+			openSolveWindow: vi.fn(async () => true),
+			solveWindowOpenedAt: () => 1_700_000_000_000
+		};
+
+		main.publishBrowserBridge(bridge);
+
+		const read = server.readBrowserBridge();
+		expect(await read?.readCaptcha?.(url, { referer: url, signal })).toEqual({
+			answer: 'ABCXYZ'
+		});
+		expect(await read?.openSolveWindow?.(url, judge)).toBe(true);
+		expect(bridge.openSolveWindow).toHaveBeenCalledWith(url, judge);
+		expect(read?.solveWindowOpenedAt?.()).toBe(1_700_000_000_000);
+	});
+
+	it('only an answer crosses', () => {
+		const readings: CaptchaReading[] = [
+			{ answer: 'ABCXYZ' },
+			{ unreadable: true },
+			{ refused: 'too_large' }
+		];
+		// @ts-expect-error the image never leaves main
+		const image: CaptchaReading = { answer: 'ABCXYZ', image: new Uint8Array() };
+		// @ts-expect-error nor do its pixels
+		const pixels: CaptchaReading = { unreadable: true, pixels: new Uint8Array() };
+		// @ts-expect-error a refusal is a name from the closed list, never free text
+		const free: CaptchaReading = { refused: 'anything' };
+		// @ts-expect-error unreadable says nothing about why
+		const reason: CaptchaReading = { unreadable: 'smudged' };
+		// The whole list of what a reading can hold: a new field fails here.
+		type Keys = CaptchaReading extends infer R ? (R extends unknown ? keyof R : never) : never;
+		const keys: Record<Keys, true> = { answer: true, unreadable: true, refused: true };
+		expect([...readings, image, pixels, free, reason]).toHaveLength(7);
+		expect(Object.keys(keys)).toHaveLength(3);
+	});
+
 	it('lives under the price-check.browser registry symbol', async () => {
 		const { publishBrowserBridge } = await copy('symbol');
 		const bridge = fakeBridge();
@@ -92,9 +137,8 @@ describe('the bridge', () => {
 		expect([...pages, free, noUrl]).toHaveLength(7);
 	});
 
-	it('type-only imports: no value import, no electron, no $app/*', () => {
-		const imports = bridgeSource.match(/^\s*import\b[^;]*;/gm) ?? [];
-		for (const line of imports) expect(line).toMatch(/^\s*import type\b/);
+	it('no imports at all: no electron, no $app/*', () => {
+		expect(bridgeSource).not.toMatch(/^\s*import\b/m);
 		expect(bridgeSource).not.toMatch(/['"]electron['"]/);
 		expect(bridgeSource).not.toMatch(/['"]\$app\//);
 		expect(bridgeSource).not.toMatch(/\bimport\s*\(/);
