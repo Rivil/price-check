@@ -261,6 +261,25 @@
         }
       ]
     },
+    "t-24": {
+      "files": [
+        "pnpm-workspace.yaml",
+        "pnpm-lock.yaml",
+        "signing/package.json",
+        "signing/pnpm-lock.yaml",
+        "scripts/lockfile.spec.ts"
+      ],
+      "commit": "a27a42c",
+      "completed_at": "2026-12-23T08:36:29.609296Z",
+      "landmarks": [
+        {
+          "feature": "dependency advisory floors",
+          "symbol": "PLIST_CONSUMERS",
+          "loc": "scripts/lockfile.spec.ts:246",
+          "what": "plist pinned to 5.0.1 in the root and signing trees and loaded as each packaging tool loads it"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -812,6 +831,35 @@
           "severity": "NOTE",
           "criterion": "c-6",
           "text": "src/lib/server/shops/amazon/adapter.spec.ts:1389 and :1646 repeat the literal '\u003cdiv\u003e'.repeat(30_000) because PATHOLOGICAL is scoped to another describe block; a module-level constant would keep the three uses in step the next time the parser changes. The duplication predates this diff.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-24": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "scripts/lockfile.spec.ts:245-247: PLIST_CONSUMERS is documented as listing each package's 'modules that load plist', but for app-builder-lib it omits out/util/macosIconComposer.js, which also has require(\"plist\") and calls plist.parse. The package-level require and round-trip still cover that call style, so only the list's claim is incomplete.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "@electron/osx-sign's unused ESM build (dist/esm/util-provisioning-profiles.js) does `import plist from 'plist'`, and plist 5.0.1 has no default export, so it would fail to link. It is unreachable today because osx-sign's main is dist/cjs/index.js with no exports map, but an osx-sign release that exposes its ESM build while this override stands would break signing.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Not verifiable from the diff or by reading: that minimumReleaseAge was respected (no setting found in the repo's .npmrc, package.json, pnpm-workspace.yaml or .github), and that pnpm lint, pnpm check, audit-shipped.ts over both trees and the macOS packaged CI steps were observed green.",
           "resolution": "non-blocking, left"
         }
       ]
