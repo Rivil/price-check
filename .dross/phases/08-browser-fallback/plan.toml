@@ -295,7 +295,7 @@ test_contract = [
   "if the packaged app has created the persist:shop-browser partition folder under userData by the end of the smoke, or electronApp.windows() holds more than the app window, smoke.packaged 'no fallback at launch' fails; the launch runs with the seam variable set, so a packaged app that started or crashed on it fails here too",
   "observed: the packaged steps of test (linux), (macos) and (windows) green in PR CI",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-21"

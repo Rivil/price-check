@@ -163,6 +163,22 @@
         }
       ]
     },
+    "t-19": {
+      "files": [
+        "e2e/packaged/launch-packaged.ts",
+        "e2e/packaged/smoke.packaged.ts"
+      ],
+      "commit": "f749369",
+      "completed_at": "2026-12-23T08:21:23.53039Z",
+      "landmarks": [
+        {
+          "feature": "Browser fallback",
+          "symbol": "no fallback at launch",
+          "loc": "e2e/packaged/smoke.packaged.ts:493",
+          "what": "packaged smoke guard: a launch with the seam variable set makes no fallback window or partition"
+        }
+      ]
+    },
     "t-21": {
       "files": [
         "src/lib/server/shops/amazon/adapter.ts",
@@ -639,6 +655,35 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The wall test's single-press Referer check filters every request the shared describe-level shop server has logged, so it depends on no other test in that describe hitting CLICK_THROUGH_PATH. That holds today because the relaunch test starts its own server.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-19": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "e2e/packaged/smoke.packaged.ts:505-507: the partition check is a pure absence check on a hard-coded 'Partitions' folder name. If Electron's on-disk layout changed, it would pass without testing anything. No e2e test in the repo asserts that the folder does appear at that path when a fallback is made.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "e2e/packaged/smoke.packaged.ts:497: the comment says 'One window per launch', but the x64 slice has no CDP connection and never goes through quitCleanly, so its windows are not recorded. That launch is covered only by the partition check and by its successful start.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The contract's second line, packaged steps green on linux, macos and windows, can only be observed in PR CI after the commit. It is not evidenced by this diff.",
           "resolution": "non-blocking, left"
         }
       ]
