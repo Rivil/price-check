@@ -206,17 +206,21 @@ function browserLoadFailure(error: unknown): CheckFailure {
 /**
  * One page load in the browser, as a turn in the client's queue under its own time
  * limit, and its html parsed under the same cap and limit as a plain fetch's body.
+ * `referer` is sent only on a wall's press.
  */
 async function loadInBrowser(
 	url: string,
 	{ bridge, client }: Browser,
-	guard: GuardOptions
+	guard: GuardOptions,
+	referer?: string
 ): Promise<FetchedPage | CheckFailure> {
 	let page: BrowserPage;
 	try {
-		page = await client.slot(url, (signal) => bridge.load(url, { signal }), {
-			timeoutMs: BROWSER_LOAD_TIMEOUT_MS
-		});
+		page = await client.slot(
+			url,
+			(signal) => bridge.load(url, referer === undefined ? { signal } : { referer, signal }),
+			{ timeoutMs: BROWSER_LOAD_TIMEOUT_MS }
+		);
 	} catch (error) {
 		return browserLoadFailure(error);
 	}
@@ -292,9 +296,12 @@ async function checkProduct(
 }
 
 /**
- * The check's one browser phase. It holds the one browser throughout, so two checks'
- * loads never interleave. A wall met here is never pressed or typed into, and never
- * restarts the 24 h: the check is blocked at 'browser'.
+ * The check's one browser phase. It holds the one browser throughout, product load,
+ * press and reload alike, so two checks' loads never interleave. A button-only wall is
+ * pressed once, as the plain fetch does: its form is a GET, so the press is a load of
+ * the form's URL with the product page as referer, never a click in the page. A real
+ * captcha, or a wall after the press, is blocked at 'browser'. No wall met here
+ * restarts the 24 h.
  */
 function checkInBrowser(
 	asin: string,
@@ -303,9 +310,23 @@ function checkInBrowser(
 	guard: GuardOptions
 ): Promise<CheckResult> {
 	return withBrowser(async () => {
-		const page = await loadInBrowser(productPageUrl(asin), browser, guard);
+		const pageUrl = productPageUrl(asin);
+		let page = await loadInBrowser(pageUrl, browser, guard);
+		if (!page.ok) return page;
+		if (!isBotWallRoot(page.root)) return readProduct(asin, canonicalUrl, page);
+
+		const pressUrl = clickThroughFrom(page.root);
+		if (pressUrl === null) return failure('blocked', ROBOT_CHECK, 'browser');
+		page = await loadInBrowser(pressUrl, browser, guard, pageUrl);
 		if (!page.ok) return page;
 		if (isBotWallRoot(page.root)) return failure('blocked', ROBOT_CHECK, 'browser');
+		// A press that lands on the product page is read as is; anywhere else, the
+		// product page is loaded once more.
+		if (landing(page.response.url, asin) !== 'requested') {
+			page = await loadInBrowser(pageUrl, browser, guard);
+			if (!page.ok) return page;
+			if (isBotWallRoot(page.root)) return failure('blocked', ROBOT_CHECK, 'browser');
+		}
 		return readProduct(asin, canonicalUrl, page);
 	});
 }

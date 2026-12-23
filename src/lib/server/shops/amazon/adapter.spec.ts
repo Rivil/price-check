@@ -1237,8 +1237,10 @@ describe('browser fallback', () => {
 	it('only a plain wall arms browser-first', async () => {
 		let time = 0;
 		const adapter = createAmazonAdapter(undefined, { now: () => time });
-		const first = rig(wallsAfterClick(), [browserPage(wallHtml)]);
+		// The browser's own wall is pressed, and walls again: blocked, and the 24 h stand.
+		const first = rig(wallsAfterClick(), [browserPage(wallHtml), browserPage(wallHtml)]);
 		expect(await first.check(adapter)).toStrictEqual(BLOCKED_IN_BROWSER);
+		expect(first.log).toEqual([...PLAIN_WALL, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
 
 		// A wall met inside the window, in the browser: it must not move the window's end.
 		time = BROWSER_FIRST_MS / 2;
@@ -1437,22 +1439,223 @@ describe('browser fallback', () => {
 		}
 	});
 
-	it('a wall in the browser is blocked', async () => {
-		for (const [name, page] of [
-			['the button-only wall', browserPage(wallHtml)],
-			['a real captcha', browserPage(fixtures['synthetic-captcha'], 503)]
-		] as [string, BrowserPage][]) {
-			// After a plain wall, and browser-first.
-			const afterWall = rig(wallsAfterClick(), [page]);
-			expect(await afterWall.check(createAmazonAdapter()), name).toStrictEqual(BLOCKED_IN_BROWSER);
-			expect(afterWall.log, name).toEqual([...PLAIN_WALL, `browser ${PLAIN_FETCH}`]);
+	/** Where Amazon sends a press (the form's amzn-r, '/'): an amazon.co.uk page, not the product. */
+	const HOME = 'https://www.amazon.co.uk/';
+	const pressedHome = (): BrowserPage =>
+		browserPage('<html><body><p>Hello, sign in</p></body></html>', 200, HOME);
 
-			const { adapter } = await armed();
-			const first = rig({}, [page]);
-			expect(await first.check(adapter), name).toStrictEqual(BLOCKED_IN_BROWSER);
-			// Never pressed: no further load and no plain request.
-			expect(first.log, name).toEqual([`browser ${PLAIN_FETCH}`]);
+	/**
+	 * Runs `pages` as the browser's replies twice, after a plain wall and browser-first,
+	 * and gives each run's result and the loads it made, plain requests included.
+	 */
+	async function bothWays(pages: () => BrowserPage[]) {
+		const afterWall = rig(wallsAfterClick(), pages());
+		const walledResult = await afterWall.check(createAmazonAdapter());
+		const { adapter } = await armed();
+		const first = rig({}, pages());
+		const firstResult = await first.check(adapter);
+		return [
+			{ name: 'after a plain wall', result: walledResult, run: afterWall, before: PLAIN_WALL },
+			{ name: 'browser-first', result: firstResult, run: first, before: [] as string[] }
+		];
+	}
+
+	it('one press, the same as plain', async () => {
+		for (const [landedAt, landedPage] of [
+			['the home page', pressedHome],
+			[
+				'another product',
+				() => browserPage(fixtures['recorded-plain'], 200, `${HOME}dp/B0OTHERASN`)
+			]
+		] as [string, () => BrowserPage][]) {
+			const runs = await bothWays(() => [
+				browserPage(wallHtml),
+				landedPage(),
+				browserPage(fixtures['recorded-plain'])
+			]);
+			for (const { name, result, run, before } of runs) {
+				const label = `${name}, press landing on ${landedAt}`;
+				expect(result, label).toStrictEqual(RECORDED_SUCCESS);
+				// Product, press, product: the press lands elsewhere, so the page is loaded once more.
+				expect(run.log, label).toEqual([
+					...before,
+					`browser ${PLAIN_FETCH}`,
+					`browser ${SUBMIT}`,
+					`browser ${PLAIN_FETCH}`
+				]);
+				// A GET form's press: one load of its URL, the product page as referer.
+				expect(run.load.mock.calls, label).toEqual([
+					[PLAIN_FETCH, { signal: expect.any(AbortSignal) }],
+					[SUBMIT, { referer: PLAIN_FETCH, signal: expect.any(AbortSignal) }],
+					[PLAIN_FETCH, { signal: expect.any(AbortSignal) }]
+				]);
+				expect(run.load.mock.calls[0][1], label).not.toHaveProperty('referer');
+				expect(run.load.mock.calls[2][1], label).not.toHaveProperty('referer');
+				// Each load is its own turn in the queue, under the same 60 s.
+				expect(
+					run.slot.mock.calls.map(([url, , options]) => [url, options]),
+					label
+				).toEqual([
+					[PLAIN_FETCH, { timeoutMs: BROWSER_LOAD_TIMEOUT_MS }],
+					[SUBMIT, { timeoutMs: BROWSER_LOAD_TIMEOUT_MS }],
+					[PLAIN_FETCH, { timeoutMs: BROWSER_LOAD_TIMEOUT_MS }]
+				]);
+
+				// The press carries the form's hidden fields and nothing else.
+				const press = new URL(run.load.mock.calls[1][0]);
+				expect(`${press.origin}${press.pathname}`, label).toBe(
+					'https://www.amazon.co.uk/errors_page/validateCaptcha'
+				);
+				expect([...press.searchParams], label).toEqual([
+					['amzn', 'BViCudyBCTZOr0cbtJ45lA=='],
+					['amzn-r', '/'],
+					['field-keywords', 'BJLEFX']
+				]);
+			}
 		}
+	});
+
+	it('no reload after a clean landing', async () => {
+		for (const landedAt of [PLAIN_FETCH, PLAIN_URL]) {
+			const runs = await bothWays(() => [
+				browserPage(wallHtml),
+				browserPage(fixtures['recorded-plain'], 200, landedAt)
+			]);
+			for (const { name, result, run, before } of runs) {
+				const label = `${name}, landing on ${landedAt}`;
+				expect(result, label).toStrictEqual(RECORDED_SUCCESS);
+				expect(run.log, label).toEqual([...before, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
+				expect(run.load, label).toHaveBeenCalledTimes(2);
+			}
+		}
+	});
+
+	it('a real captcha is never submitted', async () => {
+		for (const status of [200, 503]) {
+			const runs = await bothWays(() => [browserPage(fixtures['synthetic-captcha'], status)]);
+			for (const { name, result, run, before } of runs) {
+				const label = `${name}, HTTP ${status}`;
+				expect(result, label).toStrictEqual(BLOCKED_IN_BROWSER);
+				// Nothing typed or submitted: no further load, and no plain request.
+				expect(run.log, label).toEqual([...before, `browser ${PLAIN_FETCH}`]);
+				expect(run.load, label).toHaveBeenCalledOnce();
+			}
+		}
+	});
+
+	it('one press only', async () => {
+		const wallAgain = [
+			['the button-only wall at the press', () => browserPage(wallHtml, 200, SUBMIT)],
+			['the button-only wall at the product page', () => browserPage(wallHtml)],
+			['a real captcha', () => browserPage(fixtures['synthetic-captcha'], 503)]
+		] as [string, () => BrowserPage][];
+		for (const [wallName, wallPage] of wallAgain) {
+			// The press itself walls again.
+			for (const { name, result, run, before } of await bothWays(() => [
+				browserPage(wallHtml),
+				wallPage()
+			])) {
+				const label = `${name}, ${wallName} after the press`;
+				expect(result, label).toStrictEqual(BLOCKED_IN_BROWSER);
+				expect(run.log, label).toEqual([...before, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
+			}
+			// The press lands elsewhere and the reload walls.
+			for (const { name, result, run, before } of await bothWays(() => [
+				browserPage(wallHtml),
+				pressedHome(),
+				wallPage()
+			])) {
+				const label = `${name}, ${wallName} at the reload`;
+				expect(result, label).toStrictEqual(BLOCKED_IN_BROWSER);
+				expect(run.log, label).toEqual([
+					...before,
+					`browser ${PLAIN_FETCH}`,
+					`browser ${SUBMIT}`,
+					`browser ${PLAIN_FETCH}`
+				]);
+			}
+		}
+	});
+
+	it('a landing on another page is fetch_failed at landing', async () => {
+		const ELSEWHERE = {
+			ok: false,
+			reason: 'fetch_failed',
+			message: 'product page redirected to a different page',
+			stage: 'landing'
+		};
+		for (const url of [`${HOME}dp/B0OTHERASN`, HOME, `${HOME}ap/signin`]) {
+			const elsewhere = () => browserPage(fixtures['recorded-plain'], 200, url);
+			// The product load itself, and the reload after a press.
+			for (const [when, pages] of [
+				['the product load', () => [elsewhere()]],
+				['the reload', () => [browserPage(wallHtml), pressedHome(), elsewhere()]]
+			] as [string, () => BrowserPage[]][]) {
+				for (const { name, result } of await bothWays(pages)) {
+					expect(result, `${name}, ${when} landing on ${url}`).toStrictEqual(ELSEWHERE);
+				}
+			}
+		}
+	});
+
+	it('a read page keeps its stage', async () => {
+		for (const fixture of ['synthetic-no-buy-box', 'synthetic-no-price']) {
+			const read = () => browserPage(fixtures[fixture]);
+			const expected = classifyProductPage(fixtures[fixture]);
+			expect(expected, fixture).toMatchObject({ ok: false });
+			expect(expected, fixture).not.toMatchObject({ stage: 'browser' });
+			for (const [when, pages] of [
+				['the product load', () => [read()]],
+				['the press landing', () => [browserPage(wallHtml), read()]],
+				['the reload', () => [browserPage(wallHtml), pressedHome(), read()]]
+			] as [string, () => BrowserPage[]][]) {
+				for (const { name, result } of await bothWays(pages)) {
+					expect(result, `${name}, ${fixture} at ${when}`).toStrictEqual(expected);
+				}
+			}
+		}
+		expect(classifyProductPage(fixtures['synthetic-no-buy-box'])).toMatchObject({
+			stage: 'offer'
+		});
+	});
+
+	it('the press landing is capped and guarded', async () => {
+		const plainHtml = fixtures['recorded-plain'];
+		const filler = 5 * 1024 * 1024 + 1 - Buffer.byteLength(plainHtml) - '<!---->'.length;
+		const overCap = `${plainHtml}<!--${'x'.repeat(filler)}-->`;
+		expect(Buffer.byteLength(overCap)).toBeGreaterThan(MAX_PAGE_BYTES);
+
+		parseSpy.mockClear();
+		for (const { name, result, run, before } of await bothWays(() => [
+			browserPage(wallHtml),
+			browserPage(overCap)
+		])) {
+			expect(result, name).toStrictEqual({
+				ok: false,
+				reason: 'fetch_failed',
+				message: 'browser page too large',
+				stage: 'browser'
+			});
+			expect(run.log, name).toEqual([...before, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
+		}
+		expect(parseSpy.mock.calls.some(([html]) => html.length > MAX_PAGE_BYTES)).toBe(false);
+
+		const guarded = createAmazonAdapter(undefined, { guard: { timeoutMs: 10 } });
+		const slow = rig(wallsAfterClick(), [
+			browserPage(wallHtml),
+			browserPage('<!--'.repeat(40_000))
+		]);
+		const started = performance.now();
+		const result: CheckResult = await slow.check(guarded);
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'parse_failed',
+			message: 'product page took too long to read',
+			stage: 'parse'
+		});
+		expect('pricePence' in result).toBe(false);
+		expect(performance.now() - started).toBeLessThan(1000);
+		expect(slow.log).toEqual([...PLAIN_WALL, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
 	});
 
 	it('short links still resolve by plain fetch', async () => {
