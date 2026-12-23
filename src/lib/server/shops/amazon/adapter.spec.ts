@@ -737,8 +737,8 @@ describe('hops, size and parse limits', () => {
 	const SUBMIT = clickThroughUrl(wallHtml) as string;
 	const wall = (): Reply => ({ status: 200, body: wallHtml });
 	const cleared = (): Reply => ({ status: 302, location: '/' });
-	/** node-html-parser is quadratic on unclosed comments: far over a 10 ms guard, unguarded. */
-	const PATHOLOGICAL = '<!--'.repeat(40_000);
+	/** node-html-parser is quadratic on unclosed tags: seconds unguarded, far over a 10 ms guard. */
+	const PATHOLOGICAL = '<div>'.repeat(30_000);
 	/** The plain page padded with a trailing comment to exactly `bytes` UTF-8 bytes. */
 	const padded = (bytes: number) => {
 		const filler = bytes - Buffer.byteLength(plainHtml) - '<!---->'.length;
@@ -1386,7 +1386,7 @@ describe('browser fallback', () => {
 		});
 		expect(parseSpy.mock.calls.some(([html]) => html.length > MAX_PAGE_BYTES)).toBe(false);
 
-		const slow = rig(wallsAfterClick(), [browserPage('<!--'.repeat(40_000))]);
+		const slow = rig(wallsAfterClick(), [browserPage('<div>'.repeat(30_000))]);
 		const started = performance.now();
 		const guarded = createAmazonAdapter(undefined, { guard: { timeoutMs: 10 } });
 		expect(await slow.check(guarded)).toStrictEqual({
@@ -1643,7 +1643,7 @@ describe('browser fallback', () => {
 		const guarded = createAmazonAdapter(undefined, { guard: { timeoutMs: 10 } });
 		const slow = rig(wallsAfterClick(), [
 			browserPage(wallHtml),
-			browserPage('<!--'.repeat(40_000))
+			browserPage('<div>'.repeat(30_000))
 		]);
 		const started = performance.now();
 		const result: CheckResult = await slow.check(guarded);

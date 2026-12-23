@@ -3,7 +3,8 @@
 // Also pins @electron/fuses as an exact devDependency: the fuse wire the released
 // app is tested against (c-8) must not drift with a transitive bump.
 // Holds tar, cross-spawn and ws above their advisories (c-18), tar and cross-spawn in
-// signing/'s lockfile too: that tree installs beside the signing secrets.
+// signing/'s lockfile too: that tree installs beside the signing secrets. The shop page
+// parser's domutils and css-what are held above theirs along the chain that ships.
 //
 // No YAML library (same reason as scripts/workflow-reader.ts: no new supply-chain
 // dependency). It reads only the pnpm v9 lockfile shape: top-level sections at
@@ -91,6 +92,35 @@ const versionsOf = (name: string, text: string) => [
 	)
 ];
 
+/** The version a snapshot entry (`name@version`) depends on; throws when either is missing. */
+function dependencyOf(entry: string, name: string, text = lock): string {
+	let inEntry = false;
+	let inDeps = false;
+	for (const line of section('snapshots', text)) {
+		if (/^ {2}\S/.test(line)) {
+			inEntry = unquote(line.replace(/:(?:\s*\{\})?\s*$/, '')) === entry;
+			inDeps = false;
+		} else if (/^ {4}\S/.test(line)) {
+			inDeps = line.trim() === 'dependencies:';
+		} else if (inEntry && inDeps) {
+			const dep = /^ {6}(\S.*?):\s+(\S+)\s*$/.exec(line);
+			if (dep && unquote(dep[1]) === name) return unquote(dep[2]);
+		}
+	}
+	throw new Error(`no ${entry} > ${name} in the lockfile's snapshots`);
+}
+
+/**
+ * [package, first version clear of every known advisory], held on the copies css-select
+ * brings to node-html-parser: they read shop pages and ship in the app. Not every copy,
+ * as FLOORS does: an older domutils stays under the dev-only mailparser > html-to-text >
+ * htmlparser2, which reads only our own test mail and never ships.
+ */
+const PARSER_FLOORS = [
+	['domutils', '4.1.0'],
+	['css-what', '8.1.0']
+] as const;
+
 /** [lockfile, its text, package, first version clear of every known advisory]. */
 const FLOORS = [
 	['pnpm-lock.yaml', lock, 'tar', '8.0.2'],
@@ -126,6 +156,32 @@ describe('advisory floors', () => {
 		const versions = versionsOf(name, text);
 		expect(versions, `${name} not in the lockfile`).not.toEqual([]);
 		expect(versions.filter((v) => !atLeast(v, floor))).toEqual([]);
+	});
+
+	it.each(PARSER_FLOORS)('node-html-parser > css-select > %s is >= %s', (name, floor) => {
+		const parser = rootResolved().get('node-html-parser');
+		expect(parser, "node-html-parser missing from importers['.']").toBeDefined();
+		const select = dependencyOf(`node-html-parser@${parser}`, 'css-select');
+		const version = bare(dependencyOf(`css-select@${select}`, name));
+		expect(atLeast(version, floor), `${name} resolves ${version}`).toBe(true);
+	});
+
+	it('a missing link in a dependency chain throws', () => {
+		const text = [
+			'snapshots:',
+			'',
+			'  a@1.0.0:',
+			'    dependencies:',
+			"      '@x/b': 2.0.0",
+			'    optionalDependencies:',
+			'      c: 3.0.0',
+			'',
+			"  '@x/b@2.0.0': {}"
+		].join('\n');
+		expect(dependencyOf('a@1.0.0', '@x/b', text)).toBe('2.0.0');
+		expect(() => dependencyOf('a@1.0.0', 'c', text)).toThrow('no a@1.0.0 > c');
+		expect(() => dependencyOf('@x/b@2.0.0', 'c', text)).toThrow('no @x/b@2.0.0 > c');
+		expect(() => dependencyOf('a@1.0.1', '@x/b', text)).toThrow('no a@1.0.1 > @x/b');
 	});
 
 	it('both lockfiles record the same overrides', () => {

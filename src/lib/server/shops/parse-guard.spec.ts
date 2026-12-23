@@ -28,10 +28,10 @@ function runaway(): string {
 }
 
 /**
- * node-html-parser is quadratic on a run of unclosed comments (SEC-30): this page is
- * about 160 KB, far under the cap, and takes over a second to parse unguarded.
+ * node-html-parser is quadratic on a run of unclosed tags (SEC-30): this page is
+ * about 150 KB, far under the cap, and takes seconds to parse unguarded.
  */
-const PATHOLOGICAL = '<!--'.repeat(40_000);
+const PATHOLOGICAL = '<div>'.repeat(30_000);
 
 /** Runs act and returns what it threw, so the error itself can be compared. */
 function thrown(act: () => unknown): unknown {

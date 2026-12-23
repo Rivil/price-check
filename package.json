@@ -76,7 +76,7 @@
 		"@libsql/client": "^0.17.4",
 		"drizzle-orm": "^0.45.4",
 		"electron-updater": "6.8.11",
-		"node-html-parser": "9.0.5",
+		"node-html-parser": "9.0.22",
 		"nodemailer": "10.3.1"
 	}
 }
