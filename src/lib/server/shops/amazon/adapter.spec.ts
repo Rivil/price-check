@@ -208,7 +208,8 @@ describe('amazonAdapter', () => {
 				canonicalUrl: 'https://www.amazon.co.uk/dp/B0ABC12345'
 			});
 			expect(registry.identify('https://amzn.eu/d/abc1234')).toStrictEqual({
-				kind: 'needs_check'
+				kind: 'needs_check',
+				shop: 'amazon-uk'
 			});
 			expect(fresh.identify?.(new URL('https://amzn.to/3xYzAbc'))).toBeNull();
 

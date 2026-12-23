@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { checkFailure, notifyChannel, pricePoint, priceDropDelivery, watch } from './db/schema.ts';
+import { publishBrowserBridge } from './browser-bridge.ts';
+import { captchaGate } from './captcha/wait.ts';
+import { dueWatches } from './checks.ts';
+import {
+	captchaWait,
+	checkFailure,
+	notifyChannel,
+	pricePoint,
+	priceDropDelivery,
+	watch
+} from './db/schema.ts';
 import { publishReportBridge, type ReportBridge } from './report-bridge.ts';
 import { amazonAdapter } from './shops/amazon/adapter.ts';
 import { createShopRegistry } from './shops/registry.ts';
@@ -14,6 +24,7 @@ import {
 import { createTestDb, type TestDb } from './testing/test-db.ts';
 import {
 	ALREADY_WATCHED,
+	FULL_LINK_WHILE_WAITING,
 	URL_REQUIRED,
 	addWatch,
 	deleteWatch,
@@ -85,10 +96,28 @@ beforeEach(async () => {
 	ids = 0;
 	h = await createTestDb();
 });
-afterEach(() => h.dispose());
+afterEach(() => {
+	Reflect.deleteProperty(globalThis, BROWSER_KEY);
+	h.dispose();
+});
 
 const rows = () => h.db.select().from(watch);
 const failures = () => h.db.select().from(checkFailure);
+const waits = () => h.db.select().from(captchaWait);
+
+const BROWSER_KEY = Symbol.for('price-check.browser');
+/** Makes this the desktop app, where checks go through the captcha gate. */
+const inDesktopApp = () =>
+	publishBrowserBridge({ load: () => Promise.reject(new Error('no page is loaded here')) });
+/** The page of the check that met the waiting captcha: some other product's. */
+const WAITING_PAGE = 'https://www.amazon.co.uk/dp/B0WAITING1';
+/** The desktop app while a captcha waits for the user. */
+async function holdChecks() {
+	inDesktopApp();
+	await h.db
+		.insert(captchaWait)
+		.values({ shop: 'amazon-uk', pageUrl: WAITING_PAGE, startedAt: NOW });
+}
 
 describe('addWatch', () => {
 	it('add success', async () => {
@@ -251,7 +280,8 @@ describe('addWatch', () => {
 		expect(await rows()).toHaveLength(1);
 	});
 
-	it('duplicate', async () => {
+	it.each(['with no captcha', 'while a captcha waits'])('duplicate (%s)', async (when) => {
+		if (when === 'while a captcha waits') await holdChecks();
 		const first = deps(ok());
 		const added = await addWatch(h.db, { url: URL_, target: '' }, first.deps);
 		const existingId = added.ok ? added.watch.id : '';
@@ -614,6 +644,176 @@ describe('addWatch', () => {
 	});
 });
 
+describe('addWatch and the captcha gate', () => {
+	const CAPTCHA = failure('blocked', 'Amazon showed a robot check', 'captcha');
+	const HOUR = 60 * 60 * 1000;
+
+	it('saved unchecked', async () => {
+		await holdChecks();
+		const { deps: d, check } = deps();
+		const afterSuccess = vi.fn(async () => {});
+
+		const added = await addWatch(h.db, { url: URL_, target: '24.99' }, { ...d, afterSuccess });
+
+		expect(check).not.toHaveBeenCalled();
+		expect(afterSuccess).not.toHaveBeenCalled();
+		const [stored] = await rows();
+		expect(added).toEqual({ ok: true, watch: stored });
+		expect(stored).toMatchObject({
+			id: 'w1',
+			shop: 'amazon-uk',
+			productId: ASIN,
+			canonicalUrl: CANONICAL,
+			title: null,
+			pricePence: null,
+			targetPence: 2499,
+			lastCheckedAt: null,
+			lastCheckReason: null,
+			lastCheckMessage: null,
+			checkStartedAt: null
+		});
+		expect(await failures()).toEqual([]);
+		expect(await h.db.select().from(pricePoint)).toEqual([]);
+		// The wait is still the other product's.
+		expect(await waits()).toMatchObject([{ pageUrl: WAITING_PAGE }]);
+	});
+
+	it('first in the next pass', async () => {
+		await h.db.insert(watch).values({
+			id: 'a-long-overdue',
+			shop: 'amazon-uk',
+			productId: 'B0OVERDUE1',
+			canonicalUrl: 'https://www.amazon.co.uk/dp/B0OVERDUE1',
+			lastCheckedAt: new Date(NOW.getTime() - 48 * HOUR)
+		});
+		await holdChecks();
+		await addWatch(h.db, { url: URL_, target: '' }, deps().deps);
+
+		await captchaGate(h.db).clearWait('amazon-uk');
+
+		const due = await dueWatches(h.db, NOW, 6 * HOUR);
+		expect(due.map((w) => w.id)).toEqual(['w1', 'a-long-overdue']);
+	});
+
+	it('the add meets it first', async () => {
+		inDesktopApp();
+		const { deps: d, check } = deps(CAPTCHA);
+
+		const added = await addWatch(h.db, { url: URL_, target: '5' }, d);
+
+		expect(check).toHaveBeenCalledOnce();
+		expect(added).toMatchObject({
+			ok: true,
+			watch: { productId: ASIN, targetPence: 500, lastCheckReason: 'blocked', lastCheckedAt: NOW }
+		});
+		expect(await waits()).toEqual([
+			{
+				shop: 'amazon-uk',
+				pageUrl: CANONICAL,
+				startedAt: NOW,
+				lastTryAt: null,
+				notifiedAt: null
+			}
+		]);
+	});
+
+	it('held part-way', async () => {
+		inDesktopApp();
+		let meetCaptcha!: () => void;
+		const met = new Promise<void>((resolve) => (meetCaptcha = resolve));
+		const first = deps();
+		first.check.mockImplementation(async () => {
+			await met;
+			return CAPTCHA;
+		});
+		const second = deps();
+
+		const adds = [
+			addWatch(h.db, { url: URL_, target: '' }, first.deps),
+			addWatch(h.db, { url: 'https://www.amazon.co.uk/dp/B0QUEUED01', target: '7' }, second.deps)
+		];
+		await vi.waitFor(() => expect(first.check).toHaveBeenCalledOnce());
+		// Time for the second to look its product up and queue: no captcha waits yet.
+		await new Promise((resolve) => setTimeout(resolve, 30));
+		expect(await waits()).toEqual([]);
+		meetCaptcha();
+
+		expect((await Promise.all(adds)).map((added) => added.ok)).toEqual([true, true]);
+		expect(second.check).not.toHaveBeenCalled();
+		const queued = (await rows()).find((w) => w.productId === 'B0QUEUED01');
+		expect(queued).toMatchObject({ targetPence: 700, lastCheckedAt: null, lastCheckReason: null });
+	});
+
+	it('two held adds of one product store it once', async () => {
+		await holdChecks();
+
+		const added = await Promise.all([
+			addWatch(h.db, { url: URL_, target: '' }, deps().deps),
+			addWatch(h.db, { url: CANONICAL, target: '' }, deps().deps)
+		]);
+
+		const [stored, ...more] = await rows();
+		expect(more).toEqual([]);
+		expect(added.filter((r) => !r.ok)).toEqual([
+			{ ok: false, field: 'url', message: ALREADY_WATCHED, existingId: stored.id }
+		]);
+	});
+
+	it('short link', async () => {
+		await holdChecks();
+		const request = vi.fn<ShopClient['request']>(async () => {
+			throw new Error('no request may be made');
+		});
+		const check = vi.fn<WatchDeps['check']>((url) => registry.check(url, { client: { request } }));
+
+		const result = await addWatch(
+			h.db,
+			{ url: SHORT, target: '' },
+			{ identify: (url) => registry.identify(url), check }
+		);
+
+		expect(result).toEqual({ ok: false, field: 'url', message: FULL_LINK_WHILE_WAITING });
+		expect(FULL_LINK_WHILE_WAITING).toMatch(/captcha.*full product link/);
+		expect(check).not.toHaveBeenCalled();
+		expect(request).toHaveBeenCalledTimes(0);
+		expect(await rows()).toEqual([]);
+	});
+
+	it.each([
+		[
+			'the product the link led to',
+			{ ...CAPTCHA, product: { shop: 'amazon-uk', productId: 'B0RESOLVED' } },
+			'https://www.amazon.co.uk/dp/B0RESOLVED'
+		],
+		['the home page when it led to none', CAPTCHA, 'https://www.amazon.co.uk/']
+	])('a page to open in any case: %s', async (_, result, pageUrl) => {
+		inDesktopApp();
+
+		// The add itself is refused, as any failed short link is; the captcha still waits.
+		expect(await addWatch(h.db, { url: SHORT, target: '' }, deps(result).deps)).toEqual({
+			ok: false,
+			field: 'url',
+			message: CAPTCHA.message
+		});
+
+		expect(await waits()).toMatchObject([{ shop: 'amazon-uk', pageUrl }]);
+		expect(await rows()).toEqual([]);
+	});
+
+	it('a link no shop could claim is checked without the gate', async () => {
+		await holdChecks();
+		const { deps: d, check } = deps(failure('fetch_failed', 'check failed: claims', 'adapter'));
+		d.identify = () => ({ kind: 'needs_check', shop: null });
+
+		expect(await addWatch(h.db, { url: SHORT, target: '' }, d)).toEqual({
+			ok: false,
+			field: 'url',
+			message: 'check failed: claims'
+		});
+		expect(check).toHaveBeenCalledOnce();
+	});
+});
+
 describe('addWatch reports', () => {
 	const REPORTS_KEY = Symbol.for('price-check.reports');
 	/** Planted where a report must never look: the URL, the title, the image and the failure's message. */
@@ -791,6 +991,51 @@ describe('addWatch reports', () => {
 		await addWatch(h.db, { url: URL_, target: 'abc' }, deps().deps);
 
 		expect(bridge.checkSettled).not.toHaveBeenCalled();
+	});
+
+	it('add records solved', async () => {
+		const bridge = publishFake();
+		const solved = { captcha: 'solved' } as const;
+		const settled = () => bridge.checkSettled.mock.calls.splice(0).map(([check]) => check);
+
+		await addWatch(h.db, { url: MARKED_URL, target: '' }, deps(ok(ASIN, solved)).deps);
+		expect(settled()).toStrictEqual([{ ok: true, watchId: 'w1', ...solved }]);
+
+		// A short link to the same product: nothing new is kept, but a captcha was solved.
+		await addWatch(h.db, { url: SHORT, target: '' }, deps(ok(ASIN, solved)).deps);
+		expect(settled()).toStrictEqual([{ ok: true, watchId: 'w1', ...solved }]);
+
+		// Solved, and then the product page could not be read.
+		const failed = {
+			ok: false,
+			shop: 'amazon-uk',
+			productId: 'B0UNREAD01',
+			reason: 'parse_failed',
+			stage: 'parse',
+			...solved
+		};
+		const unread = { ...marked('parse_failed'), ...solved };
+		const url = 'https://www.amazon.co.uk/dp/B0UNREAD01';
+		await addWatch(h.db, { url, target: '' }, deps(unread).deps);
+		expect(settled()).toStrictEqual([{ ...failed, watchId: 'w2' }]);
+
+		// The same, by an add that lost its product to another one while it was checking.
+		await h.db.delete(watch);
+		for (const result of [ok('B0UNREAD01', solved), unread]) {
+			const { deps: d } = deps();
+			d.check = async () => {
+				await h.db
+					.insert(watch)
+					.values({ id: 'racer', shop: 'amazon-uk', productId: 'B0UNREAD01', canonicalUrl: url })
+					.onConflictDoNothing();
+				return result;
+			};
+			expect(await addWatch(h.db, { url, target: '' }, d)).toMatchObject({ existingId: 'racer' });
+			expect(settled()).toStrictEqual([
+				result.ok ? { ok: true, watchId: 'racer', ...solved } : { ...failed, watchId: 'racer' }
+			]);
+			await h.db.delete(watch);
+		}
 	});
 
 	it('two adds racing to keep one failure report it once, under the kept watch', async () => {
