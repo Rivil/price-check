@@ -1,4 +1,4 @@
-task_seq = 23
+task_seq = 24
 # Phase 08 plan. Drafted by a three-lens panel (risk / mvp / verification) and merged by a cold judge:
 # see panel/synthesis.md for the scores and the 11 disagreements, each settled at the judge's pick
 # Amended after REVIEW.md (1 blocking, 9 flags): test origin replaces the Amazon hosts; t-15 split into t-15 + t-21.
@@ -355,3 +355,14 @@ test_contract = ["if any db.transaction( call remains under src/lib/server outsi
 status = "done"
 depends_on = ["t-11", "t-15"]
 covers = ["c-7", "c-8"]
+
+[[task]]
+id = "t-24"
+wave = 7
+title = "Pin plist past the parser advisory in both trees"
+files = ["pnpm-workspace.yaml", "pnpm-lock.yaml", "signing/package.json", "signing/pnpm-lock.yaml", "scripts/lockfile.spec.ts"]
+description = "GHSA-rwwr-mcmf-whxp (high): uncontrolled recursion in plist's binary parser, fixed in 5.0.1. electron-builder 26.18.0 is the newest release and still asks for plist 3.1.0, so scripts/audit-shipped.ts fails the PR on the signing tree, which runs beside the signing secrets. Add the same plist override (~5.0.1 unless there is a reason for another line) to pnpm-workspace.yaml and to signing/package.json's resolutions, with the advisory id and when to drop it; refresh both lockfiles with nothing unrelated moving; respect the configured minimumReleaseAge, never bypass it. plist 4+ is ESM-only and 5.0.1 adds the default export condition, so CommonJS consumers depend on Node's require(esm): read how each consumer calls it (named or default) and check its engines and the Node versions in .github/workflows against that. If a consumer cannot work with it, stop and report; do not weaken audit-shipped.ts and do not add an exception. No workflow or non-spec script changes. Before committing: pnpm lint, pnpm check, and node scripts/audit-shipped.ts over fresh audits of both trees observed green (r-04)."
+test_contract = ["if any plist copy in pnpm-lock.yaml or signing/pnpm-lock.yaml is below 5.0.1, lockfile.spec 'advisory floors' fails", "if the pins in pnpm-workspace.yaml and signing/package.json differ, lockfile.spec fails (its existing both-trees check, extended to plist)", "if a packaging tool that requires plist (every consumer in both lockfiles, e.g. app-builder-lib, @electron/osx-sign) cannot load it with require() and round-trip parse and build under the repo's Node, a lockfile.spec test that resolves plist from that consumer fails", "observed: audit and the packaged steps of test (macos) green in PR CI"]
+status = "pending"
+depends_on = ["t-23"]
+covers = ["c-6"]
