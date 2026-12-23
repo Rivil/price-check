@@ -41,6 +41,19 @@ describe('clickThroughUrl', () => {
 		expect(clickThroughUrl(form(WALL, '<img src="captcha.jpg">'))).toBeNull();
 	});
 
+	it('refuses a form with one field to fill in among its hidden ones, image or not', () => {
+		const hidden = '<input type="hidden" name="amzn" value="1">';
+		const text = '<input type="text" name="field-keywords">';
+		expect(clickThroughUrl(form(WALL, hidden + text))).toBeNull();
+		expect(clickThroughUrl(form(WALL, text + hidden))).toBeNull();
+	});
+
+	it('submits a hidden field without a name or a value as empty', () => {
+		const url = 'https://www.amazon.co.uk/errors_page/validateCaptcha';
+		expect(clickThroughUrl(form(WALL, '<input type="hidden" value="1">'))).toBe(`${url}?=1`);
+		expect(clickThroughUrl(form(WALL, '<input type="hidden" name="b">'))).toBe(`${url}?b=`);
+	});
+
 	it('refuses anything that is not a GET to amazon.co.uk', () => {
 		expect(clickThroughUrl(form('action="/errors/validateCaptcha"'))).toBeNull();
 		expect(clickThroughUrl(form('method="post" action="/errors/validateCaptcha"'))).toBeNull();

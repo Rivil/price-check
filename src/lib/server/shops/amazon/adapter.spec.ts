@@ -11,6 +11,7 @@ import {
 } from '../../browser-bridge.ts';
 import { createRateLimitedClient, MAX_PAGE_BYTES, type FetchLike } from '../http-client.ts';
 import { checkUrl, getSharedClient } from '../index.ts';
+import type { GuardOptions } from '../parse-guard.ts';
 import type {
 	CheckResult,
 	ShopClient,
@@ -102,6 +103,26 @@ function fakeClient(replies: Record<string, Reply | Reply[]> = {}) {
 }
 
 const plainPage = (): Reply => ({ status: 200, body: fixtures['synthetic-plain'] });
+
+/** node-html-parser is quadratic on unclosed tags: seconds unguarded, far over a 10 ms guard. */
+const PATHOLOGICAL = '<div>'.repeat(30_000);
+
+/**
+ * The guard for an adapter that is served PATHOLOGICAL. It stays on the default limit
+ * until serve() hands that page over, then drops to 10 ms: an ordinary or wall page read
+ * before it can take over 10 ms on a busy machine. Call serve() from a getter, so it
+ * runs when the page is read and not when the replies are listed.
+ */
+function outrunGuard() {
+	const guard: GuardOptions = {};
+	return {
+		guard,
+		serve() {
+			guard.timeoutMs = 10;
+			return PATHOLOGICAL;
+		}
+	};
+}
 
 describe('amazonAdapter', () => {
 	afterEach(() => {
@@ -737,8 +758,6 @@ describe('hops, size and parse limits', () => {
 	const SUBMIT = clickThroughUrl(wallHtml) as string;
 	const wall = (): Reply => ({ status: 200, body: wallHtml });
 	const cleared = (): Reply => ({ status: 302, location: '/' });
-	/** node-html-parser is quadratic on unclosed tags: seconds unguarded, far over a 10 ms guard. */
-	const PATHOLOGICAL = '<div>'.repeat(30_000);
 	/** The plain page padded with a trailing comment to exactly `bytes` UTF-8 bytes. */
 	const padded = (bytes: number) => {
 		const filler = bytes - Buffer.byteLength(plainHtml) - '<!---->'.length;
@@ -775,6 +794,7 @@ describe('hops, size and parse limits', () => {
 				'https://www.amazon.co.uk.evil.example/',
 				'https://www.amazon.co.uk:8443/',
 				'https://someone@www.amazon.co.uk/',
+				'https://:pw@www.amazon.co.uk/',
 				'ftp://www.amazon.co.uk/',
 				'not a url'
 			]) {
@@ -906,24 +926,37 @@ describe('hops, size and parse limits', () => {
 	});
 
 	it('parse timeout: a page that outruns the guard is parse_failed at parse', async () => {
-		const guarded = () => createAmazonAdapter(undefined, { guard: { timeoutMs: 10 } });
 		for (const [name, replies] of [
-			['product page', { [PLAIN_FETCH]: { status: 200, body: PATHOLOGICAL } }],
-			[
-				'page after the click',
-				{ [PLAIN_FETCH]: [wall(), { status: 200, body: PATHOLOGICAL }], [SUBMIT]: cleared() }
-			]
-		] as [string, Record<string, Reply | Reply[]>][]) {
-			const { client } = fakeClient(replies);
+			['product page', (slow) => ({ [PLAIN_FETCH]: slow })],
+			['page after the click', (slow) => ({ [PLAIN_FETCH]: [wall(), slow], [SUBMIT]: cleared() })]
+		] as [string, (slow: Reply) => Record<string, Reply | Reply[]>][]) {
+			const { guard, serve } = outrunGuard();
+			const adapter = createAmazonAdapter(undefined, { guard });
+			const slow: Reply = {
+				status: 200,
+				get body() {
+					return serve();
+				}
+			};
+			const { client } = fakeClient(replies(slow));
 			const started = performance.now();
-			expect(await check(client, guarded()), name).toStrictEqual(TOO_SLOW);
+			expect(await check(client, adapter), name).toStrictEqual(TOO_SLOW);
 			// Ended by the guard, not by the parse finishing on its own (over a second).
 			expect(performance.now() - started, name).toBeLessThan(1000);
-		}
 
-		// The same adapter still reads an ordinary page afterwards.
-		const { client } = fakeClient({ [PLAIN_FETCH]: plainPage() });
-		expect(await check(client, guarded())).toMatchObject({ ok: true, pricePence: 1999 });
+			// The same adapter still reads an ordinary page afterwards, on the default limit.
+			delete guard.timeoutMs;
+			const next = fakeClient({ [PLAIN_FETCH]: plainPage() });
+			expect(await check(next.client, adapter), name).toMatchObject({ ok: true, pricePence: 1999 });
+		}
+	});
+
+	it('a parse error that is not the timeout passes through', async () => {
+		// vm refuses a limit of 0 with a range error: a bug here, not a slow page.
+		const adapter = createAmazonAdapter(undefined, { guard: { timeoutMs: 0 } });
+		await expect(
+			check(fakeClient({ [PLAIN_FETCH]: plainPage() }).client, adapter)
+		).rejects.toMatchObject({ name: 'RangeError', code: 'ERR_OUT_OF_RANGE' });
 	});
 
 	it('parsed once: each fetched body goes through the parser exactly once', async () => {
@@ -1022,6 +1055,19 @@ describe('browser fallback', () => {
 		status,
 		html
 	});
+
+	/** PATHOLOGICAL as a browser page, and the guard that drops to 10 ms once it is read. */
+	function outrunningPage(): { guard: GuardOptions; page: BrowserPage } {
+		const { guard, serve } = outrunGuard();
+		const page: BrowserPage = {
+			url: PLAIN_FETCH,
+			status: 200,
+			get html() {
+				return serve();
+			}
+		};
+		return { guard, page };
+	}
 
 	/**
 	 * A fake bridge giving one reply per load, in order; running out is an unexpected
@@ -1386,9 +1432,10 @@ describe('browser fallback', () => {
 		});
 		expect(parseSpy.mock.calls.some(([html]) => html.length > MAX_PAGE_BYTES)).toBe(false);
 
-		const slow = rig(wallsAfterClick(), [browserPage('<div>'.repeat(30_000))]);
+		const { guard, page } = outrunningPage();
+		const slow = rig(wallsAfterClick(), [page]);
+		const guarded = createAmazonAdapter(undefined, { guard });
 		const started = performance.now();
-		const guarded = createAmazonAdapter(undefined, { guard: { timeoutMs: 10 } });
 		expect(await slow.check(guarded)).toStrictEqual({
 			ok: false,
 			reason: 'parse_failed',
@@ -1448,7 +1495,7 @@ describe('browser fallback', () => {
 	 * Runs `pages` as the browser's replies twice, after a plain wall and browser-first,
 	 * and gives each run's result and the loads it made, plain requests included.
 	 */
-	async function bothWays(pages: () => BrowserPage[]) {
+	async function bothWays(pages: () => (BrowserPage | Error)[]) {
 		const afterWall = rig(wallsAfterClick(), pages());
 		const walledResult = await afterWall.check(createAmazonAdapter());
 		const { adapter } = await armed();
@@ -1577,6 +1624,33 @@ describe('browser fallback', () => {
 		}
 	});
 
+	it('a reload that fails after the press fails the check', async () => {
+		for (const [reload, message] of [
+			[{ refused: 'off_site' }, 'browser page left amazon.co.uk'],
+			[clientError('timeout'), 'browser page load timed out']
+		] as [BrowserPage | Error, string][]) {
+			for (const { name, result, run, before } of await bothWays(() => [
+				browserPage(wallHtml),
+				pressedHome(),
+				reload
+			])) {
+				const label = `${name}, ${message}`;
+				expect(result, label).toStrictEqual({
+					ok: false,
+					reason: 'fetch_failed',
+					message,
+					stage: 'browser'
+				});
+				expect(run.log, label).toEqual([
+					...before,
+					`browser ${PLAIN_FETCH}`,
+					`browser ${SUBMIT}`,
+					`browser ${PLAIN_FETCH}`
+				]);
+			}
+		}
+	});
+
 	it('a landing on another page is fetch_failed at landing', async () => {
 		const ELSEWHERE = {
 			ok: false,
@@ -1640,11 +1714,9 @@ describe('browser fallback', () => {
 		}
 		expect(parseSpy.mock.calls.some(([html]) => html.length > MAX_PAGE_BYTES)).toBe(false);
 
-		const guarded = createAmazonAdapter(undefined, { guard: { timeoutMs: 10 } });
-		const slow = rig(wallsAfterClick(), [
-			browserPage(wallHtml),
-			browserPage('<div>'.repeat(30_000))
-		]);
+		const { guard, page } = outrunningPage();
+		const guarded = createAmazonAdapter(undefined, { guard });
+		const slow = rig(wallsAfterClick(), [browserPage(wallHtml), page]);
 		const started = performance.now();
 		const result: CheckResult = await slow.check(guarded);
 		expect(result).toStrictEqual({
