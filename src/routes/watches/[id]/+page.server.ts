@@ -38,7 +38,7 @@ export const actions: Actions = {
 		return { saved: true };
 	},
 
-	/** 'Check now': one live check through the shared client, refused within the cooldown. */
+	/** 'Check now': one live check through the shared client, refused within the cooldown or while a captcha waits. */
 	check: async ({ params }) => {
 		const outcome = await checkNow(db, params.id, {
 			check: (url) => checkUrl(url),
@@ -47,6 +47,7 @@ export const actions: Actions = {
 		});
 		if (outcome.kind === 'not_found') error(404, 'No such watch');
 		if (outcome.kind === 'cooldown') return fail(429, { checkMessage: outcome.message });
+		if (outcome.kind === 'captcha') return fail(409, { checkMessage: outcome.message });
 		return { checked: outcome.result.ok };
 	},
 

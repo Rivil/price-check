@@ -4,7 +4,9 @@ import { isActionFailure, isHttpError, isRedirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { saveChannel } from '#lib/server/alerts/channels.ts';
 import { setAlertsKey } from '#lib/server/alerts/crypto.ts';
-import { checkFailure, pricePoint, watch } from '#lib/server/db/schema.ts';
+import { publishBrowserBridge } from '#lib/server/browser-bridge.ts';
+import { CAPTCHA_MESSAGE } from '#lib/server/checks.ts';
+import { captchaWait, checkFailure, pricePoint, watch } from '#lib/server/db/schema.ts';
 import type { CheckResult } from '#lib/server/shops/types.ts';
 import { createTestDb, type TestDb } from '#lib/server/testing/test-db.ts';
 import type { ChartInput } from '#lib/chart.ts';
@@ -352,6 +354,23 @@ describe('watch page', () => {
 		expect(results.filter((r) => !isActionFailure(r))).toEqual([{ checked: true }]);
 		expect(results.filter((r) => isActionFailure(r))).toHaveLength(1);
 		expect(state.checkUrl).toHaveBeenCalledOnce();
+	});
+
+	it('check while a captcha waits asks nothing of the shop', async () => {
+		publishBrowserBridge({ load: () => Promise.reject(new Error('no page is loaded here')) });
+		try {
+			await state.h!.db.insert(captchaWait).values({
+				shop: 'amazon-uk',
+				pageUrl: 'https://www.amazon.co.uk/dp/B0ALICE001',
+				startedAt: new Date()
+			});
+			const refused = await actions.check!(event('a1'));
+			expect(isActionFailure(refused)).toBe(true);
+			expect(refused).toMatchObject({ status: 409, data: { checkMessage: CAPTCHA_MESSAGE } });
+			expect(state.checkUrl).not.toHaveBeenCalled();
+		} finally {
+			Reflect.deleteProperty(globalThis, Symbol.for('price-check.browser'));
+		}
 	});
 
 	it('check alerts', async () => {
