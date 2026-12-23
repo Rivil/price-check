@@ -1,35 +1,35 @@
 [verify]
   phase = "08-browser-fallback"
-  generated_at = 2026-12-23T09:05:44.403902Z
-  verdict = "fail"
+  generated_at = 2026-12-23T13:30:59.197087Z
+  verdict = "partial"
   finalized = true
-  finalized_at = 2026-12-23T09:26:14.348582Z
-  measured_commit = "2af54f7b6ca054a2b69ff23cb117be29fda190a1"
-  measured_tree = "e6514ad24ec2c56041ccd3d637578e7c3b250a36"
+  finalized_at = 2026-12-23T13:33:28.855571Z
+  measured_commit = "21632592130f37bdb48d7b518e2b7d80983790b0"
+  measured_tree = "3e0fb29c034ab06c9a6c63a35ac02ad4fa52fe99"
 
 [summary]
   mutation_status = "measured"
   measured_on = "local"
-  mutation_score = 0.9004360465116279
-  mutants_killed = 1239
-  mutants_survived = 131
-  mutants_not_covered = 15
+  mutation_score = 0.9229651162790697
+  mutants_killed = 1270
+  mutants_survived = 100
+  mutants_not_covered = 9
   mutants_no_block = 0
   mutants_test_gap = 0
   mutants_in_scope = 1376
-  unclassified_in_scope = 31
+  unclassified_in_scope = 0
   criteria_total = 8
-  criteria_covered = 5
-  criteria_uncovered = 3
+  criteria_covered = 8
+  criteria_uncovered = 0
 
   [[summary.leg]]
     language = "typescript"
     tool = "stryker"
-    killed = 1239
-    survived = 131
+    killed = 1270
+    survived = 100
     timeout = 6
     in_scope = 1376
-    score = 0.9004360465116279
+    score = 0.9229651162790697
     file_count = 25
     measured_on = "local"
     ranges = ["e2e/desktop/browser-fallback.e2e.ts:1-23 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:117-118 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:119-122 (FunctionDeclaration htmlOf)", "e2e/desktop/browser-fallback.e2e.ts:123-124 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:125-132 (FunctionDeclaration requestRecord)", "e2e/desktop/browser-fallback.e2e.ts:133-133 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:134-134 (VariableDeclaration originOf)", "e2e/desktop/browser-fallback.e2e.ts:135-135 (VariableDeclaration hostOf)", "e2e/desktop/browser-fallback.e2e.ts:136-137 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:138-139 (VariableDeclaration leaving)", "e2e/desktop/browser-fallback.e2e.ts:140-141 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:142-155 (FunctionDeclaration settledFocus)", "e2e/desktop/browser-fallback.e2e.ts:156-160 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:161-209 (FunctionDeclaration installWatch)", "e2e/desktop/browser-fallback.e2e.ts:210-210 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:211-217 (VariableDeclaration readWatch)", "e2e/desktop/browser-fallback.e2e.ts:218-222 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:223-235 (VariableDeclaration fallbackWindows)", "e2e/desktop/browser-fallback.e2e.ts:236-237 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:238-246 (VariableDeclaration cookieNames)", "e2e/desktop/browser-fallback.e2e.ts:24-24 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:247-248 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:249-254 (FunctionDeclaration reported)", "e2e/desktop/browser-fallback.e2e.ts:25-25 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:255-255 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:256-256 (VariableDeclaration pause)", "e2e/desktop/browser-fallback.e2e.ts:257-262 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:26-26 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:263-271 (FunctionDeclaration isDisconnect)", "e2e/desktop/browser-fallback.e2e.ts:27-27 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:272-272 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:273-274 (VariableDeclaration pathsRequested)", "e2e/desktop/browser-fallback.e2e.ts:275-275 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:276-306 (ExpressionStatement)", "e2e/desktop/browser-fallback.e2e.ts:28-28 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:29-29 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:30-30 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:307-307 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:308-505 (ExpressionStatement)", "e2e/desktop/browser-fallback.e2e.ts:31-31 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:32-32 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:33-44 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:45-45 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:46-46 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:47-47 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:48-48 (ImportDeclaration)", "e2e/desktop/browser-fallback.e2e.ts:49-50 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:506-506 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:507-537 (ExpressionStatement)", "e2e/desktop/browser-fallback.e2e.ts:51-51 (VariableDeclaration BRIDGE_KEY)", "e2e/desktop/browser-fallback.e2e.ts:52-52 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:53-53 (VariableDeclaration REQUESTS_KEY)", "e2e/desktop/browser-fallback.e2e.ts:538-538 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:539-606 (ExpressionStatement)", "e2e/desktop/browser-fallback.e2e.ts:54-54 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:55-55 (VariableDeclaration WATCH_KEY)", "e2e/desktop/browser-fallback.e2e.ts:56-61 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:62-62 (VariableDeclaration PARTITIONS_DIR)", "e2e/desktop/browser-fallback.e2e.ts:63-63 (VariableDeclaration SHOP_PARTITION_DIR)", "e2e/desktop/browser-fallback.e2e.ts:64-65 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:66-66 (VariableDeclaration LOAD_TIMEOUT_MS)", "e2e/desktop/browser-fallback.e2e.ts:67-67 (VariableDeclaration REPORT_TIMEOUT_MS)", "e2e/desktop/browser-fallback.e2e.ts:68-68 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:69-69 (VariableDeclaration LATE_REQUEST_MS)", "e2e/desktop/browser-fallback.e2e.ts:70-70 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:71-71 (VariableDeclaration PLAIN_PATH)", "e2e/desktop/browser-fallback.e2e.ts:72-72 (VariableDeclaration WALL_PATH)", "e2e/desktop/browser-fallback.e2e.ts:73-73 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:74-74 (TSTypeAliasDeclaration LoadOutcome)", "e2e/desktop/browser-fallback.e2e.ts:75-75 (TSTypeAliasDeclaration RequestRecord)", "e2e/desktop/browser-fallback.e2e.ts:76-81 (TSTypeAliasDeclaration Watch)", "e2e/desktop/browser-fallback.e2e.ts:82-83 (hunk)", "e2e/desktop/browser-fallback.e2e.ts:84-116 (FunctionDeclaration load)", "e2e/desktop/harness.e2e.ts:101-194 (ExpressionStatement)", "e2e/desktop/harness.e2e.ts:20-23 (hunk)", "e2e/desktop/harness.e2e.ts:33-55 (ImportDeclaration)", "e2e/desktop/harness.e2e.ts:438-439 (hunk)", "e2e/desktop/harness.e2e.ts:440-445 (VariableDeclaration resolverSwitch)", "e2e/desktop/harness.e2e.ts:446-447 (hunk)", "e2e/desktop/harness.e2e.ts:448-456 (VariableDeclaration resolves)", "e2e/desktop/harness.e2e.ts:457-457 (hunk)", "e2e/desktop/harness.e2e.ts:458-499 (ExpressionStatement)", "e2e/desktop/harness.e2e.ts:500-500 (hunk)", "e2e/desktop/harness.e2e.ts:501-538 (ExpressionStatement)", "e2e/desktop/launch.ts:114-117 (hunk)", "e2e/desktop/launch.ts:118-118 (VariableDeclaration HOST_RESOLVER_RULES)", "e2e/desktop/launch.ts:119-120 (hunk)", "e2e/desktop/launch.ts:121-123 (FunctionDeclaration browserSwitches)", "e2e/desktop/launch.ts:124-124 (hunk)", "e2e/desktop/launch.ts:242-264 (TSTypeAliasDeclaration DesktopEnvInput)", "e2e/desktop/launch.ts:266-269 (hunk)", "e2e/desktop/launch.ts:270-278 (FunctionDeclaration assertLoopbackBrowserOrigin)", "e2e/desktop/launch.ts:279-279 (hunk)", "e2e/desktop/launch.ts:324-349 (FunctionDeclaration desktopEnv)", "e2e/desktop/launch.ts:35-44 (hunk)", "e2e/desktop/launch.ts:366-390 (TSTypeAliasDeclaration LaunchOptions)", "e2e/desktop/launch.ts:392-419 (TSTypeAliasDeclaration DesktopApp)", "e2e/desktop/launch.ts:55-55 (ImportDeclaration)", "e2e/desktop/launch.ts:560-648 (FunctionDeclaration launchDesktop)", "e2e/desktop/launch.ts:727-728 (hunk)", "e2e/desktop/launch.ts:730-751 (FunctionDeclaration spawnSecondInstance)", "e2e/desktop/launch.ts:75-82 (ExportNamedDeclaration)", "e2e/packaged/launch-packaged.ts:101-101 (ImportDeclaration)", "e2e/packaged/launch-packaged.ts:140-144 (hunk)", "e2e/packaged/launch-packaged.ts:145-145 (VariableDeclaration BROWSER_TEST_ORIGIN)", "e2e/packaged/launch-packaged.ts:146-146 (hunk)", "e2e/packaged/launch-packaged.ts:208-227 (FunctionDeclaration packagedEnv)", "e2e/packaged/launch-packaged.ts:362-410 (TSTypeAliasDeclaration PackagedApp)", "e2e/packaged/launch-packaged.ts:53-59 (hunk)", "e2e/packaged/launch-packaged.ts:603-603 (hunk)", "e2e/packaged/launch-packaged.ts:604-605 (VariableDeclaration openPages)", "e2e/packaged/launch-packaged.ts:606-606 (hunk)", "e2e/packaged/launch-packaged.ts:608-616 (FunctionDeclaration appWindow)", "e2e/packaged/launch-packaged.ts:619-760 (FunctionDeclaration launchPackaged)", "e2e/packaged/smoke.packaged.ts:149-149 (hunk)", "e2e/packaged/smoke.packaged.ts:150-150 (VariableDeclaration PARTITIONS_DIR)", "e2e/packaged/smoke.packaged.ts:151-152 (hunk)", "e2e/packaged/smoke.packaged.ts:153-153 (VariableDeclaration SHOP_PARTITION_DIR)", "e2e/packaged/smoke.packaged.ts:154-154 (hunk)", "e2e/packaged/smoke.packaged.ts:213-518 (ExpressionStatement)", "e2e/packaged/smoke.packaged.ts:35-42 (hunk)", "e2e/packaged/smoke.packaged.ts:63-63 (ImportDeclaration)", "e2e/packaged/smoke.packaged.ts:64-64 (ImportDeclaration)", "e2e/packaged/smoke.packaged.ts:73-92 (ImportDeclaration)", "src/desktop/browser-fetcher.ts:1-41 (hunk)", "src/desktop/browser-fetcher.ts:104-105 (hunk)", "src/desktop/browser-fetcher.ts:106-109 (TSTypeAliasDeclaration FetcherSession)", "src/desktop/browser-fetcher.ts:110-111 (hunk)", "src/desktop/browser-fetcher.ts:112-124 (TSTypeAliasDeclaration FetcherWebContents)", "src/desktop/browser-fetcher.ts:125-126 (hunk)", "src/desktop/browser-fetcher.ts:127-131 (TSTypeAliasDeclaration FetcherWindow)", "src/desktop/browser-fetcher.ts:132-132 (hunk)", "src/desktop/browser-fetcher.ts:133-140 (TSTypeAliasDeclaration BrowserFetcherDeps)", "src/desktop/browser-fetcher.ts:141-142 (hunk)", "src/desktop/browser-fetcher.ts:143-146 (TSTypeAliasDeclaration BrowserFetcher)", "src/desktop/browser-fetcher.ts:147-147 (hunk)", "src/desktop/browser-fetcher.ts:148-171 (FunctionDeclaration fetcherWindowOptions)", "src/desktop/browser-fetcher.ts:172-172 (hunk)", "src/desktop/browser-fetcher.ts:173-173 (VariableDeclaration refusal)", "src/desktop/browser-fetcher.ts:174-175 (hunk)", "src/desktop/browser-fetcher.ts:176-186 (FunctionDeclaration pageFrom)", "src/desktop/browser-fetcher.ts:187-188 (hunk)", "src/desktop/browser-fetcher.ts:189-201 (TSTypeAliasDeclaration Turn)", "src/desktop/browser-fetcher.ts:202-202 (hunk)", "src/desktop/browser-fetcher.ts:203-376 (FunctionDeclaration createBrowserFetcher)", "src/desktop/browser-fetcher.ts:42-42 (ImportDeclaration)", "src/desktop/browser-fetcher.ts:43-48 (ImportDeclaration)", "src/desktop/browser-fetcher.ts:49-49 (ImportDeclaration)", "src/desktop/browser-fetcher.ts:50-55 (ImportDeclaration)", "src/desktop/browser-fetcher.ts:56-57 (hunk)", "src/desktop/browser-fetcher.ts:58-58 (VariableDeclaration SHOP_PARTITION)", "src/desktop/browser-fetcher.ts:59-60 (hunk)", "src/desktop/browser-fetcher.ts:61-61 (VariableDeclaration ABORT_GRACE_MS)", "src/desktop/browser-fetcher.ts:62-66 (hunk)", "src/desktop/browser-fetcher.ts:67-67 (VariableDeclaration READ_WORLD_ID)", "src/desktop/browser-fetcher.ts:68-74 (hunk)", "src/desktop/browser-fetcher.ts:75-83 (VariableDeclaration READ_PAGE_SCRIPT)", "src/desktop/browser-fetcher.ts:84-85 (hunk)", "src/desktop/browser-fetcher.ts:86-86 (VariableDeclaration SHOP_ACCEPT_LANGUAGES)", "src/desktop/browser-fetcher.ts:87-92 (hunk)", "src/desktop/browser-fetcher.ts:93-103 (FunctionDeclaration shopUserAgent)", "src/desktop/browser-policy.ts:1-30 (hunk)", "src/desktop/browser-policy.ts:101-101 (hunk)", "src/desktop/browser-policy.ts:102-109 (FunctionDeclaration parseUrl)", "src/desktop/browser-policy.ts:110-115 (hunk)", "src/desktop/browser-policy.ts:116-129 (FunctionDeclaration parseTestOrigin)", "src/desktop/browser-policy.ts:130-131 (hunk)", "src/desktop/browser-policy.ts:132-134 (FunctionDeclaration hasUserinfo)", "src/desktop/browser-policy.ts:135-135 (hunk)", "src/desktop/browser-policy.ts:136-138 (FunctionDeclaration isAllowedType)", "src/desktop/browser-policy.ts:139-143 (hunk)", "src/desktop/browser-policy.ts:144-148 (FunctionDeclaration allowAmazon)", "src/desktop/browser-policy.ts:149-149 (hunk)", "src/desktop/browser-policy.ts:150-207 (FunctionDeclaration createBrowserPolicy)", "src/desktop/browser-policy.ts:31-31 (VariableDeclaration PAGE_HOSTS)", "src/desktop/browser-policy.ts:32-33 (hunk)", "src/desktop/browser-policy.ts:34-38 (VariableDeclaration STATIC_HOSTS)", "src/desktop/browser-policy.ts:39-39 (hunk)", "src/desktop/browser-policy.ts:40-40 (VariableDeclaration PAGE_HOST_SET)", "src/desktop/browser-policy.ts:41-41 (VariableDeclaration SUBRESOURCE_HOST_SET)", "src/desktop/browser-policy.ts:42-43 (hunk)", "src/desktop/browser-policy.ts:44-44 (VariableDeclaration SUBRESOURCE_TYPES)", "src/desktop/browser-policy.ts:45-45 (VariableDeclaration MAIN_FRAME)", "src/desktop/browser-policy.ts:46-47 (hunk)", "src/desktop/browser-policy.ts:48-48 (TSTypeAliasDeclaration RequestCallbackResponse)", "src/desktop/browser-policy.ts:49-50 (hunk)", "src/desktop/browser-policy.ts:51-51 (TSTypeAliasDeclaration PolicyNavigationEvent)", "src/desktop/browser-policy.ts:52-53 (hunk)", "src/desktop/browser-policy.ts:54-73 (TSTypeAliasDeclaration PolicySession)", "src/desktop/browser-policy.ts:74-75 (hunk)", "src/desktop/browser-policy.ts:76-82 (TSTypeAliasDeclaration PolicyWebContents)", "src/desktop/browser-policy.ts:83-83 (hunk)", "src/desktop/browser-policy.ts:84-89 (TSTypeAliasDeclaration BrowserPolicyOptions)", "src/desktop/browser-policy.ts:90-90 (hunk)", "src/desktop/browser-policy.ts:91-100 (TSTypeAliasDeclaration BrowserPolicy)", "src/desktop/browser-seam.ts:1-24 (hunk)", "src/desktop/browser-seam.ts:25-25 (VariableDeclaration BROWSER_TEST_ORIGIN_ENV)", "src/desktop/browser-seam.ts:26-27 (hunk)", "src/desktop/browser-seam.ts:28-28 (VariableDeclaration BROWSER_TEST_ORIGIN_REFUSED)", "src/desktop/browser-seam.ts:29-33 (hunk)", "src/desktop/browser-seam.ts:34-45 (FunctionDeclaration isLoopbackOrigin)", "src/desktop/browser-seam.ts:46-52 (hunk)", "src/desktop/browser-seam.ts:53-60 (FunctionDeclaration takeBrowserTestOrigin)", "src/desktop/lifecycle.ts:156-198 (TSTypeAliasDeclaration LifecycleDeps)", "src/desktop/lifecycle.ts:246-250 (hunk)", "src/desktop/lifecycle.ts:251-262 (FunctionDeclaration settlesWithin)", "src/desktop/lifecycle.ts:26-40 (hunk)", "src/desktop/lifecycle.ts:263-263 (hunk)", "src/desktop/lifecycle.ts:391-530 (FunctionDeclaration runDesktop)", "src/desktop/lifecycle.ts:79-79 (hunk)", "src/desktop/lifecycle.ts:80-80 (VariableDeclaration BROWSER_STOP_MS)", "src/desktop/main.ts:102-127 (hunk)", "src/desktop/main.ts:147-147 (ImportDeclaration)", "src/desktop/main.ts:153-153 (ImportDeclaration)", "src/desktop/main.ts:154-154 (ImportDeclaration)", "src/desktop/main.ts:155-155 (ImportDeclaration)", "src/desktop/main.ts:204-204 (hunk)", "src/desktop/main.ts:205-206 (VariableDeclaration BROWSER_ORIGIN_IS_APP_ORIGIN)", "src/desktop/main.ts:207-207 (hunk)", "src/desktop/main.ts:348-348 (hunk)", "src/desktop/main.ts:349-349 (TSTypeAliasDeclaration BrowserTestOrigin)", "src/desktop/main.ts:350-351 (hunk)", "src/desktop/main.ts:352-358 (FunctionDeclaration readBrowserTestOrigin)", "src/desktop/main.ts:359-360 (hunk)", "src/desktop/main.ts:361-361 (VariableDeclaration browserTestOrigin)", "src/desktop/main.ts:362-362 (hunk)", "src/desktop/main.ts:401-401 (hunk)", "src/desktop/main.ts:402-402 (VariableDeclaration E2E_BROWSER_REQUESTS_KEY)", "src/desktop/main.ts:403-404 (hunk)", "src/desktop/main.ts:405-405 (TSTypeAliasDeclaration BrowserRequestRecord)", "src/desktop/main.ts:406-407 (hunk)", "src/desktop/main.ts:408-414 (FunctionDeclaration publishBrowserRequests)", "src/desktop/main.ts:415-416 (hunk)", "src/desktop/main.ts:417-426 (VariableDeclaration browserFetcher)", "src/desktop/main.ts:427-428 (hunk)", "src/desktop/main.ts:429-429 (VariableDeclaration releaseBrowser)", "src/desktop/main.ts:430-430 (VariableDeclaration browserReleased)", "src/desktop/main.ts:431-436 (hunk)", "src/desktop/main.ts:437-440 (FunctionDeclaration openBrowser)", "src/desktop/main.ts:441-442 (hunk)", "src/desktop/main.ts:443-448 (FunctionDeclaration browserGate)", "src/desktop/main.ts:449-450 (hunk)", "src/desktop/main.ts:451-459 (VariableDeclaration serverBrowser)", "src/desktop/main.ts:460-460 (hunk)", "src/desktop/main.ts:718-819 (ExpressionStatement)", "src/desktop/server.ts:175-185 (TSTypeAliasDeclaration ServerBridges)", "src/desktop/server.ts:201-202 (hunk)", "src/desktop/server.ts:209-233 (FunctionDeclaration loadAdapterHandler)", "src/desktop/server.ts:25-25 (ImportDeclaration)", "src/desktop/testing/shop-server.ts:1-24 (hunk)", "src/desktop/testing/shop-server.ts:102-102 (hunk)", "src/desktop/testing/shop-server.ts:103-103 (VariableDeclaration FIXTURE_DIR)", "src/desktop/testing/shop-server.ts:104-105 (hunk)", "src/desktop/testing/shop-server.ts:106-108 (FunctionDeclaration fixtureFileUrl)", "src/desktop/testing/shop-server.ts:109-109 (hunk)", "src/desktop/testing/shop-server.ts:110-110 (VariableDeclaration HINT_RELS)", "src/desktop/testing/shop-server.ts:111-111 (VariableDeclaration LINK_TAG)", "src/desktop/testing/shop-server.ts:112-112 (VariableDeclaration REL_ATTRIBUTE)", "src/desktop/testing/shop-server.ts:113-114 (hunk)", "src/desktop/testing/shop-server.ts:115-122 (FunctionDeclaration stripResourceHints)", "src/desktop/testing/shop-server.ts:123-123 (hunk)", "src/desktop/testing/shop-server.ts:124-129 (TSInterfaceDeclaration ShopRequest)", "src/desktop/testing/shop-server.ts:130-130 (hunk)", "src/desktop/testing/shop-server.ts:131-145 (TSInterfaceDeclaration ShopServer)", "src/desktop/testing/shop-server.ts:146-146 (hunk)", "src/desktop/testing/shop-server.ts:147-147 (VariableDeclaration HTML)", "src/desktop/testing/shop-server.ts:148-149 (hunk)", "src/desktop/testing/shop-server.ts:150-162 (FunctionDeclaration page)", "src/desktop/testing/shop-server.ts:163-163 (hunk)", "src/desktop/testing/shop-server.ts:164-255 (FunctionDeclaration hostilePages)", "src/desktop/testing/shop-server.ts:25-25 (ImportDeclaration)", "src/desktop/testing/shop-server.ts:256-257 (hunk)", "src/desktop/testing/shop-server.ts:258-276 (FunctionDeclaration silentWav)", "src/desktop/testing/shop-server.ts:26-31 (ImportDeclaration)", "src/desktop/testing/shop-server.ts:277-277 (hunk)", "src/desktop/testing/shop-server.ts:278-282 (FunctionDeclaration largePage)", "src/desktop/testing/shop-server.ts:283-283 (hunk)", "src/desktop/testing/shop-server.ts:284-284 (VariableDeclaration COOKIE)", "src/desktop/testing/shop-server.ts:285-285 (hunk)", "src/desktop/testing/shop-server.ts:286-295 (FunctionDeclaration listen)", "src/desktop/testing/shop-server.ts:296-301 (hunk)", "src/desktop/testing/shop-server.ts:302-307 (FunctionDeclaration stop)", "src/desktop/testing/shop-server.ts:308-309 (hunk)", "src/desktop/testing/shop-server.ts:310-424 (FunctionDeclaration startShopServer)", "src/desktop/testing/shop-server.ts:32-32 (ImportDeclaration)", "src/desktop/testing/shop-server.ts:33-33 (hunk)", "src/desktop/testing/shop-server.ts:34-34 (VariableDeclaration HOST)", "src/desktop/testing/shop-server.ts:35-36 (hunk)", "src/desktop/testing/shop-server.ts:37-46 (VariableDeclaration RECORDED_FIXTURES)", "src/desktop/testing/shop-server.ts:47-47 (hunk)", "src/desktop/testing/shop-server.ts:48-48 (TSTypeAliasDeclaration RecordedFixture)", "src/desktop/testing/shop-server.ts:49-50 (hunk)", "src/desktop/testing/shop-server.ts:51-60 (VariableDeclaration FIXTURE_ASINS)", "src/desktop/testing/shop-server.ts:61-62 (hunk)", "src/desktop/testing/shop-server.ts:63-63 (VariableDeclaration CLICK_THROUGH_PATH)", "src/desktop/testing/shop-server.ts:64-65 (hunk)", "src/desktop/testing/shop-server.ts:66-66 (VariableDeclaration FIXTURE_COOKIE)", "src/desktop/testing/shop-server.ts:67-68 (hunk)", "src/desktop/testing/shop-server.ts:69-69 (VariableDeclaration LARGE_PAGE_BYTES)", "src/desktop/testing/shop-server.ts:70-71 (hunk)", "src/desktop/testing/shop-server.ts:72-101 (VariableDeclaration HOSTILE)", "src/hooks.server.ts:42-44 (hunk)", "src/hooks.server.ts:49-67 (VariableDeclaration init)", "src/hooks.server.ts:6-6 (ImportDeclaration)", "src/lib/server/browser-bridge.ts:1-7 (hunk)", "src/lib/server/browser-bridge.ts:10-11 (hunk)", "src/lib/server/browser-bridge.ts:12-12 (TSTypeAliasDeclaration BrowserRefusal)", "src/lib/server/browser-bridge.ts:13-14 (hunk)", "src/lib/server/browser-bridge.ts:15-16 (TSTypeAliasDeclaration BrowserPage)", "src/lib/server/browser-bridge.ts:17-17 (hunk)", "src/lib/server/browser-bridge.ts:18-23 (TSTypeAliasDeclaration BrowserLoadOptions)", "src/lib/server/browser-bridge.ts:24-25 (hunk)", "src/lib/server/browser-bridge.ts:26-28 (TSTypeAliasDeclaration BrowserBridge)", "src/lib/server/browser-bridge.ts:29-29 (hunk)", "src/lib/server/browser-bridge.ts:30-30 (TSTypeAliasDeclaration BrowserHolder)", "src/lib/server/browser-bridge.ts:31-32 (hunk)", "src/lib/server/browser-bridge.ts:33-35 (FunctionDeclaration publishBrowserBridge)", "src/lib/server/browser-bridge.ts:36-40 (hunk)", "src/lib/server/browser-bridge.ts:41-43 (FunctionDeclaration readBrowserBridge)", "src/lib/server/browser-bridge.ts:44-51 (hunk)", "src/lib/server/browser-bridge.ts:52-67 (FunctionDeclaration withBrowser)", "src/lib/server/browser-bridge.ts:8-8 (VariableDeclaration BROWSER_KEY)", "src/lib/server/browser-bridge.ts:9-9 (VariableDeclaration LANE_KEY)", "src/lib/server/checks.ts:114-114 (hunk)", "src/lib/server/checks.ts:115-120 (FunctionDeclaration dueAt)", "src/lib/server/checks.ts:121-121 (hunk)", "src/lib/server/checks.ts:126-132 (FunctionDeclaration dueWatches)", "src/lib/server/checks.ts:134-140 (hunk)", "src/lib/server/checks.ts:141-155 (FunctionDeclaration checkDue)", "src/lib/server/checks.ts:156-156 (hunk)", "src/lib/server/checks.ts:160-161 (hunk)", "src/lib/server/checks.ts:2-3 (hunk)", "src/lib/server/checks.ts:212-216 (hunk)", "src/lib/server/checks.ts:218-235 (FunctionDeclaration checkNow)", "src/lib/server/checks.ts:237-237 (hunk)", "src/lib/server/checks.ts:238-238 (VariableDeclaration UNFINISHED_MESSAGE)", "src/lib/server/checks.ts:239-248 (hunk)", "src/lib/server/checks.ts:249-289 (FunctionDeclaration settleUnfinishedChecks)", "src/lib/server/checks.ts:290-290 (hunk)", "src/lib/server/checks.ts:48-56 (hunk)", "src/lib/server/checks.ts:5-5 (ImportDeclaration)", "src/lib/server/checks.ts:58-102 (FunctionDeclaration recordCheck)", "src/lib/server/db/watch.schema.ts:6-34 (VariableDeclaration watch)", "src/lib/server/scheduler.ts:133-155 (FunctionDeclaration startScheduler)", "src/lib/server/scheduler.ts:4-4 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:106-106 (hunk)", "src/lib/server/shops/amazon/adapter.ts:107-118 (FunctionDeclaration requestFailure)", "src/lib/server/shops/amazon/adapter.ts:119-120 (hunk)", "src/lib/server/shops/amazon/adapter.ts:12-12 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:121-125 (TSTypeAliasDeclaration FetchedPage)", "src/lib/server/shops/amazon/adapter.ts:126-131 (hunk)", "src/lib/server/shops/amazon/adapter.ts:132-147 (FunctionDeclaration parsePage)", "src/lib/server/shops/amazon/adapter.ts:14-23 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:148-149 (hunk)", "src/lib/server/shops/amazon/adapter.ts:150-165 (FunctionDeclaration loadPage)", "src/lib/server/shops/amazon/adapter.ts:166-167 (hunk)", "src/lib/server/shops/amazon/adapter.ts:168-168 (TSTypeAliasDeclaration SlotClient)", "src/lib/server/shops/amazon/adapter.ts:169-170 (hunk)", "src/lib/server/shops/amazon/adapter.ts:171-171 (TSTypeAliasDeclaration Browser)", "src/lib/server/shops/amazon/adapter.ts:172-172 (hunk)", "src/lib/server/shops/amazon/adapter.ts:173-175 (FunctionDeclaration hasSlot)", "src/lib/server/shops/amazon/adapter.ts:176-180 (hunk)", "src/lib/server/shops/amazon/adapter.ts:181-183 (FunctionDeclaration usableBrowser)", "src/lib/server/shops/amazon/adapter.ts:184-185 (hunk)", "src/lib/server/shops/amazon/adapter.ts:186-191 (VariableDeclaration REFUSALS)", "src/lib/server/shops/amazon/adapter.ts:192-192 (hunk)", "src/lib/server/shops/amazon/adapter.ts:193-197 (FunctionDeclaration refusalFailure)", "src/lib/server/shops/amazon/adapter.ts:198-199 (hunk)", "src/lib/server/shops/amazon/adapter.ts:200-204 (FunctionDeclaration browserLoadFailure)", "src/lib/server/shops/amazon/adapter.ts:205-210 (hunk)", "src/lib/server/shops/amazon/adapter.ts:211-231 (FunctionDeclaration loadInBrowser)", "src/lib/server/shops/amazon/adapter.ts:232-232 (hunk)", "src/lib/server/shops/amazon/adapter.ts:24-24 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:25-25 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:250-250 (hunk)", "src/lib/server/shops/amazon/adapter.ts:251-257 (TSTypeAliasDeclaration ProductDeps)", "src/lib/server/shops/amazon/adapter.ts:258-258 (hunk)", "src/lib/server/shops/amazon/adapter.ts:259-296 (FunctionDeclaration checkProduct)", "src/lib/server/shops/amazon/adapter.ts:28-28 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:297-305 (hunk)", "src/lib/server/shops/amazon/adapter.ts:306-332 (FunctionDeclaration checkInBrowser)", "src/lib/server/shops/amazon/adapter.ts:333-334 (hunk)", "src/lib/server/shops/amazon/adapter.ts:335-362 (FunctionDeclaration readProduct)", "src/lib/server/shops/amazon/adapter.ts:364-369 (TSTypeAliasDeclaration AmazonAdapterOptions)", "src/lib/server/shops/amazon/adapter.ts:370-374 (hunk)", "src/lib/server/shops/amazon/adapter.ts:375-420 (FunctionDeclaration createAmazonAdapter)", "src/lib/server/shops/amazon/adapter.ts:40-40 (hunk)", "src/lib/server/shops/amazon/adapter.ts:41-41 (VariableDeclaration BROWSER_LOAD_TIMEOUT_MS)", "src/lib/server/shops/amazon/adapter.ts:42-42 (hunk)", "src/lib/server/shops/amazon/adapter.ts:43-43 (VariableDeclaration ROBOT_CHECK)", "src/lib/server/shops/amazon/adapter.ts:44-44 (hunk)", "src/lib/server/shops/amazon/adapter.ts:47-51 (hunk)", "src/lib/server/shops/amazon/adapter.ts:5-5 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:52-65 (FunctionDeclaration isAmazonUk)", "src/lib/server/shops/amazon/adapter.ts:6-11 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:72-76 (FunctionDeclaration landing)", "src/lib/server/shops/amazon/adapter.ts:92-95 (hunk)", "src/lib/server/shops/amazon/adapter.ts:96-104 (FunctionDeclaration fetchPage)", "src/lib/server/shops/amazon/browser-mode.ts:1-7 (hunk)", "src/lib/server/shops/amazon/browser-mode.ts:10-13 (TSTypeAliasDeclaration WallMemoryDeps)", "src/lib/server/shops/amazon/browser-mode.ts:14-14 (hunk)", "src/lib/server/shops/amazon/browser-mode.ts:15-20 (TSTypeAliasDeclaration WallMemory)", "src/lib/server/shops/amazon/browser-mode.ts:21-22 (hunk)", "src/lib/server/shops/amazon/browser-mode.ts:23-23 (VariableDeclaration defaultNow)", "src/lib/server/shops/amazon/browser-mode.ts:24-24 (hunk)", "src/lib/server/shops/amazon/browser-mode.ts:25-36 (FunctionDeclaration createWallMemory)", "src/lib/server/shops/amazon/browser-mode.ts:8-8 (VariableDeclaration BROWSER_FIRST_MS)", "src/lib/server/shops/amazon/browser-mode.ts:9-9 (hunk)", "src/lib/server/shops/amazon/classify.ts:33-35 (hunk)", "src/lib/server/shops/amazon/classify.ts:37-42 (FunctionDeclaration isBotWallRoot)", "src/lib/server/shops/amazon/classify.ts:45-47 (FunctionDeclaration isBotWall)", "src/lib/server/shops/amazon/classify.ts:87-87 (hunk)", "src/lib/server/shops/amazon/classify.ts:88-90 (FunctionDeclaration classifyProductPage)", "src/lib/server/shops/amazon/classify.ts:91-91 (hunk)", "src/lib/server/shops/amazon/classify.ts:96-121 (FunctionDeclaration classifyParsedPage)", "src/lib/server/shops/amazon/wall.ts:10-12 (FunctionDeclaration clickThroughUrl)", "src/lib/server/shops/amazon/wall.ts:13-13 (hunk)", "src/lib/server/shops/amazon/wall.ts:15-16 (hunk)", "src/lib/server/shops/amazon/wall.ts:18-32 (FunctionDeclaration clickThroughFrom)", "src/lib/server/shops/amazon/wall.ts:5-5 (ImportDeclaration)", "src/lib/server/shops/amazon/wall.ts:9-9 (hunk)", "src/lib/server/shops/http-client.ts:10-14 (hunk)", "src/lib/server/shops/http-client.ts:100-100 (hunk)", "src/lib/server/shops/http-client.ts:101-101 (VariableDeclaration defaultNow)", "src/lib/server/shops/http-client.ts:102-103 (hunk)", "src/lib/server/shops/http-client.ts:104-107 (FunctionDeclaration discard)", "src/lib/server/shops/http-client.ts:108-112 (hunk)", "src/lib/server/shops/http-client.ts:113-137 (FunctionDeclaration readCapped)", "src/lib/server/shops/http-client.ts:138-143 (hunk)", "src/lib/server/shops/http-client.ts:144-175 (FunctionDeclaration withDeadline)", "src/lib/server/shops/http-client.ts:16-16 (TSTypeAliasDeclaration ClientErrorKind)", "src/lib/server/shops/http-client.ts:176-177 (hunk)", "src/lib/server/shops/http-client.ts:178-198 (FunctionDeclaration nextHop)", "src/lib/server/shops/http-client.ts:200-334 (FunctionDeclaration createRateLimitedClient)", "src/lib/server/shops/http-client.ts:28-43 (TSTypeAliasDeclaration ClientRequestOptions)", "src/lib/server/shops/http-client.ts:45-51 (TSTypeAliasDeclaration ClientResponse)", "src/lib/server/shops/http-client.ts:5-8 (hunk)", "src/lib/server/shops/http-client.ts:53-59 (TSTypeAliasDeclaration SlotOptions)", "src/lib/server/shops/http-client.ts:60-61 (hunk)", "src/lib/server/shops/http-client.ts:62-62 (TSTypeAliasDeclaration SlotTask)", "src/lib/server/shops/http-client.ts:63-63 (hunk)", "src/lib/server/shops/http-client.ts:64-68 (TSTypeAliasDeclaration RateLimitedClient)", "src/lib/server/shops/http-client.ts:87-87 (hunk)", "src/lib/server/shops/http-client.ts:88-88 (VariableDeclaration MAX_PAGE_BYTES)", "src/lib/server/shops/http-client.ts:89-90 (hunk)", "src/lib/server/shops/http-client.ts:91-91 (VariableDeclaration MAX_REDIRECT_HOPS)", "src/lib/server/shops/http-client.ts:92-92 (hunk)", "src/lib/server/shops/http-client.ts:93-93 (VariableDeclaration REDIRECT_STATUSES)", "src/lib/server/shops/http-client.ts:94-94 (hunk)", "src/lib/server/shops/index.ts:35-39 (hunk)", "src/lib/server/shops/index.ts:4-4 (ImportDeclaration)", "src/lib/server/shops/index.ts:40-45 (FunctionDeclaration checkUrl)", "src/lib/server/shops/parse-guard.ts:1-10 (hunk)", "src/lib/server/shops/parse-guard.ts:11-11 (ImportDeclaration)", "src/lib/server/shops/parse-guard.ts:12-12 (ImportDeclaration)", "src/lib/server/shops/parse-guard.ts:13-13 (ImportDeclaration)", "src/lib/server/shops/parse-guard.ts:14-15 (hunk)", "src/lib/server/shops/parse-guard.ts:16-16 (VariableDeclaration PARSE_TIMEOUT_MS)", "src/lib/server/shops/parse-guard.ts:17-17 (hunk)", "src/lib/server/shops/parse-guard.ts:18-23 (TSTypeAliasDeclaration GuardOptions)", "src/lib/server/shops/parse-guard.ts:24-24 (hunk)", "src/lib/server/shops/parse-guard.ts:25-35 (ClassDeclaration PageTooLarge)", "src/lib/server/shops/parse-guard.ts:36-36 (hunk)", "src/lib/server/shops/parse-guard.ts:37-45 (ClassDeclaration ParseTimeout)", "src/lib/server/shops/parse-guard.ts:46-47 (hunk)", "src/lib/server/shops/parse-guard.ts:48-48 (VariableDeclaration RUN)", "src/lib/server/shops/parse-guard.ts:49-49 (hunk)", "src/lib/server/shops/parse-guard.ts:50-50 (TSTypeAliasDeclaration Outcome)", "src/lib/server/shops/parse-guard.ts:51-57 (hunk)", "src/lib/server/shops/parse-guard.ts:58-89 (FunctionDeclaration guardedParse)", "src/lib/server/shops/types.ts:11-21 (TSTypeAliasDeclaration ShopRequestOptions)", "src/lib/server/shops/types.ts:149-153 (TSTypeAliasDeclaration CheckDeps)", "src/lib/server/shops/types.ts:30-33 (TSTypeAliasDeclaration ShopSlotOptions)", "src/lib/server/shops/types.ts:34-34 (hunk)", "src/lib/server/shops/types.ts:35-49 (TSTypeAliasDeclaration ShopClient)", "src/lib/server/shops/types.ts:4-4 (ImportDeclaration)", "src/lib/server/shops/types.ts:51-51 (hunk)", "src/lib/server/shops/types.ts:52-52 (TSTypeAliasDeclaration ShopClientErrorKind)", "src/lib/server/shops/types.ts:53-53 (hunk)", "src/lib/server/shops/types.ts:54-59 (VariableDeclaration CLIENT_ERROR_KINDS)", "src/lib/server/shops/types.ts:62-68 (FunctionDeclaration clientErrorKind)", "src/lib/server/shops/types.ts:93-112 (VariableDeclaration ADAPTER_STAGES)"]
@@ -37,49 +37,49 @@
 [[criterion]]
   id = "c-1"
   status = "covered"
-  tests = ["src/lib/server/browser-fallback.spec.ts:210 'c-1: a walled scheduled check records the price the browser reads'", "src/lib/server/shops/amazon/adapter.spec.ts:1099 'wall, then the browser clears it'", "src/lib/server/shops/amazon/adapter.spec.ts:1113 'retries once'", "src/lib/server/checks.spec.ts:417 'a browser success is a normal check'", "e2e/desktop/browser-fallback.e2e.ts:335 'the live DOM classifies like the file'", "e2e/desktop/browser-fallback.e2e.ts:349 \"the wall's press lands on the product page\""]
+  tests = ["src/lib/server/browser-fallback.spec.ts:210 'c-1: a walled scheduled check records the price the browser reads'", "src/lib/server/shops/amazon/adapter.spec.ts:1145 'wall, then the browser clears it'", "src/lib/server/shops/amazon/adapter.spec.ts:1159 'retries once'", "src/lib/server/checks.spec.ts:417 'a browser success is a normal check'", "e2e/desktop/browser-fallback.e2e.ts:335 'the live DOM classifies like the file'", "e2e/desktop/browser-fallback.e2e.ts:349 \"the wall's press lands on the product page\""]
   notes = "Breaks if a plain wall does not lead to exactly one browser product load, or its page is not recorded as a normal price point with the failure cleared. The recorded wall and recorded product page are used throughout; the real browser reads the same price from the live DOM."
 
 [[criterion]]
   id = "c-2"
-  status = "weak"
-  tests = ["src/lib/server/shops/amazon/adapter.spec.ts:1463 'one press, the same as plain'", "src/lib/server/shops/amazon/adapter.spec.ts:1533 'a real captcha is never submitted'", "src/lib/server/shops/amazon/adapter.spec.ts:1546 'one press only'", "src/lib/server/browser-fallback.spec.ts:232 \"c-2: a real captcha in the browser is blocked at 'browser', and reported so\"", "src/desktop/report-event.spec.ts:399 'browser stage is tagged'", "src/desktop/report-log.spec.ts:246 'keeps the browser stage, now and after a restart'"]
-  notes = "The press, the single press and the 'browser' stage in rows, reports and diagnostics are pinned. Weak on 'nothing is submitted': wall.ts:24 (some -> every) survives. A captcha form with hidden fields and a text field but no <img> inside the form would then be submitted, and no test has one: synthetic-captcha.html also has an <img>, which wall.ts:21 refuses first, and the unit forms hold only one input each. The code is correct today."
+  status = "covered"
+  tests = ["src/lib/server/shops/amazon/adapter.spec.ts:1510 'one press, the same as plain'", "src/lib/server/shops/amazon/adapter.spec.ts:1580 'a real captcha is never submitted'", "src/lib/server/shops/amazon/adapter.spec.ts:1593 'one press only'", "src/lib/server/browser-fallback.spec.ts:232 \"c-2: a real captcha in the browser is blocked at 'browser', and reported so\"", "src/desktop/report-event.spec.ts:399 'browser stage is tagged'", "src/desktop/report-log.spec.ts:246 'keeps the browser stage, now and after a restart'", "src/lib/server/shops/amazon/wall.spec.ts:44 'refuses a form with one field to fill in among its hidden ones, image or not'"]
+  notes = "Was weak. Pinned now: the press, the single press, the 'browser' stage in rows, reports and diagnostics, and that a form with any visible field is never submitted, with or without an image (wall.ts:24 is killed)."
 
 [[criterion]]
   id = "c-3"
-  status = "weak"
-  tests = ["src/desktop/browser-fetcher.spec.ts:407 'never shown, never focused'", "src/desktop/browser-fetcher.spec.ts:475 'muted before it loads'", "src/desktop/browser-fetcher.spec.ts:567 'one page at a time'", "src/lib/server/shops/http-client.spec.ts:1064 'browser and fetch share the gap'", "src/lib/server/shops/amazon/adapter.spec.ts:1134 '60 s, then fetch_failed'", "e2e/desktop/browser-fallback.e2e.ts:441 'it makes no sound (c-3)'", "e2e/desktop/browser-fallback.e2e.ts:480 'never shown, never focused, one hidden window, nothing off the fixture origin (c-3)'"]
-  notes = "Hidden, unfocused, silent, the shared gap and the 60 s limit on the first load are pinned, also in real Electron on three OSes (focusable is not readable on Linux). Weak in two places: a reload after a press that times out or is refused is never tested (adapter.ts:327), and a dead load that ends late could clear the next load's turn, letting two pages load at once (browser-fetcher.ts:309)."
+  status = "covered"
+  tests = ["src/desktop/browser-fetcher.spec.ts:407 'never shown, never focused'", "src/desktop/browser-fetcher.spec.ts:476 'muted before it loads'", "src/desktop/browser-fetcher.spec.ts:568 'one page at a time'", "src/lib/server/shops/http-client.spec.ts:1094 'browser and fetch share the gap'", "src/lib/server/shops/amazon/adapter.spec.ts:1180 '60 s, then fetch_failed'", "e2e/desktop/browser-fallback.e2e.ts:441 'it makes no sound (c-3)'", "e2e/desktop/browser-fallback.e2e.ts:480 'never shown, never focused, one hidden window, nothing off the fixture origin (c-3)'", "src/desktop/browser-fetcher.spec.ts:712 'a late answer does not free the browser for a second page'", "src/lib/server/shops/amazon/adapter.spec.ts:1627 'a reload that fails after the press fails the check'"]
+  notes = "Was weak. Hidden, unfocused, silent, the shared gap and the 60 s limit are pinned, also in real Electron on three OSes (focusable is not readable on Linux). A reload that is refused or times out after the press now fails the check (adapter.ts:327), and a dead page's late answer can't free the browser for a second page (browser-fetcher.ts:309)."
 
 [[criterion]]
   id = "c-4"
   status = "covered"
   tests = ["src/desktop/browser-policy.spec.ts:226,255,267,278,289 (pages, hops, navigation)", "src/desktop/browser-policy.spec.ts:403 'no app pages'", "src/desktop/browser-policy.spec.ts:536 'every permission refused'", "src/desktop/browser-policy.spec.ts:552 'downloads are cancelled'", "src/desktop/browser-policy.spec.ts:558 'pop-ups are denied, whatever the target'", "src/desktop/main.spec.ts:1715 'app cookies stay out: the first load makes persist:shop-browser, never the default session'", "e2e/desktop/browser-fallback.e2e.ts:384 'a move to another origin is refused at every hop (c-4, c-6)'", "e2e/desktop/browser-fallback.e2e.ts:404 'pop-ups, downloads and permission requests are refused (c-4)'", "e2e/desktop/browser-fallback.e2e.ts:452 \"it cannot reach the app's origin or its cookies (c-4)\"", "e2e/desktop/browser-fallback.e2e.ts:507 'the fallback browser keeps its cookies across a relaunch (browser_cookies)'"]
-  notes = "Each refusal has its own unit test and its own assertion in real Electron (redirect, second hop, script navigation, pop-up, direct and linked download, camera, location, notifications). browser-policy.ts has no survivor left but one equivalent. The browser-fetcher.ts:249 survivors change how a refused hop is reported, not whether it is refused. The amazon.co.uk host list itself is proven in vitest only: in e2e the test origin replaces it (r-01)."
+  notes = "Each refusal has its own unit test and its own assertion in real Electron (redirect, second hop, script navigation, pop-up, direct and linked download, camera, location, notifications). How a refused hop is reported is pinned too (browser-fetcher.ts:249 is killed). The amazon.co.uk host list itself is proven in vitest only: in e2e the test origin replaces it (r-01)."
 
 [[criterion]]
   id = "c-5"
   status = "covered"
-  tests = ["src/lib/server/shops/amazon/adapter.spec.ts:1266 'no browser outside Electron'", "src/lib/server/shops/amazon/adapter.spec.ts:1284 'no bridge, no browser-first'", "src/lib/server/browser-fallback.spec.ts:273 \"c-5: with no bridge published the wall is blocked at 'wall', as before\"", "src/desktop/server.spec.ts:799 'browser bridge: none published when browser is %s'"]
+  tests = ["src/lib/server/shops/amazon/adapter.spec.ts:1312 'no browser outside Electron'", "src/lib/server/shops/amazon/adapter.spec.ts:1330 'no bridge, no browser-first'", "src/lib/server/browser-fallback.spec.ts:273 \"c-5: with no bridge published the wall is blocked at 'wall', as before\"", "src/desktop/server.spec.ts:799 'browser bridge: none published when browser is %s'"]
   notes = "Breaks if a wall without a published bridge makes any extra request, uses the slot, or is recorded as anything but blocked at 'wall'."
 
 [[criterion]]
   id = "c-6"
-  status = "weak"
-  tests = ["src/lib/server/shops/http-client.spec.ts:504 'stops reading at the cap'", "src/lib/server/shops/http-client.spec.ts:631 'decompressed cap'", "src/lib/server/shops/http-client.spec.ts:697 'every hop is checked'", "src/lib/server/shops/amazon/adapter.spec.ts:750 'per-hop: every product request checks each hop against amazon.co.uk over https'", "src/lib/server/shops/amazon/adapter.spec.ts:831 'the real client follows only the hops the adapter allows'", "src/lib/server/shops/amazon/adapter.spec.ts:1371 'the browser page is capped and guarded too'", "src/lib/server/shops/amazon/adapter.spec.ts:1622 'the press landing is capped and guarded'", "src/desktop/browser-fetcher.spec.ts:727 'refuses a page over the cap without copying it'", "e2e/desktop/browser-fallback.e2e.ts:473 'a page over 5 MB is refused (c-6)'"]
-  notes = "The host check per hop, the 5 MB cap and the parse limit are pinned on both paths; removing the cap or the limit from the browser path alone fails two tests. Weak on the edges: main's own re-check of the size (browser-fetcher.ts:181) has no test, a hop with a password but no user name passes unnoticed (adapter.ts:60), and a parse that throws anything but a timeout could be reported as 'took too long' (adapter.ts:142). The plain parse-limit test is also flaky (see FLAG)."
+  status = "covered"
+  tests = ["src/lib/server/shops/http-client.spec.ts:504 'stops reading at the cap'", "src/lib/server/shops/http-client.spec.ts:631 'decompressed cap'", "src/lib/server/shops/http-client.spec.ts:697 'every hop is checked'", "src/lib/server/shops/amazon/adapter.spec.ts:769 'per-hop: every product request checks each hop against amazon.co.uk over https'", "src/lib/server/shops/amazon/adapter.spec.ts:851 'the real client follows only the hops the adapter allows'", "src/lib/server/shops/amazon/adapter.spec.ts:1417 'the browser page is capped and guarded too'", "src/lib/server/shops/amazon/adapter.spec.ts:1696 'the press landing is capped and guarded'", "src/desktop/browser-fetcher.spec.ts:792 'refuses a page over the cap without copying it'", "e2e/desktop/browser-fallback.e2e.ts:473 'a page over 5 MB is refused (c-6)'", "src/desktop/browser-fetcher.spec.ts:807 'refuses html over the cap even when the read hands it over'", "src/lib/server/shops/amazon/adapter.spec.ts:928 'parse timeout: a page that outruns the guard is parse_failed at parse'", "src/lib/server/shops/amazon/adapter.spec.ts:954 'a parse error that is not the timeout passes through'"]
+  notes = "Was weak. The host check per hop, the 5 MB cap and the parse limit are pinned on both paths, now with main's own size re-check, a hop with a password only, and a parse error that is not the timeout. By hand at 2163259: dropping the parse guard from the plain path, from the browser path, or its limit altogether fails 2, 2 and 3 tests."
 
 [[criterion]]
   id = "c-7"
   status = "covered"
-  tests = ["src/lib/server/checks.spec.ts:668 'attempt first'", "src/lib/server/checks.spec.ts:689 'a hung check is not fetched again at launch'", "src/lib/server/checks.spec.ts:696 'a hung check shows as failed'", "src/lib/server/browser-fallback.spec.ts:386 'c-7: a check dropped mid-load is one failed check after a restart, not fetched again'", "src/lib/server/browser-fallback.spec.ts:422 'scheduler claims first: no fetch without a claim, or of a watch Check now holds'", "src/hooks.server.spec.ts:349 'init settles a check the last run left unfinished'", "src/lib/server/shops/http-client.spec.ts:1274 'a clock set forward does not shorten the gap'"]
-  notes = "By hand: dropping the claim mark from either path, the scheduler's claim or the launch settle, or putting the gap on Date.now, each fails tests. The crash is simulated by dropping the promise, not by killing the process. checks.ts:238 leaves only the message wording unpinned."
+  tests = ["src/lib/server/checks.spec.ts:668 'attempt first'", "src/lib/server/checks.spec.ts:689 'a hung check is not fetched again at launch'", "src/lib/server/checks.spec.ts:696 'a hung check shows as failed'", "src/lib/server/browser-fallback.spec.ts:386 'c-7: a check dropped mid-load is one failed check after a restart, not fetched again'", "src/lib/server/browser-fallback.spec.ts:422 'scheduler claims first: no fetch without a claim, or of a watch Check now holds'", "src/hooks.server.spec.ts:349 'init settles a check the last run left unfinished'", "src/lib/server/shops/http-client.spec.ts:1304 'a clock set forward does not shorten the gap'", "src/lib/server/checks.spec.ts:722 'a hung check says it did not finish'"]
+  notes = "By hand (2af54f7, code unchanged since): dropping the claim mark from either path, the scheduler's claim or the launch settle, or putting the gap on Date.now, each fails tests. The crash is simulated by dropping the promise, not by killing the process. The failure's message is pinned as a literal."
 
 [[criterion]]
   id = "c-8"
   status = "covered"
-  tests = ["src/lib/server/browser-fallback.spec.ts:300 'c-8 queue: a scheduler pass, a Check now and an add take turns in the one browser'", "src/lib/server/browser-fallback.spec.ts:364 'c-8 quit: a load the quit stops ends as a failed check with no price'", "src/lib/server/shops/amazon/adapter.spec.ts:1311 'one check holds the browser'", "src/desktop/lifecycle.spec.ts:946 'quit during a load reaches exit(0) before SCHEDULER_DRAIN_MS (c-8)'", "src/desktop/lifecycle.spec.ts:1096 'update quit stops the browser before the hand-over'", "e2e/desktop/browser-fallback.e2e.ts:539 'quitting during a load that never ends stops it and still quits in time (c-8)'"]
+  tests = ["src/lib/server/browser-fallback.spec.ts:300 'c-8 queue: a scheduler pass, a Check now and an add take turns in the one browser'", "src/lib/server/browser-fallback.spec.ts:364 'c-8 quit: a load the quit stops ends as a failed check with no price'", "src/lib/server/shops/amazon/adapter.spec.ts:1357 'one check holds the browser'", "src/desktop/lifecycle.spec.ts:958 'quit during a load reaches exit(0) before SCHEDULER_DRAIN_MS (c-8)'", "src/desktop/lifecycle.spec.ts:1108 'update quit stops the browser before the hand-over'", "e2e/desktop/browser-fallback.e2e.ts:539 'quitting during a load that never ends stops it and still quits in time (c-8)'", "src/desktop/lifecycle.spec.ts:889 'a browser that stops in time logs nothing'"]
   notes = "By hand: removing the lane, stopping the browser after the scheduler, or not wiring stopBrowser each fails tests. The e2e quits real Electron mid-load but with no check running (scheduler off); the failed row for that load is proven in vitest. The update path is vitest only."
 
 [[finding]]
@@ -105,130 +105,6 @@
 [[finding]]
   severity = "FLAG"
   text = "stryker did not measure src/desktop/testing/shop-server.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/main.ts:356:10 (ObjectLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/main.ts:206:2 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/checks.ts:238:35 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/shops/amazon/wall.ts:29:54 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/shops/amazon/wall.ts:29:89 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/shops/amazon/wall.ts:24:6 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/lifecycle.ts:252:43 (ArrowFunction)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/lifecycle.ts:252:49 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:181:80 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:336:17 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:342:18 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:168:16 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:181:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:181:39 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:211:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:211:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:211:7 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:235:39 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:235:56 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:249:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:249:8 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:249:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:249:8 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:249:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:249:84 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:297:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/browser-fetcher.ts:309:9 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/shops/amazon/adapter.ts:60:4 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/shops/amazon/adapter.ts:142:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/shops/amazon/adapter.ts:327:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/shops/http-client.ts:245:9 (ConditionalExpression)"
 
 [[finding]]
   severity = "NOTE"
@@ -371,36 +247,24 @@
   text = "skipped src/lib/server/shops/types.spec.ts: test file"
 
 [[finding]]
-  severity = "FLAG"
-  text = "Flaky test: adapter.spec.ts:926, 'parse timeout: a page that outruns the guard is parse_failed at parse', failed in 1 of 4 full local vitest runs at 2af54f7; the other three passed 4726/4726, and it passed on all three OSes in PR CI. It reads an ordinary page under the 10 ms guard meant for the pathological one and got ok: false, most likely because that parse took over 10 ms on a busy machine. Smallest fix: read the ordinary page with a separate adapter on the default limit, or raise the limit; adapter.spec.ts:1391 and :1643 parse the wall page under the same 10 ms."
+  severity = "NOTE"
+  text = "Verdict: every criterion is covered, no in-scope survivor is without a disposition, no leg has an error and nothing is BLOCKING. It is partial, not pass, only because of the six seeded 'did not measure' FLAGs. All six files are test code (e2e specs, their launch helpers, a fake shop server), which vitest never runs, so no added test can clear them; dross hands them to Stryker because it knows only *.spec.*, *.test.* and __tests__ as test files."
 
 [[finding]]
   severity = "NOTE"
-  text = "The 31 blocking mutants are 16 missing assertions, all in tests; no wrong behaviour was seen in the product code. Hand-spliced into a git-archive copy of 2af54f7, a mutant for each of these passed all 2291 tests in src/desktop, hooks.server.spec and src/lib/server, except wall.ts:29, main.ts:206, browser-fetcher.ts:181 and :342, which rest on the Stryker run. Smallest tests: wall.ts:24 a form with a hidden and a text input and no img; wall.ts:29 hidden inputs without a name or a value; adapter.ts:327 a press landing elsewhere, then a refused or timed-out reload; adapter.ts:142 guard { timeoutMs: 0 }, whose range error must not become 'took too long'; adapter.ts:60 the hop https://:pw@www.amazon.co.uk/; browser-fetcher.ts:309 page 1 answers after it crashed while load 2 runs, then load 3 must still be refused; :211/:235 a late render-process-gone from window 1 while load 2 runs."
+  text = "Mutation method: the ranges, shims and --concurrency 7 of the 2af54f7 run (306 ranges in 19 production .ts files, 1379 mutants), run directly in 4m33s and read with --reuse-report. No production file changed since, and the mutant set is identical. The leg's ranges list still names the six test files; they were not instrumented. 6 mutants timed out and 3 errored; those are neither killed nor survived."
 
 [[finding]]
   severity = "NOTE"
-  text = "Smallest tests, continued: browser-fetcher.ts:249 a redirect while no load runs must not throw, and a load that fails after an allowed redirect must reject instead of giving off_site; :336/:342 the read script rejects, with and without an abort; :181 the read hands back html over the cap (:181:39, 'utf8', is equivalent but shares its line and operator with the untested refusal, so it can only be accepted once that is killed); :297 an abort after the page destroyed itself must not call stop(); :168 add spellcheck: false to 'locked webPreferences'; lifecycle.ts:252 a browser that stops in time logs nothing; checks.ts:238 the message text as a literal; main.ts:206/:356 the startup dialog's text in the two refused-origin tests; http-client.ts:245 a chain through a host last used long ago, then one used just now."
+  text = "Against the 2af54f7 run 31 mutants went from survived to killed: 29 of its 31 blocking ones, and two already accepted (browser-fetcher.ts:331, :343). None went the other way. The two left were accepted as equivalent: browser-fetcher.ts:181:39 ('utf8' to '') and :211:7 (false arm: a kept reference is to a destroyed window, which every reader skips). 100 survivors in scope, all accepted, 9 of them not covered."
 
 [[finding]]
   severity = "NOTE"
-  text = "Mutation method: installed dross 7278d645 still hands e2e/** and shop-server.ts to the leg, and plain `dross verify` still failed in Stryker, so dross's own leg ranges, kept to the 19 production .ts files, were run directly (306 ranges, 1379 mutants, 4m31s, --concurrency 7) and read with --reuse-report. The leg's ranges list still names the six e2e and test-server files; they were not instrumented. Shims lived outside the repo: a chdir stand-in for worker threads, and source-text reads served from the clean tree. 6 mutants timed out and 3 errored; those are neither killed nor survived."
+  text = "Tests at 2163259: dross test passed 3 of 3 full runs, 4743 of 4743 each; lint and check clean. The flaky parse-timeout test of the last verify now uses the 10 ms limit only for the page meant to outrun it."
 
 [[finding]]
   severity = "NOTE"
-  text = "Survivors: 131 in scope (15 not covered). 35 were already accepted; 65 were accepted in this run, each (file, line, operator) with its own reason: equivalent, unreachable from this app, text or a cause nobody reads, or a static-mutant artefact shown killed by hand (main.ts:352, :353, :421). None routed. Two stale adapter.ts acceptances were retired; :162 replaces them. 31 stay blocking."
-
-[[finding]]
-  severity = "NOTE"
-  text = "Beyond Stryker, 18 hand mutations of the wiring were all killed: session and page policy, mute, slot gap, Date.now for the gap and the 24 h, a browser wall restarting the 24 h, both claims, the scheduler's claim, the launch settle, stopBrowser and its order, the app-origin check, the browser page's cap, its time limit and its final URL, and the lane."
-
-[[finding]]
-  severity = "NOTE"
-  text = "Decision browser_after_wall: 24 h exactly, armed only by a plain wall with a browser, not moved by a browser wall, in memory only and on a monotonic clock (adapter.spec.ts:1222, :1237, :1257, :1284; browser-mode.spec.ts). browser_cookies: browser-fetcher.spec.ts:387 and the relaunch e2e."
-
-[[finding]]
-  severity = "NOTE"
-  text = "CI at 2af54f7, PR run 51288708152, all jobs green. Vitest: Linux 4725 passed and 1 skipped, macOS 4726, Windows 4683 and 43 skipped. Web e2e 192 passed on each. Desktop e2e 70 of 70 passed on each, none skipped; its reporter prints no titles, and --list shows the 70 include all 12 in browser-fallback.e2e.ts. Packaged: Linux 22 passed and 2 skipped, macOS 16 and 8, Windows 20 and 4; 'no fallback at launch' passed on all three. Lint and check were clean locally."
+  text = "CI has not seen the amend: the branch is ahead of PR 20, whose last run (51288708152, at 2af54f7) was green on all three OSes, desktop and packaged e2e included. Only spec files changed since, so that e2e result still stands for the product code; the 7 changed specs have run on macOS only."
 
 [[finding]]
   severity = "NOTE"
@@ -408,4 +272,4 @@
 
 [[finding]]
   severity = "NOTE"
-  text = "Solo review: 24 reviewed tasks passed; 1 BLOCKING finding (t-18) was fixed in its fix round, and 12 FLAGs were left as non-blocking (changes.json reviews). t-2 has no code and no review. No task failed."
+  text = "Solo review: 27 reviewed tasks passed; 1 BLOCKING finding (t-18) was fixed in its fix round, and 13 FLAGs were left as non-blocking (changes.json reviews). The one new FLAG (t-28): main.spec.ts:1832 would still pass if the startup dialog put 'Error: ' before the refusal text. t-2 has no code and no review. No task failed."

@@ -10470,3 +10470,21 @@
   line = 65
   accepted_in = "08-browser-fallback"
   reason = "Equivalent for every error thrown here: Object.hasOwn turns a non-string kind into text, and no error in the app or Node has a non-string kind spelling one of the four names."
+
+[[accepted]]
+  key = "010a58d99049373e"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "StringLiteral"
+  text = "if (Buffer.byteLength(result.html, 'utf8') > MAX_PAGE_BYTES) return refusal('too_large');"
+  line = 181
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: Buffer.byteLength counts UTF-8 when its encoding is empty. The other literal on this line, 'too_large', is killed by 'refuses html over the cap even when the read hands it over'."
+
+[[accepted]]
+  key = "f293bce55bfe8456"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "ConditionalExpression"
+  text = "if (window === target) window = null;"
+  line = 211
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent for the false arm, the only one that survives: discard() destroys the target on the next line, so a kept reference is a destroyed window, which liveWindow() replaces and shutdown() skips. The true arm is killed by 'a late crash neither ends the next load nor drops its window'."

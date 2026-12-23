@@ -1,6 +1,6 @@
 {
   "phase": "08-browser-fallback",
-  "generated_at": "2026-12-23T09:05:44.403902Z",
+  "generated_at": "2026-12-23T13:30:59.197087Z",
   "languages": [
     {
       "name": "typescript",
@@ -34,358 +34,12 @@
       ],
       "mutation": {
         "Tool": "stryker",
-        "Killed": 1239,
-        "Survived": 131,
+        "Killed": 1270,
+        "Survived": 100,
         "Timeout": 6,
         "Errors": 3,
-        "Score": 0.9004360465116279,
+        "Score": 0.9229651162790697,
         "Surviving": [
-          {
-            "File": "src/lib/server/shops/types.ts",
-            "Line": 65,
-            "Column": 9,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "1b6c0904f9b7fa46",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent for every error thrown here: Object.hasOwn turns a non-string kind into text, and no error in the app or Node has a non-string kind spelling one of the four names."
-          },
-          {
-            "File": "src/lib/server/shops/types.ts",
-            "Line": 56,
-            "Column": 11,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "be5895868e915949",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
-          },
-          {
-            "File": "src/lib/server/shops/types.ts",
-            "Line": 57,
-            "Column": 13,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "906db9c8eb457b42",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
-          },
-          {
-            "File": "src/lib/server/shops/types.ts",
-            "Line": 55,
-            "Column": 11,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "6ac447d9f29d48bf",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
-          },
-          {
-            "File": "src/lib/server/shops/types.ts",
-            "Line": 58,
-            "Column": 20,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "f9aafd57c4ec2eec",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 727,
-            "Column": 55,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "inherited",
-            "Key": "55b0bb07417a3f2f",
-            "Lifecycle": "accepted",
-            "Note": "main.spec mocks runDesktop, so loadKey never runs there. Both mutants hand-spliced and run against the desktop e2e: 'first launch on an empty userData' and 'v0.1.5 key migrates' fail."
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 752,
-            "Column": 57,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "c00bfed421f9f3b8",
-            "Lifecycle": "accepted",
-            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 753,
-            "Column": 20,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "cd97e3421f5dfc9e",
-            "Lifecycle": "accepted",
-            "Note": "harmless: log wording only on a close failure; the line carries only the type and a safe code"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 814,
-            "Column": 22,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "inherited",
-            "Key": "9a9e3e87cc3dae26",
-            "Lifecycle": "accepted",
-            "Note": "unreachable: showStartupDialog throws only if Electron's showErrorBox throws inside showStartupError's fallback; exit(1) still follows"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 815,
-            "Column": 18,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "NotCovered": true,
-            "Origin": "inherited",
-            "Key": "73ccc71947ffcaf5",
-            "Lifecycle": "accepted",
-            "Note": "unreachable: as for line 691, and log wording only"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 356,
-            "Column": 10,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "97a749ccbef05e4e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 446,
-            "Column": 53,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "9fe84699ddea7355",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: an AbortSignal fires abort once, and a second resolve() of the gate's promise does nothing."
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 446,
-            "Column": 61,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "30253cb593326f8b",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: an AbortSignal fires abort once, and a second resolve() of the gate's promise does nothing."
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 787,
-            "Column": 16,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "inherited",
-            "Key": "cf6b9708a65ff2a9",
-            "Lifecycle": "accepted",
-            "Note": "e2e-only: vitest mocks runDesktop, and isPackaged is false there, so updater is null. Dropping updates stops Restart and Quit from installing, which the packaged e2e 'quit installs in place', 'restart through the predecessor wait' and 'relaunch after exit' would fail on (green in run 44329632272)."
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 759,
-            "Column": 16,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "Origin": "in-hunk",
-            "Key": "e7b7d507731269ca",
-            "Lifecycle": "accepted",
-            "Note": "killed outside vitest: the packaged launcher waits for this line (LISTENING, e2e/packaged/launch-packaged.ts:124); packaged smoke green on Linux, macOS, Windows in CI 48893641185"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 769,
-            "Column": 4,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "inherited",
-            "Key": "b1c647371d20d899",
-            "Lifecycle": "accepted",
-            "Note": "killed outside vitest: createTray calls new deps.Tray (tray.ts:95), which throws with {} and fails startup; desktop and packaged e2e green on all three OSes in CI 48893641185 (main.spec mocks tray.ts)"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 770,
-            "Column": 4,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "inherited",
-            "Key": "e46232e951e6e208",
-            "Lifecycle": "accepted",
-            "Note": "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 797,
-            "Column": 25,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "inherited",
-            "Key": "6983b89366303ef6",
-            "Lifecycle": "accepted",
-            "Note": "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 798,
-            "Column": 13,
-            "Op": "ArrowFunction",
-            "Snippet": "() =\u003e undefined",
-            "Origin": "inherited",
-            "Key": "ee2db73200b68f6b",
-            "Lifecycle": "accepted",
-            "Note": "harmless: nothing in src or e2e reads the published updater handle's status (only updater.spec reads the handle it publishes itself; harness.e2e checks it is absent unpackaged)"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 800,
-            "Column": 15,
-            "Op": "ArrowFunction",
-            "Snippet": "() =\u003e undefined",
-            "Origin": "inherited",
-            "Key": "24d98b467f3607b4",
-            "Lifecycle": "accepted",
-            "Note": "harmless: as for line 675, for checkNow"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 793,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "928fc74e03381ec0",
-            "Lifecycle": "accepted",
-            "Note": "harmless: on 'failed' and 'second-instance' restartToUpdate is still null (createTray never ran), so only the app menu is installed in a process that is already exiting"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 795,
-            "Column": 7,
-            "Op": "LogicalOperator",
-            "Snippet": "app.isPackaged || updater",
-            "Origin": "inherited",
-            "Key": "1e55f70f4864b9f8",
-            "Lifecycle": "accepted",
-            "Note": "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 352,
-            "Column": 53,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "21c85cc0b94a1119",
-            "Lifecycle": "accepted",
-            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 353,
-            "Column": 6,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "b89f213c5a6b250b",
-            "Lifecycle": "accepted",
-            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 421,
-            "Column": 3,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "64a2cf78a70723af",
-            "Lifecycle": "accepted",
-            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 421,
-            "Column": 3,
-            "Op": "EqualityOperator",
-            "Snippet": "browserTestOrigin.origin !== null",
-            "Origin": "in-hunk",
-            "Key": "527cd6298de21e48",
-            "Lifecycle": "accepted",
-            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 206,
-            "Column": 2,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "832230a5253668ca",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 727,
-            "Column": 11,
-            "Op": "ArrowFunction",
-            "Snippet": "() =\u003e undefined",
-            "Origin": "inherited",
-            "Key": "2632d79d82780b5f",
-            "Lifecycle": "accepted",
-            "Note": "main.spec mocks runDesktop, so loadKey never runs there. Both mutants hand-spliced and run against the desktop e2e: 'first launch on an empty userData' and 'v0.1.5 key migrates' fail."
-          },
-          {
-            "File": "src/desktop/browser-policy.ts",
-            "Line": 167,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "425240ee0ac6debf",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: with no hook the call throws a TypeError inside the try right below, whose catch ignores it; the request has already been answered."
-          },
-          {
-            "File": "src/lib/server/browser-bridge.ts",
-            "Line": 9,
-            "Column": 29,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "c278c39eab6775d8",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: only this module's copies read the lane key, all through the same constant, and nothing else in the app registers Symbol.for('')."
-          },
-          {
-            "File": "src/lib/server/checks.ts",
-            "Line": 238,
-            "Column": 35,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "60871bd3ec791932",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
           {
             "File": "src/lib/server/shops/amazon/wall.ts",
             "Line": 26,
@@ -399,41 +53,6 @@
             "Note": "Unreachable: the form was selected by form[action*=validateCaptcha], so it always has an action."
           },
           {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 29,
-            "Column": 54,
-            "Op": "StringLiteral",
-            "Snippet": "\"Stryker was here!\"",
-            "NotCovered": true,
-            "Origin": "inherited",
-            "Key": "fb29bbb41f35d0c9",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 29,
-            "Column": 89,
-            "Op": "StringLiteral",
-            "Snippet": "\"Stryker was here!\"",
-            "NotCovered": true,
-            "Origin": "inherited",
-            "Key": "fb29bbb41f35d0c9",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 24,
-            "Column": 6,
-            "Op": "MethodExpression",
-            "Snippet": "inputs.every(input =\u003e input.getAttribute('type') !== 'hidden')",
-            "Origin": "inherited",
-            "Key": "0789567cf4e2981d",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
             "File": "src/desktop/lifecycle.ts",
             "Line": 405,
             "Column": 18,
@@ -443,28 +62,6 @@
             "Key": "ee9f78fd9325fcf7",
             "Lifecycle": "accepted",
             "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 252,
-            "Column": 43,
-            "Op": "ArrowFunction",
-            "Snippet": "() =\u003e undefined",
-            "Origin": "in-hunk",
-            "Key": "600e9a93afa2e4a2",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 252,
-            "Column": 49,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "3fa4b7df2306aee1",
-            "Lifecycle": "in-diff",
-            "Note": ""
           },
           {
             "File": "src/desktop/lifecycle.ts",
@@ -490,17 +87,6 @@
           },
           {
             "File": "src/desktop/lifecycle.ts",
-            "Line": 439,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "8ba99e97c5cab0f8",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: without a stopBrowser the step calls deps.stopBrowser?.(), which does nothing and settles at once."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
             "Line": 424,
             "Column": 7,
             "Op": "LogicalOperator",
@@ -520,6 +106,17 @@
             "Key": "bc96a77e858aabdd",
             "Lifecycle": "accepted",
             "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 439,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "8ba99e97c5cab0f8",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: without a stopBrowser the step calls deps.stopBrowser?.(), which does nothing and settles at once."
           },
           {
             "File": "src/desktop/lifecycle.ts",
@@ -632,137 +229,15 @@
             "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
           },
           {
-            "File": "src/lib/server/db/watch.schema.ts",
+            "File": "src/lib/server/shops/amazon/browser-mode.ts",
             "Line": 33,
-            "Column": 13,
-            "Op": "ArrayDeclaration",
-            "Snippet": "[]",
-            "Origin": "inherited",
-            "Key": "0d8a04c7cc98d915",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent at runtime: drizzle index declarations only feed drizzle-kit generate. The unique index in the database comes from the committed migration SQL."
-          },
-          {
-            "File": "src/lib/server/db/watch.schema.ts",
-            "Line": 33,
-            "Column": 26,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "9fa896a0cdd8b0ab",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent at runtime: drizzle index names only feed drizzle-kit generate. The unique index in the database comes from the committed migration SQL."
-          },
-          {
-            "File": "src/lib/server/db/watch.schema.ts",
-            "Line": 9,
-            "Column": 12,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "04ecbe501faab5a6",
-            "Lifecycle": "accepted",
-            "Note": "drizzle column names, references() targets and onDelete options only feed drizzle-kit generate; runtime DDL and FKs come from the committed migration SQL (0009/0010/0011, pinned by migrate.spec 'install-owned schema'/'schema matches snapshot' and channel.schema.spec cascade tests), and an empty column name falls back to the property key, which equals the column name here"
-          },
-          {
-            "File": "src/lib/server/db/watch.schema.ts",
-            "Line": 11,
-            "Column": 14,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "29693a04c43754d4",
-            "Lifecycle": "accepted",
-            "Note": "drizzle column names, references() targets and onDelete options only feed drizzle-kit generate; runtime DDL and FKs come from the committed migration SQL (0009/0010/0011, pinned by migrate.spec 'install-owned schema'/'schema matches snapshot' and channel.schema.spec cascade tests), and an empty column name falls back to the property key, which equals the column name here"
-          },
-          {
-            "File": "src/lib/server/db/watch.schema.ts",
-            "Line": 17,
-            "Column": 15,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "bd47c67261a447ff",
-            "Lifecycle": "accepted",
-            "Note": "drizzle column names, references() targets and onDelete options only feed drizzle-kit generate; runtime DDL and FKs come from the committed migration SQL (0009/0010/0011, pinned by migrate.spec 'install-owned schema'/'schema matches snapshot' and channel.schema.spec cascade tests), and an empty column name falls back to the property key, which equals the column name here"
-          },
-          {
-            "File": "src/lib/server/shops/parse-guard.ts",
-            "Line": 30,
-            "Column": 9,
-            "Op": "StringLiteral",
-            "Snippet": "``",
+            "Column": 11,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
             "Origin": "in-hunk",
-            "Key": "4818c4d3dc9fca16",
+            "Key": "e7e2659074bbe483",
             "Lifecycle": "accepted",
-            "Note": "Unread text: the adapter, the only caller, tells these errors apart by instanceof and reports its own fixed message."
-          },
-          {
-            "File": "src/lib/server/shops/parse-guard.ts",
-            "Line": 31,
-            "Column": 15,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "395640c91875ac84",
-            "Lifecycle": "accepted",
-            "Note": "Unread name: the adapter, the only caller, tells these errors apart by instanceof and never prints them."
-          },
-          {
-            "File": "src/lib/server/shops/parse-guard.ts",
-            "Line": 41,
-            "Column": 9,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "Origin": "in-hunk",
-            "Key": "ad33c9826c8ee137",
-            "Lifecycle": "accepted",
-            "Note": "Unread text: the adapter, the only caller, tells these errors apart by instanceof and reports its own fixed message."
-          },
-          {
-            "File": "src/lib/server/shops/parse-guard.ts",
-            "Line": 42,
-            "Column": 15,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "765f99de401b97f0",
-            "Lifecycle": "accepted",
-            "Note": "Unread name: the adapter, the only caller, tells these errors apart by instanceof and never prints them."
-          },
-          {
-            "File": "src/lib/server/shops/parse-guard.ts",
-            "Line": 82,
-            "Column": 38,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "0814be4121bae71e",
-            "Lifecycle": "accepted",
-            "Note": "Unread cause: the adapter, the only caller, reports a fixed message for a ParseTimeout and drops the error."
-          },
-          {
-            "File": "src/lib/server/shops/parse-guard.ts",
-            "Line": 63,
-            "Column": 40,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "31b52eb8b205e663",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: Buffer.byteLength counts UTF-8 when its encoding is empty."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 181,
-            "Column": 80,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "010a58d99049373e",
-            "Lifecycle": "in-diff",
-            "Note": ""
+            "Note": "Equivalent: with no wall yet now() - undefined is NaN, and NaN \u003c 24 h is false."
           },
           {
             "File": "src/desktop/browser-fetcher.ts",
@@ -790,42 +265,6 @@
           },
           {
             "File": "src/desktop/browser-fetcher.ts",
-            "Line": 336,
-            "Column": 17,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "edccce0fa75cf91a",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 342,
-            "Column": 18,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "85c443eb543248d7",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 343,
-            "Column": 20,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "f73bd9d05933d482",
-            "Lifecycle": "accepted",
-            "Note": "Unread text: the adapter reports any rejected load as its own fixed 'browser page load failed' and drops this error unlogged. The missing rejection itself is the :336 finding."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
             "Line": 100,
             "Column": 10,
             "Op": "Regex",
@@ -849,17 +288,6 @@
           {
             "File": "src/desktop/browser-fetcher.ts",
             "Line": 101,
-            "Column": 22,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "2a6d7f185d4d107e",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent for every user agent Electron builds: an empty token needs leading or trailing whitespace, which its default user agent never has, and join would only re-add it."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 101,
             "Column": 32,
             "Op": "StringLiteral",
             "Snippet": "\"Stryker was here!\"",
@@ -867,6 +295,17 @@
             "Key": "0e37903f83872d7d",
             "Lifecycle": "accepted",
             "Note": "Equivalent for every user agent Electron builds: it has no empty token (no leading or trailing whitespace), so what the empty-token test compares with never matters."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 101,
+            "Column": 22,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "2a6d7f185d4d107e",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent for every user agent Electron builds: an empty token needs leading or trailing whitespace, which its default user agent never has, and join would only re-add it."
           },
           {
             "File": "src/desktop/browser-fetcher.ts",
@@ -889,17 +328,6 @@
             "Key": "7125e79c698530b5",
             "Lifecycle": "accepted",
             "Note": "Equivalent: a token holds no whitespace, so the $ after \\S* changes nothing; without the ^ only a token ending in another name + Electron/\u003cversion\u003e differs, and Electron's default user agent has none (the app's own token is removed by the exact match)."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 168,
-            "Column": 16,
-            "Op": "BooleanLiteral",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "a1b651c2d30f3380",
-            "Lifecycle": "in-diff",
-            "Note": ""
           },
           {
             "File": "src/desktop/browser-fetcher.ts",
@@ -1003,35 +431,13 @@
           {
             "File": "src/desktop/browser-fetcher.ts",
             "Line": 181,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "fcd80b6cc8aa901b",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 181,
             "Column": 39,
             "Op": "StringLiteral",
             "Snippet": "\"\"",
             "Origin": "in-hunk",
             "Key": "010a58d99049373e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 211,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "f293bce55bfe8456",
-            "Lifecycle": "in-diff",
-            "Note": ""
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: Buffer.byteLength counts UTF-8 when its encoding is empty. The other literal on this line, 'too_large', is killed by 'refuses html over the cap even when the read hands it over'."
           },
           {
             "File": "src/desktop/browser-fetcher.ts",
@@ -1041,19 +447,8 @@
             "Snippet": "false",
             "Origin": "in-hunk",
             "Key": "f293bce55bfe8456",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 211,
-            "Column": 7,
-            "Op": "EqualityOperator",
-            "Snippet": "window !== target",
-            "Origin": "in-hunk",
-            "Key": "b27d989b121dbedc",
-            "Lifecycle": "in-diff",
-            "Note": ""
+            "Lifecycle": "accepted",
+            "Note": "Equivalent for the false arm, the only one that survives: discard() destroys the target on the next line, so a kept reference is a destroyed window, which liveWindow() replaces and shutdown() skips. The true arm is killed by 'a late crash neither ends the next load nor drops its window'."
           },
           {
             "File": "src/desktop/browser-fetcher.ts",
@@ -1068,94 +463,6 @@
           },
           {
             "File": "src/desktop/browser-fetcher.ts",
-            "Line": 235,
-            "Column": 39,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "56b5d4e2f870800e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 235,
-            "Column": 56,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "56b5d4e2f870800e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 249,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "9e5e20100780d52d",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 249,
-            "Column": 8,
-            "Op": "LogicalOperator",
-            "Snippet": "current !== null \u0026\u0026 event.isMainFrame || !policy.allowNavigation(event.url, true)",
-            "Origin": "in-hunk",
-            "Key": "2fbf409feec2d8d2",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 249,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "9e5e20100780d52d",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 249,
-            "Column": 8,
-            "Op": "LogicalOperator",
-            "Snippet": "current !== null || event.isMainFrame",
-            "Origin": "in-hunk",
-            "Key": "2fbf409feec2d8d2",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 249,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "9e5e20100780d52d",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 249,
-            "Column": 84,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "bee423af30f07f57",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
             "Line": 289,
             "Column": 8,
             "Op": "ConditionalExpression",
@@ -1164,28 +471,6 @@
             "Key": "423751faff157c0e",
             "Lifecycle": "accepted",
             "Note": "Equivalent: settle() removes this abort listener in the same step that clears turn, so onAbort never runs for a turn that has ended."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 297,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "8161abdd60b96e39",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 309,
-            "Column": 9,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "f103bdaf5a684ae2",
-            "Lifecycle": "in-diff",
-            "Note": ""
           },
           {
             "File": "src/desktop/browser-fetcher.ts",
@@ -1243,15 +528,15 @@
             "Note": "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
           },
           {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 331,
-            "Column": 23,
+            "File": "src/lib/server/browser-bridge.ts",
+            "Line": 9,
+            "Column": 29,
             "Op": "StringLiteral",
             "Snippet": "\"\"",
             "Origin": "in-hunk",
-            "Key": "959fab1d1603579e",
+            "Key": "c278c39eab6775d8",
             "Lifecycle": "accepted",
-            "Note": "Unread text: the adapter reports any rejected load as its own fixed 'browser page load failed' and drops this error unlogged."
+            "Note": "Equivalent: only this module's copies read the lane key, all through the same constant, and nothing else in the app registers Symbol.for('')."
           },
           {
             "File": "src/lib/server/shops/amazon/adapter.ts",
@@ -1264,28 +549,6 @@
             "Key": "34acda58998f50ff",
             "Lifecycle": "accepted",
             "Note": "Unreachable: fetchPage never passes readBody false, so a product fetch's body is never null."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/adapter.ts",
-            "Line": 60,
-            "Column": 4,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "56781fe4909dc0e0",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/shops/amazon/adapter.ts",
-            "Line": 142,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "b1d4c1c76383139c",
-            "Lifecycle": "in-diff",
-            "Note": ""
           },
           {
             "File": "src/lib/server/shops/amazon/adapter.ts",
@@ -1308,17 +571,6 @@
             "Key": "450850b1a339c1ae",
             "Lifecycle": "accepted",
             "Note": "Unreachable difference: only a check that had a browser arms the memory, and in the app the bridge is published before the server loads, is never withdrawn, and every check uses the one shared client."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/adapter.ts",
-            "Line": 327,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "1f73afdb67522833",
-            "Lifecycle": "in-diff",
-            "Note": ""
           },
           {
             "File": "src/lib/server/shops/amazon/adapter.ts",
@@ -1365,15 +617,427 @@
             "Note": "Equivalent: deleting every variable and then Object.assign(process.env, env) leaves process.env equal to env, the same as deleting only those absent from env."
           },
           {
-            "File": "src/lib/server/shops/amazon/browser-mode.ts",
+            "File": "src/lib/server/db/watch.schema.ts",
             "Line": 33,
-            "Column": 11,
+            "Column": 13,
+            "Op": "ArrayDeclaration",
+            "Snippet": "[]",
+            "Origin": "inherited",
+            "Key": "0d8a04c7cc98d915",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent at runtime: drizzle index declarations only feed drizzle-kit generate. The unique index in the database comes from the committed migration SQL."
+          },
+          {
+            "File": "src/lib/server/db/watch.schema.ts",
+            "Line": 33,
+            "Column": 26,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "9fa896a0cdd8b0ab",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent at runtime: drizzle index names only feed drizzle-kit generate. The unique index in the database comes from the committed migration SQL."
+          },
+          {
+            "File": "src/lib/server/db/watch.schema.ts",
+            "Line": 9,
+            "Column": 12,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "04ecbe501faab5a6",
+            "Lifecycle": "accepted",
+            "Note": "drizzle column names, references() targets and onDelete options only feed drizzle-kit generate; runtime DDL and FKs come from the committed migration SQL (0009/0010/0011, pinned by migrate.spec 'install-owned schema'/'schema matches snapshot' and channel.schema.spec cascade tests), and an empty column name falls back to the property key, which equals the column name here"
+          },
+          {
+            "File": "src/lib/server/db/watch.schema.ts",
+            "Line": 17,
+            "Column": 15,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "bd47c67261a447ff",
+            "Lifecycle": "accepted",
+            "Note": "drizzle column names, references() targets and onDelete options only feed drizzle-kit generate; runtime DDL and FKs come from the committed migration SQL (0009/0010/0011, pinned by migrate.spec 'install-owned schema'/'schema matches snapshot' and channel.schema.spec cascade tests), and an empty column name falls back to the property key, which equals the column name here"
+          },
+          {
+            "File": "src/lib/server/db/watch.schema.ts",
+            "Line": 11,
+            "Column": 14,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "29693a04c43754d4",
+            "Lifecycle": "accepted",
+            "Note": "drizzle column names, references() targets and onDelete options only feed drizzle-kit generate; runtime DDL and FKs come from the committed migration SQL (0009/0010/0011, pinned by migrate.spec 'install-owned schema'/'schema matches snapshot' and channel.schema.spec cascade tests), and an empty column name falls back to the property key, which equals the column name here"
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 30,
+            "Column": 9,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "4818c4d3dc9fca16",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter, the only caller, tells these errors apart by instanceof and reports its own fixed message."
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 31,
+            "Column": 15,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "395640c91875ac84",
+            "Lifecycle": "accepted",
+            "Note": "Unread name: the adapter, the only caller, tells these errors apart by instanceof and never prints them."
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 41,
+            "Column": 9,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "ad33c9826c8ee137",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter, the only caller, tells these errors apart by instanceof and reports its own fixed message."
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 42,
+            "Column": 15,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "765f99de401b97f0",
+            "Lifecycle": "accepted",
+            "Note": "Unread name: the adapter, the only caller, tells these errors apart by instanceof and never prints them."
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 82,
+            "Column": 38,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "0814be4121bae71e",
+            "Lifecycle": "accepted",
+            "Note": "Unread cause: the adapter, the only caller, reports a fixed message for a ParseTimeout and drops the error."
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 63,
+            "Column": 40,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "31b52eb8b205e663",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: Buffer.byteLength counts UTF-8 when its encoding is empty."
+          },
+          {
+            "File": "src/lib/server/shops/types.ts",
+            "Line": 65,
+            "Column": 9,
             "Op": "ConditionalExpression",
             "Snippet": "true",
             "Origin": "in-hunk",
-            "Key": "e7e2659074bbe483",
+            "Key": "1b6c0904f9b7fa46",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: with no wall yet now() - undefined is NaN, and NaN \u003c 24 h is false."
+            "Note": "Equivalent for every error thrown here: Object.hasOwn turns a non-string kind into text, and no error in the app or Node has a non-string kind spelling one of the four names."
+          },
+          {
+            "File": "src/lib/server/shops/types.ts",
+            "Line": 55,
+            "Column": 11,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "6ac447d9f29d48bf",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+          },
+          {
+            "File": "src/lib/server/shops/types.ts",
+            "Line": 56,
+            "Column": 11,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "be5895868e915949",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+          },
+          {
+            "File": "src/lib/server/shops/types.ts",
+            "Line": 58,
+            "Column": 20,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "f9aafd57c4ec2eec",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+          },
+          {
+            "File": "src/lib/server/shops/types.ts",
+            "Line": 57,
+            "Column": 13,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "906db9c8eb457b42",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 727,
+            "Column": 55,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "NotCovered": true,
+            "Origin": "inherited",
+            "Key": "55b0bb07417a3f2f",
+            "Lifecycle": "accepted",
+            "Note": "main.spec mocks runDesktop, so loadKey never runs there. Both mutants hand-spliced and run against the desktop e2e: 'first launch on an empty userData' and 'v0.1.5 key migrates' fail."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 752,
+            "Column": 57,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "c00bfed421f9f3b8",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 753,
+            "Column": 20,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "cd97e3421f5dfc9e",
+            "Lifecycle": "accepted",
+            "Note": "harmless: log wording only on a close failure; the line carries only the type and a safe code"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 814,
+            "Column": 22,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "NotCovered": true,
+            "Origin": "inherited",
+            "Key": "9a9e3e87cc3dae26",
+            "Lifecycle": "accepted",
+            "Note": "unreachable: showStartupDialog throws only if Electron's showErrorBox throws inside showStartupError's fallback; exit(1) still follows"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 815,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "NotCovered": true,
+            "Origin": "inherited",
+            "Key": "73ccc71947ffcaf5",
+            "Lifecycle": "accepted",
+            "Note": "unreachable: as for line 691, and log wording only"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 446,
+            "Column": 53,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "9fe84699ddea7355",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: an AbortSignal fires abort once, and a second resolve() of the gate's promise does nothing."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 446,
+            "Column": 61,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "30253cb593326f8b",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: an AbortSignal fires abort once, and a second resolve() of the gate's promise does nothing."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 787,
+            "Column": 16,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "cf6b9708a65ff2a9",
+            "Lifecycle": "accepted",
+            "Note": "e2e-only: vitest mocks runDesktop, and isPackaged is false there, so updater is null. Dropping updates stops Restart and Quit from installing, which the packaged e2e 'quit installs in place', 'restart through the predecessor wait' and 'relaunch after exit' would fail on (green in run 44329632272)."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 759,
+            "Column": 16,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "e7b7d507731269ca",
+            "Lifecycle": "accepted",
+            "Note": "killed outside vitest: the packaged launcher waits for this line (LISTENING, e2e/packaged/launch-packaged.ts:124); packaged smoke green on Linux, macOS, Windows in CI 48893641185"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 769,
+            "Column": 4,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "b1c647371d20d899",
+            "Lifecycle": "accepted",
+            "Note": "killed outside vitest: createTray calls new deps.Tray (tray.ts:95), which throws with {} and fails startup; desktop and packaged e2e green on all three OSes in CI 48893641185 (main.spec mocks tray.ts)"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 770,
+            "Column": 4,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "e46232e951e6e208",
+            "Lifecycle": "accepted",
+            "Note": "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 797,
+            "Column": 25,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "6983b89366303ef6",
+            "Lifecycle": "accepted",
+            "Note": "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 793,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "928fc74e03381ec0",
+            "Lifecycle": "accepted",
+            "Note": "harmless: on 'failed' and 'second-instance' restartToUpdate is still null (createTray never ran), so only the app menu is installed in a process that is already exiting"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 798,
+            "Column": 13,
+            "Op": "ArrowFunction",
+            "Snippet": "() =\u003e undefined",
+            "Origin": "inherited",
+            "Key": "ee2db73200b68f6b",
+            "Lifecycle": "accepted",
+            "Note": "harmless: nothing in src or e2e reads the published updater handle's status (only updater.spec reads the handle it publishes itself; harness.e2e checks it is absent unpackaged)"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 800,
+            "Column": 15,
+            "Op": "ArrowFunction",
+            "Snippet": "() =\u003e undefined",
+            "Origin": "inherited",
+            "Key": "24d98b467f3607b4",
+            "Lifecycle": "accepted",
+            "Note": "harmless: as for line 675, for checkNow"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 795,
+            "Column": 7,
+            "Op": "LogicalOperator",
+            "Snippet": "app.isPackaged || updater",
+            "Origin": "inherited",
+            "Key": "1e55f70f4864b9f8",
+            "Lifecycle": "accepted",
+            "Note": "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 352,
+            "Column": 53,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "21c85cc0b94a1119",
+            "Lifecycle": "accepted",
+            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 353,
+            "Column": 6,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "b89f213c5a6b250b",
+            "Lifecycle": "accepted",
+            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 421,
+            "Column": 3,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "64a2cf78a70723af",
+            "Lifecycle": "accepted",
+            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 421,
+            "Column": 3,
+            "Op": "EqualityOperator",
+            "Snippet": "browserTestOrigin.origin !== null",
+            "Origin": "in-hunk",
+            "Key": "527cd6298de21e48",
+            "Lifecycle": "accepted",
+            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 727,
+            "Column": 11,
+            "Op": "ArrowFunction",
+            "Snippet": "() =\u003e undefined",
+            "Origin": "inherited",
+            "Key": "2632d79d82780b5f",
+            "Lifecycle": "accepted",
+            "Note": "main.spec mocks runDesktop, so loadKey never runs there. Both mutants hand-spliced and run against the desktop e2e: 'first launch on an empty userData' and 'v0.1.5 key migrates' fail."
+          },
+          {
+            "File": "src/desktop/browser-policy.ts",
+            "Line": 167,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "425240ee0ac6debf",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: with no hook the call throws a TypeError inside the try right below, whose catch ignores it; the request has already been answered."
           },
           {
             "File": "src/lib/server/shops/http-client.ts",
@@ -1467,17 +1131,6 @@
             "File": "src/lib/server/shops/http-client.ts",
             "Line": 245,
             "Column": 9,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "c2964f3c333dc849",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/shops/http-client.ts",
-            "Line": 245,
-            "Column": 9,
             "Op": "EqualityOperator",
             "Snippet": "wait \u003e= 0",
             "Origin": "in-hunk",
@@ -1497,15 +1150,15 @@
             "Note": "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
           }
         ],
-        "NotCovered": 15
+        "NotCovered": 9
       },
       "file_results": {
         "src/desktop/browser-fetcher.ts": {
-          "killed": 178,
-          "survived": 45,
+          "killed": 197,
+          "survived": 26,
           "timeout": 2,
           "errors": 0,
-          "not_covered": 6
+          "not_covered": 2
         },
         "src/desktop/browser-policy.ts": {
           "killed": 132,
@@ -1522,15 +1175,15 @@
           "not_covered": 0
         },
         "src/desktop/lifecycle.ts": {
-          "killed": 108,
-          "survived": 18,
+          "killed": 110,
+          "survived": 16,
           "timeout": 0,
           "errors": 0,
           "not_covered": 0
         },
         "src/desktop/main.ts": {
-          "killed": 61,
-          "survived": 23,
+          "killed": 63,
+          "survived": 21,
           "timeout": 0,
           "errors": 3,
           "not_covered": 5
@@ -1557,8 +1210,8 @@
           "not_covered": 0
         },
         "src/lib/server/checks.ts": {
-          "killed": 58,
-          "survived": 1,
+          "killed": 59,
+          "survived": 0,
           "timeout": 0,
           "errors": 0,
           "not_covered": 0
@@ -1578,8 +1231,8 @@
           "not_covered": 0
         },
         "src/lib/server/shops/amazon/adapter.ts": {
-          "killed": 267,
-          "survived": 9,
+          "killed": 270,
+          "survived": 6,
           "timeout": 0,
           "errors": 0,
           "not_covered": 1
@@ -1599,15 +1252,15 @@
           "not_covered": 0
         },
         "src/lib/server/shops/amazon/wall.ts": {
-          "killed": 37,
-          "survived": 4,
+          "killed": 40,
+          "survived": 1,
           "timeout": 0,
           "errors": 0,
-          "not_covered": 3
+          "not_covered": 1
         },
         "src/lib/server/shops/http-client.ts": {
-          "killed": 159,
-          "survived": 11,
+          "killed": 160,
+          "survived": 10,
           "timeout": 4,
           "errors": 0,
           "not_covered": 0
@@ -4252,7 +3905,10 @@
       ".dross/phases/08-browser-fallback/panel/verification.md",
       ".dross/phases/08-browser-fallback/plan.toml",
       ".dross/phases/08-browser-fallback/spec.toml",
+      ".dross/phases/08-browser-fallback/tests.json",
+      ".dross/phases/08-browser-fallback/verify.toml",
       ".dross/project.toml",
+      ".dross/survivors.toml",
       ".gitleaks.toml",
       "ARCHITECTURE.md",
       "README.md",
@@ -4324,7 +3980,7 @@
       ".dross/phases/08-browser-fallback/changes.json": [
         {
           "start": 1,
-          "end": 1067
+          "end": 1180
         }
       ],
       ".dross/phases/08-browser-fallback/panel/mvp.md": [
@@ -4360,7 +4016,7 @@
       ".dross/phases/08-browser-fallback/plan.toml": [
         {
           "start": 1,
-          "end": 379
+          "end": 409
         }
       ],
       ".dross/phases/08-browser-fallback/spec.toml": [
@@ -4369,10 +4025,28 @@
           "end": 90
         }
       ],
+      ".dross/phases/08-browser-fallback/tests.json": [
+        {
+          "start": 1,
+          "end": 5945
+        }
+      ],
+      ".dross/phases/08-browser-fallback/verify.toml": [
+        {
+          "start": 1,
+          "end": 411
+        }
+      ],
       ".dross/project.toml": [
         {
           "start": 3,
           "end": 3
+        }
+      ],
+      ".dross/survivors.toml": [
+        {
+          "start": 9924,
+          "end": 10472
         }
       ],
       ".gitleaks.toml": [
@@ -4898,7 +4572,7 @@
       "src/desktop/browser-fetcher.spec.ts": [
         {
           "start": 1,
-          "end": 897
+          "end": 1038
         }
       ],
       "src/desktop/browser-fetcher.ts": [
@@ -4950,11 +4624,11 @@
         },
         {
           "start": 802,
-          "end": 979
+          "end": 991
         },
         {
-          "start": 1096,
-          "end": 1115
+          "start": 1108,
+          "end": 1127
         }
       ],
       "src/desktop/lifecycle.ts": [
@@ -5058,7 +4732,7 @@
         },
         {
           "start": 1658,
-          "end": 1887
+          "end": 1898
         }
       ],
       "src/desktop/main.ts": [
@@ -5270,59 +4944,59 @@
         },
         {
           "start": 650,
-          "end": 1053
+          "end": 1063
         },
         {
-          "start": 1201,
-          "end": 1223
+          "start": 1211,
+          "end": 1233
         },
         {
-          "start": 1375,
-          "end": 1376
-        },
-        {
-          "start": 1378,
-          "end": 1380
+          "start": 1385,
+          "end": 1386
         },
         {
           "start": 1388,
-          "end": 1393
+          "end": 1390
         },
         {
-          "start": 1395,
-          "end": 1396
-        },
-        {
-          "start": 1400,
-          "end": 1400
-        },
-        {
-          "start": 1403,
+          "start": 1398,
           "end": 1403
         },
         {
-          "start": 1409,
-          "end": 1411
+          "start": 1405,
+          "end": 1406
         },
         {
-          "start": 1417,
-          "end": 1424
+          "start": 1410,
+          "end": 1410
         },
         {
-          "start": 1451,
-          "end": 1451
+          "start": 1413,
+          "end": 1413
         },
         {
-          "start": 1490,
-          "end": 1513
+          "start": 1419,
+          "end": 1421
         },
         {
-          "start": 1523,
-          "end": 1526
+          "start": 1427,
+          "end": 1434
         },
         {
-          "start": 1532,
-          "end": 1598
+          "start": 1461,
+          "end": 1461
+        },
+        {
+          "start": 1500,
+          "end": 1523
+        },
+        {
+          "start": 1533,
+          "end": 1536
+        },
+        {
+          "start": 1542,
+          "end": 1608
         }
       ],
       "src/lib/server/checks.ts": [
@@ -5476,47 +5150,51 @@
         },
         {
           "start": 14,
-          "end": 28
+          "end": 29
         },
         {
-          "start": 30,
-          "end": 30
+          "start": 31,
+          "end": 31
         },
         {
-          "start": 33,
-          "end": 39
+          "start": 34,
+          "end": 40
         },
         {
-          "start": 56,
-          "end": 66
+          "start": 57,
+          "end": 67
         },
         {
-          "start": 68,
-          "end": 77
+          "start": 69,
+          "end": 78
         },
         {
-          "start": 80,
-          "end": 88
+          "start": 81,
+          "end": 89
         },
         {
-          "start": 92,
-          "end": 92
+          "start": 93,
+          "end": 93
         },
         {
-          "start": 96,
-          "end": 101
+          "start": 97,
+          "end": 102
         },
         {
-          "start": 366,
-          "end": 366
+          "start": 107,
+          "end": 126
         },
         {
-          "start": 430,
-          "end": 443
+          "start": 387,
+          "end": 387
         },
         {
-          "start": 715,
-          "end": 1673
+          "start": 451,
+          "end": 464
+        },
+        {
+          "start": 736,
+          "end": 1745
         }
       ],
       "src/lib/server/shops/amazon/adapter.ts": [
@@ -5679,8 +5357,12 @@
           "end": 3
         },
         {
-          "start": 58,
-          "end": 82
+          "start": 44,
+          "end": 56
+        },
+        {
+          "start": 71,
+          "end": 95
         }
       ],
       "src/lib/server/shops/amazon/wall.ts": [
@@ -5732,7 +5414,7 @@
         },
         {
           "start": 447,
-          "end": 1282
+          "end": 1312
         }
       ],
       "src/lib/server/shops/http-client.ts": [
@@ -5940,6 +5622,6 @@
     "source": "git+changes"
   },
   "measured_on": "local",
-  "measured_commit": "2af54f7b6ca054a2b69ff23cb117be29fda190a1",
-  "measured_tree": "e6514ad24ec2c56041ccd3d637578e7c3b250a36"
+  "measured_commit": "21632592130f37bdb48d7b518e2b7d80983790b0",
+  "measured_tree": "3e0fb29c034ab06c9a6c63a35ac02ad4fa52fe99"
 }
