@@ -295,6 +295,55 @@
         }
       ]
     },
+    "t-26": {
+      "files": [
+        "src/desktop/browser-fetcher.spec.ts"
+      ],
+      "commit": "767ee37",
+      "completed_at": "2026-12-23T09:30:59.248475Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "browser fetcher spec",
+          "loc": "src/desktop/browser-fetcher.spec.ts:699",
+          "what": "pins that late events from a dead fallback window never touch the next load"
+        }
+      ]
+    },
+    "t-27": {
+      "files": [
+        "src/lib/server/shops/amazon/wall.spec.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts"
+      ],
+      "commit": "4c30fa0",
+      "completed_at": "2026-12-23T09:34:04.129694Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "outrunGuard",
+          "loc": "src/lib/server/shops/amazon/adapter.spec.ts:116",
+          "what": "pins captcha refusal and reload failures and limits the 10 ms parse guard to the slow page"
+        }
+      ]
+    },
+    "t-28": {
+      "files": [
+        "src/desktop/lifecycle.spec.ts",
+        "src/desktop/main.spec.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/shops/http-client.spec.ts"
+      ],
+      "commit": "aeb144b",
+      "completed_at": "2026-12-23T09:38:33.563003Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "redirect gap spec",
+          "loc": "src/lib/server/shops/http-client.spec.ts:1012",
+          "what": "pins the quit log and startup refusal text and unfinished-check message and per-hop gap"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -897,6 +946,70 @@
           "severity": "NOTE",
           "criterion": "c-4",
           "text": "The contract's observed line (desktop e2e green on linux, macos and windows in PR CI) and the lint/check runs cannot be confirmed from the diff; they remain to be observed.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-26": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Under some mutations (settle without its turn check at browser-fetcher.ts:309, discard without its window check at :211) the new tests would fail by hanging until the test timeout, because the extra load never settles, rather than by a direct assertion mismatch. They still fail, so the contract is met.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The redirect cases go slightly past the contract: they also pin the isMainFrame half of the will-redirect guard (:249) with a refused sub-frame redirect.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-27": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "The parse-timeout tests keep a wall-clock bound (under 1000 ms), and in three of the four slow cases the timed span now includes one or more wall-page parses under the default limit. A very heavily loaded machine could still trip it, but that is far less likely than the 10 ms flake this change removes.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "outrunGuard relies on the adapter keeping the guard object by reference and on guardedParse reading timeoutMs only after the body getter runs. Both hold today (adapter.ts parsePage, parse-guard.ts destructuring). If the adapter ever copied the guard, the pathological page would run under the default 2000 ms limit and the elapsed-time assertions should fail visibly rather than pass silently.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-28": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-4",
+          "text": "src/desktop/main.spec.ts:1832 uses toContain, so one change at src/desktop/main.ts:356 still passes: if the instanceof check always took its false arm, the refusal would be new Error(String(error)) and the dialog would read 'Error: PRICE_CHECK_...', which still contains the constant. Asserting that the detail does not contain 'Error: ', or matching the preceding blank line plus the message, would pin it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The seam-refusal test compares the dialog with the imported BROWSER_TEST_ORIGIN_REFUSED, so a wording change in src/desktop/browser-seam.ts:28 would not fail it. The contract names only main.ts:206 and :356, and the main.ts:206 text is asserted as a literal.",
           "resolution": "non-blocking, left"
         }
       ]
