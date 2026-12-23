@@ -466,7 +466,8 @@ describe('browser fetcher', () => {
 				nodeIntegrationInSubFrames: false,
 				nodeIntegrationInWorker: false,
 				webviewTag: false,
-				backgroundThrottling: false
+				backgroundThrottling: false,
+				spellcheck: false
 			});
 			expect(prefs).not.toHaveProperty('preload');
 		}
@@ -679,6 +680,70 @@ describe('browser fetcher', () => {
 			expect(win(0).contents.stops).toBe(0);
 			expect(win(0).destroyed).toBe(false);
 		});
+
+		it('an abort after the page destroyed itself never calls stop on it', async () => {
+			vi.useFakeTimers();
+			const h = setup();
+			const controller = new AbortController();
+			const pending = track(h.fetcher.load(PAGE_URL, opts(controller)));
+			await flush();
+			// Electron throws on a call into a destroyed page, and no event told of it.
+			win(0).contents.destroyed = true;
+			controller.abort();
+			expect(win(0).contents.stops).toBe(0);
+			await vi.advanceTimersByTimeAsync(ABORT_GRACE_MS);
+			await expect(pending.promise).resolves.toEqual({ refused: 'stopped' });
+		});
+	});
+
+	describe('a late event from a dead page leaves the next load alone', () => {
+		/** Load 1 crashed on window 1; load 2 is in flight on window 2. */
+		const crashedThenLoading = async (h: Harness) => {
+			const first = h.fetcher.load(PAGE_URL, opts());
+			await flush();
+			win(0).contents.emit('render-process-gone', {}, { reason: 'crashed', exitCode: 1 });
+			await expect(first).resolves.toEqual({ refused: 'crashed' });
+			const second = track(h.fetcher.load(PAGE_URL, opts()));
+			await flush();
+			expect(win(1).contents.loads).toHaveLength(1);
+			return second;
+		};
+
+		it('a late answer does not free the browser for a second page', async () => {
+			const h = setup();
+			const second = await crashedThenLoading(h);
+			win(0).contents.respond();
+			await flush();
+
+			await expect(h.fetcher.load(PAGE_URL, opts())).rejects.toThrow(/one page at a time/);
+			expect(win(1).contents.loads).toHaveLength(1);
+			expect(second.outcome.settled).toBe(false);
+			win(1).contents.respond();
+			await expect(second.promise).resolves.toMatchObject({ status: 200 });
+		});
+
+		it('a late crash neither ends the next load nor drops its window', async () => {
+			const h = setup();
+			const second = await crashedThenLoading(h);
+			win(0).contents.emit('render-process-gone', {}, { reason: 'crashed', exitCode: 1 });
+			await flush();
+			expect(second.outcome.settled).toBe(false);
+			expect(win(1).destroyed).toBe(false);
+			win(1).contents.respond();
+			await expect(second.promise).resolves.toMatchObject({ status: 200 });
+
+			// Window 2 is still the live one, so no third is made.
+			await expect(loadOk(h, 1)).resolves.toMatchObject({ status: 200 });
+			expect(FakeWindow.instances).toHaveLength(2);
+		});
+
+		it('a late navigation does not give the next load its status', async () => {
+			const h = setup();
+			const second = await crashedThenLoading(h);
+			win(0).contents.emit('did-navigate', {}, PAGE_URL, 200, 'OK');
+			win(1).contents.respond({ navigate: false });
+			await expect(second.promise).rejects.toThrow(/main-frame response/);
+		});
 	});
 
 	describe('a crashed page is replaced', () => {
@@ -737,6 +802,18 @@ describe('browser fetcher', () => {
 			const { page, reads } = await pageOf(html);
 			expect(page).toEqual({ refused: 'too_large' });
 			expect(reads.some((result) => JSON.stringify(result ?? null).includes('£'))).toBe(false);
+		});
+
+		it('refuses html over the cap even when the read hands it over', async () => {
+			const h = setup();
+			const pending = h.fetcher.load(PAGE_URL, opts());
+			await flush();
+			// A renderer that lies about the size: over the cap in bytes, not characters.
+			vi.spyOn(win(0).contents, 'executeJavaScriptInIsolatedWorld').mockResolvedValue({
+				html: '£'.repeat(MAX_PAGE_BYTES / 2) + 'a'
+			});
+			win(0).contents.respond();
+			await expect(pending).resolves.toEqual({ refused: 'too_large' });
 		});
 
 		it('gives a page of exactly the cap', async () => {
@@ -876,6 +953,70 @@ describe('browser fetcher', () => {
 			expect(hop.preventDefault).toHaveBeenCalled();
 			win(0).contents.fail('ERR_ABORTED (-3)');
 			await expect(pending).resolves.toEqual({ refused: 'off_site' });
+		});
+
+		it('ignores a redirect while no load runs', async () => {
+			const h = setup();
+			await loadOk(h, 0);
+			expect(() => win(0).contents.redirect(OFF_SITE)).not.toThrow();
+
+			// Nor does it mark the next load off-site.
+			const pending = h.fetcher.load(PAGE_URL, opts());
+			await flush();
+			win(0).contents.fail();
+			await expect(pending).rejects.toThrow('browser fetcher: the page did not load');
+		});
+
+		it.each([
+			['an allowed redirect', { url: `${TEST_ORIGIN}/gp/product/B000TEST01`, isMainFrame: true }],
+			["a frame's refused redirect", { url: OFF_SITE, isMainFrame: false }]
+		])('rejects, not off_site, when the load fails after %s', async (_name, hop) => {
+			const h = setup();
+			const pending = h.fetcher.load(PAGE_URL, opts());
+			await flush();
+			win(0).contents.emit('will-redirect', { ...hop, preventDefault: vi.fn() });
+			win(0).contents.fail();
+			await expect(pending).rejects.toThrow('browser fetcher: the page did not load');
+		});
+
+		describe('when the read script fails', () => {
+			/** A load whose page answered and whose read is held until `failRead`. */
+			const reading = async (controller: AbortController) => {
+				const h = setup();
+				const pending = track(h.fetcher.load(PAGE_URL, opts(controller)));
+				await flush();
+				let failRead!: (error: Error) => void;
+				vi.spyOn(win(0).contents, 'executeJavaScriptInIsolatedWorld').mockReturnValue(
+					new Promise<unknown>((_resolve, reject) => {
+						failRead = reject;
+					})
+				);
+				win(0).contents.respond();
+				await flush();
+				return { pending, failRead };
+			};
+
+			it("rejects with its own message, never the renderer's", async () => {
+				const { pending, failRead } = await reading(new AbortController());
+				failRead(new Error(`script failed at ${PAGE_URL}`));
+				await flush();
+				expect(pending.outcome.settled).toBe(true);
+				expect(pending.outcome.error).toEqual(
+					new Error('browser fetcher: reading the page failed')
+				);
+			});
+
+			it('gives stopped at once when the load was aborted', async () => {
+				vi.useFakeTimers();
+				const controller = new AbortController();
+				const { pending, failRead } = await reading(controller);
+				controller.abort();
+				failRead(new Error('the page went away'));
+				await flush();
+				// Before the grace runs out: the failed read ends the load itself.
+				expect(pending.outcome).toEqual({ settled: true, page: { refused: 'stopped' } });
+				expect(win(0).destroyed).toBe(false);
+			});
 		});
 
 		it('rejects a failed load with a message that never repeats the URL', async () => {
