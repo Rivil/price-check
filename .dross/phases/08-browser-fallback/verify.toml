@@ -1,9 +1,9 @@
 [verify]
   phase = "08-browser-fallback"
   generated_at = 2026-12-23T13:30:59.197087Z
-  verdict = "partial"
+  verdict = "pass"
   finalized = true
-  finalized_at = 2026-12-23T13:33:28.855571Z
+  finalized_at = 2026-12-23T14:01:58.646891Z
   measured_commit = "21632592130f37bdb48d7b518e2b7d80983790b0"
   measured_tree = "3e0fb29c034ab06c9a6c63a35ac02ad4fa52fe99"
 
@@ -248,7 +248,7 @@
 
 [[finding]]
   severity = "NOTE"
-  text = "Verdict: every criterion is covered, no in-scope survivor is without a disposition, no leg has an error and nothing is BLOCKING. It is partial, not pass, only because of the six seeded 'did not measure' FLAGs. All six files are test code (e2e specs, their launch helpers, a fake shop server), which vitest never runs, so no added test can clear them; dross hands them to Stryker because it knows only *.spec.*, *.test.* and __tests__ as test files."
+  text = "Verdict: every criterion is covered, no in-scope survivor is without a disposition, no leg has an error and nothing is BLOCKING. First recorded as partial (579990f) only because of the six seeded 'did not measure' FLAGs; changed to pass under project rule r-05, approved by Michal on 2026-12-23. All six files are test code (e2e specs, their launch helpers, a fake shop server), which vitest never runs, so no added test can clear them; dross hands them to Stryker because it knows only *.spec.*, *.test.* and __tests__ as test files."
 
 [[finding]]
   severity = "NOTE"

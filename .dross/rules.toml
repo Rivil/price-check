@@ -21,3 +21,9 @@
   text = "Run pnpm lint as well as tests before committing, because dross test runs vitest only and prettier/eslint failures otherwise first show up in CI."
   severity = "soft"
   created = "2026-11-11"
+
+[[rule]]
+  id = "r-05"
+  text = "In /dross-verify, a seeded 'did not measure' FLAG on a file that is only test code (e2e/**, *.e2e.ts, src/**/testing/**) does not hold back a pass: keep the FLAG in verify.toml and the report, and leave it out of the verdict. The same FLAG on a production file still counts."
+  severity = "hard"
+  created = "2026-12-23"
