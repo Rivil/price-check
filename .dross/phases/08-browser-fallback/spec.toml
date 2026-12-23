@@ -75,6 +75,7 @@ new = ["browser-bridge.ts", "browser-fetcher.ts", "browser-mode.ts", "browser-po
   criteria = ["c-2"]
 
 [[deferred]]
+  id = "b72dbd5ec631f7f4"
   text = "Solve a real captcha on the device, and when that fails, notify the user and show it in an app window so checks resume once it is solved; a watch shows blocked only while a captcha waits for the user"
   why = "v0.2 success criterion 2's captcha half; phase 08 stops at recording blocked at the browser stage"
   target = "09-captcha-solving"
