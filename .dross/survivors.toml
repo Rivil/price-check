@@ -9473,24 +9473,6 @@
   reason = "equivalent: sqliteTable fills an empty column name from its key, so text('') under this key names the same column"
 
 [[accepted]]
-  key = "3e1c39b978877c37"
-  file = "src/lib/server/shops/amazon/adapter.ts"
-  op = "StringLiteral"
-  text = "const submitUrl = clickThroughUrl(response.body ?? '');"
-  line = 102
-  accepted_in = "07-error-reporting"
-  reason = "unreachable: fetchPage never passes readBody false, so the product fetch body is never null"
-
-[[accepted]]
-  key = "684128e6b076745f"
-  file = "src/lib/server/shops/amazon/adapter.ts"
-  op = "StringLiteral"
-  text = "const body = response.body ?? '';"
-  line = 114
-  accepted_in = "07-error-reporting"
-  reason = "unreachable: as for line 102"
-
-[[accepted]]
   key = "d22deb18bed57462"
   file = "src/lib/server/shops/amazon/short-link.ts"
   op = "MethodExpression"
@@ -9939,3 +9921,552 @@
   line = 17
   accepted_in = "07-error-reporting"
   reason = "equivalent: sqliteTable fills an empty column name from its key, so text('') under this key names the same column"
+
+[[accepted]]
+  key = "35b0caea9e5cfe44"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "Regex"
+  text = "const appToken = `${appName.replace(/\\s+/g, '')}/${appVersion}`;"
+  line = 98
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: with the g flag, removing whitespace one character at a time or in runs gives the same name."
+
+[[accepted]]
+  key = "d83eceb38cd9baf5"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "Regex"
+  text = ".split(/\\s+/)"
+  line = 100
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: splitting on single spaces only adds empty tokens, which the token !== '' filter on the next line drops."
+
+[[accepted]]
+  key = "2a6d7f185d4d107e"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "ConditionalExpression"
+  text = ".filter((token) => token !== '' && token !== appToken && !/^Electron\\/\\S*$/.test(token))"
+  line = 101
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent for every user agent Electron builds: an empty token needs leading or trailing whitespace, which its default user agent never has, and join would only re-add it."
+
+[[accepted]]
+  key = "0e37903f83872d7d"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "StringLiteral"
+  text = ".filter((token) => token !== '' && token !== appToken && !/^Electron\\/\\S*$/.test(token))"
+  line = 101
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent for every user agent Electron builds: it has no empty token (no leading or trailing whitespace), so what the empty-token test compares with never matters."
+
+[[accepted]]
+  key = "7125e79c698530b5"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "Regex"
+  text = ".filter((token) => token !== '' && token !== appToken && !/^Electron\\/\\S*$/.test(token))"
+  line = 101
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: a token holds no whitespace, so the $ after \\S* changes nothing; without the ^ only a token ending in another name + Electron/<version> differs, and Electron's default user agent has none (the app's own token is removed by the exact match)."
+
+[[accepted]]
+  key = "4eb4452ac4d54ced"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "ConditionalExpression"
+  text = "if (typeof result === 'object' && result !== null) {"
+  line = 177
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: for a result that is not an object the next line's in operator throws, and the caller turns any throw from the read into the same 'reading the page failed' rejection as the throw at the end of pageFrom."
+
+[[accepted]]
+  key = "fcf0783bb1298285"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "LogicalOperator"
+  text = "if (typeof result === 'object' && result !== null) {"
+  line = 177
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: for a result that is not an object the next line's in operator throws, and the caller turns any throw from the read into the same 'reading the page failed' rejection as the throw at the end of pageFrom."
+
+[[accepted]]
+  key = "709a6cad2de2a211"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "ConditionalExpression"
+  text = "if ('tooLarge' in result && result.tooLarge === true) return refusal('too_large');"
+  line = 178
+  accepted_in = "08-browser-fallback"
+  reason = "Unreachable difference: READ_PAGE_SCRIPT, run in an isolated world, only ever returns tooLarge as true. Any other value would be refused, never let through."
+
+[[accepted]]
+  key = "31eed16e393f0f5d"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "LogicalOperator"
+  text = "if ('tooLarge' in result && result.tooLarge === true) return refusal('too_large');"
+  line = 178
+  accepted_in = "08-browser-fallback"
+  reason = "Unreachable difference: READ_PAGE_SCRIPT, run in an isolated world, returns either { tooLarge: true } or { html }, for which && and || agree."
+
+[[accepted]]
+  key = "11835d6a38749933"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "ConditionalExpression"
+  text = "if ('html' in result && typeof result.html === 'string') {"
+  line = 179
+  accepted_in = "08-browser-fallback"
+  reason = "Unreachable difference: READ_PAGE_SCRIPT's only other result is { html } with a string (outerHTML or ''); a missing html makes Buffer.byteLength throw, which ends in the same rejection."
+
+[[accepted]]
+  key = "5dad944517de03a2"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "LogicalOperator"
+  text = "if ('html' in result && typeof result.html === 'string') {"
+  line = 179
+  accepted_in = "08-browser-fallback"
+  reason = "Unreachable difference: READ_PAGE_SCRIPT's only other result is { html } with a string, for which && and || agree."
+
+[[accepted]]
+  key = "9417fb1cdc7f61d7"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "StringLiteral"
+  text = "throw new Error('browser fetcher: reading the page gave no html');"
+  line = 185
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the caller replaces any throw from the read with its own 'reading the page failed' error, so this message reaches nobody."
+
+[[accepted]]
+  key = "473d52dd130e5b22"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "ConditionalExpression"
+  text = "if (window !== null) discard(window);"
+  line = 220
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: this line is reached with a window only when it, or the webContents Electron closes it with, is already destroyed, so discard() has nothing to destroy and window is overwritten just below."
+
+[[accepted]]
+  key = "423751faff157c0e"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "ConditionalExpression"
+  text = "if (turn !== current) return;"
+  line = 289
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: settle() removes this abort listener in the same step that clears turn, so onAbort never runs for a turn that has ended."
+
+[[accepted]]
+  key = "c2723ad186acb159"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "StringLiteral"
+  text = "signal.removeEventListener('abort', onAbort);"
+  line = 312
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: a listener left on the signal returns at once at onAbort's turn !== current guard; it only stays until the load's own signal is collected."
+
+[[accepted]]
+  key = "0b4e2a6b045821c9"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "ObjectLiteral"
+  text = "signal.addEventListener('abort', onAbort, { once: true });"
+  line = 320
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: an AbortSignal fires abort once, and settle() removes the listener."
+
+[[accepted]]
+  key = "d54537286a52d68a"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "BooleanLiteral"
+  text = "signal.addEventListener('abort', onAbort, { once: true });"
+  line = 320
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: an AbortSignal fires abort once, and settle() removes the listener."
+
+[[accepted]]
+  key = "5efc0a983d274874"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "StringLiteral"
+  text = "async () => (current.aborted ? refusal('stopped') : read(current)),"
+  line = 324
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
+
+[[accepted]]
+  key = "ddd254c88ec417c4"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "ConditionalExpression"
+  text = "if (current.aborted) return refusal('stopped');"
+  line = 329
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
+
+[[accepted]]
+  key = "86634eecd0efeadd"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "StringLiteral"
+  text = "if (current.aborted) return refusal('stopped');"
+  line = 329
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
+
+[[accepted]]
+  key = "959fab1d1603579e"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "StringLiteral"
+  text = "return new Error('browser fetcher: the page did not load');"
+  line = 331
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the adapter reports any rejected load as its own fixed 'browser page load failed' and drops this error unlogged."
+
+[[accepted]]
+  key = "f73bd9d05933d482"
+  file = "src/desktop/browser-fetcher.ts"
+  op = "StringLiteral"
+  text = ": new Error('browser fetcher: reading the page failed')"
+  line = 343
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the adapter reports any rejected load as its own fixed 'browser page load failed' and drops this error unlogged. The missing rejection itself is the :336 finding."
+
+[[accepted]]
+  key = "425240ee0ac6debf"
+  file = "src/desktop/browser-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (onDecision === undefined) return;"
+  line = 167
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: with no hook the call throws a TypeError inside the try right below, whose catch ignores it; the request has already been answered."
+
+[[accepted]]
+  key = "f6434576b53f7aff"
+  file = "src/desktop/lifecycle.ts"
+  op = "BlockStatement"
+  text = "} finally {"
+  line = 259
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: the timer left running only resolves a race that is already decided, and quit ends the process with app.exit within the same shutdown."
+
+[[accepted]]
+  key = "8ba99e97c5cab0f8"
+  file = "src/desktop/lifecycle.ts"
+  op = "ConditionalExpression"
+  text = "if (deps.stopBrowser) {"
+  line = 439
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: without a stopBrowser the step calls deps.stopBrowser?.(), which does nothing and settles at once."
+
+[[accepted]]
+  key = "fac726baa99c7760"
+  file = "src/desktop/lifecycle.ts"
+  op = "OptionalChaining"
+  text = "if (!(await settlesWithin(BROWSER_STOP_MS, () => deps.stopBrowser?.()))) {"
+  line = 441
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: the enclosing if has already checked that deps.stopBrowser is there."
+
+[[accepted]]
+  key = "21c85cc0b94a1119"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "function readBrowserTestOrigin(): BrowserTestOrigin {"
+  line = 352
+  accepted_in = "08-browser-fallback"
+  reason = "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+
+[[accepted]]
+  key = "b89f213c5a6b250b"
+  file = "src/desktop/main.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 353
+  accepted_in = "08-browser-fallback"
+  reason = "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+
+[[accepted]]
+  key = "64a2cf78a70723af"
+  file = "src/desktop/main.ts"
+  op = "ConditionalExpression"
+  text = "browserTestOrigin.origin === null"
+  line = 421
+  accepted_in = "08-browser-fallback"
+  reason = "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+
+[[accepted]]
+  key = "527cd6298de21e48"
+  file = "src/desktop/main.ts"
+  op = "EqualityOperator"
+  text = "browserTestOrigin.origin === null"
+  line = 421
+  accepted_in = "08-browser-fallback"
+  reason = "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+
+[[accepted]]
+  key = "9fe84699ddea7355"
+  file = "src/desktop/main.ts"
+  op = "ObjectLiteral"
+  text = "signal.addEventListener('abort', () => resolve(), { once: true });"
+  line = 446
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: an AbortSignal fires abort once, and a second resolve() of the gate's promise does nothing."
+
+[[accepted]]
+  key = "30253cb593326f8b"
+  file = "src/desktop/main.ts"
+  op = "BooleanLiteral"
+  text = "signal.addEventListener('abort', () => resolve(), { once: true });"
+  line = 446
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: an AbortSignal fires abort once, and a second resolve() of the gate's promise does nothing."
+
+[[accepted]]
+  key = "c278c39eab6775d8"
+  file = "src/lib/server/browser-bridge.ts"
+  op = "StringLiteral"
+  text = "const LANE_KEY = Symbol.for('price-check.browser-lane');"
+  line = 9
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: only this module's copies read the lane key, all through the same constant, and nothing else in the app registers Symbol.for('')."
+
+[[accepted]]
+  key = "0d8a04c7cc98d915"
+  file = "src/lib/server/db/watch.schema.ts"
+  op = "ArrayDeclaration"
+  text = "(table) => [uniqueIndex('watch_product_uq').on(table.shop, table.productId)]"
+  line = 33
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent at runtime: drizzle index declarations only feed drizzle-kit generate. The unique index in the database comes from the committed migration SQL."
+
+[[accepted]]
+  key = "9fa896a0cdd8b0ab"
+  file = "src/lib/server/db/watch.schema.ts"
+  op = "StringLiteral"
+  text = "(table) => [uniqueIndex('watch_product_uq').on(table.shop, table.productId)]"
+  line = 33
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent at runtime: drizzle index names only feed drizzle-kit generate. The unique index in the database comes from the committed migration SQL."
+
+[[accepted]]
+  key = "4157341578991f5c"
+  file = "src/lib/server/shops/amazon/adapter.ts"
+  op = "ConditionalExpression"
+  text = "return target.kind === 'product' && target.asin === asin ? 'requested' : 'other-page';"
+  line = 75
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: the other target kinds carry no asin, and undefined never equals the requested one."
+
+[[accepted]]
+  key = "34acda58998f50ff"
+  file = "src/lib/server/shops/amazon/adapter.ts"
+  op = "StringLiteral"
+  text = "return parsePage(response, response.body ?? '', guard, () =>"
+  line = 162
+  accepted_in = "08-browser-fallback"
+  reason = "Unreachable: fetchPage never passes readBody false, so a product fetch's body is never null."
+
+[[accepted]]
+  key = "450850b1a339c1ae"
+  file = "src/lib/server/shops/amazon/adapter.ts"
+  op = "ConditionalExpression"
+  text = "if (browser !== null && memory.browserFirst()) {"
+  line = 265
+  accepted_in = "08-browser-fallback"
+  reason = "Unreachable difference: only a check that had a browser arms the memory, and in the app the bridge is published before the server loads, is never withdrawn, and every check uses the one shared client."
+
+[[accepted]]
+  key = "e7e2659074bbe483"
+  file = "src/lib/server/shops/amazon/browser-mode.ts"
+  op = "ConditionalExpression"
+  text = "return walledAt !== undefined && now() - walledAt < BROWSER_FIRST_MS;"
+  line = 33
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: with no wall yet now() - undefined is NaN, and NaN < 24 h is false."
+
+[[accepted]]
+  key = "53d85a3e6df05718"
+  file = "src/lib/server/shops/amazon/wall.ts"
+  op = "StringLiteral"
+  text = "const url = new URL(form.getAttribute('action') ?? '', AMAZON_ORIGIN);"
+  line = 26
+  accepted_in = "08-browser-fallback"
+  reason = "Unreachable: the form was selected by form[action*=validateCaptcha], so it always has an action."
+
+[[accepted]]
+  key = "11fc3de374f94ec2"
+  file = "src/lib/server/shops/http-client.ts"
+  op = "StringLiteral"
+  text = "throw new ClientError('too_large', `response declared over ${MAX_PAGE_BYTES} bytes`);"
+  line = 117
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+
+[[accepted]]
+  key = "c216920091b5d29e"
+  file = "src/lib/server/shops/http-client.ts"
+  op = "StringLiteral"
+  text = "throw new ClientError('too_large', `response over ${MAX_PAGE_BYTES} bytes`);"
+  line = 131
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+
+[[accepted]]
+  key = "182281ee69762b6b"
+  file = "src/lib/server/shops/http-client.ts"
+  op = "StringLiteral"
+  text = "if (location === '') throw new ClientError('redirect_refused', 'redirect had no Location');"
+  line = 184
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+
+[[accepted]]
+  key = "a2b2b5efca365343"
+  file = "src/lib/server/shops/http-client.ts"
+  op = "StringLiteral"
+  text = "throw new ClientError('redirect_refused', 'redirect Location is not a URL', { cause: error });"
+  line = 189
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+
+[[accepted]]
+  key = "82c013929a0f544c"
+  file = "src/lib/server/shops/http-client.ts"
+  op = "StringLiteral"
+  text = "throw new ClientError('redirect_refused', 'redirect to a URL that is not https');"
+  line = 192
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+
+[[accepted]]
+  key = "498291cf6e421e3a"
+  file = "src/lib/server/shops/http-client.ts"
+  op = "StringLiteral"
+  text = "throw new ClientError('redirect_refused', 'redirect to a host that is not allowed');"
+  line = 195
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+
+[[accepted]]
+  key = "f66052b08413cd7f"
+  file = "src/lib/server/shops/http-client.ts"
+  op = "StringLiteral"
+  text = "throw new ClientError('redirect_refused', `more than ${MAX_REDIRECT_HOPS} redirects`);"
+  line = 264
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+
+[[accepted]]
+  key = "176c2adb4719caba"
+  file = "src/lib/server/shops/http-client.ts"
+  op = "ObjectLiteral"
+  text = "throw new ClientError('redirect_refused', 'redirect Location is not a URL', { cause: error });"
+  line = 189
+  accepted_in = "08-browser-fallback"
+  reason = "Unread cause: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged."
+
+[[accepted]]
+  key = "7e633662c301c2cc"
+  file = "src/lib/server/shops/http-client.ts"
+  op = "MethodExpression"
+  text = "const location = response.headers.get('location')?.trim() ?? '';"
+  line = 183
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: Headers.get already strips surrounding HTTP whitespace, and new URL strips what is left of it."
+
+[[accepted]]
+  key = "bcb45df1f990e20e"
+  file = "src/lib/server/shops/http-client.ts"
+  op = "EqualityOperator"
+  text = "if (wait > 0) {"
+  line = 245
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: a wait of exactly 0 extends the deadline by nothing and sleeps 0 ms."
+
+[[accepted]]
+  key = "4818c4d3dc9fca16"
+  file = "src/lib/server/shops/parse-guard.ts"
+  op = "StringLiteral"
+  text = "super(`page is ${bytes} bytes, over the ${maxBytes} byte cap`);"
+  line = 30
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the adapter, the only caller, tells these errors apart by instanceof and reports its own fixed message."
+
+[[accepted]]
+  key = "ad33c9826c8ee137"
+  file = "src/lib/server/shops/parse-guard.ts"
+  op = "StringLiteral"
+  text = "super(`page parse ran past ${timeoutMs} ms`, options);"
+  line = 41
+  accepted_in = "08-browser-fallback"
+  reason = "Unread text: the adapter, the only caller, tells these errors apart by instanceof and reports its own fixed message."
+
+[[accepted]]
+  key = "395640c91875ac84"
+  file = "src/lib/server/shops/parse-guard.ts"
+  op = "StringLiteral"
+  text = "this.name = 'PageTooLarge';"
+  line = 31
+  accepted_in = "08-browser-fallback"
+  reason = "Unread name: the adapter, the only caller, tells these errors apart by instanceof and never prints them."
+
+[[accepted]]
+  key = "765f99de401b97f0"
+  file = "src/lib/server/shops/parse-guard.ts"
+  op = "StringLiteral"
+  text = "this.name = 'ParseTimeout';"
+  line = 42
+  accepted_in = "08-browser-fallback"
+  reason = "Unread name: the adapter, the only caller, tells these errors apart by instanceof and never prints them."
+
+[[accepted]]
+  key = "0814be4121bae71e"
+  file = "src/lib/server/shops/parse-guard.ts"
+  op = "ObjectLiteral"
+  text = "throw new ParseTimeout(timeoutMs, { cause: error });"
+  line = 82
+  accepted_in = "08-browser-fallback"
+  reason = "Unread cause: the adapter, the only caller, reports a fixed message for a ParseTimeout and drops the error."
+
+[[accepted]]
+  key = "31b52eb8b205e663"
+  file = "src/lib/server/shops/parse-guard.ts"
+  op = "StringLiteral"
+  text = "const bytes = Buffer.byteLength(html, 'utf8');"
+  line = 63
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: Buffer.byteLength counts UTF-8 when its encoding is empty."
+
+[[accepted]]
+  key = "6ac447d9f29d48bf"
+  file = "src/lib/server/shops/types.ts"
+  op = "BooleanLiteral"
+  text = "timeout: true,"
+  line = 55
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+
+[[accepted]]
+  key = "be5895868e915949"
+  file = "src/lib/server/shops/types.ts"
+  op = "BooleanLiteral"
+  text = "network: true,"
+  line = 56
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+
+[[accepted]]
+  key = "906db9c8eb457b42"
+  file = "src/lib/server/shops/types.ts"
+  op = "BooleanLiteral"
+  text = "too_large: true,"
+  line = 57
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+
+[[accepted]]
+  key = "f9aafd57c4ec2eec"
+  file = "src/lib/server/shops/types.ts"
+  op = "BooleanLiteral"
+  text = "redirect_refused: true"
+  line = 58
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+
+[[accepted]]
+  key = "1b6c0904f9b7fa46"
+  file = "src/lib/server/shops/types.ts"
+  op = "ConditionalExpression"
+  text = "return typeof kind === 'string' && Object.hasOwn(CLIENT_ERROR_KINDS, kind)"
+  line = 65
+  accepted_in = "08-browser-fallback"
+  reason = "Equivalent for every error thrown here: Object.hasOwn turns a non-string kind into text, and no error in the app or Node has a non-string kind spelling one of the four names."

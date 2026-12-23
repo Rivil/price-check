@@ -1,0 +1,5945 @@
+{
+  "phase": "08-browser-fallback",
+  "generated_at": "2026-12-23T09:05:44.403902Z",
+  "languages": [
+    {
+      "name": "typescript",
+      "tool": "stryker",
+      "files": [
+        "e2e/desktop/browser-fallback.e2e.ts",
+        "e2e/desktop/harness.e2e.ts",
+        "e2e/desktop/launch.ts",
+        "e2e/packaged/launch-packaged.ts",
+        "e2e/packaged/smoke.packaged.ts",
+        "src/desktop/browser-fetcher.ts",
+        "src/desktop/browser-policy.ts",
+        "src/desktop/browser-seam.ts",
+        "src/desktop/lifecycle.ts",
+        "src/desktop/main.ts",
+        "src/desktop/server.ts",
+        "src/desktop/testing/shop-server.ts",
+        "src/hooks.server.ts",
+        "src/lib/server/browser-bridge.ts",
+        "src/lib/server/checks.ts",
+        "src/lib/server/db/watch.schema.ts",
+        "src/lib/server/scheduler.ts",
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/browser-mode.ts",
+        "src/lib/server/shops/amazon/classify.ts",
+        "src/lib/server/shops/amazon/wall.ts",
+        "src/lib/server/shops/http-client.ts",
+        "src/lib/server/shops/index.ts",
+        "src/lib/server/shops/parse-guard.ts",
+        "src/lib/server/shops/types.ts"
+      ],
+      "mutation": {
+        "Tool": "stryker",
+        "Killed": 1239,
+        "Survived": 131,
+        "Timeout": 6,
+        "Errors": 3,
+        "Score": 0.9004360465116279,
+        "Surviving": [
+          {
+            "File": "src/lib/server/shops/types.ts",
+            "Line": 65,
+            "Column": 9,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "1b6c0904f9b7fa46",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent for every error thrown here: Object.hasOwn turns a non-string kind into text, and no error in the app or Node has a non-string kind spelling one of the four names."
+          },
+          {
+            "File": "src/lib/server/shops/types.ts",
+            "Line": 56,
+            "Column": 11,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "be5895868e915949",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+          },
+          {
+            "File": "src/lib/server/shops/types.ts",
+            "Line": 57,
+            "Column": 13,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "906db9c8eb457b42",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+          },
+          {
+            "File": "src/lib/server/shops/types.ts",
+            "Line": 55,
+            "Column": 11,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "6ac447d9f29d48bf",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+          },
+          {
+            "File": "src/lib/server/shops/types.ts",
+            "Line": 58,
+            "Column": 20,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "f9aafd57c4ec2eec",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the record's keys are read (Object.hasOwn), never its values."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 727,
+            "Column": 55,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "NotCovered": true,
+            "Origin": "inherited",
+            "Key": "55b0bb07417a3f2f",
+            "Lifecycle": "accepted",
+            "Note": "main.spec mocks runDesktop, so loadKey never runs there. Both mutants hand-spliced and run against the desktop e2e: 'first launch on an empty userData' and 'v0.1.5 key migrates' fail."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 752,
+            "Column": 57,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "c00bfed421f9f3b8",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 753,
+            "Column": 20,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "cd97e3421f5dfc9e",
+            "Lifecycle": "accepted",
+            "Note": "harmless: log wording only on a close failure; the line carries only the type and a safe code"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 814,
+            "Column": 22,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "NotCovered": true,
+            "Origin": "inherited",
+            "Key": "9a9e3e87cc3dae26",
+            "Lifecycle": "accepted",
+            "Note": "unreachable: showStartupDialog throws only if Electron's showErrorBox throws inside showStartupError's fallback; exit(1) still follows"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 815,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "NotCovered": true,
+            "Origin": "inherited",
+            "Key": "73ccc71947ffcaf5",
+            "Lifecycle": "accepted",
+            "Note": "unreachable: as for line 691, and log wording only"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 356,
+            "Column": 10,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "97a749ccbef05e4e",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 446,
+            "Column": 53,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "9fe84699ddea7355",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: an AbortSignal fires abort once, and a second resolve() of the gate's promise does nothing."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 446,
+            "Column": 61,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "30253cb593326f8b",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: an AbortSignal fires abort once, and a second resolve() of the gate's promise does nothing."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 787,
+            "Column": 16,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "cf6b9708a65ff2a9",
+            "Lifecycle": "accepted",
+            "Note": "e2e-only: vitest mocks runDesktop, and isPackaged is false there, so updater is null. Dropping updates stops Restart and Quit from installing, which the packaged e2e 'quit installs in place', 'restart through the predecessor wait' and 'relaunch after exit' would fail on (green in run 44329632272)."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 759,
+            "Column": 16,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "e7b7d507731269ca",
+            "Lifecycle": "accepted",
+            "Note": "killed outside vitest: the packaged launcher waits for this line (LISTENING, e2e/packaged/launch-packaged.ts:124); packaged smoke green on Linux, macOS, Windows in CI 48893641185"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 769,
+            "Column": 4,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "b1c647371d20d899",
+            "Lifecycle": "accepted",
+            "Note": "killed outside vitest: createTray calls new deps.Tray (tray.ts:95), which throws with {} and fails startup; desktop and packaged e2e green on all three OSes in CI 48893641185 (main.spec mocks tray.ts)"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 770,
+            "Column": 4,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "e46232e951e6e208",
+            "Lifecycle": "accepted",
+            "Note": "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 797,
+            "Column": 25,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "6983b89366303ef6",
+            "Lifecycle": "accepted",
+            "Note": "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 798,
+            "Column": 13,
+            "Op": "ArrowFunction",
+            "Snippet": "() =\u003e undefined",
+            "Origin": "inherited",
+            "Key": "ee2db73200b68f6b",
+            "Lifecycle": "accepted",
+            "Note": "harmless: nothing in src or e2e reads the published updater handle's status (only updater.spec reads the handle it publishes itself; harness.e2e checks it is absent unpackaged)"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 800,
+            "Column": 15,
+            "Op": "ArrowFunction",
+            "Snippet": "() =\u003e undefined",
+            "Origin": "inherited",
+            "Key": "24d98b467f3607b4",
+            "Lifecycle": "accepted",
+            "Note": "harmless: as for line 675, for checkNow"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 793,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "928fc74e03381ec0",
+            "Lifecycle": "accepted",
+            "Note": "harmless: on 'failed' and 'second-instance' restartToUpdate is still null (createTray never ran), so only the app menu is installed in a process that is already exiting"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 795,
+            "Column": 7,
+            "Op": "LogicalOperator",
+            "Snippet": "app.isPackaged || updater",
+            "Origin": "inherited",
+            "Key": "1e55f70f4864b9f8",
+            "Lifecycle": "accepted",
+            "Note": "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 352,
+            "Column": 53,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "21c85cc0b94a1119",
+            "Lifecycle": "accepted",
+            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 353,
+            "Column": 6,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "b89f213c5a6b250b",
+            "Lifecycle": "accepted",
+            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 421,
+            "Column": 3,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "64a2cf78a70723af",
+            "Lifecycle": "accepted",
+            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 421,
+            "Column": 3,
+            "Op": "EqualityOperator",
+            "Snippet": "browserTestOrigin.origin !== null",
+            "Origin": "in-hunk",
+            "Key": "527cd6298de21e48",
+            "Lifecycle": "accepted",
+            "Note": "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 206,
+            "Column": 2,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "832230a5253668ca",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 727,
+            "Column": 11,
+            "Op": "ArrowFunction",
+            "Snippet": "() =\u003e undefined",
+            "Origin": "inherited",
+            "Key": "2632d79d82780b5f",
+            "Lifecycle": "accepted",
+            "Note": "main.spec mocks runDesktop, so loadKey never runs there. Both mutants hand-spliced and run against the desktop e2e: 'first launch on an empty userData' and 'v0.1.5 key migrates' fail."
+          },
+          {
+            "File": "src/desktop/browser-policy.ts",
+            "Line": 167,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "425240ee0ac6debf",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: with no hook the call throws a TypeError inside the try right below, whose catch ignores it; the request has already been answered."
+          },
+          {
+            "File": "src/lib/server/browser-bridge.ts",
+            "Line": 9,
+            "Column": 29,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "c278c39eab6775d8",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only this module's copies read the lane key, all through the same constant, and nothing else in the app registers Symbol.for('')."
+          },
+          {
+            "File": "src/lib/server/checks.ts",
+            "Line": 238,
+            "Column": 35,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "60871bd3ec791932",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 26,
+            "Column": 53,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "NotCovered": true,
+            "Origin": "inherited",
+            "Key": "53d85a3e6df05718",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable: the form was selected by form[action*=validateCaptcha], so it always has an action."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 29,
+            "Column": 54,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "NotCovered": true,
+            "Origin": "inherited",
+            "Key": "fb29bbb41f35d0c9",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 29,
+            "Column": 89,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "NotCovered": true,
+            "Origin": "inherited",
+            "Key": "fb29bbb41f35d0c9",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 24,
+            "Column": 6,
+            "Op": "MethodExpression",
+            "Snippet": "inputs.every(input =\u003e input.getAttribute('type') !== 'hidden')",
+            "Origin": "inherited",
+            "Key": "0789567cf4e2981d",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 405,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "ee9f78fd9325fcf7",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 252,
+            "Column": 43,
+            "Op": "ArrowFunction",
+            "Snippet": "() =\u003e undefined",
+            "Origin": "in-hunk",
+            "Key": "600e9a93afa2e4a2",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 252,
+            "Column": 49,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "3fa4b7df2306aee1",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 259,
+            "Column": 12,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "f6434576b53f7aff",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the timer left running only resolves a race that is already decided, and quit ends the process with app.exit within the same shutdown."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 412,
+            "Column": 10,
+            "Op": "BooleanLiteral",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "5fc33fef75d73b35",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 439,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "8ba99e97c5cab0f8",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: without a stopBrowser the step calls deps.stopBrowser?.(), which does nothing and settles at once."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 424,
+            "Column": 7,
+            "Op": "LogicalOperator",
+            "Snippet": "!running.ready \u0026\u0026 running.server === null",
+            "Origin": "inherited",
+            "Key": "71c391493b922ba9",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 424,
+            "Column": 25,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "bc96a77e858aabdd",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 441,
+            "Column": 54,
+            "Op": "OptionalChaining",
+            "Snippet": "deps.stopBrowser()",
+            "Origin": "in-hunk",
+            "Key": "fac726baa99c7760",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the enclosing if has already checked that deps.stopBrowser is there."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 448,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "1aca24ef5d5114c8",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 449,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "7ff998abd0f89e94",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 450,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "8a623c770e7cfe17",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 466,
+            "Column": 19,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "inherited",
+            "Key": "a6f27f3fbb6da065",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 493,
+            "Column": 24,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "125a9fbe0185dc27",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 499,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "0188855cb6fa56ec",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 502,
+            "Column": 19,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "5606cc79854e9c0a",
+            "Lifecycle": "accepted",
+            "Note": "A catch body that only logs: emptying it still swallows the error, and every outcome the tests assert (result, retained count, handler calls, startup going on) is unchanged; only the console line is lost."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 503,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "d7c7f995c082ed25",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 525,
+            "Column": 27,
+            "Op": "BooleanLiteral",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "325c9379b7d2fd52",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/lib/server/db/watch.schema.ts",
+            "Line": 33,
+            "Column": 13,
+            "Op": "ArrayDeclaration",
+            "Snippet": "[]",
+            "Origin": "inherited",
+            "Key": "0d8a04c7cc98d915",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent at runtime: drizzle index declarations only feed drizzle-kit generate. The unique index in the database comes from the committed migration SQL."
+          },
+          {
+            "File": "src/lib/server/db/watch.schema.ts",
+            "Line": 33,
+            "Column": 26,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "9fa896a0cdd8b0ab",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent at runtime: drizzle index names only feed drizzle-kit generate. The unique index in the database comes from the committed migration SQL."
+          },
+          {
+            "File": "src/lib/server/db/watch.schema.ts",
+            "Line": 9,
+            "Column": 12,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "04ecbe501faab5a6",
+            "Lifecycle": "accepted",
+            "Note": "drizzle column names, references() targets and onDelete options only feed drizzle-kit generate; runtime DDL and FKs come from the committed migration SQL (0009/0010/0011, pinned by migrate.spec 'install-owned schema'/'schema matches snapshot' and channel.schema.spec cascade tests), and an empty column name falls back to the property key, which equals the column name here"
+          },
+          {
+            "File": "src/lib/server/db/watch.schema.ts",
+            "Line": 11,
+            "Column": 14,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "29693a04c43754d4",
+            "Lifecycle": "accepted",
+            "Note": "drizzle column names, references() targets and onDelete options only feed drizzle-kit generate; runtime DDL and FKs come from the committed migration SQL (0009/0010/0011, pinned by migrate.spec 'install-owned schema'/'schema matches snapshot' and channel.schema.spec cascade tests), and an empty column name falls back to the property key, which equals the column name here"
+          },
+          {
+            "File": "src/lib/server/db/watch.schema.ts",
+            "Line": 17,
+            "Column": 15,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "bd47c67261a447ff",
+            "Lifecycle": "accepted",
+            "Note": "drizzle column names, references() targets and onDelete options only feed drizzle-kit generate; runtime DDL and FKs come from the committed migration SQL (0009/0010/0011, pinned by migrate.spec 'install-owned schema'/'schema matches snapshot' and channel.schema.spec cascade tests), and an empty column name falls back to the property key, which equals the column name here"
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 30,
+            "Column": 9,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "4818c4d3dc9fca16",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter, the only caller, tells these errors apart by instanceof and reports its own fixed message."
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 31,
+            "Column": 15,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "395640c91875ac84",
+            "Lifecycle": "accepted",
+            "Note": "Unread name: the adapter, the only caller, tells these errors apart by instanceof and never prints them."
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 41,
+            "Column": 9,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "ad33c9826c8ee137",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter, the only caller, tells these errors apart by instanceof and reports its own fixed message."
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 42,
+            "Column": 15,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "765f99de401b97f0",
+            "Lifecycle": "accepted",
+            "Note": "Unread name: the adapter, the only caller, tells these errors apart by instanceof and never prints them."
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 82,
+            "Column": 38,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "0814be4121bae71e",
+            "Lifecycle": "accepted",
+            "Note": "Unread cause: the adapter, the only caller, reports a fixed message for a ParseTimeout and drops the error."
+          },
+          {
+            "File": "src/lib/server/shops/parse-guard.ts",
+            "Line": 63,
+            "Column": 40,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "31b52eb8b205e663",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: Buffer.byteLength counts UTF-8 when its encoding is empty."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 181,
+            "Column": 80,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "010a58d99049373e",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 185,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "9417fb1cdc7f61d7",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the caller replaces any throw from the read with its own 'reading the page failed' error, so this message reaches nobody."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 324,
+            "Column": 44,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "5efc0a983d274874",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 336,
+            "Column": 17,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "edccce0fa75cf91a",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 342,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "85c443eb543248d7",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 343,
+            "Column": 20,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "f73bd9d05933d482",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter reports any rejected load as its own fixed 'browser page load failed' and drops this error unlogged. The missing rejection itself is the :336 finding."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 100,
+            "Column": 10,
+            "Op": "Regex",
+            "Snippet": "/\\s/",
+            "Origin": "in-hunk",
+            "Key": "d83eceb38cd9baf5",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: splitting on single spaces only adds empty tokens, which the token !== '' filter on the next line drops."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 98,
+            "Column": 38,
+            "Op": "Regex",
+            "Snippet": "/\\s/g",
+            "Origin": "in-hunk",
+            "Key": "35b0caea9e5cfe44",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: with the g flag, removing whitespace one character at a time or in runs gives the same name."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 101,
+            "Column": 22,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "2a6d7f185d4d107e",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent for every user agent Electron builds: an empty token needs leading or trailing whitespace, which its default user agent never has, and join would only re-add it."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 101,
+            "Column": 32,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "Origin": "in-hunk",
+            "Key": "0e37903f83872d7d",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent for every user agent Electron builds: it has no empty token (no leading or trailing whitespace), so what the empty-token test compares with never matters."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 101,
+            "Column": 61,
+            "Op": "Regex",
+            "Snippet": "/Electron\\/\\S*$/",
+            "Origin": "in-hunk",
+            "Key": "7125e79c698530b5",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: a token holds no whitespace, so the $ after \\S* changes nothing; without the ^ only a token ending in another name + Electron/\u003cversion\u003e differs, and Electron's default user agent has none (the app's own token is removed by the exact match)."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 101,
+            "Column": 61,
+            "Op": "Regex",
+            "Snippet": "/^Electron\\/\\S*/",
+            "Origin": "in-hunk",
+            "Key": "7125e79c698530b5",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: a token holds no whitespace, so the $ after \\S* changes nothing; without the ^ only a token ending in another name + Electron/\u003cversion\u003e differs, and Electron's default user agent has none (the app's own token is removed by the exact match)."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 168,
+            "Column": 16,
+            "Op": "BooleanLiteral",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "a1b651c2d30f3380",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 177,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "4eb4452ac4d54ced",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: for a result that is not an object the next line's in operator throws, and the caller turns any throw from the read into the same 'reading the page failed' rejection as the throw at the end of pageFrom."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 177,
+            "Column": 6,
+            "Op": "LogicalOperator",
+            "Snippet": "typeof result === 'object' || result !== null",
+            "Origin": "in-hunk",
+            "Key": "fcf0783bb1298285",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: for a result that is not an object the next line's in operator throws, and the caller turns any throw from the read into the same 'reading the page failed' rejection as the throw at the end of pageFrom."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 177,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "4eb4452ac4d54ced",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: for a result that is not an object the next line's in operator throws, and the caller turns any throw from the read into the same 'reading the page failed' rejection as the throw at the end of pageFrom."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 178,
+            "Column": 31,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "709a6cad2de2a211",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: READ_PAGE_SCRIPT, run in an isolated world, only ever returns tooLarge as true. Any other value would be refused, never let through."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 177,
+            "Column": 36,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "4eb4452ac4d54ced",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: for a result that is not an object the next line's in operator throws, and the caller turns any throw from the read into the same 'reading the page failed' rejection as the throw at the end of pageFrom."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 178,
+            "Column": 7,
+            "Op": "LogicalOperator",
+            "Snippet": "'tooLarge' in result || result.tooLarge === true",
+            "Origin": "in-hunk",
+            "Key": "31eed16e393f0f5d",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: READ_PAGE_SCRIPT, run in an isolated world, returns either { tooLarge: true } or { html }, for which \u0026\u0026 and || agree."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 179,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "11835d6a38749933",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: READ_PAGE_SCRIPT's only other result is { html } with a string (outerHTML or ''); a missing html makes Buffer.byteLength throw, which ends in the same rejection."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 179,
+            "Column": 7,
+            "Op": "LogicalOperator",
+            "Snippet": "'html' in result || typeof result.html === 'string'",
+            "Origin": "in-hunk",
+            "Key": "5dad944517de03a2",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: READ_PAGE_SCRIPT's only other result is { html } with a string, for which \u0026\u0026 and || agree."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 179,
+            "Column": 27,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "11835d6a38749933",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: READ_PAGE_SCRIPT's only other result is { html } with a string (outerHTML or ''); a missing html makes Buffer.byteLength throw, which ends in the same rejection."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 181,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "fcd80b6cc8aa901b",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 181,
+            "Column": 39,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "010a58d99049373e",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 211,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "f293bce55bfe8456",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 211,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "f293bce55bfe8456",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 211,
+            "Column": 7,
+            "Op": "EqualityOperator",
+            "Snippet": "window !== target",
+            "Origin": "in-hunk",
+            "Key": "b27d989b121dbedc",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 220,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "473d52dd130e5b22",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: this line is reached with a window only when it, or the webContents Electron closes it with, is already destroyed, so discard() has nothing to destroy and window is overwritten just below."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 235,
+            "Column": 39,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "56b5d4e2f870800e",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 235,
+            "Column": 56,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "56b5d4e2f870800e",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 249,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "9e5e20100780d52d",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 249,
+            "Column": 8,
+            "Op": "LogicalOperator",
+            "Snippet": "current !== null \u0026\u0026 event.isMainFrame || !policy.allowNavigation(event.url, true)",
+            "Origin": "in-hunk",
+            "Key": "2fbf409feec2d8d2",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 249,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "9e5e20100780d52d",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 249,
+            "Column": 8,
+            "Op": "LogicalOperator",
+            "Snippet": "current !== null || event.isMainFrame",
+            "Origin": "in-hunk",
+            "Key": "2fbf409feec2d8d2",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 249,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "9e5e20100780d52d",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 249,
+            "Column": 84,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "bee423af30f07f57",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 289,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "423751faff157c0e",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: settle() removes this abort listener in the same step that clears turn, so onAbort never runs for a turn that has ended."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 297,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "8161abdd60b96e39",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 309,
+            "Column": 9,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "f103bdaf5a684ae2",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 312,
+            "Column": 32,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "c2723ad186acb159",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: a listener left on the signal returns at once at onAbort's turn !== current guard; it only stays until the load's own signal is collected."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 320,
+            "Column": 45,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "0b4e2a6b045821c9",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: an AbortSignal fires abort once, and settle() removes the listener."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 320,
+            "Column": 53,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "d54537286a52d68a",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: an AbortSignal fires abort once, and settle() removes the listener."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 329,
+            "Column": 10,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "ddd254c88ec417c4",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 329,
+            "Column": 42,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "86634eecd0efeadd",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 331,
+            "Column": 23,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "959fab1d1603579e",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter reports any rejected load as its own fixed 'browser page load failed' and drops this error unlogged."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 162,
+            "Column": 46,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "34acda58998f50ff",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable: fetchPage never passes readBody false, so a product fetch's body is never null."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 60,
+            "Column": 4,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "56781fe4909dc0e0",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 142,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "b1d4c1c76383139c",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 75,
+            "Column": 9,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "4157341578991f5c",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the other target kinds carry no asin, and undefined never equals the requested one."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 265,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "450850b1a339c1ae",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: only a check that had a browser arms the memory, and in the app the bridge is published before the server loads, is never withdrawn, and every check uses the one shared client."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 327,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "1f73afdb67522833",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 340,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "60938d3b22633e4d",
+            "Lifecycle": "accepted",
+            "Note": "equivalent: the shop client is fetch, which never settles with a status below 200 (1xx responses are interim), so status \u003c 200 is never true; inherited, not a line this phase changed"
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 397,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "d4cc4ffb38be7699",
+            "Lifecycle": "accepted",
+            "Note": "equivalent: an unsupported target then falls through to resolveShortLink(target.url), whose own guard (short-link.ts:23) normalises the missing url to unsupported and returns the identical failure('unsupported', 'unsupported URL', 'url')"
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 397,
+            "Column": 24,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "667288917fdc7d94",
+            "Lifecycle": "accepted",
+            "Note": "equivalent: an unsupported target then falls through to resolveShortLink(target.url), whose own guard (short-link.ts:23) normalises the missing url to unsupported and returns the identical failure('unsupported', 'unsupported URL', 'url')"
+          },
+          {
+            "File": "src/desktop/server.ts",
+            "Line": 216,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "8fe9f2c38e0ff2e8",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: deleting every variable and then Object.assign(process.env, env) leaves process.env equal to env, the same as deleting only those absent from env."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/browser-mode.ts",
+            "Line": 33,
+            "Column": 11,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "e7e2659074bbe483",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: with no wall yet now() - undefined is NaN, and NaN \u003c 24 h is false."
+          },
+          {
+            "File": "src/lib/server/shops/http-client.ts",
+            "Line": 117,
+            "Column": 38,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "11fc3de374f94ec2",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+          },
+          {
+            "File": "src/lib/server/shops/http-client.ts",
+            "Line": 131,
+            "Column": 39,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "c216920091b5d29e",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+          },
+          {
+            "File": "src/lib/server/shops/http-client.ts",
+            "Line": 183,
+            "Column": 19,
+            "Op": "MethodExpression",
+            "Snippet": "response.headers.get('location')",
+            "Origin": "in-hunk",
+            "Key": "7e633662c301c2cc",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: Headers.get already strips surrounding HTTP whitespace, and new URL strips what is left of it."
+          },
+          {
+            "File": "src/lib/server/shops/http-client.ts",
+            "Line": 184,
+            "Column": 65,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "182281ee69762b6b",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+          },
+          {
+            "File": "src/lib/server/shops/http-client.ts",
+            "Line": 189,
+            "Column": 45,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "a2b2b5efca365343",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+          },
+          {
+            "File": "src/lib/server/shops/http-client.ts",
+            "Line": 189,
+            "Column": 79,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "176c2adb4719caba",
+            "Lifecycle": "accepted",
+            "Note": "Unread cause: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged."
+          },
+          {
+            "File": "src/lib/server/shops/http-client.ts",
+            "Line": 192,
+            "Column": 45,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "82c013929a0f544c",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+          },
+          {
+            "File": "src/lib/server/shops/http-client.ts",
+            "Line": 195,
+            "Column": 45,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "498291cf6e421e3a",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+          },
+          {
+            "File": "src/lib/server/shops/http-client.ts",
+            "Line": 245,
+            "Column": 9,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "c2964f3c333dc849",
+            "Lifecycle": "in-diff",
+            "Note": ""
+          },
+          {
+            "File": "src/lib/server/shops/http-client.ts",
+            "Line": 245,
+            "Column": 9,
+            "Op": "EqualityOperator",
+            "Snippet": "wait \u003e= 0",
+            "Origin": "in-hunk",
+            "Key": "bcb45df1f990e20e",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: a wait of exactly 0 extends the deadline by nothing and sleeps 0 ms."
+          },
+          {
+            "File": "src/lib/server/shops/http-client.ts",
+            "Line": 264,
+            "Column": 47,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "f66052b08413cd7f",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: the adapter and the short-link resolver map a ClientError by its kind only and drop the error unlogged, so this message reaches nobody."
+          }
+        ],
+        "NotCovered": 15
+      },
+      "file_results": {
+        "src/desktop/browser-fetcher.ts": {
+          "killed": 178,
+          "survived": 45,
+          "timeout": 2,
+          "errors": 0,
+          "not_covered": 6
+        },
+        "src/desktop/browser-policy.ts": {
+          "killed": 132,
+          "survived": 1,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/desktop/browser-seam.ts": {
+          "killed": 39,
+          "survived": 0,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/desktop/lifecycle.ts": {
+          "killed": 108,
+          "survived": 18,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/desktop/main.ts": {
+          "killed": 61,
+          "survived": 23,
+          "timeout": 0,
+          "errors": 3,
+          "not_covered": 5
+        },
+        "src/desktop/server.ts": {
+          "killed": 16,
+          "survived": 1,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/hooks.server.ts": {
+          "killed": 12,
+          "survived": 0,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/lib/server/browser-bridge.ts": {
+          "killed": 8,
+          "survived": 1,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/lib/server/checks.ts": {
+          "killed": 58,
+          "survived": 1,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/lib/server/db/watch.schema.ts": {
+          "killed": 20,
+          "survived": 5,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/lib/server/scheduler.ts": {
+          "killed": 18,
+          "survived": 0,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/lib/server/shops/amazon/adapter.ts": {
+          "killed": 267,
+          "survived": 9,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 1
+        },
+        "src/lib/server/shops/amazon/browser-mode.ts": {
+          "killed": 16,
+          "survived": 1,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/lib/server/shops/amazon/classify.ts": {
+          "killed": 68,
+          "survived": 0,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/lib/server/shops/amazon/wall.ts": {
+          "killed": 37,
+          "survived": 4,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 3
+        },
+        "src/lib/server/shops/http-client.ts": {
+          "killed": 159,
+          "survived": 11,
+          "timeout": 4,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/lib/server/shops/index.ts": {
+          "killed": 4,
+          "survived": 0,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/lib/server/shops/parse-guard.ts": {
+          "killed": 25,
+          "survived": 6,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/lib/server/shops/types.ts": {
+          "killed": 13,
+          "survived": 5,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        }
+      },
+      "measured_on": "local",
+      "ranges": {
+        "e2e/desktop/browser-fallback.e2e.ts": [
+          {
+            "start": 1,
+            "end": 23,
+            "construct": "hunk"
+          },
+          {
+            "start": 24,
+            "end": 24,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 25,
+            "end": 25,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 26,
+            "end": 26,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 27,
+            "end": 27,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 28,
+            "end": 28,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 29,
+            "end": 29,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 30,
+            "end": 30,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 31,
+            "end": 31,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 32,
+            "end": 32,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 33,
+            "end": 44,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 45,
+            "end": 45,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 46,
+            "end": 46,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 47,
+            "end": 47,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 48,
+            "end": 48,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 49,
+            "end": 50,
+            "construct": "hunk"
+          },
+          {
+            "start": 51,
+            "end": 51,
+            "construct": "VariableDeclaration BRIDGE_KEY"
+          },
+          {
+            "start": 52,
+            "end": 52,
+            "construct": "hunk"
+          },
+          {
+            "start": 53,
+            "end": 53,
+            "construct": "VariableDeclaration REQUESTS_KEY"
+          },
+          {
+            "start": 54,
+            "end": 54,
+            "construct": "hunk"
+          },
+          {
+            "start": 55,
+            "end": 55,
+            "construct": "VariableDeclaration WATCH_KEY"
+          },
+          {
+            "start": 56,
+            "end": 61,
+            "construct": "hunk"
+          },
+          {
+            "start": 62,
+            "end": 62,
+            "construct": "VariableDeclaration PARTITIONS_DIR"
+          },
+          {
+            "start": 63,
+            "end": 63,
+            "construct": "VariableDeclaration SHOP_PARTITION_DIR"
+          },
+          {
+            "start": 64,
+            "end": 65,
+            "construct": "hunk"
+          },
+          {
+            "start": 66,
+            "end": 66,
+            "construct": "VariableDeclaration LOAD_TIMEOUT_MS"
+          },
+          {
+            "start": 67,
+            "end": 67,
+            "construct": "VariableDeclaration REPORT_TIMEOUT_MS"
+          },
+          {
+            "start": 68,
+            "end": 68,
+            "construct": "hunk"
+          },
+          {
+            "start": 69,
+            "end": 69,
+            "construct": "VariableDeclaration LATE_REQUEST_MS"
+          },
+          {
+            "start": 70,
+            "end": 70,
+            "construct": "hunk"
+          },
+          {
+            "start": 71,
+            "end": 71,
+            "construct": "VariableDeclaration PLAIN_PATH"
+          },
+          {
+            "start": 72,
+            "end": 72,
+            "construct": "VariableDeclaration WALL_PATH"
+          },
+          {
+            "start": 73,
+            "end": 73,
+            "construct": "hunk"
+          },
+          {
+            "start": 74,
+            "end": 74,
+            "construct": "TSTypeAliasDeclaration LoadOutcome"
+          },
+          {
+            "start": 75,
+            "end": 75,
+            "construct": "TSTypeAliasDeclaration RequestRecord"
+          },
+          {
+            "start": 76,
+            "end": 81,
+            "construct": "TSTypeAliasDeclaration Watch"
+          },
+          {
+            "start": 82,
+            "end": 83,
+            "construct": "hunk"
+          },
+          {
+            "start": 84,
+            "end": 116,
+            "construct": "FunctionDeclaration load"
+          },
+          {
+            "start": 117,
+            "end": 118,
+            "construct": "hunk"
+          },
+          {
+            "start": 119,
+            "end": 122,
+            "construct": "FunctionDeclaration htmlOf"
+          },
+          {
+            "start": 123,
+            "end": 124,
+            "construct": "hunk"
+          },
+          {
+            "start": 125,
+            "end": 132,
+            "construct": "FunctionDeclaration requestRecord"
+          },
+          {
+            "start": 133,
+            "end": 133,
+            "construct": "hunk"
+          },
+          {
+            "start": 134,
+            "end": 134,
+            "construct": "VariableDeclaration originOf"
+          },
+          {
+            "start": 135,
+            "end": 135,
+            "construct": "VariableDeclaration hostOf"
+          },
+          {
+            "start": 136,
+            "end": 137,
+            "construct": "hunk"
+          },
+          {
+            "start": 138,
+            "end": 139,
+            "construct": "VariableDeclaration leaving"
+          },
+          {
+            "start": 140,
+            "end": 141,
+            "construct": "hunk"
+          },
+          {
+            "start": 142,
+            "end": 155,
+            "construct": "FunctionDeclaration settledFocus"
+          },
+          {
+            "start": 156,
+            "end": 160,
+            "construct": "hunk"
+          },
+          {
+            "start": 161,
+            "end": 209,
+            "construct": "FunctionDeclaration installWatch"
+          },
+          {
+            "start": 210,
+            "end": 210,
+            "construct": "hunk"
+          },
+          {
+            "start": 211,
+            "end": 217,
+            "construct": "VariableDeclaration readWatch"
+          },
+          {
+            "start": 218,
+            "end": 222,
+            "construct": "hunk"
+          },
+          {
+            "start": 223,
+            "end": 235,
+            "construct": "VariableDeclaration fallbackWindows"
+          },
+          {
+            "start": 236,
+            "end": 237,
+            "construct": "hunk"
+          },
+          {
+            "start": 238,
+            "end": 246,
+            "construct": "VariableDeclaration cookieNames"
+          },
+          {
+            "start": 247,
+            "end": 248,
+            "construct": "hunk"
+          },
+          {
+            "start": 249,
+            "end": 254,
+            "construct": "FunctionDeclaration reported"
+          },
+          {
+            "start": 255,
+            "end": 255,
+            "construct": "hunk"
+          },
+          {
+            "start": 256,
+            "end": 256,
+            "construct": "VariableDeclaration pause"
+          },
+          {
+            "start": 257,
+            "end": 262,
+            "construct": "hunk"
+          },
+          {
+            "start": 263,
+            "end": 271,
+            "construct": "FunctionDeclaration isDisconnect"
+          },
+          {
+            "start": 272,
+            "end": 272,
+            "construct": "hunk"
+          },
+          {
+            "start": 273,
+            "end": 274,
+            "construct": "VariableDeclaration pathsRequested"
+          },
+          {
+            "start": 275,
+            "end": 275,
+            "construct": "hunk"
+          },
+          {
+            "start": 276,
+            "end": 306,
+            "construct": "ExpressionStatement"
+          },
+          {
+            "start": 307,
+            "end": 307,
+            "construct": "hunk"
+          },
+          {
+            "start": 308,
+            "end": 505,
+            "construct": "ExpressionStatement"
+          },
+          {
+            "start": 506,
+            "end": 506,
+            "construct": "hunk"
+          },
+          {
+            "start": 507,
+            "end": 537,
+            "construct": "ExpressionStatement"
+          },
+          {
+            "start": 538,
+            "end": 538,
+            "construct": "hunk"
+          },
+          {
+            "start": 539,
+            "end": 606,
+            "construct": "ExpressionStatement"
+          }
+        ],
+        "e2e/desktop/harness.e2e.ts": [
+          {
+            "start": 20,
+            "end": 23,
+            "construct": "hunk"
+          },
+          {
+            "start": 33,
+            "end": 55,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 101,
+            "end": 194,
+            "construct": "ExpressionStatement"
+          },
+          {
+            "start": 438,
+            "end": 439,
+            "construct": "hunk"
+          },
+          {
+            "start": 440,
+            "end": 445,
+            "construct": "VariableDeclaration resolverSwitch"
+          },
+          {
+            "start": 446,
+            "end": 447,
+            "construct": "hunk"
+          },
+          {
+            "start": 448,
+            "end": 456,
+            "construct": "VariableDeclaration resolves"
+          },
+          {
+            "start": 457,
+            "end": 457,
+            "construct": "hunk"
+          },
+          {
+            "start": 458,
+            "end": 499,
+            "construct": "ExpressionStatement"
+          },
+          {
+            "start": 500,
+            "end": 500,
+            "construct": "hunk"
+          },
+          {
+            "start": 501,
+            "end": 538,
+            "construct": "ExpressionStatement"
+          }
+        ],
+        "e2e/desktop/launch.ts": [
+          {
+            "start": 35,
+            "end": 44,
+            "construct": "hunk"
+          },
+          {
+            "start": 55,
+            "end": 55,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 75,
+            "end": 82,
+            "construct": "ExportNamedDeclaration"
+          },
+          {
+            "start": 114,
+            "end": 117,
+            "construct": "hunk"
+          },
+          {
+            "start": 118,
+            "end": 118,
+            "construct": "VariableDeclaration HOST_RESOLVER_RULES"
+          },
+          {
+            "start": 119,
+            "end": 120,
+            "construct": "hunk"
+          },
+          {
+            "start": 121,
+            "end": 123,
+            "construct": "FunctionDeclaration browserSwitches"
+          },
+          {
+            "start": 124,
+            "end": 124,
+            "construct": "hunk"
+          },
+          {
+            "start": 242,
+            "end": 264,
+            "construct": "TSTypeAliasDeclaration DesktopEnvInput"
+          },
+          {
+            "start": 266,
+            "end": 269,
+            "construct": "hunk"
+          },
+          {
+            "start": 270,
+            "end": 278,
+            "construct": "FunctionDeclaration assertLoopbackBrowserOrigin"
+          },
+          {
+            "start": 279,
+            "end": 279,
+            "construct": "hunk"
+          },
+          {
+            "start": 324,
+            "end": 349,
+            "construct": "FunctionDeclaration desktopEnv"
+          },
+          {
+            "start": 366,
+            "end": 390,
+            "construct": "TSTypeAliasDeclaration LaunchOptions"
+          },
+          {
+            "start": 392,
+            "end": 419,
+            "construct": "TSTypeAliasDeclaration DesktopApp"
+          },
+          {
+            "start": 560,
+            "end": 648,
+            "construct": "FunctionDeclaration launchDesktop"
+          },
+          {
+            "start": 727,
+            "end": 728,
+            "construct": "hunk"
+          },
+          {
+            "start": 730,
+            "end": 751,
+            "construct": "FunctionDeclaration spawnSecondInstance"
+          }
+        ],
+        "e2e/packaged/launch-packaged.ts": [
+          {
+            "start": 53,
+            "end": 59,
+            "construct": "hunk"
+          },
+          {
+            "start": 101,
+            "end": 101,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 140,
+            "end": 144,
+            "construct": "hunk"
+          },
+          {
+            "start": 145,
+            "end": 145,
+            "construct": "VariableDeclaration BROWSER_TEST_ORIGIN"
+          },
+          {
+            "start": 146,
+            "end": 146,
+            "construct": "hunk"
+          },
+          {
+            "start": 208,
+            "end": 227,
+            "construct": "FunctionDeclaration packagedEnv"
+          },
+          {
+            "start": 362,
+            "end": 410,
+            "construct": "TSTypeAliasDeclaration PackagedApp"
+          },
+          {
+            "start": 603,
+            "end": 603,
+            "construct": "hunk"
+          },
+          {
+            "start": 604,
+            "end": 605,
+            "construct": "VariableDeclaration openPages"
+          },
+          {
+            "start": 606,
+            "end": 606,
+            "construct": "hunk"
+          },
+          {
+            "start": 608,
+            "end": 616,
+            "construct": "FunctionDeclaration appWindow"
+          },
+          {
+            "start": 619,
+            "end": 760,
+            "construct": "FunctionDeclaration launchPackaged"
+          }
+        ],
+        "e2e/packaged/smoke.packaged.ts": [
+          {
+            "start": 35,
+            "end": 42,
+            "construct": "hunk"
+          },
+          {
+            "start": 63,
+            "end": 63,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 64,
+            "end": 64,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 73,
+            "end": 92,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 149,
+            "end": 149,
+            "construct": "hunk"
+          },
+          {
+            "start": 150,
+            "end": 150,
+            "construct": "VariableDeclaration PARTITIONS_DIR"
+          },
+          {
+            "start": 151,
+            "end": 152,
+            "construct": "hunk"
+          },
+          {
+            "start": 153,
+            "end": 153,
+            "construct": "VariableDeclaration SHOP_PARTITION_DIR"
+          },
+          {
+            "start": 154,
+            "end": 154,
+            "construct": "hunk"
+          },
+          {
+            "start": 213,
+            "end": 518,
+            "construct": "ExpressionStatement"
+          }
+        ],
+        "src/desktop/browser-fetcher.ts": [
+          {
+            "start": 1,
+            "end": 41,
+            "construct": "hunk"
+          },
+          {
+            "start": 42,
+            "end": 42,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 43,
+            "end": 48,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 49,
+            "end": 49,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 50,
+            "end": 55,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 56,
+            "end": 57,
+            "construct": "hunk"
+          },
+          {
+            "start": 58,
+            "end": 58,
+            "construct": "VariableDeclaration SHOP_PARTITION"
+          },
+          {
+            "start": 59,
+            "end": 60,
+            "construct": "hunk"
+          },
+          {
+            "start": 61,
+            "end": 61,
+            "construct": "VariableDeclaration ABORT_GRACE_MS"
+          },
+          {
+            "start": 62,
+            "end": 66,
+            "construct": "hunk"
+          },
+          {
+            "start": 67,
+            "end": 67,
+            "construct": "VariableDeclaration READ_WORLD_ID"
+          },
+          {
+            "start": 68,
+            "end": 74,
+            "construct": "hunk"
+          },
+          {
+            "start": 75,
+            "end": 83,
+            "construct": "VariableDeclaration READ_PAGE_SCRIPT"
+          },
+          {
+            "start": 84,
+            "end": 85,
+            "construct": "hunk"
+          },
+          {
+            "start": 86,
+            "end": 86,
+            "construct": "VariableDeclaration SHOP_ACCEPT_LANGUAGES"
+          },
+          {
+            "start": 87,
+            "end": 92,
+            "construct": "hunk"
+          },
+          {
+            "start": 93,
+            "end": 103,
+            "construct": "FunctionDeclaration shopUserAgent"
+          },
+          {
+            "start": 104,
+            "end": 105,
+            "construct": "hunk"
+          },
+          {
+            "start": 106,
+            "end": 109,
+            "construct": "TSTypeAliasDeclaration FetcherSession"
+          },
+          {
+            "start": 110,
+            "end": 111,
+            "construct": "hunk"
+          },
+          {
+            "start": 112,
+            "end": 124,
+            "construct": "TSTypeAliasDeclaration FetcherWebContents"
+          },
+          {
+            "start": 125,
+            "end": 126,
+            "construct": "hunk"
+          },
+          {
+            "start": 127,
+            "end": 131,
+            "construct": "TSTypeAliasDeclaration FetcherWindow"
+          },
+          {
+            "start": 132,
+            "end": 132,
+            "construct": "hunk"
+          },
+          {
+            "start": 133,
+            "end": 140,
+            "construct": "TSTypeAliasDeclaration BrowserFetcherDeps"
+          },
+          {
+            "start": 141,
+            "end": 142,
+            "construct": "hunk"
+          },
+          {
+            "start": 143,
+            "end": 146,
+            "construct": "TSTypeAliasDeclaration BrowserFetcher"
+          },
+          {
+            "start": 147,
+            "end": 147,
+            "construct": "hunk"
+          },
+          {
+            "start": 148,
+            "end": 171,
+            "construct": "FunctionDeclaration fetcherWindowOptions"
+          },
+          {
+            "start": 172,
+            "end": 172,
+            "construct": "hunk"
+          },
+          {
+            "start": 173,
+            "end": 173,
+            "construct": "VariableDeclaration refusal"
+          },
+          {
+            "start": 174,
+            "end": 175,
+            "construct": "hunk"
+          },
+          {
+            "start": 176,
+            "end": 186,
+            "construct": "FunctionDeclaration pageFrom"
+          },
+          {
+            "start": 187,
+            "end": 188,
+            "construct": "hunk"
+          },
+          {
+            "start": 189,
+            "end": 201,
+            "construct": "TSTypeAliasDeclaration Turn"
+          },
+          {
+            "start": 202,
+            "end": 202,
+            "construct": "hunk"
+          },
+          {
+            "start": 203,
+            "end": 376,
+            "construct": "FunctionDeclaration createBrowserFetcher"
+          }
+        ],
+        "src/desktop/browser-policy.ts": [
+          {
+            "start": 1,
+            "end": 30,
+            "construct": "hunk"
+          },
+          {
+            "start": 31,
+            "end": 31,
+            "construct": "VariableDeclaration PAGE_HOSTS"
+          },
+          {
+            "start": 32,
+            "end": 33,
+            "construct": "hunk"
+          },
+          {
+            "start": 34,
+            "end": 38,
+            "construct": "VariableDeclaration STATIC_HOSTS"
+          },
+          {
+            "start": 39,
+            "end": 39,
+            "construct": "hunk"
+          },
+          {
+            "start": 40,
+            "end": 40,
+            "construct": "VariableDeclaration PAGE_HOST_SET"
+          },
+          {
+            "start": 41,
+            "end": 41,
+            "construct": "VariableDeclaration SUBRESOURCE_HOST_SET"
+          },
+          {
+            "start": 42,
+            "end": 43,
+            "construct": "hunk"
+          },
+          {
+            "start": 44,
+            "end": 44,
+            "construct": "VariableDeclaration SUBRESOURCE_TYPES"
+          },
+          {
+            "start": 45,
+            "end": 45,
+            "construct": "VariableDeclaration MAIN_FRAME"
+          },
+          {
+            "start": 46,
+            "end": 47,
+            "construct": "hunk"
+          },
+          {
+            "start": 48,
+            "end": 48,
+            "construct": "TSTypeAliasDeclaration RequestCallbackResponse"
+          },
+          {
+            "start": 49,
+            "end": 50,
+            "construct": "hunk"
+          },
+          {
+            "start": 51,
+            "end": 51,
+            "construct": "TSTypeAliasDeclaration PolicyNavigationEvent"
+          },
+          {
+            "start": 52,
+            "end": 53,
+            "construct": "hunk"
+          },
+          {
+            "start": 54,
+            "end": 73,
+            "construct": "TSTypeAliasDeclaration PolicySession"
+          },
+          {
+            "start": 74,
+            "end": 75,
+            "construct": "hunk"
+          },
+          {
+            "start": 76,
+            "end": 82,
+            "construct": "TSTypeAliasDeclaration PolicyWebContents"
+          },
+          {
+            "start": 83,
+            "end": 83,
+            "construct": "hunk"
+          },
+          {
+            "start": 84,
+            "end": 89,
+            "construct": "TSTypeAliasDeclaration BrowserPolicyOptions"
+          },
+          {
+            "start": 90,
+            "end": 90,
+            "construct": "hunk"
+          },
+          {
+            "start": 91,
+            "end": 100,
+            "construct": "TSTypeAliasDeclaration BrowserPolicy"
+          },
+          {
+            "start": 101,
+            "end": 101,
+            "construct": "hunk"
+          },
+          {
+            "start": 102,
+            "end": 109,
+            "construct": "FunctionDeclaration parseUrl"
+          },
+          {
+            "start": 110,
+            "end": 115,
+            "construct": "hunk"
+          },
+          {
+            "start": 116,
+            "end": 129,
+            "construct": "FunctionDeclaration parseTestOrigin"
+          },
+          {
+            "start": 130,
+            "end": 131,
+            "construct": "hunk"
+          },
+          {
+            "start": 132,
+            "end": 134,
+            "construct": "FunctionDeclaration hasUserinfo"
+          },
+          {
+            "start": 135,
+            "end": 135,
+            "construct": "hunk"
+          },
+          {
+            "start": 136,
+            "end": 138,
+            "construct": "FunctionDeclaration isAllowedType"
+          },
+          {
+            "start": 139,
+            "end": 143,
+            "construct": "hunk"
+          },
+          {
+            "start": 144,
+            "end": 148,
+            "construct": "FunctionDeclaration allowAmazon"
+          },
+          {
+            "start": 149,
+            "end": 149,
+            "construct": "hunk"
+          },
+          {
+            "start": 150,
+            "end": 207,
+            "construct": "FunctionDeclaration createBrowserPolicy"
+          }
+        ],
+        "src/desktop/browser-seam.ts": [
+          {
+            "start": 1,
+            "end": 24,
+            "construct": "hunk"
+          },
+          {
+            "start": 25,
+            "end": 25,
+            "construct": "VariableDeclaration BROWSER_TEST_ORIGIN_ENV"
+          },
+          {
+            "start": 26,
+            "end": 27,
+            "construct": "hunk"
+          },
+          {
+            "start": 28,
+            "end": 28,
+            "construct": "VariableDeclaration BROWSER_TEST_ORIGIN_REFUSED"
+          },
+          {
+            "start": 29,
+            "end": 33,
+            "construct": "hunk"
+          },
+          {
+            "start": 34,
+            "end": 45,
+            "construct": "FunctionDeclaration isLoopbackOrigin"
+          },
+          {
+            "start": 46,
+            "end": 52,
+            "construct": "hunk"
+          },
+          {
+            "start": 53,
+            "end": 60,
+            "construct": "FunctionDeclaration takeBrowserTestOrigin"
+          }
+        ],
+        "src/desktop/lifecycle.ts": [
+          {
+            "start": 26,
+            "end": 40,
+            "construct": "hunk"
+          },
+          {
+            "start": 79,
+            "end": 79,
+            "construct": "hunk"
+          },
+          {
+            "start": 80,
+            "end": 80,
+            "construct": "VariableDeclaration BROWSER_STOP_MS"
+          },
+          {
+            "start": 156,
+            "end": 198,
+            "construct": "TSTypeAliasDeclaration LifecycleDeps"
+          },
+          {
+            "start": 246,
+            "end": 250,
+            "construct": "hunk"
+          },
+          {
+            "start": 251,
+            "end": 262,
+            "construct": "FunctionDeclaration settlesWithin"
+          },
+          {
+            "start": 263,
+            "end": 263,
+            "construct": "hunk"
+          },
+          {
+            "start": 391,
+            "end": 530,
+            "construct": "FunctionDeclaration runDesktop"
+          }
+        ],
+        "src/desktop/main.ts": [
+          {
+            "start": 102,
+            "end": 127,
+            "construct": "hunk"
+          },
+          {
+            "start": 147,
+            "end": 147,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 153,
+            "end": 153,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 154,
+            "end": 154,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 155,
+            "end": 155,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 204,
+            "end": 204,
+            "construct": "hunk"
+          },
+          {
+            "start": 205,
+            "end": 206,
+            "construct": "VariableDeclaration BROWSER_ORIGIN_IS_APP_ORIGIN"
+          },
+          {
+            "start": 207,
+            "end": 207,
+            "construct": "hunk"
+          },
+          {
+            "start": 348,
+            "end": 348,
+            "construct": "hunk"
+          },
+          {
+            "start": 349,
+            "end": 349,
+            "construct": "TSTypeAliasDeclaration BrowserTestOrigin"
+          },
+          {
+            "start": 350,
+            "end": 351,
+            "construct": "hunk"
+          },
+          {
+            "start": 352,
+            "end": 358,
+            "construct": "FunctionDeclaration readBrowserTestOrigin"
+          },
+          {
+            "start": 359,
+            "end": 360,
+            "construct": "hunk"
+          },
+          {
+            "start": 361,
+            "end": 361,
+            "construct": "VariableDeclaration browserTestOrigin"
+          },
+          {
+            "start": 362,
+            "end": 362,
+            "construct": "hunk"
+          },
+          {
+            "start": 401,
+            "end": 401,
+            "construct": "hunk"
+          },
+          {
+            "start": 402,
+            "end": 402,
+            "construct": "VariableDeclaration E2E_BROWSER_REQUESTS_KEY"
+          },
+          {
+            "start": 403,
+            "end": 404,
+            "construct": "hunk"
+          },
+          {
+            "start": 405,
+            "end": 405,
+            "construct": "TSTypeAliasDeclaration BrowserRequestRecord"
+          },
+          {
+            "start": 406,
+            "end": 407,
+            "construct": "hunk"
+          },
+          {
+            "start": 408,
+            "end": 414,
+            "construct": "FunctionDeclaration publishBrowserRequests"
+          },
+          {
+            "start": 415,
+            "end": 416,
+            "construct": "hunk"
+          },
+          {
+            "start": 417,
+            "end": 426,
+            "construct": "VariableDeclaration browserFetcher"
+          },
+          {
+            "start": 427,
+            "end": 428,
+            "construct": "hunk"
+          },
+          {
+            "start": 429,
+            "end": 429,
+            "construct": "VariableDeclaration releaseBrowser"
+          },
+          {
+            "start": 430,
+            "end": 430,
+            "construct": "VariableDeclaration browserReleased"
+          },
+          {
+            "start": 431,
+            "end": 436,
+            "construct": "hunk"
+          },
+          {
+            "start": 437,
+            "end": 440,
+            "construct": "FunctionDeclaration openBrowser"
+          },
+          {
+            "start": 441,
+            "end": 442,
+            "construct": "hunk"
+          },
+          {
+            "start": 443,
+            "end": 448,
+            "construct": "FunctionDeclaration browserGate"
+          },
+          {
+            "start": 449,
+            "end": 450,
+            "construct": "hunk"
+          },
+          {
+            "start": 451,
+            "end": 459,
+            "construct": "VariableDeclaration serverBrowser"
+          },
+          {
+            "start": 460,
+            "end": 460,
+            "construct": "hunk"
+          },
+          {
+            "start": 718,
+            "end": 819,
+            "construct": "ExpressionStatement"
+          }
+        ],
+        "src/desktop/server.ts": [
+          {
+            "start": 25,
+            "end": 25,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 175,
+            "end": 185,
+            "construct": "TSTypeAliasDeclaration ServerBridges"
+          },
+          {
+            "start": 201,
+            "end": 202,
+            "construct": "hunk"
+          },
+          {
+            "start": 209,
+            "end": 233,
+            "construct": "FunctionDeclaration loadAdapterHandler"
+          }
+        ],
+        "src/desktop/testing/shop-server.ts": [
+          {
+            "start": 1,
+            "end": 24,
+            "construct": "hunk"
+          },
+          {
+            "start": 25,
+            "end": 25,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 26,
+            "end": 31,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 32,
+            "end": 32,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 33,
+            "end": 33,
+            "construct": "hunk"
+          },
+          {
+            "start": 34,
+            "end": 34,
+            "construct": "VariableDeclaration HOST"
+          },
+          {
+            "start": 35,
+            "end": 36,
+            "construct": "hunk"
+          },
+          {
+            "start": 37,
+            "end": 46,
+            "construct": "VariableDeclaration RECORDED_FIXTURES"
+          },
+          {
+            "start": 47,
+            "end": 47,
+            "construct": "hunk"
+          },
+          {
+            "start": 48,
+            "end": 48,
+            "construct": "TSTypeAliasDeclaration RecordedFixture"
+          },
+          {
+            "start": 49,
+            "end": 50,
+            "construct": "hunk"
+          },
+          {
+            "start": 51,
+            "end": 60,
+            "construct": "VariableDeclaration FIXTURE_ASINS"
+          },
+          {
+            "start": 61,
+            "end": 62,
+            "construct": "hunk"
+          },
+          {
+            "start": 63,
+            "end": 63,
+            "construct": "VariableDeclaration CLICK_THROUGH_PATH"
+          },
+          {
+            "start": 64,
+            "end": 65,
+            "construct": "hunk"
+          },
+          {
+            "start": 66,
+            "end": 66,
+            "construct": "VariableDeclaration FIXTURE_COOKIE"
+          },
+          {
+            "start": 67,
+            "end": 68,
+            "construct": "hunk"
+          },
+          {
+            "start": 69,
+            "end": 69,
+            "construct": "VariableDeclaration LARGE_PAGE_BYTES"
+          },
+          {
+            "start": 70,
+            "end": 71,
+            "construct": "hunk"
+          },
+          {
+            "start": 72,
+            "end": 101,
+            "construct": "VariableDeclaration HOSTILE"
+          },
+          {
+            "start": 102,
+            "end": 102,
+            "construct": "hunk"
+          },
+          {
+            "start": 103,
+            "end": 103,
+            "construct": "VariableDeclaration FIXTURE_DIR"
+          },
+          {
+            "start": 104,
+            "end": 105,
+            "construct": "hunk"
+          },
+          {
+            "start": 106,
+            "end": 108,
+            "construct": "FunctionDeclaration fixtureFileUrl"
+          },
+          {
+            "start": 109,
+            "end": 109,
+            "construct": "hunk"
+          },
+          {
+            "start": 110,
+            "end": 110,
+            "construct": "VariableDeclaration HINT_RELS"
+          },
+          {
+            "start": 111,
+            "end": 111,
+            "construct": "VariableDeclaration LINK_TAG"
+          },
+          {
+            "start": 112,
+            "end": 112,
+            "construct": "VariableDeclaration REL_ATTRIBUTE"
+          },
+          {
+            "start": 113,
+            "end": 114,
+            "construct": "hunk"
+          },
+          {
+            "start": 115,
+            "end": 122,
+            "construct": "FunctionDeclaration stripResourceHints"
+          },
+          {
+            "start": 123,
+            "end": 123,
+            "construct": "hunk"
+          },
+          {
+            "start": 124,
+            "end": 129,
+            "construct": "TSInterfaceDeclaration ShopRequest"
+          },
+          {
+            "start": 130,
+            "end": 130,
+            "construct": "hunk"
+          },
+          {
+            "start": 131,
+            "end": 145,
+            "construct": "TSInterfaceDeclaration ShopServer"
+          },
+          {
+            "start": 146,
+            "end": 146,
+            "construct": "hunk"
+          },
+          {
+            "start": 147,
+            "end": 147,
+            "construct": "VariableDeclaration HTML"
+          },
+          {
+            "start": 148,
+            "end": 149,
+            "construct": "hunk"
+          },
+          {
+            "start": 150,
+            "end": 162,
+            "construct": "FunctionDeclaration page"
+          },
+          {
+            "start": 163,
+            "end": 163,
+            "construct": "hunk"
+          },
+          {
+            "start": 164,
+            "end": 255,
+            "construct": "FunctionDeclaration hostilePages"
+          },
+          {
+            "start": 256,
+            "end": 257,
+            "construct": "hunk"
+          },
+          {
+            "start": 258,
+            "end": 276,
+            "construct": "FunctionDeclaration silentWav"
+          },
+          {
+            "start": 277,
+            "end": 277,
+            "construct": "hunk"
+          },
+          {
+            "start": 278,
+            "end": 282,
+            "construct": "FunctionDeclaration largePage"
+          },
+          {
+            "start": 283,
+            "end": 283,
+            "construct": "hunk"
+          },
+          {
+            "start": 284,
+            "end": 284,
+            "construct": "VariableDeclaration COOKIE"
+          },
+          {
+            "start": 285,
+            "end": 285,
+            "construct": "hunk"
+          },
+          {
+            "start": 286,
+            "end": 295,
+            "construct": "FunctionDeclaration listen"
+          },
+          {
+            "start": 296,
+            "end": 301,
+            "construct": "hunk"
+          },
+          {
+            "start": 302,
+            "end": 307,
+            "construct": "FunctionDeclaration stop"
+          },
+          {
+            "start": 308,
+            "end": 309,
+            "construct": "hunk"
+          },
+          {
+            "start": 310,
+            "end": 424,
+            "construct": "FunctionDeclaration startShopServer"
+          }
+        ],
+        "src/hooks.server.ts": [
+          {
+            "start": 6,
+            "end": 6,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 42,
+            "end": 44,
+            "construct": "hunk"
+          },
+          {
+            "start": 49,
+            "end": 67,
+            "construct": "VariableDeclaration init"
+          }
+        ],
+        "src/lib/server/browser-bridge.ts": [
+          {
+            "start": 1,
+            "end": 7,
+            "construct": "hunk"
+          },
+          {
+            "start": 8,
+            "end": 8,
+            "construct": "VariableDeclaration BROWSER_KEY"
+          },
+          {
+            "start": 9,
+            "end": 9,
+            "construct": "VariableDeclaration LANE_KEY"
+          },
+          {
+            "start": 10,
+            "end": 11,
+            "construct": "hunk"
+          },
+          {
+            "start": 12,
+            "end": 12,
+            "construct": "TSTypeAliasDeclaration BrowserRefusal"
+          },
+          {
+            "start": 13,
+            "end": 14,
+            "construct": "hunk"
+          },
+          {
+            "start": 15,
+            "end": 16,
+            "construct": "TSTypeAliasDeclaration BrowserPage"
+          },
+          {
+            "start": 17,
+            "end": 17,
+            "construct": "hunk"
+          },
+          {
+            "start": 18,
+            "end": 23,
+            "construct": "TSTypeAliasDeclaration BrowserLoadOptions"
+          },
+          {
+            "start": 24,
+            "end": 25,
+            "construct": "hunk"
+          },
+          {
+            "start": 26,
+            "end": 28,
+            "construct": "TSTypeAliasDeclaration BrowserBridge"
+          },
+          {
+            "start": 29,
+            "end": 29,
+            "construct": "hunk"
+          },
+          {
+            "start": 30,
+            "end": 30,
+            "construct": "TSTypeAliasDeclaration BrowserHolder"
+          },
+          {
+            "start": 31,
+            "end": 32,
+            "construct": "hunk"
+          },
+          {
+            "start": 33,
+            "end": 35,
+            "construct": "FunctionDeclaration publishBrowserBridge"
+          },
+          {
+            "start": 36,
+            "end": 40,
+            "construct": "hunk"
+          },
+          {
+            "start": 41,
+            "end": 43,
+            "construct": "FunctionDeclaration readBrowserBridge"
+          },
+          {
+            "start": 44,
+            "end": 51,
+            "construct": "hunk"
+          },
+          {
+            "start": 52,
+            "end": 67,
+            "construct": "FunctionDeclaration withBrowser"
+          }
+        ],
+        "src/lib/server/checks.ts": [
+          {
+            "start": 2,
+            "end": 3,
+            "construct": "hunk"
+          },
+          {
+            "start": 5,
+            "end": 5,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 48,
+            "end": 56,
+            "construct": "hunk"
+          },
+          {
+            "start": 58,
+            "end": 102,
+            "construct": "FunctionDeclaration recordCheck"
+          },
+          {
+            "start": 114,
+            "end": 114,
+            "construct": "hunk"
+          },
+          {
+            "start": 115,
+            "end": 120,
+            "construct": "FunctionDeclaration dueAt"
+          },
+          {
+            "start": 121,
+            "end": 121,
+            "construct": "hunk"
+          },
+          {
+            "start": 126,
+            "end": 132,
+            "construct": "FunctionDeclaration dueWatches"
+          },
+          {
+            "start": 134,
+            "end": 140,
+            "construct": "hunk"
+          },
+          {
+            "start": 141,
+            "end": 155,
+            "construct": "FunctionDeclaration checkDue"
+          },
+          {
+            "start": 156,
+            "end": 156,
+            "construct": "hunk"
+          },
+          {
+            "start": 160,
+            "end": 161,
+            "construct": "hunk"
+          },
+          {
+            "start": 212,
+            "end": 216,
+            "construct": "hunk"
+          },
+          {
+            "start": 218,
+            "end": 235,
+            "construct": "FunctionDeclaration checkNow"
+          },
+          {
+            "start": 237,
+            "end": 237,
+            "construct": "hunk"
+          },
+          {
+            "start": 238,
+            "end": 238,
+            "construct": "VariableDeclaration UNFINISHED_MESSAGE"
+          },
+          {
+            "start": 239,
+            "end": 248,
+            "construct": "hunk"
+          },
+          {
+            "start": 249,
+            "end": 289,
+            "construct": "FunctionDeclaration settleUnfinishedChecks"
+          },
+          {
+            "start": 290,
+            "end": 290,
+            "construct": "hunk"
+          }
+        ],
+        "src/lib/server/db/watch.schema.ts": [
+          {
+            "start": 6,
+            "end": 34,
+            "construct": "VariableDeclaration watch"
+          }
+        ],
+        "src/lib/server/scheduler.ts": [
+          {
+            "start": 4,
+            "end": 4,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 133,
+            "end": 155,
+            "construct": "FunctionDeclaration startScheduler"
+          }
+        ],
+        "src/lib/server/shops/amazon/adapter.ts": [
+          {
+            "start": 5,
+            "end": 5,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 6,
+            "end": 11,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 12,
+            "end": 12,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 14,
+            "end": 23,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 24,
+            "end": 24,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 25,
+            "end": 25,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 28,
+            "end": 28,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 40,
+            "end": 40,
+            "construct": "hunk"
+          },
+          {
+            "start": 41,
+            "end": 41,
+            "construct": "VariableDeclaration BROWSER_LOAD_TIMEOUT_MS"
+          },
+          {
+            "start": 42,
+            "end": 42,
+            "construct": "hunk"
+          },
+          {
+            "start": 43,
+            "end": 43,
+            "construct": "VariableDeclaration ROBOT_CHECK"
+          },
+          {
+            "start": 44,
+            "end": 44,
+            "construct": "hunk"
+          },
+          {
+            "start": 47,
+            "end": 51,
+            "construct": "hunk"
+          },
+          {
+            "start": 52,
+            "end": 65,
+            "construct": "FunctionDeclaration isAmazonUk"
+          },
+          {
+            "start": 72,
+            "end": 76,
+            "construct": "FunctionDeclaration landing"
+          },
+          {
+            "start": 92,
+            "end": 95,
+            "construct": "hunk"
+          },
+          {
+            "start": 96,
+            "end": 104,
+            "construct": "FunctionDeclaration fetchPage"
+          },
+          {
+            "start": 106,
+            "end": 106,
+            "construct": "hunk"
+          },
+          {
+            "start": 107,
+            "end": 118,
+            "construct": "FunctionDeclaration requestFailure"
+          },
+          {
+            "start": 119,
+            "end": 120,
+            "construct": "hunk"
+          },
+          {
+            "start": 121,
+            "end": 125,
+            "construct": "TSTypeAliasDeclaration FetchedPage"
+          },
+          {
+            "start": 126,
+            "end": 131,
+            "construct": "hunk"
+          },
+          {
+            "start": 132,
+            "end": 147,
+            "construct": "FunctionDeclaration parsePage"
+          },
+          {
+            "start": 148,
+            "end": 149,
+            "construct": "hunk"
+          },
+          {
+            "start": 150,
+            "end": 165,
+            "construct": "FunctionDeclaration loadPage"
+          },
+          {
+            "start": 166,
+            "end": 167,
+            "construct": "hunk"
+          },
+          {
+            "start": 168,
+            "end": 168,
+            "construct": "TSTypeAliasDeclaration SlotClient"
+          },
+          {
+            "start": 169,
+            "end": 170,
+            "construct": "hunk"
+          },
+          {
+            "start": 171,
+            "end": 171,
+            "construct": "TSTypeAliasDeclaration Browser"
+          },
+          {
+            "start": 172,
+            "end": 172,
+            "construct": "hunk"
+          },
+          {
+            "start": 173,
+            "end": 175,
+            "construct": "FunctionDeclaration hasSlot"
+          },
+          {
+            "start": 176,
+            "end": 180,
+            "construct": "hunk"
+          },
+          {
+            "start": 181,
+            "end": 183,
+            "construct": "FunctionDeclaration usableBrowser"
+          },
+          {
+            "start": 184,
+            "end": 185,
+            "construct": "hunk"
+          },
+          {
+            "start": 186,
+            "end": 191,
+            "construct": "VariableDeclaration REFUSALS"
+          },
+          {
+            "start": 192,
+            "end": 192,
+            "construct": "hunk"
+          },
+          {
+            "start": 193,
+            "end": 197,
+            "construct": "FunctionDeclaration refusalFailure"
+          },
+          {
+            "start": 198,
+            "end": 199,
+            "construct": "hunk"
+          },
+          {
+            "start": 200,
+            "end": 204,
+            "construct": "FunctionDeclaration browserLoadFailure"
+          },
+          {
+            "start": 205,
+            "end": 210,
+            "construct": "hunk"
+          },
+          {
+            "start": 211,
+            "end": 231,
+            "construct": "FunctionDeclaration loadInBrowser"
+          },
+          {
+            "start": 232,
+            "end": 232,
+            "construct": "hunk"
+          },
+          {
+            "start": 250,
+            "end": 250,
+            "construct": "hunk"
+          },
+          {
+            "start": 251,
+            "end": 257,
+            "construct": "TSTypeAliasDeclaration ProductDeps"
+          },
+          {
+            "start": 258,
+            "end": 258,
+            "construct": "hunk"
+          },
+          {
+            "start": 259,
+            "end": 296,
+            "construct": "FunctionDeclaration checkProduct"
+          },
+          {
+            "start": 297,
+            "end": 305,
+            "construct": "hunk"
+          },
+          {
+            "start": 306,
+            "end": 332,
+            "construct": "FunctionDeclaration checkInBrowser"
+          },
+          {
+            "start": 333,
+            "end": 334,
+            "construct": "hunk"
+          },
+          {
+            "start": 335,
+            "end": 362,
+            "construct": "FunctionDeclaration readProduct"
+          },
+          {
+            "start": 364,
+            "end": 369,
+            "construct": "TSTypeAliasDeclaration AmazonAdapterOptions"
+          },
+          {
+            "start": 370,
+            "end": 374,
+            "construct": "hunk"
+          },
+          {
+            "start": 375,
+            "end": 420,
+            "construct": "FunctionDeclaration createAmazonAdapter"
+          }
+        ],
+        "src/lib/server/shops/amazon/browser-mode.ts": [
+          {
+            "start": 1,
+            "end": 7,
+            "construct": "hunk"
+          },
+          {
+            "start": 8,
+            "end": 8,
+            "construct": "VariableDeclaration BROWSER_FIRST_MS"
+          },
+          {
+            "start": 9,
+            "end": 9,
+            "construct": "hunk"
+          },
+          {
+            "start": 10,
+            "end": 13,
+            "construct": "TSTypeAliasDeclaration WallMemoryDeps"
+          },
+          {
+            "start": 14,
+            "end": 14,
+            "construct": "hunk"
+          },
+          {
+            "start": 15,
+            "end": 20,
+            "construct": "TSTypeAliasDeclaration WallMemory"
+          },
+          {
+            "start": 21,
+            "end": 22,
+            "construct": "hunk"
+          },
+          {
+            "start": 23,
+            "end": 23,
+            "construct": "VariableDeclaration defaultNow"
+          },
+          {
+            "start": 24,
+            "end": 24,
+            "construct": "hunk"
+          },
+          {
+            "start": 25,
+            "end": 36,
+            "construct": "FunctionDeclaration createWallMemory"
+          }
+        ],
+        "src/lib/server/shops/amazon/classify.ts": [
+          {
+            "start": 33,
+            "end": 35,
+            "construct": "hunk"
+          },
+          {
+            "start": 37,
+            "end": 42,
+            "construct": "FunctionDeclaration isBotWallRoot"
+          },
+          {
+            "start": 45,
+            "end": 47,
+            "construct": "FunctionDeclaration isBotWall"
+          },
+          {
+            "start": 87,
+            "end": 87,
+            "construct": "hunk"
+          },
+          {
+            "start": 88,
+            "end": 90,
+            "construct": "FunctionDeclaration classifyProductPage"
+          },
+          {
+            "start": 91,
+            "end": 91,
+            "construct": "hunk"
+          },
+          {
+            "start": 96,
+            "end": 121,
+            "construct": "FunctionDeclaration classifyParsedPage"
+          }
+        ],
+        "src/lib/server/shops/amazon/wall.ts": [
+          {
+            "start": 5,
+            "end": 5,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 9,
+            "end": 9,
+            "construct": "hunk"
+          },
+          {
+            "start": 10,
+            "end": 12,
+            "construct": "FunctionDeclaration clickThroughUrl"
+          },
+          {
+            "start": 13,
+            "end": 13,
+            "construct": "hunk"
+          },
+          {
+            "start": 15,
+            "end": 16,
+            "construct": "hunk"
+          },
+          {
+            "start": 18,
+            "end": 32,
+            "construct": "FunctionDeclaration clickThroughFrom"
+          }
+        ],
+        "src/lib/server/shops/http-client.ts": [
+          {
+            "start": 5,
+            "end": 8,
+            "construct": "hunk"
+          },
+          {
+            "start": 10,
+            "end": 14,
+            "construct": "hunk"
+          },
+          {
+            "start": 16,
+            "end": 16,
+            "construct": "TSTypeAliasDeclaration ClientErrorKind"
+          },
+          {
+            "start": 28,
+            "end": 43,
+            "construct": "TSTypeAliasDeclaration ClientRequestOptions"
+          },
+          {
+            "start": 45,
+            "end": 51,
+            "construct": "TSTypeAliasDeclaration ClientResponse"
+          },
+          {
+            "start": 53,
+            "end": 59,
+            "construct": "TSTypeAliasDeclaration SlotOptions"
+          },
+          {
+            "start": 60,
+            "end": 61,
+            "construct": "hunk"
+          },
+          {
+            "start": 62,
+            "end": 62,
+            "construct": "TSTypeAliasDeclaration SlotTask"
+          },
+          {
+            "start": 63,
+            "end": 63,
+            "construct": "hunk"
+          },
+          {
+            "start": 64,
+            "end": 68,
+            "construct": "TSTypeAliasDeclaration RateLimitedClient"
+          },
+          {
+            "start": 87,
+            "end": 87,
+            "construct": "hunk"
+          },
+          {
+            "start": 88,
+            "end": 88,
+            "construct": "VariableDeclaration MAX_PAGE_BYTES"
+          },
+          {
+            "start": 89,
+            "end": 90,
+            "construct": "hunk"
+          },
+          {
+            "start": 91,
+            "end": 91,
+            "construct": "VariableDeclaration MAX_REDIRECT_HOPS"
+          },
+          {
+            "start": 92,
+            "end": 92,
+            "construct": "hunk"
+          },
+          {
+            "start": 93,
+            "end": 93,
+            "construct": "VariableDeclaration REDIRECT_STATUSES"
+          },
+          {
+            "start": 94,
+            "end": 94,
+            "construct": "hunk"
+          },
+          {
+            "start": 100,
+            "end": 100,
+            "construct": "hunk"
+          },
+          {
+            "start": 101,
+            "end": 101,
+            "construct": "VariableDeclaration defaultNow"
+          },
+          {
+            "start": 102,
+            "end": 103,
+            "construct": "hunk"
+          },
+          {
+            "start": 104,
+            "end": 107,
+            "construct": "FunctionDeclaration discard"
+          },
+          {
+            "start": 108,
+            "end": 112,
+            "construct": "hunk"
+          },
+          {
+            "start": 113,
+            "end": 137,
+            "construct": "FunctionDeclaration readCapped"
+          },
+          {
+            "start": 138,
+            "end": 143,
+            "construct": "hunk"
+          },
+          {
+            "start": 144,
+            "end": 175,
+            "construct": "FunctionDeclaration withDeadline"
+          },
+          {
+            "start": 176,
+            "end": 177,
+            "construct": "hunk"
+          },
+          {
+            "start": 178,
+            "end": 198,
+            "construct": "FunctionDeclaration nextHop"
+          },
+          {
+            "start": 200,
+            "end": 334,
+            "construct": "FunctionDeclaration createRateLimitedClient"
+          }
+        ],
+        "src/lib/server/shops/index.ts": [
+          {
+            "start": 4,
+            "end": 4,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 35,
+            "end": 39,
+            "construct": "hunk"
+          },
+          {
+            "start": 40,
+            "end": 45,
+            "construct": "FunctionDeclaration checkUrl"
+          }
+        ],
+        "src/lib/server/shops/parse-guard.ts": [
+          {
+            "start": 1,
+            "end": 10,
+            "construct": "hunk"
+          },
+          {
+            "start": 11,
+            "end": 11,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 12,
+            "end": 12,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 13,
+            "end": 13,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 14,
+            "end": 15,
+            "construct": "hunk"
+          },
+          {
+            "start": 16,
+            "end": 16,
+            "construct": "VariableDeclaration PARSE_TIMEOUT_MS"
+          },
+          {
+            "start": 17,
+            "end": 17,
+            "construct": "hunk"
+          },
+          {
+            "start": 18,
+            "end": 23,
+            "construct": "TSTypeAliasDeclaration GuardOptions"
+          },
+          {
+            "start": 24,
+            "end": 24,
+            "construct": "hunk"
+          },
+          {
+            "start": 25,
+            "end": 35,
+            "construct": "ClassDeclaration PageTooLarge"
+          },
+          {
+            "start": 36,
+            "end": 36,
+            "construct": "hunk"
+          },
+          {
+            "start": 37,
+            "end": 45,
+            "construct": "ClassDeclaration ParseTimeout"
+          },
+          {
+            "start": 46,
+            "end": 47,
+            "construct": "hunk"
+          },
+          {
+            "start": 48,
+            "end": 48,
+            "construct": "VariableDeclaration RUN"
+          },
+          {
+            "start": 49,
+            "end": 49,
+            "construct": "hunk"
+          },
+          {
+            "start": 50,
+            "end": 50,
+            "construct": "TSTypeAliasDeclaration Outcome"
+          },
+          {
+            "start": 51,
+            "end": 57,
+            "construct": "hunk"
+          },
+          {
+            "start": 58,
+            "end": 89,
+            "construct": "FunctionDeclaration guardedParse"
+          }
+        ],
+        "src/lib/server/shops/types.ts": [
+          {
+            "start": 4,
+            "end": 4,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 11,
+            "end": 21,
+            "construct": "TSTypeAliasDeclaration ShopRequestOptions"
+          },
+          {
+            "start": 30,
+            "end": 33,
+            "construct": "TSTypeAliasDeclaration ShopSlotOptions"
+          },
+          {
+            "start": 34,
+            "end": 34,
+            "construct": "hunk"
+          },
+          {
+            "start": 35,
+            "end": 49,
+            "construct": "TSTypeAliasDeclaration ShopClient"
+          },
+          {
+            "start": 51,
+            "end": 51,
+            "construct": "hunk"
+          },
+          {
+            "start": 52,
+            "end": 52,
+            "construct": "TSTypeAliasDeclaration ShopClientErrorKind"
+          },
+          {
+            "start": 53,
+            "end": 53,
+            "construct": "hunk"
+          },
+          {
+            "start": 54,
+            "end": 59,
+            "construct": "VariableDeclaration CLIENT_ERROR_KINDS"
+          },
+          {
+            "start": 62,
+            "end": 68,
+            "construct": "FunctionDeclaration clientErrorKind"
+          },
+          {
+            "start": 93,
+            "end": 112,
+            "construct": "VariableDeclaration ADAPTER_STAGES"
+          },
+          {
+            "start": 149,
+            "end": 153,
+            "construct": "TSTypeAliasDeclaration CheckDeps"
+          }
+        ]
+      }
+    }
+  ],
+  "skipped": [
+    {
+      "file": ".gitleaks.toml",
+      "reason": "no mutation adapter for .toml"
+    },
+    {
+      "file": "ARCHITECTURE.md",
+      "reason": "no mutation adapter for .md"
+    },
+    {
+      "file": "README.md",
+      "reason": "no mutation adapter for .md"
+    },
+    {
+      "file": "drizzle/0013_check_started_at.sql",
+      "reason": "no mutation adapter for .sql"
+    },
+    {
+      "file": "drizzle/meta/0013_snapshot.json",
+      "reason": "no mutation adapter for .json"
+    },
+    {
+      "file": "drizzle/meta/_journal.json",
+      "reason": "no mutation adapter for .json"
+    },
+    {
+      "file": "package.json",
+      "reason": "no mutation adapter for .json"
+    },
+    {
+      "file": "pnpm-lock.yaml",
+      "reason": "no mutation adapter for .yaml"
+    },
+    {
+      "file": "pnpm-workspace.yaml",
+      "reason": "no mutation adapter for .yaml"
+    },
+    {
+      "file": "signing/package.json",
+      "reason": "no mutation adapter for .json"
+    },
+    {
+      "file": "signing/pnpm-lock.yaml",
+      "reason": "no mutation adapter for .yaml"
+    },
+    {
+      "file": "scripts/lockfile.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/desktop/boundary.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/desktop/browser-fetcher.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/desktop/browser-policy.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/desktop/browser-seam.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/desktop/lifecycle.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/desktop/main.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/desktop/report-event.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/desktop/report-log.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/desktop/server.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/hooks.server.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/browser-bridge.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/browser-fallback.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/checks.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/db/check-failure.schema.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/db/migrate.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/db/watch.schema.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/shops/amazon/adapter.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/shops/amazon/browser-mode.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/shops/amazon/classify.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/shops/amazon/wall.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/shops/http-client.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/shops/parse-guard.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/shops/types.spec.ts",
+      "reason": "test file"
+    }
+  ],
+  "scope": {
+    "files": [
+      ".dross/phases/08-browser-fallback/REVIEW.md",
+      ".dross/phases/08-browser-fallback/changes.json",
+      ".dross/phases/08-browser-fallback/panel/mvp.md",
+      ".dross/phases/08-browser-fallback/panel/review-round-1.md",
+      ".dross/phases/08-browser-fallback/panel/risk.md",
+      ".dross/phases/08-browser-fallback/panel/synthesis.md",
+      ".dross/phases/08-browser-fallback/panel/verification.md",
+      ".dross/phases/08-browser-fallback/plan.toml",
+      ".dross/phases/08-browser-fallback/spec.toml",
+      ".dross/project.toml",
+      ".gitleaks.toml",
+      "ARCHITECTURE.md",
+      "README.md",
+      "drizzle/0013_check_started_at.sql",
+      "drizzle/meta/0013_snapshot.json",
+      "drizzle/meta/_journal.json",
+      "e2e/desktop/browser-fallback.e2e.ts",
+      "e2e/desktop/harness.e2e.ts",
+      "e2e/desktop/launch.ts",
+      "e2e/packaged/launch-packaged.ts",
+      "e2e/packaged/smoke.packaged.ts",
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "scripts/lockfile.spec.ts",
+      "signing/package.json",
+      "signing/pnpm-lock.yaml",
+      "src/desktop/boundary.spec.ts",
+      "src/desktop/browser-fetcher.spec.ts",
+      "src/desktop/browser-fetcher.ts",
+      "src/desktop/browser-policy.spec.ts",
+      "src/desktop/browser-policy.ts",
+      "src/desktop/browser-seam.spec.ts",
+      "src/desktop/browser-seam.ts",
+      "src/desktop/lifecycle.spec.ts",
+      "src/desktop/lifecycle.ts",
+      "src/desktop/main.spec.ts",
+      "src/desktop/main.ts",
+      "src/desktop/report-event.spec.ts",
+      "src/desktop/report-log.spec.ts",
+      "src/desktop/server.spec.ts",
+      "src/desktop/server.ts",
+      "src/desktop/testing/shop-server.ts",
+      "src/hooks.server.spec.ts",
+      "src/hooks.server.ts",
+      "src/lib/server/browser-bridge.spec.ts",
+      "src/lib/server/browser-bridge.ts",
+      "src/lib/server/browser-fallback.spec.ts",
+      "src/lib/server/checks.spec.ts",
+      "src/lib/server/checks.ts",
+      "src/lib/server/db/check-failure.schema.spec.ts",
+      "src/lib/server/db/migrate.spec.ts",
+      "src/lib/server/db/watch.schema.spec.ts",
+      "src/lib/server/db/watch.schema.ts",
+      "src/lib/server/scheduler.ts",
+      "src/lib/server/shops/amazon/adapter.spec.ts",
+      "src/lib/server/shops/amazon/adapter.ts",
+      "src/lib/server/shops/amazon/browser-mode.spec.ts",
+      "src/lib/server/shops/amazon/browser-mode.ts",
+      "src/lib/server/shops/amazon/classify.spec.ts",
+      "src/lib/server/shops/amazon/classify.ts",
+      "src/lib/server/shops/amazon/wall.spec.ts",
+      "src/lib/server/shops/amazon/wall.ts",
+      "src/lib/server/shops/http-client.spec.ts",
+      "src/lib/server/shops/http-client.ts",
+      "src/lib/server/shops/index.ts",
+      "src/lib/server/shops/parse-guard.spec.ts",
+      "src/lib/server/shops/parse-guard.ts",
+      "src/lib/server/shops/types.spec.ts",
+      "src/lib/server/shops/types.ts"
+    ],
+    "hunks": {
+      ".dross/phases/08-browser-fallback/REVIEW.md": [
+        {
+          "start": 1,
+          "end": 46
+        }
+      ],
+      ".dross/phases/08-browser-fallback/changes.json": [
+        {
+          "start": 1,
+          "end": 1067
+        }
+      ],
+      ".dross/phases/08-browser-fallback/panel/mvp.md": [
+        {
+          "start": 1,
+          "end": 209
+        }
+      ],
+      ".dross/phases/08-browser-fallback/panel/review-round-1.md": [
+        {
+          "start": 1,
+          "end": 41
+        }
+      ],
+      ".dross/phases/08-browser-fallback/panel/risk.md": [
+        {
+          "start": 1,
+          "end": 337
+        }
+      ],
+      ".dross/phases/08-browser-fallback/panel/synthesis.md": [
+        {
+          "start": 1,
+          "end": 528
+        }
+      ],
+      ".dross/phases/08-browser-fallback/panel/verification.md": [
+        {
+          "start": 1,
+          "end": 388
+        }
+      ],
+      ".dross/phases/08-browser-fallback/plan.toml": [
+        {
+          "start": 1,
+          "end": 379
+        }
+      ],
+      ".dross/phases/08-browser-fallback/spec.toml": [
+        {
+          "start": 1,
+          "end": 90
+        }
+      ],
+      ".dross/project.toml": [
+        {
+          "start": 3,
+          "end": 3
+        }
+      ],
+      ".gitleaks.toml": [
+        {
+          "start": 89,
+          "end": 89
+        }
+      ],
+      "ARCHITECTURE.md": [
+        {
+          "start": 101,
+          "end": 101
+        },
+        {
+          "start": 103,
+          "end": 104
+        },
+        {
+          "start": 107,
+          "end": 108
+        },
+        {
+          "start": 110,
+          "end": 110
+        },
+        {
+          "start": 131,
+          "end": 152
+        },
+        {
+          "start": 155,
+          "end": 155
+        },
+        {
+          "start": 158,
+          "end": 160
+        },
+        {
+          "start": 162,
+          "end": 162
+        },
+        {
+          "start": 164,
+          "end": 164
+        },
+        {
+          "start": 170,
+          "end": 171
+        },
+        {
+          "start": 231,
+          "end": 231
+        },
+        {
+          "start": 233,
+          "end": 234
+        },
+        {
+          "start": 236,
+          "end": 236
+        },
+        {
+          "start": 238,
+          "end": 238
+        },
+        {
+          "start": 312,
+          "end": 312
+        },
+        {
+          "start": 339,
+          "end": 339
+        },
+        {
+          "start": 341,
+          "end": 342
+        },
+        {
+          "start": 367,
+          "end": 377
+        }
+      ],
+      "README.md": [
+        {
+          "start": 47,
+          "end": 50
+        }
+      ],
+      "drizzle/0013_check_started_at.sql": [
+        {
+          "start": 1,
+          "end": 1
+        }
+      ],
+      "drizzle/meta/0013_snapshot.json": [
+        {
+          "start": 1,
+          "end": 403
+        }
+      ],
+      "drizzle/meta/_journal.json": [
+        {
+          "start": 95,
+          "end": 101
+        }
+      ],
+      "e2e/desktop/browser-fallback.e2e.ts": [
+        {
+          "start": 1,
+          "end": 606
+        }
+      ],
+      "e2e/desktop/harness.e2e.ts": [
+        {
+          "start": 20,
+          "end": 23
+        },
+        {
+          "start": 34,
+          "end": 35
+        },
+        {
+          "start": 40,
+          "end": 40
+        },
+        {
+          "start": 46,
+          "end": 46
+        },
+        {
+          "start": 114,
+          "end": 116
+        },
+        {
+          "start": 135,
+          "end": 142
+        },
+        {
+          "start": 144,
+          "end": 144
+        },
+        {
+          "start": 438,
+          "end": 538
+        }
+      ],
+      "e2e/desktop/launch.ts": [
+        {
+          "start": 35,
+          "end": 44
+        },
+        {
+          "start": 55,
+          "end": 55
+        },
+        {
+          "start": 75,
+          "end": 82
+        },
+        {
+          "start": 114,
+          "end": 124
+        },
+        {
+          "start": 259,
+          "end": 263
+        },
+        {
+          "start": 266,
+          "end": 279
+        },
+        {
+          "start": 330,
+          "end": 331
+        },
+        {
+          "start": 334,
+          "end": 334
+        },
+        {
+          "start": 347,
+          "end": 347
+        },
+        {
+          "start": 382,
+          "end": 383
+        },
+        {
+          "start": 403,
+          "end": 404
+        },
+        {
+          "start": 565,
+          "end": 565
+        },
+        {
+          "start": 590,
+          "end": 591
+        },
+        {
+          "start": 594,
+          "end": 594
+        },
+        {
+          "start": 597,
+          "end": 597
+        },
+        {
+          "start": 634,
+          "end": 634
+        },
+        {
+          "start": 727,
+          "end": 728
+        },
+        {
+          "start": 733,
+          "end": 733
+        }
+      ],
+      "e2e/packaged/launch-packaged.ts": [
+        {
+          "start": 53,
+          "end": 59
+        },
+        {
+          "start": 101,
+          "end": 101
+        },
+        {
+          "start": 140,
+          "end": 146
+        },
+        {
+          "start": 224,
+          "end": 225
+        },
+        {
+          "start": 371,
+          "end": 375
+        },
+        {
+          "start": 603,
+          "end": 606
+        },
+        {
+          "start": 609,
+          "end": 609
+        },
+        {
+          "start": 737,
+          "end": 737
+        }
+      ],
+      "e2e/packaged/smoke.packaged.ts": [
+        {
+          "start": 35,
+          "end": 42
+        },
+        {
+          "start": 63,
+          "end": 64
+        },
+        {
+          "start": 75,
+          "end": 75
+        },
+        {
+          "start": 149,
+          "end": 154
+        },
+        {
+          "start": 219,
+          "end": 220
+        },
+        {
+          "start": 265,
+          "end": 265
+        },
+        {
+          "start": 493,
+          "end": 509
+        }
+      ],
+      "package.json": [
+        {
+          "start": 4,
+          "end": 4
+        },
+        {
+          "start": 79,
+          "end": 79
+        }
+      ],
+      "pnpm-lock.yaml": [
+        {
+          "start": 11,
+          "end": 11
+        },
+        {
+          "start": 27,
+          "end": 28
+        },
+        {
+          "start": 1444,
+          "end": 1446
+        },
+        {
+          "start": 1550,
+          "end": 1552
+        },
+        {
+          "start": 1702,
+          "end": 1704
+        },
+        {
+          "start": 1706,
+          "end": 1708
+        },
+        {
+          "start": 1784,
+          "end": 1787
+        },
+        {
+          "start": 1791,
+          "end": 1794
+        },
+        {
+          "start": 1799,
+          "end": 1802
+        },
+        {
+          "start": 1806,
+          "end": 1809
+        },
+        {
+          "start": 1980,
+          "end": 1983
+        },
+        {
+          "start": 2747,
+          "end": 2748
+        },
+        {
+          "start": 2774,
+          "end": 2776
+        },
+        {
+          "start": 2863,
+          "end": 2865
+        },
+        {
+          "start": 3824,
+          "end": 3824
+        },
+        {
+          "start": 3847,
+          "end": 3847
+        },
+        {
+          "start": 4777,
+          "end": 4777
+        },
+        {
+          "start": 4853,
+          "end": 4853
+        },
+        {
+          "start": 4899,
+          "end": 4899
+        },
+        {
+          "start": 5058,
+          "end": 5058
+        },
+        {
+          "start": 5060,
+          "end": 5064
+        },
+        {
+          "start": 5066,
+          "end": 5066
+        },
+        {
+          "start": 5139,
+          "end": 5144
+        },
+        {
+          "start": 5147,
+          "end": 5148
+        },
+        {
+          "start": 5153,
+          "end": 5156
+        },
+        {
+          "start": 5163,
+          "end": 5168
+        },
+        {
+          "start": 5291,
+          "end": 5292
+        },
+        {
+          "start": 6122,
+          "end": 6122
+        },
+        {
+          "start": 6124,
+          "end": 6124
+        },
+        {
+          "start": 6144,
+          "end": 6144
+        },
+        {
+          "start": 6146,
+          "end": 6146
+        },
+        {
+          "start": 6218,
+          "end": 6218
+        },
+        {
+          "start": 6220,
+          "end": 6220
+        }
+      ],
+      "pnpm-workspace.yaml": [
+        {
+          "start": 16,
+          "end": 20
+        }
+      ],
+      "scripts/lockfile.spec.ts": [
+        {
+          "start": 5,
+          "end": 9
+        },
+        {
+          "start": 14,
+          "end": 18
+        },
+        {
+          "start": 23,
+          "end": 26
+        },
+        {
+          "start": 105,
+          "end": 133
+        },
+        {
+          "start": 140,
+          "end": 142
+        },
+        {
+          "start": 145,
+          "end": 167
+        },
+        {
+          "start": 196,
+          "end": 221
+        },
+        {
+          "start": 227,
+          "end": 363
+        }
+      ],
+      "signing/package.json": [
+        {
+          "start": 9,
+          "end": 9
+        },
+        {
+          "start": 13,
+          "end": 14
+        }
+      ],
+      "signing/pnpm-lock.yaml": [
+        {
+          "start": 11,
+          "end": 11
+        },
+        {
+          "start": 118,
+          "end": 120
+        },
+        {
+          "start": 725,
+          "end": 727
+        },
+        {
+          "start": 1037,
+          "end": 1037
+        },
+        {
+          "start": 1060,
+          "end": 1060
+        },
+        {
+          "start": 1149,
+          "end": 1149
+        },
+        {
+          "start": 1204,
+          "end": 1204
+        },
+        {
+          "start": 1844,
+          "end": 1844
+        },
+        {
+          "start": 1846,
+          "end": 1846
+        }
+      ],
+      "src/desktop/boundary.spec.ts": [
+        {
+          "start": 307,
+          "end": 390
+        }
+      ],
+      "src/desktop/browser-fetcher.spec.ts": [
+        {
+          "start": 1,
+          "end": 897
+        }
+      ],
+      "src/desktop/browser-fetcher.ts": [
+        {
+          "start": 1,
+          "end": 376
+        }
+      ],
+      "src/desktop/browser-policy.spec.ts": [
+        {
+          "start": 1,
+          "end": 612
+        }
+      ],
+      "src/desktop/browser-policy.ts": [
+        {
+          "start": 1,
+          "end": 207
+        }
+      ],
+      "src/desktop/browser-seam.spec.ts": [
+        {
+          "start": 1,
+          "end": 167
+        }
+      ],
+      "src/desktop/browser-seam.ts": [
+        {
+          "start": 1,
+          "end": 60
+        }
+      ],
+      "src/desktop/lifecycle.spec.ts": [
+        {
+          "start": 7,
+          "end": 7
+        },
+        {
+          "start": 10,
+          "end": 10
+        },
+        {
+          "start": 127,
+          "end": 128
+        },
+        {
+          "start": 250,
+          "end": 256
+        },
+        {
+          "start": 802,
+          "end": 979
+        },
+        {
+          "start": 1096,
+          "end": 1115
+        }
+      ],
+      "src/desktop/lifecycle.ts": [
+        {
+          "start": 26,
+          "end": 40
+        },
+        {
+          "start": 79,
+          "end": 80
+        },
+        {
+          "start": 193,
+          "end": 197
+        },
+        {
+          "start": 246,
+          "end": 263
+        },
+        {
+          "start": 439,
+          "end": 447
+        }
+      ],
+      "src/desktop/main.spec.ts": [
+        {
+          "start": 27,
+          "end": 35
+        },
+        {
+          "start": 54,
+          "end": 57
+        },
+        {
+          "start": 74,
+          "end": 87
+        },
+        {
+          "start": 139,
+          "end": 148
+        },
+        {
+          "start": 153,
+          "end": 157
+        },
+        {
+          "start": 160,
+          "end": 187
+        },
+        {
+          "start": 189,
+          "end": 199
+        },
+        {
+          "start": 209,
+          "end": 209
+        },
+        {
+          "start": 220,
+          "end": 220
+        },
+        {
+          "start": 263,
+          "end": 288
+        },
+        {
+          "start": 360,
+          "end": 388
+        },
+        {
+          "start": 480,
+          "end": 481
+        },
+        {
+          "start": 510,
+          "end": 512
+        },
+        {
+          "start": 534,
+          "end": 534
+        },
+        {
+          "start": 536,
+          "end": 537
+        },
+        {
+          "start": 552,
+          "end": 552
+        },
+        {
+          "start": 591,
+          "end": 593
+        },
+        {
+          "start": 940,
+          "end": 941
+        },
+        {
+          "start": 1363,
+          "end": 1363
+        },
+        {
+          "start": 1658,
+          "end": 1887
+        }
+      ],
+      "src/desktop/main.ts": [
+        {
+          "start": 102,
+          "end": 127
+        },
+        {
+          "start": 147,
+          "end": 147
+        },
+        {
+          "start": 153,
+          "end": 155
+        },
+        {
+          "start": 204,
+          "end": 207
+        },
+        {
+          "start": 348,
+          "end": 362
+        },
+        {
+          "start": 401,
+          "end": 460
+        },
+        {
+          "start": 729,
+          "end": 730
+        },
+        {
+          "start": 732,
+          "end": 737
+        },
+        {
+          "start": 739,
+          "end": 762
+        },
+        {
+          "start": 785,
+          "end": 785
+        }
+      ],
+      "src/desktop/report-event.spec.ts": [
+        {
+          "start": 13,
+          "end": 13
+        },
+        {
+          "start": 398,
+          "end": 414
+        }
+      ],
+      "src/desktop/report-log.spec.ts": [
+        {
+          "start": 246,
+          "end": 259
+        }
+      ],
+      "src/desktop/server.spec.ts": [
+        {
+          "start": 14,
+          "end": 18
+        },
+        {
+          "start": 669,
+          "end": 674
+        },
+        {
+          "start": 695,
+          "end": 695
+        },
+        {
+          "start": 783,
+          "end": 842
+        }
+      ],
+      "src/desktop/server.ts": [
+        {
+          "start": 25,
+          "end": 25
+        },
+        {
+          "start": 180,
+          "end": 184
+        },
+        {
+          "start": 201,
+          "end": 202
+        },
+        {
+          "start": 213,
+          "end": 213
+        },
+        {
+          "start": 222,
+          "end": 222
+        }
+      ],
+      "src/desktop/testing/shop-server.ts": [
+        {
+          "start": 1,
+          "end": 424
+        }
+      ],
+      "src/hooks.server.spec.ts": [
+        {
+          "start": 6,
+          "end": 6
+        },
+        {
+          "start": 34,
+          "end": 34
+        },
+        {
+          "start": 45,
+          "end": 49
+        },
+        {
+          "start": 116,
+          "end": 122
+        },
+        {
+          "start": 149,
+          "end": 149
+        },
+        {
+          "start": 156,
+          "end": 159
+        },
+        {
+          "start": 186,
+          "end": 186
+        },
+        {
+          "start": 201,
+          "end": 201
+        },
+        {
+          "start": 219,
+          "end": 219
+        },
+        {
+          "start": 321,
+          "end": 328
+        },
+        {
+          "start": 346,
+          "end": 371
+        },
+        {
+          "start": 418,
+          "end": 418
+        }
+      ],
+      "src/hooks.server.ts": [
+        {
+          "start": 6,
+          "end": 6
+        },
+        {
+          "start": 42,
+          "end": 44
+        },
+        {
+          "start": 53,
+          "end": 53
+        }
+      ],
+      "src/lib/server/browser-bridge.spec.ts": [
+        {
+          "start": 1,
+          "end": 194
+        }
+      ],
+      "src/lib/server/browser-bridge.ts": [
+        {
+          "start": 1,
+          "end": 67
+        }
+      ],
+      "src/lib/server/browser-fallback.spec.ts": [
+        {
+          "start": 1,
+          "end": 462
+        }
+      ],
+      "src/lib/server/checks.spec.ts": [
+        {
+          "start": 7,
+          "end": 8
+        },
+        {
+          "start": 16,
+          "end": 16
+        },
+        {
+          "start": 21,
+          "end": 34
+        },
+        {
+          "start": 36,
+          "end": 36
+        },
+        {
+          "start": 417,
+          "end": 481
+        },
+        {
+          "start": 650,
+          "end": 1053
+        },
+        {
+          "start": 1201,
+          "end": 1223
+        },
+        {
+          "start": 1375,
+          "end": 1376
+        },
+        {
+          "start": 1378,
+          "end": 1380
+        },
+        {
+          "start": 1388,
+          "end": 1393
+        },
+        {
+          "start": 1395,
+          "end": 1396
+        },
+        {
+          "start": 1400,
+          "end": 1400
+        },
+        {
+          "start": 1403,
+          "end": 1403
+        },
+        {
+          "start": 1409,
+          "end": 1411
+        },
+        {
+          "start": 1417,
+          "end": 1424
+        },
+        {
+          "start": 1451,
+          "end": 1451
+        },
+        {
+          "start": 1490,
+          "end": 1513
+        },
+        {
+          "start": 1523,
+          "end": 1526
+        },
+        {
+          "start": 1532,
+          "end": 1598
+        }
+      ],
+      "src/lib/server/checks.ts": [
+        {
+          "start": 2,
+          "end": 3
+        },
+        {
+          "start": 5,
+          "end": 5
+        },
+        {
+          "start": 48,
+          "end": 56
+        },
+        {
+          "start": 66,
+          "end": 67
+        },
+        {
+          "start": 72,
+          "end": 73
+        },
+        {
+          "start": 75,
+          "end": 76
+        },
+        {
+          "start": 83,
+          "end": 84
+        },
+        {
+          "start": 87,
+          "end": 88
+        },
+        {
+          "start": 96,
+          "end": 97
+        },
+        {
+          "start": 99,
+          "end": 101
+        },
+        {
+          "start": 114,
+          "end": 121
+        },
+        {
+          "start": 130,
+          "end": 130
+        },
+        {
+          "start": 134,
+          "end": 156
+        },
+        {
+          "start": 160,
+          "end": 161
+        },
+        {
+          "start": 212,
+          "end": 216
+        },
+        {
+          "start": 226,
+          "end": 226
+        },
+        {
+          "start": 237,
+          "end": 290
+        }
+      ],
+      "src/lib/server/db/check-failure.schema.spec.ts": [
+        {
+          "start": 66,
+          "end": 68
+        }
+      ],
+      "src/lib/server/db/migrate.spec.ts": [
+        {
+          "start": 581,
+          "end": 582
+        },
+        {
+          "start": 598,
+          "end": 598
+        },
+        {
+          "start": 610,
+          "end": 610
+        },
+        {
+          "start": 651,
+          "end": 651
+        },
+        {
+          "start": 655,
+          "end": 656
+        },
+        {
+          "start": 667,
+          "end": 674
+        },
+        {
+          "start": 676,
+          "end": 680
+        },
+        {
+          "start": 682,
+          "end": 735
+        },
+        {
+          "start": 740,
+          "end": 740
+        }
+      ],
+      "src/lib/server/db/watch.schema.spec.ts": [
+        {
+          "start": 70,
+          "end": 99
+        }
+      ],
+      "src/lib/server/db/watch.schema.ts": [
+        {
+          "start": 26,
+          "end": 28
+        }
+      ],
+      "src/lib/server/scheduler.ts": [
+        {
+          "start": 4,
+          "end": 4
+        },
+        {
+          "start": 143,
+          "end": 144
+        },
+        {
+          "start": 146,
+          "end": 146
+        }
+      ],
+      "src/lib/server/shops/amazon/adapter.spec.ts": [
+        {
+          "start": 1,
+          "end": 1
+        },
+        {
+          "start": 3,
+          "end": 12
+        },
+        {
+          "start": 14,
+          "end": 28
+        },
+        {
+          "start": 30,
+          "end": 30
+        },
+        {
+          "start": 33,
+          "end": 39
+        },
+        {
+          "start": 56,
+          "end": 66
+        },
+        {
+          "start": 68,
+          "end": 77
+        },
+        {
+          "start": 80,
+          "end": 88
+        },
+        {
+          "start": 92,
+          "end": 92
+        },
+        {
+          "start": 96,
+          "end": 101
+        },
+        {
+          "start": 366,
+          "end": 366
+        },
+        {
+          "start": 430,
+          "end": 443
+        },
+        {
+          "start": 715,
+          "end": 1673
+        }
+      ],
+      "src/lib/server/shops/amazon/adapter.ts": [
+        {
+          "start": 5,
+          "end": 12
+        },
+        {
+          "start": 17,
+          "end": 18
+        },
+        {
+          "start": 24,
+          "end": 25
+        },
+        {
+          "start": 28,
+          "end": 28
+        },
+        {
+          "start": 40,
+          "end": 44
+        },
+        {
+          "start": 47,
+          "end": 51
+        },
+        {
+          "start": 56,
+          "end": 60
+        },
+        {
+          "start": 73,
+          "end": 73
+        },
+        {
+          "start": 75,
+          "end": 75
+        },
+        {
+          "start": 92,
+          "end": 95
+        },
+        {
+          "start": 97,
+          "end": 101
+        },
+        {
+          "start": 106,
+          "end": 232
+        },
+        {
+          "start": 250,
+          "end": 258
+        },
+        {
+          "start": 262,
+          "end": 262
+        },
+        {
+          "start": 264,
+          "end": 267
+        },
+        {
+          "start": 270,
+          "end": 279
+        },
+        {
+          "start": 281,
+          "end": 283
+        },
+        {
+          "start": 288,
+          "end": 293
+        },
+        {
+          "start": 295,
+          "end": 336
+        },
+        {
+          "start": 351,
+          "end": 352
+        },
+        {
+          "start": 358,
+          "end": 360
+        },
+        {
+          "start": 364,
+          "end": 379
+        },
+        {
+          "start": 395,
+          "end": 395
+        },
+        {
+          "start": 398,
+          "end": 399
+        },
+        {
+          "start": 401,
+          "end": 401
+        },
+        {
+          "start": 404,
+          "end": 404
+        },
+        {
+          "start": 411,
+          "end": 411
+        }
+      ],
+      "src/lib/server/shops/amazon/browser-mode.spec.ts": [
+        {
+          "start": 1,
+          "end": 97
+        }
+      ],
+      "src/lib/server/shops/amazon/browser-mode.ts": [
+        {
+          "start": 1,
+          "end": 36
+        }
+      ],
+      "src/lib/server/shops/amazon/classify.spec.ts": [
+        {
+          "start": 3,
+          "end": 10
+        },
+        {
+          "start": 335,
+          "end": 382
+        }
+      ],
+      "src/lib/server/shops/amazon/classify.ts": [
+        {
+          "start": 33,
+          "end": 35
+        },
+        {
+          "start": 37,
+          "end": 37
+        },
+        {
+          "start": 46,
+          "end": 46
+        },
+        {
+          "start": 87,
+          "end": 91
+        },
+        {
+          "start": 96,
+          "end": 97
+        }
+      ],
+      "src/lib/server/shops/amazon/wall.spec.ts": [
+        {
+          "start": 2,
+          "end": 3
+        },
+        {
+          "start": 58,
+          "end": 82
+        }
+      ],
+      "src/lib/server/shops/amazon/wall.ts": [
+        {
+          "start": 5,
+          "end": 5
+        },
+        {
+          "start": 9,
+          "end": 13
+        },
+        {
+          "start": 15,
+          "end": 16
+        },
+        {
+          "start": 18,
+          "end": 19
+        }
+      ],
+      "src/lib/server/shops/http-client.spec.ts": [
+        {
+          "start": 2,
+          "end": 4
+        },
+        {
+          "start": 7,
+          "end": 8
+        },
+        {
+          "start": 12,
+          "end": 12
+        },
+        {
+          "start": 222,
+          "end": 223
+        },
+        {
+          "start": 238,
+          "end": 239
+        },
+        {
+          "start": 330,
+          "end": 330
+        },
+        {
+          "start": 341,
+          "end": 341
+        },
+        {
+          "start": 447,
+          "end": 1282
+        }
+      ],
+      "src/lib/server/shops/http-client.ts": [
+        {
+          "start": 5,
+          "end": 8
+        },
+        {
+          "start": 10,
+          "end": 14
+        },
+        {
+          "start": 16,
+          "end": 16
+        },
+        {
+          "start": 31,
+          "end": 34
+        },
+        {
+          "start": 36,
+          "end": 40
+        },
+        {
+          "start": 47,
+          "end": 47
+        },
+        {
+          "start": 53,
+          "end": 63
+        },
+        {
+          "start": 66,
+          "end": 67
+        },
+        {
+          "start": 87,
+          "end": 94
+        },
+        {
+          "start": 100,
+          "end": 198
+        },
+        {
+          "start": 205,
+          "end": 205
+        },
+        {
+          "start": 212,
+          "end": 213
+        },
+        {
+          "start": 215,
+          "end": 220
+        },
+        {
+          "start": 224,
+          "end": 228
+        },
+        {
+          "start": 232,
+          "end": 234
+        },
+        {
+          "start": 236,
+          "end": 267
+        },
+        {
+          "start": 270,
+          "end": 270
+        },
+        {
+          "start": 272,
+          "end": 272
+        },
+        {
+          "start": 274,
+          "end": 274
+        },
+        {
+          "start": 277,
+          "end": 282
+        },
+        {
+          "start": 284,
+          "end": 286
+        },
+        {
+          "start": 294,
+          "end": 298
+        },
+        {
+          "start": 306,
+          "end": 306
+        },
+        {
+          "start": 308,
+          "end": 308
+        },
+        {
+          "start": 310,
+          "end": 312
+        },
+        {
+          "start": 316,
+          "end": 322
+        },
+        {
+          "start": 325,
+          "end": 331
+        }
+      ],
+      "src/lib/server/shops/index.ts": [
+        {
+          "start": 4,
+          "end": 4
+        },
+        {
+          "start": 35,
+          "end": 39
+        },
+        {
+          "start": 41,
+          "end": 44
+        }
+      ],
+      "src/lib/server/shops/parse-guard.spec.ts": [
+        {
+          "start": 1,
+          "end": 184
+        }
+      ],
+      "src/lib/server/shops/parse-guard.ts": [
+        {
+          "start": 1,
+          "end": 89
+        }
+      ],
+      "src/lib/server/shops/types.spec.ts": [
+        {
+          "start": 2,
+          "end": 2
+        },
+        {
+          "start": 6,
+          "end": 6
+        },
+        {
+          "start": 11,
+          "end": 12
+        },
+        {
+          "start": 74,
+          "end": 75
+        },
+        {
+          "start": 79,
+          "end": 92
+        },
+        {
+          "start": 148,
+          "end": 180
+        }
+      ],
+      "src/lib/server/shops/types.ts": [
+        {
+          "start": 4,
+          "end": 4
+        },
+        {
+          "start": 15,
+          "end": 19
+        },
+        {
+          "start": 30,
+          "end": 34
+        },
+        {
+          "start": 36,
+          "end": 36
+        },
+        {
+          "start": 38,
+          "end": 48
+        },
+        {
+          "start": 51,
+          "end": 59
+        },
+        {
+          "start": 64,
+          "end": 67
+        },
+        {
+          "start": 109,
+          "end": 111
+        },
+        {
+          "start": 149,
+          "end": 153
+        }
+      ]
+    },
+    "base": "6c6b6044cb836cd92b2d0132cba6994d90580a77",
+    "source": "git+changes"
+  },
+  "measured_on": "local",
+  "measured_commit": "2af54f7b6ca054a2b69ff23cb117be29fda190a1",
+  "measured_tree": "e6514ad24ec2c56041ccd3d637578e7c3b250a36"
+}
