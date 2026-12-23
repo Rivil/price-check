@@ -2,18 +2,28 @@
 // adapter-node releases, and no peer drags an unpatched second copy back in.
 // Also pins @electron/fuses as an exact devDependency: the fuse wire the released
 // app is tested against (c-8) must not drift with a transitive bump.
-// Holds tar, cross-spawn and ws above their advisories (c-18), tar and cross-spawn in
+// Holds tar, cross-spawn, ws and plist above their advisories (c-18), all but ws in
 // signing/'s lockfile too: that tree installs beside the signing secrets. The shop page
 // parser's domutils and css-what are held above theirs along the chain that ships.
+// The plist pin is two majors past what the packaging tools ask for and ESM only, so
+// each tool's own require('plist') is run here too.
 //
 // No YAML library (same reason as scripts/workflow-reader.ts: no new supply-chain
 // dependency). It reads only the pnpm v9 lockfile shape: top-level sections at
 // column 0, entries at 2, keys at 4, importer dependency fields at 6.
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const lock = readFileSync(new URL('../pnpm-lock.yaml', import.meta.url), 'utf8');
 const signingLock = readFileSync(new URL('../signing/pnpm-lock.yaml', import.meta.url), 'utf8');
+const workspace = readFileSync(new URL('../pnpm-workspace.yaml', import.meta.url), 'utf8');
+const signingPkg = JSON.parse(
+	readFileSync(new URL('../signing/package.json', import.meta.url), 'utf8')
+) as { resolutions?: Record<string, string> };
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
 	devDependencies?: Record<string, string>;
 	dependencies?: Record<string, string>;
@@ -127,8 +137,33 @@ const FLOORS = [
 	['pnpm-lock.yaml', lock, 'cross-spawn', '7.1.1'],
 	['pnpm-lock.yaml', lock, 'ws', '8.23.0'],
 	['signing/pnpm-lock.yaml', signingLock, 'tar', '8.0.2'],
-	['signing/pnpm-lock.yaml', signingLock, 'cross-spawn', '7.1.1']
+	['signing/pnpm-lock.yaml', signingLock, 'cross-spawn', '7.1.1'],
+	['pnpm-lock.yaml', lock, 'plist', '5.0.1'],
+	['signing/pnpm-lock.yaml', signingLock, 'plist', '5.0.1']
 ] as const;
+
+/** `name: value` lines of a top-level map, comments and blank lines skipped. */
+const pins = (name: string, text: string) =>
+	Object.fromEntries(
+		section(name, text)
+			.map((l) => /^ {2}([^\s#].*?):\s+(\S+)\s*$/.exec(l))
+			.filter((m) => m !== null)
+			.map((m) => [unquote(m[1]), unquote(m[2])])
+	);
+
+/** Every snapshot entry (`name@version`, peer suffix dropped) that depends on a package. */
+const dependentsOf = (name: string, text: string) =>
+	keys('snapshots', text)
+		.filter((entry) => {
+			try {
+				return dependencyOf(entry, name, text) !== '';
+			} catch {
+				// dependencyOf throws when the entry has no such dependency.
+				return false;
+			}
+		})
+		.map(bare)
+		.sort();
 
 describe('pnpm-lock.yaml', () => {
 	it('reads the root importer', () => {
@@ -188,6 +223,143 @@ describe('advisory floors', () => {
 		const overrides = (text: string) => section('overrides', text).filter((l) => l.trim() !== '');
 		expect(overrides(lock)).not.toEqual([]);
 		expect(overrides(signingLock)).toEqual(overrides(lock));
+	});
+
+	it('pnpm-workspace.yaml and signing/package.json pin the same versions', () => {
+		const root = pins('overrides', workspace);
+		expect(root).toHaveProperty('plist');
+		expect(signingPkg.resolutions).toEqual(root);
+		expect(pins('overrides', lock)).toEqual(root);
+	});
+});
+
+type Plist = { parse(xml: string): unknown; build(value: unknown): string };
+
+/** The require() a package's own code gets, reached through the tools that bring it. */
+const requireFrom = (...chain: string[]) =>
+	chain.reduce(
+		(require, name) => createRequire(require.resolve(`${name}/package.json`)),
+		createRequire(new URL('../package.json', import.meta.url))
+	);
+
+/** [package, how the root tree reaches it, its modules that load plist]. */
+const PLIST_CONSUMERS = [
+	['app-builder-lib', ['electron-builder', 'app-builder-lib'], ['./out/util/plist.js']],
+	[
+		'@electron/osx-sign',
+		['electron-builder', 'app-builder-lib', '@electron/osx-sign'],
+		[
+			'./dist/cjs/sign.js',
+			'./dist/cjs/util-entitlements.js',
+			'./dist/cjs/util-provisioning-profiles.js'
+		]
+	],
+	[
+		'@electron/universal',
+		['electron-builder', 'app-builder-lib', '@electron/universal'],
+		['./dist/cjs/index.js']
+	]
+] as const;
+
+const INFO_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <dict>
+    <!-- a comment -->
+    <key>CFBundleName</key><string>Price &amp; Check</string>
+    <key>LSMinimumSystemVersion</key><string></string>
+    <key>LSUIElement</key><false/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>Count</key><integer>3</integer>
+    <key>Ratio</key><real>1.5</real>
+    <key>Built</key><date>2026-01-02T03:04:05Z</date>
+    <key>Blob</key><data>AQID</data>
+    <key>CFBundleURLTypes</key><array><dict><key>Empty</key><array/></dict></array>
+  </dict>
+</plist>
+`;
+const PLAIN_INFO = {
+	CFBundleName: 'Price & Check',
+	LSMinimumSystemVersion: '',
+	LSUIElement: false,
+	NSHighResolutionCapable: true,
+	Count: 3,
+	Ratio: 1.5,
+	CFBundleURLTypes: [{ Empty: [] }]
+};
+const INFO = {
+	...PLAIN_INFO,
+	Built: new Date('2026-01-02T03:04:05Z'),
+	Blob: new Uint8Array([1, 2, 3])
+};
+
+// Run from the root tree: signing/ is not installed in the test jobs. Both lockfiles must
+// name the same consumers at the same versions, so what holds here holds there.
+describe('plist consumers', () => {
+	it('are the same known packages in both lockfiles', () => {
+		const consumers = dependentsOf('plist', lock);
+		expect(consumers.map((k) => k.slice(0, k.lastIndexOf('@')))).toEqual(
+			PLIST_CONSUMERS.map(([name]) => name).sort()
+		);
+		expect(dependentsOf('plist', signingLock)).toEqual(consumers);
+		expect(versionsOf('plist', signingLock)).toEqual(versionsOf('plist', lock));
+	});
+
+	it.each(PLIST_CONSUMERS)('%s loads the pinned plist and round-trips', (name, chain, modules) => {
+		const require = requireFrom(...chain);
+		const own = require('./package.json') as { version: string };
+		expect(dependentsOf('plist', lock)).toContain(`${name}@${own.version}`);
+		const entry = require.resolve('plist');
+		const installed = JSON.parse(readFileSync(join(entry, '../../package.json'), 'utf8')) as {
+			version: string;
+		};
+		expect(versionsOf('plist', lock)).toEqual([installed.version]);
+
+		for (const file of modules) expect(() => require(file) as unknown).not.toThrow();
+
+		// The consumers' compiled imports: `import { parse }` and `import * as plist` read the
+		// module itself, `import plist` its default when it is flagged __esModule, else the module.
+		const named = require('plist') as Plist & { __esModule?: boolean; default?: Plist };
+		const byDefault = named.__esModule ? named.default : named;
+		for (const plist of [named, byDefault]) {
+			expect(plist?.parse(INFO_PLIST)).toEqual(INFO);
+			expect(plist?.parse(plist.build(INFO))).toEqual(INFO);
+		}
+	});
+
+	it("app-builder-lib's own file helpers read and write a plist", async () => {
+		const { parsePlistFile, savePlistFile } = requireFrom(
+			'electron-builder',
+			'app-builder-lib'
+		)('./out/util/plist.js') as {
+			parsePlistFile(file: string): Promise<unknown>;
+			savePlistFile(file: string, value: unknown): Promise<void>;
+		};
+		const dir = mkdtempSync(join(tmpdir(), 'plist-'));
+		try {
+			const file = join(dir, 'Info.plist');
+			writeFileSync(file, INFO_PLIST);
+			expect(await parsePlistFile(file)).toEqual(INFO);
+			// Its key sort turns dates and data into plain objects before plist sees them.
+			await savePlistFile(file, PLAIN_INFO);
+			expect(await parsePlistFile(file)).toEqual(PLAIN_INFO);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	it('the entitlements the release signs with parse', () => {
+		const file = fileURLToPath(
+			new URL('../build-resources/entitlements.mac.plist', import.meta.url)
+		);
+		const plist = requireFrom(
+			'electron-builder',
+			'app-builder-lib',
+			'@electron/osx-sign'
+		)('plist') as Plist;
+		expect(plist.parse(readFileSync(file, 'utf8'))).toMatchObject({
+			'com.apple.security.cs.allow-jit': true
+		});
 	});
 });
 
