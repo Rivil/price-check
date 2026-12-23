@@ -14,7 +14,7 @@
 
 [[criteria]]
   id = "c-3"
-  text = "Clicking the captcha notification opens Amazon's captcha page in an app window, where the user can see the image, type and submit. The window opens only when the user asks for it, never by itself, and it can open only amazon.co.uk pages."
+  text = "Clicking the captcha notification opens Amazon's captcha page in an app window, where the user can see the image, type and submit. The window opens only when the user asks for it, never by itself, and it can open only amazon.co.uk pages, though a puzzle on such a page may load parts from other https sites."
 
 [[criteria]]
   id = "c-4"
@@ -26,7 +26,7 @@
 
 [[criteria]]
   id = "c-6"
-  text = "While a captcha waits for the user, no check of any kind sends a request to Amazon, except one try in the hidden browser every 24 hours. Check now answers that Amazon is waiting for a captcha and shows the Solve button. A watch added meanwhile is saved, and is checked once the captcha is cleared."
+  text = "While a captcha waits for the user, no check of any kind sends a request to Amazon, except one try in the hidden browser every 24 hours. Check now answers that Amazon is waiting for a captcha and shows the Solve button. A watch added meanwhile with a full product link is saved, and is checked once the captcha is cleared. A short link is refused with the reason, because finding its product needs a request to Amazon."
 
 [[criteria]]
   id = "c-7"
