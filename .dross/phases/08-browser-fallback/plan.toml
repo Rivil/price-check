@@ -1,4 +1,4 @@
-task_seq = 25
+task_seq = 28
 # Phase 08 plan. Drafted by a three-lens panel (risk / mvp / verification) and merged by a cold judge:
 # see panel/synthesis.md for the scores and the 11 disagreements, each settled at the judge's pick
 # Amended after REVIEW.md (1 blocking, 9 flags): test origin replaces the Amazon hosts; t-15 split into t-15 + t-21.
@@ -377,3 +377,33 @@ test_contract = ["if a used fallback browser leaves no Partitions/shop-browser f
 status = "done"
 depends_on = ["t-19"]
 covers = ["c-4"]
+
+[[task]]
+id = "t-26"
+wave = 8
+title = "Pin the fallback fetcher's late events and refusals"
+files = ["src/desktop/browser-fetcher.spec.ts"]
+description = "Kills the browser-fetcher.ts survivors. Test-only amend from the failed verify of 2026-12-23: change no product code; if an assertion shows a product fault, stop and report it. Read the finding NOTEs in verify.toml. Prove each new assertion by hand: apply the named mutation to a scratch copy, see the test fail, never in the repo tree. Before committing: pnpm lint and pnpm check observed green (r-04). Never run desktop or packaged e2e on the developer's Mac."
+test_contract = ["if settle drops its turn check (browser-fetcher.ts:309), a test fails in which page 1 crashes, load 2 runs, page 1 answers late, and load 3 must still be refused while load 2 runs", "if ownTurn or crashed drops its window check (:211, :235), a late render-process-gone or navigation from window 1 while load 2 runs fails a test", "if the will-redirect guard changes (:249), a test fails: a redirect while no load runs must not throw, and a load that fails after an allowed redirect must reject instead of giving off_site", "if the read-failure handler is emptied or its message changes (:336, :342), a rejecting read script fails a test, with an abort (stopped) and without one (rejects with the exact text)", "if main's own size re-check goes (:181), a read that hands back html over the cap fails a test expecting too_large", "if onAbort calls stop() on destroyed contents (:297), or spellcheck is turned on (:168), a test fails"]
+status = "pending"
+covers = ["c-3", "c-4", "c-6", "c-8"]
+
+[[task]]
+id = "t-27"
+wave = 8
+title = "Pin the captcha refusal, reload failures and hop edges"
+files = ["src/lib/server/shops/amazon/wall.spec.ts", "src/lib/server/shops/amazon/adapter.spec.ts"]
+description = "Kills the wall.ts and adapter.ts survivors and fixes the flaky parse-timeout test. Test-only amend from the failed verify of 2026-12-23: change no product code; if an assertion shows a product fault, stop and report it. Read the finding NOTEs in verify.toml. Prove each new assertion by hand: apply the named mutation to a scratch copy, see the test fail, never in the repo tree. Before committing: pnpm lint and pnpm check observed green (r-04). Never run desktop or packaged e2e on the developer's Mac."
+test_contract = ["if wall.ts:24 refuses only when every input is visible (some -> every), a form with a hidden and a text input and no img is submitted and a wall.spec test fails", "if wall.ts:29's empty-string fallbacks change, hidden inputs without a name or a value fail a wall.spec test on the exact URL", "if the reload after a press ignores a failed load (adapter.ts:327), a press landing elsewhere followed by a refused reload, and by a timed-out one, fails a test", "if a parse error other than ParseTimeout is reported as took too long (adapter.ts:142), a guard of timeoutMs 0, whose range error must pass through, fails a test", "if the hop check ignores a password (adapter.ts:60), the hop https://:pw@www.amazon.co.uk/ fails a test", "the 10 ms parse guard is applied only to pages meant to outrun it: the ordinary page near adapter.spec.ts:926 and the wall pages near :1391 and :1643 are read under the default limit, and the parse-timeout tests still fail when the guard is removed"]
+status = "pending"
+covers = ["c-2", "c-3", "c-6"]
+
+[[task]]
+id = "t-28"
+wave = 8
+title = "Pin the drain log, messages and redirect gap"
+files = ["src/desktop/lifecycle.spec.ts", "src/desktop/main.spec.ts", "src/lib/server/checks.spec.ts", "src/lib/server/shops/http-client.spec.ts"]
+description = "Kills the lifecycle.ts, main.ts, checks.ts and http-client.ts survivors. Test-only amend from the failed verify of 2026-12-23: change no product code; if an assertion shows a product fault, stop and report it. Read the finding NOTEs in verify.toml. Prove each new assertion by hand: apply the named mutation to a scratch copy, see the test fail, never in the repo tree. Before committing: pnpm lint and pnpm check observed green (r-04). Never run desktop or packaged e2e on the developer's Mac."
+test_contract = ["if settlesWithin stops resolving true (lifecycle.ts:252), a browser that stops in time logs a timeout and a test fails", "if the refused-origin text or the refusal's shape changes (main.ts:206, :356), the startup dialog's text in the two refused-origin tests fails", "if UNFINISHED_MESSAGE changes (checks.ts:238), a test asserting the literal 'the check did not finish' fails", "if a hop waits when no gap is left (http-client.ts:245), a chain through a host last used long ago, then one used just now, fails a test on the waits"]
+status = "pending"
+covers = ["c-3", "c-4", "c-7", "c-8"]
