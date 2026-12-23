@@ -1814,6 +1814,7 @@ describe('main.ts wiring of the fallback browser', () => {
 	});
 
 	it('a test origin the seam refuses fails startup before the server env is built', async () => {
+		h.messageDetails.length = 0;
 		const consoleError = quiet();
 		const run = await launchMain({ browserOrigin: 'http://localhost:43999' });
 		expect(process.env[BROWSER_TEST_ORIGIN_ENV]).toBeUndefined();
@@ -1826,9 +1827,14 @@ describe('main.ts wiring of the fallback browser', () => {
 			'localhost:43999'
 		);
 		expect(BROWSER_TEST_ORIGIN_REFUSED).not.toContain('localhost');
+		// The dialog gives the reason, and not the value either.
+		expect(h.messageDetails).toHaveLength(1);
+		expect(h.messageDetails[0]).toContain(BROWSER_TEST_ORIGIN_REFUSED);
+		expect(h.messageDetails[0]).not.toContain('localhost:43999');
 	});
 
 	it("a test origin equal to the app server's own origin fails startup; nothing loads", async () => {
+		h.messageDetails.length = 0;
 		quiet();
 		const run = await launchMain({ browserOrigin: ORIGIN });
 		expect(await run.outcome).toBe('failed');
@@ -1841,6 +1847,11 @@ describe('main.ts wiring of the fallback browser', () => {
 			'showMessageBoxSync',
 			'exit 1'
 		]);
+		// Written out: the constant would follow its own change.
+		expect(h.messageDetails).toHaveLength(1);
+		expect(h.messageDetails[0]).toContain(
+			"the fallback browser's test origin is the app's own origin: refused"
+		);
 		expect(h.cookieDetails).toEqual([]);
 		expect(await load(serverBrowser(), `${ORIGIN}/`)).toEqual({ refused: 'stopped' });
 		expect(h.partitions).toEqual([]);

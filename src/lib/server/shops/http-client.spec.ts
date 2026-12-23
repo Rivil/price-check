@@ -1009,6 +1009,36 @@ describe('redirect hops', () => {
 		expect(hungAt).toBe(18000);
 	});
 
+	it('a hop waits only where a gap is left', async () => {
+		const { fetch } = routes({
+			'https://b.example/0': () => new Response('b'),
+			'https://c.example/0': () => new Response('c'),
+			'https://a.example/1': () => redirect(302, 'https://b.example/2'),
+			'https://b.example/2': () => redirect(302, 'https://c.example/3'),
+			'https://c.example/3': () => new Response('landed')
+		});
+		const sleep = vi.fn(delay);
+		const client = createRateLimitedClient({
+			fetch,
+			sleep,
+			minGapMs: 5000,
+			jitterMs: 0,
+			timeoutMs: 3000
+		});
+
+		await client.request('https://b.example/0');
+		await vi.advanceTimersByTimeAsync(60_000);
+		await client.request('https://c.example/0');
+		// b's gap is long over, c's has just begun. The deadline is shorter than c's wait: b's
+		// overdue gap must not be taken off it.
+		const chain = client.request('https://a.example/1', { allowRedirect: () => true });
+		const landed = expect(chain).resolves.toMatchObject({ body: 'landed' });
+		await vi.runAllTimersAsync();
+		await landed;
+
+		expect(sleep.mock.calls).toEqual([[5000]]);
+	});
+
 	it('a hop to a host the chain already reached does not wait again', async () => {
 		const { fetch, calls } = routes({
 			[CO_UK]: () => redirect(301, '/dp/B0DEF67890'),

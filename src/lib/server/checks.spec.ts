@@ -719,6 +719,16 @@ describe('unfinished checks', () => {
 		expect(await failures('w1')).toHaveLength(1);
 	});
 
+	it('a hung check says it did not finish', async () => {
+		await hangThenRelaunch();
+
+		// Written out: UNFINISHED_MESSAGE would follow its own change.
+		expect((await failures('w1')).map((failure) => failure.message)).toEqual([
+			'the check did not finish'
+		]);
+		expect(await stored('w1')).toMatchObject({ lastCheckMessage: 'the check did not finish' });
+	});
+
 	it('settling touches only unfinished watches', async () => {
 		const startedAt = ago(HOUR);
 		await addWatchRow('w1', { lastCheckedAt: startedAt, checkStartedAt: startedAt });

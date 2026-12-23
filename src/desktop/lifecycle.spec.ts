@@ -886,6 +886,18 @@ describe('fallback browser on quit (08-browser-fallback c-8)', () => {
 		expect(errors.mock.calls.some(([m]) => String(m).includes('browser did not stop'))).toBe(true);
 	});
 
+	it('a browser that stops in time logs nothing', async () => {
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const h = harness({ stopBrowser: () => sleep(BROWSER_STOP_MS - 1) });
+		await runDesktop(h.deps);
+		vi.useFakeTimers();
+		beforeQuit(h);
+		await vi.advanceTimersByTimeAsync(BROWSER_STOP_MS);
+		expect(h.deps.stopBrowser).toHaveBeenCalledTimes(1);
+		expect(h.app.exit).toHaveBeenCalledWith(0);
+		expect(errors).not.toHaveBeenCalled();
+	});
+
 	it.each([
 		[
 			'throws',
