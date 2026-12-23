@@ -163,6 +163,22 @@
         }
       ]
     },
+    "t-21": {
+      "files": [
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts"
+      ],
+      "commit": "d259704",
+      "completed_at": "2026-12-23T07:15:05.716589Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "checkInBrowser",
+          "loc": "src/lib/server/shops/amazon/adapter.ts:306",
+          "what": "presses a button-only wall once inside the browser phase and blocks on a real captcha or a second wall"
+        }
+      ]
+    },
     "t-22": {
       "files": [
         "src/lib/server/checks.ts",
@@ -604,6 +620,28 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The wall test's single-press Referer check filters every request the shared describe-level shop server has logged, so it depends on no other test in that describe hitting CLICK_THROUGH_PATH. That holds today because the relaunch test starts its own server.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-21": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "In src/lib/server/shops/amazon/adapter.ts checkInBrowser, a press that lands anywhere other than the requested product page triggers the one reload whatever its HTTP status, so an error page answering the press is not reported itself; the reload's result is. This fits the task description, and the plain path differs only in requiring a 302 before reloading.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "In adapter.spec.ts 'the press landing is capped and guarded', the parse-timeout half runs only after a plain wall, not browser-first. Both routes share checkInBrowser, so coverage is adequate.",
           "resolution": "non-blocking, left"
         }
       ]

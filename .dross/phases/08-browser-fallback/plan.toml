@@ -1,4 +1,4 @@
-task_seq = 22
+task_seq = 23
 # Phase 08 plan. Drafted by a three-lens panel (risk / mvp / verification) and merged by a cold judge:
 # see panel/synthesis.md for the scores and the 11 disagreements, each settled at the judge's pick
 # Amended after REVIEW.md (1 blocking, 9 flags): test origin replaces the Amazon hosts; t-15 split into t-15 + t-21.
@@ -306,7 +306,18 @@ files         = ["src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops
 description   = "Inside one browser phase. Button-only wall: one load of clickThroughFrom's URL with the product page as referer (a GET form press, no executeJavaScript click); if the press lands on the requested product page it is used as is, otherwise the product page is loaded once more. A real captcha (no click-through URL), or a wall after the press, is blocked at 'browser' with no further load. The press's landing page goes through t-15's guardedParse, landing check and classify like any browser page, so a read page with no offer or price keeps 'offer' or 'parse'; a landing on another ASIN or amazon page is fetch_failed at 'landing'. Before committing: pnpm lint and pnpm check observed green (r-04); dross test runs vitest only."
 covers        = ["c-2", "c-6"]
 test_contract = ["if a browser serving recorded-captcha-continue.html, whose press lands elsewhere, does not log exactly [product, the click-through URL with the product page as referer, product], or the press carries anything but the form's hidden fields, adapter.spec 'one press, the same as plain' fails (c-2)", "if the press lands on the requested product page and a further product load is made, 'no reload after a clean landing' fails", "if synthetic-captcha.html in the browser leads to any further load, or the result is not blocked at 'browser', 'a real captcha is never submitted' fails", "if a wall served again after the press leads to a second press or any load, or is not blocked at 'browser', 'one press only' fails", "if a browser page landing on another ASIN or another amazon page gives a price or any stage but 'landing', the landing spec fails", "if a browser page with no buyable offer is reported at 'browser' instead of 'offer', 'a read page keeps its stage' fails", "if a press landing page over 5 MB, or one that times out the guard, gives a price, adapter.spec 'the press landing is capped and guarded' fails (c-6)"]
-status        = "pending"
+status        = "done"
+
+[[task]]
+id = "t-23"
+wave = 6
+title = "Update the HTML parser past the domutils advisories"
+files = ["package.json", "pnpm-lock.yaml", "scripts/lockfile.spec.ts"]
+description = "Two high advisories in domutils <= 4.0.2 (published 2026-12-22, DoS on nested or wide documents) fail pnpm audit --audit-level=high --prod. It parses shop pages and comes in through node-html-parser 9.0.5 > css-select 5 > domutils 3. Set node-html-parser to exactly 9.0.22 in package.json (it asks for css-select ^7, which asks for domutils ^4 and css-what ^8) and refresh only that subtree with pnpm install --no-frozen-lockfile; respect the configured minimumReleaseAge, never bypass it. No new override unless the resolved versions still miss a floor. Add domutils 4.1.0 and css-what 8.1.0 rows to FLOORS in scripts/lockfile.spec.ts. No source file changes: if the new version needs one, stop and report. Unrelated lockfile entries must not move. Before committing: pnpm lint, pnpm check and pnpm audit --audit-level=high --prod observed green (r-04); dross test runs vitest only."
+test_contract = ["if any copy of domutils in pnpm-lock.yaml is below 4.1.0, lockfile.spec 'advisory floors' fails", "if any copy of css-what in pnpm-lock.yaml is below 8.1.0, lockfile.spec 'advisory floors' fails", "if the new parser reads any recorded or synthetic Amazon page differently, the existing amazon specs (parse, classify, wall, adapter) fail; no existing expectation is changed to make them pass"]
+status = "pending"
+depends_on = ["t-21"]
+covers = ["c-6"]
 
 [[task]]
 id            = "t-17"
