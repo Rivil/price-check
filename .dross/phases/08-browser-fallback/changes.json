@@ -145,6 +145,21 @@
         }
       ]
     },
+    "t-17": {
+      "files": [
+        "src/lib/server/browser-fallback.spec.ts"
+      ],
+      "commit": "023ce98",
+      "completed_at": "2026-12-23T08:27:21.88065Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "browser fallback end to end",
+          "loc": "src/lib/server/browser-fallback.spec.ts:209",
+          "what": "proves wall to browser to recorded price, the shared browser queue, quit, restart and scheduler claims over the real composition with only fetch, bridges and clock faked"
+        }
+      ]
+    },
     "t-18": {
       "files": [
         "e2e/desktop/launch.ts",
@@ -605,6 +620,27 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The test_contract line 'test (linux), (macos) and (windows) green in PR CI' cannot be checked from the diff; it rests on the PR CI run after commit",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-17": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-8",
+          "text": "In 'c-8 queue', maxInFlight === 1 is also guaranteed by the rate-limited client's own single-turn queue, so it would not catch a broken withBrowser lane by itself. The turns/order assertion (each check's load, press and reload contiguous) is what proves the lane, and it is present.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "This reviewer has read-only tools: the tests, pnpm lint and pnpm check were not run here, and the context file carries no output showing the lint and check run that the task description requires before commit.",
           "resolution": "non-blocking, left"
         }
       ]
