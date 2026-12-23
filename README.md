@@ -44,6 +44,10 @@ The AppImage runs on 64-bit Intel and AMD PCs (x86_64).
 2. In price-check, paste the link and set your **target price**.
 3. That's it. The app checks the price every few hours and notifies you when it reaches your target.
 
+### When Amazon asks if you're a robot
+
+Amazon sometimes answers a price check with a robot check instead of the product page. The app then tries again in a small browser of its own, which stays hidden. It opens only amazon.co.uk pages and keeps its own Amazon cookies, separate from the browser you use. If Amazon shows only a "continue shopping" button, the app presses it once. It never signs in, types anything or solves a captcha: if Amazon still says no, the check is marked as blocked and the app tries again at the next one.
+
 ### Updates
 
 The app downloads new releases in the background and tells you when one is ready. Choose **Restart to update** from its tray or menu bar icon, or let it install the next time you quit. Closing the window keeps it running in the tray or menu bar, so your prices keep getting checked.

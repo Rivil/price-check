@@ -98,14 +98,16 @@ _introduced alert-channels · d9672c0_
 
 ### Amazon product pages
 
-A check reads the title, buy-box price and image of an amazon.co.uk product page into one typed outcome, treating the robot-check wall's wording as a wall only on a page that is not a product page; amzn.eu and amzn.to share links are followed to their product one hop at a time, over https only.
+A check reads the title, buy-box price and image of an amazon.co.uk product page into one typed outcome, treating the robot-check wall's wording as a wall only on a page that is not a product page; amzn.eu and amzn.to share links are followed to their product one hop at a time, over https only. Every redirect of a product request is checked before it is followed, and one off amazon.co.uk or off https is refused; a page over 5 MB is never parsed, and a parse that runs past 2 seconds is ended.
 
-- classifyProductPage — src/lib/server/shops/amazon/classify.ts:94
-- isBotWallPage — src/lib/server/shops/amazon/classify.ts:40
+- classifyParsedPage — src/lib/server/shops/amazon/classify.ts:96
+- isBotWallRoot — src/lib/server/shops/amazon/classify.ts:37
 - normaliseAmazonUrl — src/lib/server/shops/amazon/url.ts:53
 - resolveShortLink — src/lib/server/shops/amazon/short-link.ts:20
+- isAmazonUk — src/lib/server/shops/amazon/adapter.ts:52
+- guardedParse — src/lib/server/shops/parse-guard.ts:58
 
-_extended 06-remediate-security · 032feef_
+_extended 06-remediate-security · 032feef · extended 08-browser-fallback · ae54ffe_
 
 ### At-target price highlight
 
@@ -126,25 +128,47 @@ A packaged install checks GitHub Releases at launch and every 6 hours, downloads
 
 _introduced 05-release · 4a43cac · extended 05-release · 89db383_
 
+### Browser fallback
+
+In the desktop app, a check whose plain fetch ends at Amazon's bot wall (a button-only one is pressed once first) retries once in a hidden built-in browser, and a product page it gets there is recorded as a normal check. Main publishes that browser to the server as the browser bridge before it imports the server handler; outside Electron there is no bridge, and a wall is recorded as blocked at the 'wall' stage. A plain fetch's wall also sends every check straight to the browser for the next 24 h, on a monotonic clock and in memory only, so a restart starts with the plain fetch again; a wall the browser itself meets never starts or extends the 24 h. Short links are always resolved by a plain request. Checks take turns on one lane, each holding the browser for its whole load, press and reload. Every load is also a turn (a slot) in the shop client's queue, so it shares the plain fetch's gap between Amazon requests, one page loads at a time, and a load that passes 60 s is stopped and fails as fetch_failed. A button-only "continue shopping" wall is pressed once, by loading the address its form would submit; a real captcha, or a wall after the press, is recorded as blocked at the 'browser' stage, with nothing typed or submitted. The window is never shown or focused, and is muted. It has its own on-disk partition, persist:shop-browser, so a cleared wall stays cleared after a restart and a page never sees the app's session cookie; nothing is signed in. Neither the partition nor the window exists until the first load. The policy is an allow-list: pages from amazon.co.uk over https, and only scripts, stylesheets and script requests from there and from Amazon's asset hosts. Every other request, sub-frames, images, media and the app's own server included, is refused, as are pop-ups, downloads and permission requests. A page over 5 MB is refused before its HTML leaves the page's process. Quit and restart to update begin by stopping the browser: the load in flight is refused, so its check can end as a failed one, with no price saved, before the database closes.
+
+- publishBrowserBridge — src/lib/server/browser-bridge.ts:33
+- withBrowser — src/lib/server/browser-bridge.ts:52
+- createWallMemory — src/lib/server/shops/amazon/browser-mode.ts:25
+- checkInBrowser — src/lib/server/shops/amazon/adapter.ts:306
+- BROWSER_LOAD_TIMEOUT_MS — src/lib/server/shops/amazon/adapter.ts:41
+- slot — src/lib/server/shops/http-client.ts:327
+- clickThroughFrom — src/lib/server/shops/amazon/wall.ts:18
+- createBrowserFetcher — src/desktop/browser-fetcher.ts:203
+- SHOP_PARTITION — src/desktop/browser-fetcher.ts:58
+- createBrowserPolicy — src/desktop/browser-policy.ts:150
+- browserFetcher wiring — src/desktop/main.ts:417
+- stopping the browser — src/desktop/lifecycle.ts:440
+- takeBrowserTestOrigin — src/desktop/browser-seam.ts:53
+- fallback end to end — src/lib/server/browser-fallback.spec.ts:210
+- fallback in the real app — e2e/desktop/browser-fallback.e2e.ts:326
+
+_introduced 08-browser-fallback · 232d2a3 · extended 08-browser-fallback · d259704_
+
 ### Check failure history
 
-Every failed check and failed first add stores its own check_failure row atomically, with the adapter stage it failed in (from a closed list, set where the failure is created; migration 0012 adds the column, so older rows keep no stage and still list), and migration 0006 backfills each watch's current failure; failureHistory reads them newest first.
+Every failed check and failed first add stores its own check_failure row atomically, with the adapter stage it failed in (from a closed list, set where the failure is created; migration 0012 adds the column, so older rows keep no stage and still list; a check settled at the next launch has none either), and migration 0006 backfills each watch's current failure; failureHistory reads them newest first.
 
 - checkFailure — src/lib/server/db/check-failure.schema.ts:9
-- recordCheck — src/lib/server/checks.ts:50
-- ADAPTER_STAGES — src/lib/server/shops/types.ts:60
-- failure — src/lib/server/shops/types.ts:135
+- recordCheck — src/lib/server/checks.ts:58
+- ADAPTER_STAGES — src/lib/server/shops/types.ts:93
+- failure — src/lib/server/shops/types.ts:174
 - crashed — src/lib/server/shops/registry.ts:37
-- failureHistory — src/lib/server/checks.ts:215
+- failureHistory — src/lib/server/checks.ts:308
 
-_introduced price-chart · 042974d · extended 07-error-reporting · bc7a633_
+_introduced price-chart · 042974d · extended 07-error-reporting · bc7a633 · extended 08-browser-fallback · 324faf3_
 
 ### Check now
 
 The watch page's 'Check now' runs one live check at once and records it like any other; the watch is claimed before its fetch, so parallel requests make one fetch and the rest are refused until 15 minutes have passed.
 
-- checkNow — src/lib/server/checks.ts:147
-- CHECK_COOLDOWN_MS — src/lib/server/checks.ts:14
+- checkNow — src/lib/server/checks.ts:218
+- CHECK_COOLDOWN_MS — src/lib/server/checks.ts:16
 - check action — src/routes/watches/[id]/+page.server.ts:42
 
 _extended 06-remediate-security · 54fbae1_
@@ -204,14 +228,14 @@ _introduced 03-desktop-shell · 453d539 · extended 03-desktop-shell · 68af770 
 
 ### Desktop background running
 
-The desktop app keeps running in the tray after its window closes: a single-instance lock refocuses the running app, a resume from sleep runs one scheduler pass at once, and Quit stops the scheduler, server and database within a deadline before exiting; the tray offers Open, Start at login and Quit.
+The desktop app keeps running in the tray after its window closes: a single-instance lock refocuses the running app, a resume from sleep runs one scheduler pass at once, and Quit stops the fallback browser, scheduler, server and database, in that order, within a deadline before exiting; the tray offers Open, Start at login and Quit.
 
-- runDesktop — src/desktop/lifecycle.ts:172
-- createTray — src/desktop/tray.ts:80
+- runDesktop — src/desktop/lifecycle.ts:391
+- createTray — src/desktop/tray.ts:94
 - publishRuntime — src/lib/server/runtime-bridge.ts:21
-- runDesktop wiring — src/desktop/main.ts:76
+- runDesktop wiring — src/desktop/main.ts:718
 
-_introduced 03-desktop-shell · 40cba9a · extended 03-desktop-shell · e7f79f2_
+_introduced 03-desktop-shell · 40cba9a · extended 03-desktop-shell · e7f79f2 · extended 08-browser-fallback · aa4f054_
 
 ### Desktop build
 
@@ -285,7 +309,7 @@ _introduced accounts · 62effc6 · extended app-design · 5944cfe · extended pr
 
 ### Error reports
 
-The desktop app sends an error report only with the user's consent, asked once on a card in the app window (two equal buttons, the locked wording) and changed in Settings; main keeps the answer in a JSON file in userData, and anything it cannot read counts as not given. The report path runs in main: an uncaught exception or unhandled rejection in main, an unexpected server error and a scheduler error (through the globalThis report bridge), a page error (posted to /reports/page-error with the session cookie), an updater error, and a check that failed as blocked, parse_failed or fetch_failed each go to the one reporter. It builds the event from allowlisted fields only, with no message and frames rebuilt as app-relative paths, keeps it for the diagnostics file, and sends it only when the build has an address, the answer is yes and the daily limits have room: one envelope over one connection, dropped without a retry when it cannot be delivered. The address is added to the main bundle at build time in release builds only; a build without one never asks or sends, and an override for tests counts only unpackaged and on loopback. The same diagnostics can be saved from Settings or from the startup error, whatever the answer, and saving sends nothing.
+The desktop app sends an error report only with the user's consent, asked once on a card in the app window (two equal buttons, the locked wording) and changed in Settings; main keeps the answer in a JSON file in userData, and anything it cannot read counts as not given. The report path runs in main: an uncaught exception or unhandled rejection in main, an unexpected server error and a scheduler error (through the globalThis report bridge), a page error (posted to /reports/page-error with the session cookie), an updater error, and a check that failed as blocked, parse_failed or fetch_failed each go to the one reporter; a check settled at the next launch is not reported. It builds the event from allowlisted fields only, with no message and frames rebuilt as app-relative paths, keeps it for the diagnostics file, and sends it only when the build has an address, the answer is yes and the daily limits have room: one envelope over one connection, dropped without a retry when it cannot be delivered. The address is added to the main bundle at build time in release builds only; a build without one never asks or sends, and an override for tests counts only unpackaged and on loopback. The same diagnostics can be saved from Settings or from the startup error, whatever the answer, and saving sends nothing.
 
 - resolveReportAddress — src/desktop/report-address.ts:88
 - createReporter — src/desktop/reporter.ts:70
@@ -312,10 +336,10 @@ _introduced 07-error-reporting · b34b3c4 · extended 07-error-reporting · d987
 
 ### Failed-check alerts
 
-A failed check tells every enabled failures channel in parallel, every time, with no claim and no retry; a channel this install's key cannot decrypt is logged by kind and skipped while the others are still told, and the check never fails.
+A failed check tells every enabled failures channel in parallel, every time, with no claim and no retry; a channel this install's key cannot decrypt is logged by kind and skipped while the others are still told, and the check never fails. A check settled at the next launch tells no channel.
 
-- alertAfterFailure — src/lib/server/alerts/alerts.ts:205
-- undecryptable channel — src/lib/server/alerts/alerts.spec.ts:973
+- alertAfterFailure — src/lib/server/alerts/alerts.ts:207
+- undecryptable channel — src/lib/server/alerts/alerts.spec.ts:1030
 
 _extended 02-single-user · aa810e8_
 
@@ -339,6 +363,17 @@ A public GET /health reads every schema table and answers 200 or 503 with no det
 - retry deadline — src/lib/server/health.spec.ts:137
 
 _introduced health · 8bb016d_
+
+### Interrupted checks
+
+A check of a watch that crashes or hangs the app shows as a failed check after a restart and is not fetched again at once. Scheduled checks and Check now claim the watch before fetching, setting check_started_at (migration 0013) and last_checked_at in one conditional update, and recording the result clears check_started_at. At launch, before the scheduler starts, every watch still claimed gets one fetch_failed failure at the time it was claimed, with no stage, alert or error report. Adding a watch claims nothing: its row is stored only once its first check ends.
+
+- checkDue — src/lib/server/checks.ts:141
+- settleUnfinishedChecks — src/lib/server/checks.ts:249
+- init — src/hooks.server.ts:53
+- checkStartedAt — src/lib/server/db/watch.schema.ts:28
+
+_introduced 08-browser-fallback · c33023c_
 
 ### Packaged app checks
 
