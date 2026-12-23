@@ -48,6 +48,26 @@ describe('timeline', () => {
 		expect(emptyMessage).toMatchObject({ reason: 'Blocked by Amazon' });
 	});
 
+	it('the desktop app names a past captcha, and changes nothing else', () => {
+		const failures = [
+			failed('12:00', { message: 'Blocked: robot check' }),
+			failed('11:00', { message: null }),
+			failed('10:00', { reason: 'unavailable' })
+		];
+		const rows = timeline([price(1000)], failures, { desktop: true });
+
+		expect(rows.map((row) => (row.kind === 'failure' ? row.reason : row.price))).toEqual([
+			'Amazon asked for a captcha',
+			'Amazon asked for a captcha',
+			'Currently unavailable — captcha page',
+			'£10.00'
+		]);
+		expect(JSON.stringify(rows)).not.toMatch(/blocked/i);
+		expect(timeline([price(1000)], failures, { desktop: false })).toEqual(
+			timeline([price(1000)], failures)
+		);
+	});
+
 	it('no checks', () => {
 		expect(timeline([], [])).toEqual([]);
 	});
@@ -103,6 +123,19 @@ describe('chartInput', () => {
 		expect(input.points[0].label).toBe('£19.99 · 1 Nov 2026, 09:30');
 		expect(input.failures[0].label).toBe(
 			'Failed: Blocked by Amazon — captcha page · 1 Nov 2026, 10:30'
+		);
+	});
+
+	it('chart labels too', () => {
+		const failures = [failed('10:30'), failed('11:30', { reason: 'not_found', message: null })];
+		const desktop = chartInput([], failures, null, now, { desktop: true });
+
+		expect(desktop.failures.map((failure) => failure.label)).toEqual([
+			'Failed: Amazon asked for a captcha · 1 Nov 2026, 10:30',
+			'Failed: Page not found · 1 Nov 2026, 11:30'
+		]);
+		expect(chartInput([], failures, null, now, { desktop: false })).toEqual(
+			chartInput([], failures, null, now)
 		);
 	});
 
