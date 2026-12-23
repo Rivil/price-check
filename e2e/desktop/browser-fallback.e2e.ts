@@ -21,7 +21,8 @@
 // them visible, unmuted or focused, and the app window gaining or losing focus while a
 // load runs. Existing specs that walk BrowserWindow.getAllWindows() make no browser load,
 // so the fallback window never exists in them.
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { parse } from 'node-html-parser';
 import type { BrowserPage } from '../../src/lib/server/browser-bridge.ts';
@@ -52,6 +53,14 @@ const BRIDGE_KEY = 'price-check.browser';
 const REQUESTS_KEY = 'price-check.e2e-browser-requests';
 /** This spec's window watch, installed in main by installWatch. */
 const WATCH_KEY = 'price-check.e2e-window-watch';
+
+/**
+ * Where Electron keeps the fallback browser's partition in userData: Partitions, then the
+ * partition's name without its persist: prefix. The packaged smoke's 'no fallback at launch'
+ * (smoke.packaged.ts) asserts this same folder is absent.
+ */
+const PARTITIONS_DIR = 'Partitions';
+const SHOP_PARTITION_DIR = SHOP_PARTITION.replace(/^persist:/, '');
 
 /** Each load's own limit: well under the test's, so a hung load fails as itself. */
 const LOAD_TIMEOUT_MS = 30_000;
@@ -507,6 +516,12 @@ test('the fallback browser keeps its cookies across a relaunch (browser_cookies)
 		expect((await cookieNames(desktop)).partition).toContain(FIXTURE_COOKIE);
 		await desktop.close();
 		desktop = undefined;
+
+		// A used fallback leaves its partition here, so the packaged smoke's check that it
+		// is absent looks in the right place.
+		const partitions = join(userData, PARTITIONS_DIR);
+		const made = existsSync(partitions) ? readdirSync(partitions) : [];
+		expect(made, "the fallback browser's partition").toContain(SHOP_PARTITION_DIR);
 
 		// The same userData, as background.e2e.ts relaunches: the clearance is still there,
 		// read before any load, and still only in the browser's own store.
