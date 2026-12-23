@@ -229,7 +229,7 @@ describe('browser fallback, end to end', () => {
 		});
 	});
 
-	it("c-2: a real captcha in the browser is blocked at 'browser', and reported so", async () => {
+	it("c-2: a real captcha in the browser is blocked at 'captcha', and reported so", async () => {
 		await seedWatch('w1', FIRST, 7 * HOUR);
 		const browser = publishFakeBrowser((url) => ({ url, status: 200, html: syntheticCaptcha }));
 		const checkSettled = publishFakeReports();
@@ -247,7 +247,7 @@ describe('browser fallback, end to end', () => {
 				reason: 'blocked',
 				message: ROBOT_CHECK,
 				checkedAt: NOW,
-				stage: 'browser'
+				stage: 'captcha'
 			}
 		]);
 		expect(await points('w1')).toEqual([]);
@@ -264,7 +264,7 @@ describe('browser fallback, end to end', () => {
 					shop: 'amazon-uk',
 					productId: FIRST,
 					reason: 'blocked',
-					stage: 'browser'
+					stage: 'captcha'
 				}
 			]
 		]);
