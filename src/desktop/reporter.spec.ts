@@ -19,7 +19,7 @@ import { removeTempDir } from '#lib/server/testing/temp-dir.ts';
 import { parseReportAddress } from './report-address.ts';
 import { createReportClient, type ReportClient } from './report-client.ts';
 import { createReportConsent, type ReportAnswer, type ReportConsent } from './report-consent.ts';
-import type { ReportEvent } from './report-event.ts';
+import { allKeyPaths, REPORT_KEYS, type ReportEvent } from './report-event.ts';
 import { createReportLimits, reportStreakKey, type ReportLimits } from './report-limits.ts';
 import { createReportLog, type ReportLog } from './report-log.ts';
 import { createReporter, type ReporterContext } from './reporter.ts';
@@ -416,6 +416,61 @@ describe('checkSettled', () => {
 			expect(send).not.toHaveBeenCalled();
 			expect(logged).toEqual([]);
 		}
+	});
+});
+
+describe('a captcha', () => {
+	const passed: SettledCheck = { ok: true, watchId: 'w1', captcha: 'solved' };
+	// The product can still be unavailable once the captcha is out of the way.
+	const unavailable = failure({ reason: 'unavailable', stage: 'offer', captcha: 'solved' });
+
+	it('solved is recorded, whatever the answer, and says nothing more', () => {
+		for (const answer of ['unset', 'yes', 'no'] as const) {
+			for (const check of [passed, unavailable]) {
+				const { reporter, logged } = setup({ answer });
+				reporter.checkSettled(check);
+				expect(logged.map(({ tags }) => tags)).toEqual([
+					{ kind: 'blocked', stage: 'captcha_solved', os: 'linux', arch: 'x64' }
+				]);
+				expect(allKeyPaths(logged[0]).filter((path) => !REPORT_KEYS.includes(path))).toEqual([]);
+			}
+		}
+	});
+
+	it('solved is never sent, counted or made a streak', () => {
+		const { reporter, send, limits } = setup();
+		reporter.checkSettled(passed);
+		reporter.checkSettled(unavailable);
+		expect(send).not.toHaveBeenCalled();
+		expect(limits.reserve).not.toHaveBeenCalled();
+		// The check that passed still ends its watch's streaks.
+		expect(limits.succeeded.mock.calls).toEqual([['w1']]);
+	});
+
+	it('solved, then a reported failure: both are recorded, only the failure is sent', () => {
+		const { reporter, sent, logged, limits } = setup();
+		reporter.checkSettled(failure({ reason: 'parse_failed', stage: 'parse', captcha: 'solved' }));
+		expect(logged.map(({ tags }) => tags.stage)).toEqual(['captcha_solved', 'parse']);
+		expect(sent.map(({ event }) => event.tags.stage)).toEqual(['parse']);
+		expect(limits.reserve.mock.calls).toEqual([
+			[{ kind: 'parse_failed', streakKey: reportStreakKey('w1', 'parse_failed', 'parse') }]
+		]);
+	});
+
+	it('gone is not solved', () => {
+		const { reporter, send, logged, limits } = setup();
+		reporter.checkSettled({ ok: true, watchId: 'w1', captcha: 'gone' });
+		reporter.checkSettled(failure({ reason: 'unavailable', stage: 'offer', captcha: 'gone' }));
+		expect(logged).toEqual([]);
+		expect(send).not.toHaveBeenCalled();
+		expect(limits.succeeded.mock.calls).toEqual([['w1']]);
+	});
+
+	it('handed to the user is reported like any blocked check', () => {
+		const { reporter, sent, logged } = setup();
+		reporter.checkSettled(failure({ stage: 'captcha' }));
+		expect(sent.map(({ event }) => event.tags.stage)).toEqual(['captcha']);
+		expect(logged).toHaveLength(1);
 	});
 });
 

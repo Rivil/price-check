@@ -108,12 +108,25 @@ export const ADAPTER_STAGES = [
 	/** The adapter threw. */
 	'adapter',
 	/** The retry in the app's bundled browser, or what that browser was refused. */
-	'browser'
+	'browser',
+	/** A captcha the app did not solve, handed to the user. */
+	'captcha',
+	/**
+	 * A captcha the app solved. No check fails here: only the reporter names it, for the
+	 * saved diagnostics, and it is never sent.
+	 */
+	'captcha_solved'
 ] as const;
 
 export type AdapterStage = (typeof ADAPTER_STAGES)[number];
 
 export const MAX_FAILURE_MESSAGE = 120;
+
+/**
+ * What became of a captcha: the app 'solved' it, or it is 'gone', because the 24-hour
+ * try saw a page that proves none is asked for.
+ */
+export type CaptchaOutcome = 'solved' | 'gone';
 
 export type CheckSuccess = {
 	ok: true;
@@ -123,6 +136,7 @@ export type CheckSuccess = {
 	title: string;
 	pricePence: number;
 	imageUrl: string | null;
+	captcha?: CaptchaOutcome;
 };
 
 /**
@@ -134,7 +148,8 @@ export type FailedProduct = { shop: string; productId: string };
 
 /**
  * A failure never carries a price. Its keys are ok, reason, message and stage,
- * plus product only when the check itself led from a link to a product.
+ * plus product only when the check itself led from a link to a product, and captcha
+ * only when one was solved or proved gone before the check failed.
  */
 export type CheckFailure = {
 	ok: false;
@@ -142,6 +157,7 @@ export type CheckFailure = {
 	message: string;
 	stage: AdapterStage;
 	product?: FailedProduct;
+	captcha?: CaptchaOutcome;
 };
 
 export type CheckResult = CheckSuccess | CheckFailure;
@@ -150,6 +166,8 @@ export type CheckDeps = {
 	client: ShopClient;
 	/** The desktop app's fallback browser; absent outside Electron, where a wall stays blocked. */
 	browser?: BrowserBridge;
+	/** 'probe' is the 24-hour try while a captcha waits for the user; absent for a normal check. */
+	mode?: 'probe';
 };
 
 /** A product named from its URL alone, with no request made. */
@@ -170,7 +188,7 @@ export type ShopAdapter = {
 	identify?(url: URL): ProductIdentity | null;
 };
 
-/** Never sets product: the adapter that resolved the link adds it. */
+/** Never sets product or captcha: the adapter that found them out adds them. */
 export function failure(reason: FailureReason, message: string, stage: AdapterStage): CheckFailure {
 	if (!Object.hasOwn(FAILURE_REASONS, reason)) {
 		throw new Error(`unknown failure reason: ${String(reason)}`);

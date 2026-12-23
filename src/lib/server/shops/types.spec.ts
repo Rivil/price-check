@@ -72,7 +72,9 @@ describe('failure', () => {
 			'offer',
 			'parse',
 			'adapter',
-			'browser'
+			'browser',
+			'captcha',
+			'captcha_solved'
 		]);
 	});
 
@@ -98,15 +100,19 @@ describe('failure', () => {
 		};
 		// @ts-expect-error a failure never carries a price
 		const priced: CheckFailure = { ...base, pricePence: 1 };
-		// @ts-expect-error no key outside ok, reason, message, stage and product
+		// @ts-expect-error no key outside ok, reason, message, stage, product and captcha
 		const titled: CheckFailure = { ...base, title: 'x' };
 		const extra: CheckFailure = {
 			...base,
 			// @ts-expect-error a product is its shop and id only
 			product: { shop: 'amazon-uk', productId: 'B000000000', title: 'x' }
 		};
-		expect([named, priced, titled, extra]).toHaveLength(4);
+		const gone: CheckFailure = { ...base, captcha: 'gone' };
+		// @ts-expect-error a captcha is 'solved' or 'gone', never free text
+		const answered: CheckFailure = { ...base, captcha: 'ABCDEF' };
+		expect([named, priced, titled, extra, gone, answered]).toHaveLength(6);
 		expect(failure('blocked', 'why', 'wall')).not.toHaveProperty('product');
+		expect(failure('blocked', 'why', 'captcha')).not.toHaveProperty('captcha');
 	});
 
 	it('rejects bad input', () => {

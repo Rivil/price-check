@@ -243,15 +243,16 @@ describe('same fields as a report', () => {
 		expect(warn).not.toHaveBeenCalled();
 	});
 
-	it('keeps the browser stage, now and after a restart', async () => {
-		const event = checkEvent({ ...FAILURE, stage: 'browser' }, context());
+	const stages = ['browser', 'captcha', 'captcha_solved'] as const;
+	it.each(stages)('keeps the %s stage, now and after a restart', async (stage) => {
+		const event = checkEvent({ ...FAILURE, stage }, context());
 		const log = opened();
 		log.add(event);
 		await log.flush();
 
 		for (const [entry] of [errorsIn(log), errorsIn(opened())] as ReportEvent[][]) {
-			expect(entry.tags.stage).toBe('browser');
-			expect(entry.fingerprint).toEqual(['check', 'amazon-uk', 'blocked', 'browser']);
+			expect(entry.tags.stage).toBe(stage);
+			expect(entry.fingerprint).toEqual(['check', 'amazon-uk', 'blocked', stage]);
 			expect(entry).toStrictEqual(withoutId(event));
 		}
 		expect(warn).not.toHaveBeenCalled();
