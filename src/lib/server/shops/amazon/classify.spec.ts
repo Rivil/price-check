@@ -6,7 +6,8 @@ import {
 	classifyParsedPage,
 	classifyProductPage,
 	isBotWall,
-	isBotWallRoot
+	isBotWallRoot,
+	provesNoCaptcha
 } from './classify.ts';
 import { FIXTURES } from './fixtures/manifest.ts';
 
@@ -233,7 +234,12 @@ describe('classifyProductPage', () => {
 	});
 
 	it('robot check', () => {
-		for (const name of ['synthetic-captcha', 'recorded-captcha-continue']) {
+		for (const name of [
+			'synthetic-captcha',
+			'synthetic-captcha-changed',
+			'synthetic-puzzle',
+			'recorded-captcha-continue'
+		]) {
 			expect(classifyProductPage(page(name)), name).toStrictEqual({
 				ok: false,
 				reason: 'blocked',
@@ -315,6 +321,19 @@ describe('wall phrases on product pages', () => {
 		});
 	}
 
+	it('captcha in a review or a script URL is not a wall', () => {
+		const html = plainWith('[data-hook="review"]', 'The captcha on their site is awful').replace(
+			'</body>',
+			'<script src="https://m.media-amazon.com/captcha/loader.js"></script></body>'
+		);
+		expect(html).toContain('/captcha/loader.js');
+		expect(isBotWall(html)).toBe(false);
+		expect(classifyProductPage(html)).toMatchObject({
+			ok: true,
+			pricePence: plain.ok ? plain.pricePence : undefined
+		});
+	});
+
 	it('phrase-only wall still blocked', () => {
 		const root = parse(page('synthetic-captcha'));
 		for (const form of root.querySelectorAll('form')) form.remove();
@@ -378,5 +397,50 @@ describe('parsed-root variants', () => {
 		for (const form of wall.querySelectorAll('form')) form.remove();
 		wall.querySelector('body')?.set_content('<p>nothing here</p>');
 		expect(isBotWallRoot(wall)).toBe(false);
+	});
+});
+
+describe('proof that the captcha is gone', () => {
+	const ASIN = 'B0TESTPLN1';
+	const REQUESTED = `https://www.amazon.co.uk/dp/${ASIN}?psc=1`;
+	const OTHER = 'https://www.amazon.co.uk/Some-Thing/dp/B0TESTOTHR';
+	const proves = (url: string, status: number, name: string) =>
+		provesNoCaptcha({ url, status }, parse(page(name)), ASIN);
+
+	it.each([
+		['the requested product', REQUESTED, 200, 'synthetic-plain'],
+		['the last 2xx status', REQUESTED, 299, 'synthetic-plain'],
+		["another product's page", OTHER, 200, 'synthetic-plain'],
+		['a product with no price', REQUESTED, 200, 'synthetic-no-price'],
+		['an unavailable product', REQUESTED, 200, 'synthetic-unavailable'],
+		["a 404 on the requested product's URL", REQUESTED, 404, 'synthetic-sign-in']
+	])('%s is proof', (_name, url, status, name) => {
+		expect(proves(url, status, name)).toBe(true);
+	});
+
+	it.each([
+		['the home page', 'https://www.amazon.co.uk/', 200, 'synthetic-plain'],
+		['a help page', 'https://www.amazon.co.uk/gp/help/x', 200, 'synthetic-plain'],
+		['another site', `https://www.amazon.com/dp/${ASIN}`, 200, 'synthetic-plain'],
+		['a browser error page', 'chrome-error://chromewebdata/', 200, 'synthetic-plain'],
+		['a 503', REQUESTED, 503, 'synthetic-plain'],
+		['a redirect status', REQUESTED, 300, 'synthetic-plain'],
+		['a status under 200', REQUESTED, 199, 'synthetic-plain'],
+		['a 404 on another product', OTHER, 404, 'synthetic-plain'],
+		['a 404 on the home page', 'https://www.amazon.co.uk/', 404, 'synthetic-plain'],
+		['a sign-in page', 'https://www.amazon.co.uk/ap/signin', 200, 'synthetic-sign-in'],
+		['a sign-in page on the product URL', REQUESTED, 200, 'synthetic-sign-in'],
+		['the captcha', REQUESTED, 200, 'synthetic-captcha'],
+		['the captcha as a 404', REQUESTED, 404, 'synthetic-captcha'],
+		['a changed captcha', REQUESTED, 200, 'synthetic-captcha-changed'],
+		['a puzzle', REQUESTED, 200, 'synthetic-puzzle'],
+		['the button-only wall', REQUESTED, 200, 'recorded-captcha-continue']
+	])('%s is no proof', (_name, url, status, name) => {
+		expect(proves(url, status, name)).toBe(false);
+	});
+
+	it('a product page with a captcha form on it is no proof', () => {
+		const html = inject('synthetic-plain', '<form action="/errors/validateCaptcha"></form>');
+		expect(provesNoCaptcha({ url: REQUESTED, status: 200 }, parse(html), ASIN)).toBe(false);
 	});
 });

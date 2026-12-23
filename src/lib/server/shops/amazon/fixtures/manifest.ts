@@ -9,6 +9,7 @@ export type FixtureShape =
 	| 'over-1000'
 	| 'no-image'
 	| 'captcha'
+	| 'sign-in'
 	| 'out-of-stock'
 	| 'no-buy-box'
 	| 'variant-parent'
@@ -65,6 +66,25 @@ export const FIXTURES: Record<string, FixtureEntry> = {
 		provenance: 'synthetic',
 		shape: 'captcha',
 		expect: { ok: false, reason: 'blocked' }
+	},
+	// The captcha with a second field to fill in: a form the app does not know.
+	'synthetic-captcha-changed': {
+		provenance: 'synthetic',
+		shape: 'captcha',
+		expect: { ok: false, reason: 'blocked' }
+	},
+	// A picture puzzle served by a script and a frame: no validateCaptcha form, none of
+	// the wall's phrases.
+	'synthetic-puzzle': {
+		provenance: 'synthetic',
+		shape: 'captcha',
+		expect: { ok: false, reason: 'blocked' }
+	},
+	// Not a robot check, and never typed into.
+	'synthetic-sign-in': {
+		provenance: 'synthetic',
+		shape: 'sign-in',
+		expect: { ok: false, reason: 'parse_failed' }
 	},
 	'synthetic-unavailable': {
 		provenance: 'synthetic',
