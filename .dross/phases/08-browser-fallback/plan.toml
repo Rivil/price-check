@@ -374,6 +374,6 @@ title = "Prove where the fallback partition lives on disk"
 files = ["e2e/desktop/browser-fallback.e2e.ts"]
 description = "t-19 review NOTE: smoke.packaged's 'no fallback at launch' asserts that Partitions/shop-browser is absent, and nothing proves the folder appears there once the fallback is used. In the cookie-relaunch test, assert it exists after the first launch has loaded a page and quit. Observed in PR CI only; never run on the developer's Mac. Before committing: pnpm lint and pnpm check observed green (r-04)."
 test_contract = ["if a used fallback browser leaves no Partitions/shop-browser folder under userData, browser-fallback.e2e 'the fallback browser keeps its cookies across a relaunch' fails, so the packaged smoke's absence check cannot pass on a wrong path", "observed: the desktop e2e steps of test (linux), (macos) and (windows) green in PR CI"]
-status = "pending"
+status = "done"
 depends_on = ["t-19"]
 covers = ["c-4"]

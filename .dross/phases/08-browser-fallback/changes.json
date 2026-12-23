@@ -280,6 +280,21 @@
         }
       ]
     },
+    "t-25": {
+      "files": [
+        "e2e/desktop/browser-fallback.e2e.ts"
+      ],
+      "commit": "71a1953",
+      "completed_at": "2026-12-23T08:38:34.189806Z",
+      "landmarks": [
+        {
+          "feature": "browser fallback",
+          "symbol": "SHOP_PARTITION_DIR",
+          "loc": "e2e/desktop/browser-fallback.e2e.ts:524",
+          "what": "desktop e2e asserts a used fallback leaves Partitions/shop-browser in userData where the packaged smoke checks it is absent"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/types.ts",
@@ -860,6 +875,28 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "Not verifiable from the diff or by reading: that minimumReleaseAge was respected (no setting found in the repo's .npmrc, package.json, pnpm-workspace.yaml or .github), and that pnpm lint, pnpm check, audit-shipped.ts over both trees and the macOS packaged CI steps were observed green.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-25": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "PARTITIONS_DIR and SHOP_PARTITION_DIR are copied from e2e/packaged/smoke.packaged.ts:150-153 rather than shared, so a later edit to the smoke's path alone would not fail this test. The two definitions are identical today and the comment names the counterpart.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The contract's observed line (desktop e2e green on linux, macos and windows in PR CI) and the lint/check runs cannot be confirmed from the diff; they remain to be observed.",
           "resolution": "non-blocking, left"
         }
       ]
