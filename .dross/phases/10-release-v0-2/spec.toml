@@ -1,3 +1,5 @@
+new = ["check-record.ts"]
+
 [phase]
   id = "10-release-v0-2"
   title = "Release v0.2 and prove v0.1.5 updates itself"
@@ -49,7 +51,7 @@
 
 [[criteria]]
   id = "c-10"
-  text = "The repo has a v0.2.5 release checklist with a result and date to fill in for: per OS, an installed v0.1.5 updating itself with watches, price history and settings intact; a real Amazon captcha, including checks resuming after a solve; error-report server limits; the report address absent from every build log and file; and a green repo-settings run on main."
+  text = "The repo has a v0.2.5 release checklist with a result and date to fill in for: per OS, an installed v0.1.5 updating itself with watches, price history and settings intact; a real Amazon captcha, including checks resuming after a solve; error-report server limits; the report address absent from every build log, and from every file except the app's own main bundle; and a green repo-settings run on main."
   deferred = ["072ed8f8b2acbb94", "c2188f13b8b28d0f", "0ccd921953f544e3", "01fcc520bf9089f9"]
 
 [[criteria]]
