@@ -1,6 +1,7 @@
 // The fallback browser (spec c-3, c-4, c-8, decision browser_cookies): one hidden
 // window in main that loads a walled check's product page and hands back its HTML,
-// published to the server as the BrowserBridge (browser-bridge.ts).
+// published to the server as the BrowserBridge (browser-bridge.ts). It also reads
+// captcha images for the server (09-captcha-solving c-1).
 //
 // - Never on screen, never focused, never heard (c-3): constructed with show and
 //   focusable false and kept off the taskbar, muted before its first load, and
@@ -9,33 +10,29 @@
 //   'window-all-closed' listener does nothing.
 // - Its own on-disk cookie store (c-4, browser_cookies): the persistent partition
 //   persist:shop-browser, never the app's default session, so a page never sees the
-//   app's session cookie and a cleared wall stays cleared after a restart. The
-//   browser policy (browser-policy.ts) goes on that partition once, and on every
-//   page this module creates, before the page's first load.
-// - It looks like the Chrome it is: the partition's own default user agent, with
-//   Electron's token and the app's name/version token taken out, set once on the
-//   partition before the first load with en-GB as the plain fetch asks. A UA naming
-//   Electron and the app would invite the wall this browser exists to get past; one
-//   copied from the plain fetch would claim a Chrome version the engine is not.
+//   app's session cookie and a cleared wall stays cleared after a restart.
+//   shop-session.ts makes it, once, with the browser policy (browser-policy.ts) and a
+//   plain Chrome user agent on it; the policy also goes on every page this module
+//   creates, before the page's first load.
 // - Made only when needed: neither the partition nor the window exists until the
 //   first load, so a launch with no wall leaves no partition and the app window is
 //   the first window e2e sees.
 // - One page at a time: the lane (withBrowser) serialises checks, so a second load
 //   while one is in flight is a bug and rejects without navigating. A load the caller
 //   has aborted is not in flight for this purpose: the next load waits for it to end,
-//   at most ABORT_GRACE_MS, so two pages never load at once.
+//   at most ABORT_GRACE_MS, so two pages never load at once. Reading a captcha image
+//   counts as a load here.
 // - Abort really stops (c-3, t-10's review): webContents.stop(), and if the load
 //   (or the read after it) has not ended ABORT_GRACE_MS later, the window is
 //   destroyed. The client's slot moves on at its timeout whatever the task does, so
 //   an unstopped load would overlap the next turn.
-// - The page's HTML is read in an isolated world, so the page's own scripts cannot
-//   change what the read sees, and its size is checked there first: over
-//   MAX_PAGE_BYTES it is refused 'too_large' and never copied into main (c-6).
+// - The page's HTML is read, size-checked, by shop-session.ts: over MAX_PAGE_BYTES it
+//   is refused 'too_large' and never copied into main (c-6).
 // - The final URL is checked against the policy too ('off_site'); the policy has
 //   already refused each redirect hop on its own.
 // - A page that crashes or hangs is refused 'crashed', destroyed, and replaced on the
-//   next load. shutdown() (quit or update, c-8) refuses the load in flight and every
-//   later one 'stopped' and destroys the window.
+//   next load. shutdown() (quit or update, c-8) refuses the load or image read
+//   in flight and every later one 'stopped', and destroys the window.
 //
 // Runs in the Electron main bundle: Electron types via `import type` only; main.ts
 // passes the real BrowserWindow and session.fromPartition.
@@ -46,82 +43,42 @@ import type {
 	BrowserPage,
 	BrowserRefusal
 } from '#lib/server/browser-bridge.ts';
-import { MAX_PAGE_BYTES } from '#lib/server/shops/http-client.ts';
-import type {
-	BrowserPolicy,
-	PolicyNavigationEvent,
-	PolicySession,
-	PolicyWebContents
-} from './browser-policy.ts';
+import type { PolicyNavigationEvent, PolicyWebContents } from './browser-policy.ts';
+import {
+	SHOP_PARTITION,
+	createCaptchaReader,
+	createShopSession,
+	readPage,
+	type CaptchaReader,
+	type CaptchaReaderDeps,
+	type GetShopSession,
+	type ReadableContents,
+	type ShopSession,
+	type ShopSessionDeps
+} from './shop-session.ts';
 
-/** The fallback browser's own persistent (on-disk) session, apart from the app's. */
-export const SHOP_PARTITION = 'persist:shop-browser';
+export { SHOP_ACCEPT_LANGUAGES, SHOP_PARTITION, shopUserAgent } from './shop-session.ts';
 
 /** How long an aborted load gets to end after stop() before its window is destroyed. */
 export const ABORT_GRACE_MS = 2_000;
 
-/**
- * The isolated world the page is read in: not 0 (the page's own) or 999 (Electron's
- * contextIsolation world). Electron accepts 1..536870911.
- */
-export const READ_WORLD_ID = 1_000;
-
-/**
- * Runs in the page's renderer, in READ_WORLD_ID. Gives { tooLarge: true } for a page
- * over MAX_PAGE_BYTES of UTF-8, so its HTML never crosses into main, else { html }.
- * A UTF-16 length over the cap is over it in bytes too (every code unit is at least a
- * byte), so the byte count is only taken when the length cannot settle it.
- */
-const READ_PAGE_SCRIPT = `(() => {
-	const root = document.documentElement;
-	const html = root === null ? '' : root.outerHTML;
-	if (html.length > ${MAX_PAGE_BYTES}) return { tooLarge: true };
-	if (html.length * 3 > ${MAX_PAGE_BYTES} && new TextEncoder().encode(html).length > ${MAX_PAGE_BYTES}) {
-		return { tooLarge: true };
-	}
-	return { html };
-})()`;
-
-/** What the partition is asked for Accept-Language: the plain fetch's en-GB. */
-export const SHOP_ACCEPT_LANGUAGES = 'en-GB,en';
-
-/**
- * Electron's default user agent without its `Electron/<version>` token and the app's
- * `<name>/<version>` token (Electron writes the name with its spaces removed), extra
- * spaces collapsed: the engine's own Chrome UA, with the Chrome version it really is.
- */
-export function shopUserAgent(
-	defaultUserAgent: string,
-	appName: string,
-	appVersion: string
-): string {
-	const appToken = `${appName.replace(/\s+/g, '')}/${appVersion}`;
-	return defaultUserAgent
-		.split(/\s+/)
-		.filter((token) => token !== '' && token !== appToken && !/^Electron\/\S*$/.test(token))
-		.join(' ');
-}
-
-/** The slice of Electron's Session this module uses, the policy's included. */
-export type FetcherSession = PolicySession & {
-	getUserAgent(): string;
-	setUserAgent(userAgent: string, acceptLanguages?: string): void;
-};
+/** The slice of Electron's Session the shop partition needs. */
+export type FetcherSession = ShopSession;
 
 /** The slice of Electron's WebContents this module uses, the policy's included. */
-export type FetcherWebContents = PolicyWebContents & {
-	setAudioMuted(muted: boolean): void;
-	loadURL(url: string, options?: { httpReferrer?: string }): Promise<void>;
-	stop(): void;
-	getURL(): string;
-	isDestroyed(): boolean;
-	executeJavaScriptInIsolatedWorld(worldId: number, scripts: { code: string }[]): Promise<unknown>;
-	on(
-		event: 'did-navigate',
-		listener: (event: unknown, url: string, httpResponseCode: number) => void
-	): unknown;
-	on(event: 'render-process-gone' | 'unresponsive', listener: () => void): unknown;
-};
+export type FetcherWebContents = PolicyWebContents &
+	ReadableContents & {
+		setAudioMuted(muted: boolean): void;
+		loadURL(url: string, options?: { httpReferrer?: string }): Promise<void>;
+		stop(): void;
+		getURL(): string;
+		isDestroyed(): boolean;
+		on(
+			event: 'did-navigate',
+			listener: (event: unknown, url: string, httpResponseCode: number) => void
+		): unknown;
+		on(event: 'render-process-gone' | 'unresponsive', listener: () => void): unknown;
+	};
 
 /** The slice of Electron's BrowserWindow this module uses: nothing that shows it. */
 export type FetcherWindow = {
@@ -130,18 +87,20 @@ export type FetcherWindow = {
 	isDestroyed(): boolean;
 };
 
-export type BrowserFetcherDeps = {
+export type BrowserFetcherDeps = ShopSessionDeps & {
 	BrowserWindow: new (options: BrowserWindowConstructorOptions) => FetcherWindow;
-	/** Electron's session.fromPartition: only ever asked for SHOP_PARTITION. */
-	fromPartition(partition: string): FetcherSession;
-	/** Electron's app: its name and version are the UA token taken out. */
-	app: { getName(): string; getVersion(): string };
-	policy: BrowserPolicy;
+	/** The shop session shared with the solve window. Not given, the fetcher makes its own. */
+	shopSession?: GetShopSession;
+	/** What reads a captcha image. Not given, the bridge has no readCaptcha. */
+	captcha?: Pick<CaptchaReaderDeps, 'nativeImage' | 'solve'>;
 };
 
 /** The bridge main publishes, plus the quit hook. */
 export type BrowserFetcher = BrowserBridge & {
-	/** Refuses the load in flight and every later one 'stopped'; destroys the window. */
+	/**
+	 * Refuses the load or image read in flight and every later one 'stopped'; destroys
+	 * the window.
+	 */
 	shutdown(): void;
 };
 
@@ -172,19 +131,6 @@ export function fetcherWindowOptions(): BrowserWindowConstructorOptions {
 
 const refusal = (refused: BrowserRefusal): BrowserPage => ({ refused });
 
-/** The page main is handed, from the read script's result: html under the cap only. */
-function pageFrom(result: unknown, url: string, status: number): BrowserPage {
-	if (typeof result === 'object' && result !== null) {
-		if ('tooLarge' in result && result.tooLarge === true) return refusal('too_large');
-		if ('html' in result && typeof result.html === 'string') {
-			// The script has counted already; this guards against a renderer that lies.
-			if (Buffer.byteLength(result.html, 'utf8') > MAX_PAGE_BYTES) return refusal('too_large');
-			return { url, status, html: result.html };
-		}
-	}
-	throw new Error('browser fetcher: reading the page gave no html');
-}
-
 /** One load, from loadURL until it has really ended. */
 type Turn = {
 	readonly window: FetcherWindow;
@@ -201,11 +147,26 @@ type Turn = {
 };
 
 export function createBrowserFetcher(deps: BrowserFetcherDeps): BrowserFetcher {
-	const { policy } = deps;
-	let session: FetcherSession | null = null;
+	const { policy, captcha } = deps;
+	const shopSession = deps.shopSession ?? createShopSession(deps);
+	const quit = new AbortController();
 	let window: FetcherWindow | null = null;
 	let turn: Turn | null = null;
-	let stopped = false;
+	/** The image read in flight: it has ended once `ended` settles. */
+	let reading: { signal: AbortSignal; ended: Promise<unknown> } | null = null;
+
+	/**
+	 * What the next load or image read must wait for, or null when it may start. Throws
+	 * while one that nobody aborted is in flight.
+	 */
+	const ahead = (): Promise<unknown> | null => {
+		const busy = turn ?? reading;
+		if (busy === null) return null;
+		if (!('signal' in busy ? busy.signal.aborted : busy.aborted)) {
+			throw new Error('browser fetcher: one page at a time (the browser lane is held)');
+		}
+		return busy.ended;
+	};
 
 	const discard = (target: FetcherWindow): void => {
 		if (window === target) window = null;
@@ -218,14 +179,7 @@ export function createBrowserFetcher(deps: BrowserFetcherDeps): BrowserFetcher {
 			return window;
 		}
 		if (window !== null) discard(window);
-		if (session === null) {
-			session = deps.fromPartition(SHOP_PARTITION);
-			policy.installSession(session);
-			session.setUserAgent(
-				shopUserAgent(session.getUserAgent(), deps.app.getName(), deps.app.getVersion()),
-				SHOP_ACCEPT_LANGUAGES
-			);
-		}
+		shopSession();
 
 		const created = new deps.BrowserWindow(fetcherWindowOptions());
 		const contents = created.webContents;
@@ -264,10 +218,8 @@ export function createBrowserFetcher(deps: BrowserFetcherDeps): BrowserFetcher {
 			return new Error('browser fetcher: the page gave no main-frame response');
 		}
 		const status = current.status;
-		const result = await contents.executeJavaScriptInIsolatedWorld(READ_WORLD_ID, [
-			{ code: READ_PAGE_SCRIPT }
-		]);
-		return pageFrom(result, url, status);
+		const page = await readPage(contents);
+		return 'tooLarge' in page ? refusal('too_large') : { url, status, html: page.html };
 	};
 
 	const start = (
@@ -347,22 +299,35 @@ export function createBrowserFetcher(deps: BrowserFetcherDeps): BrowserFetcher {
 		return page;
 	};
 
+	/** The reader, taking its place in the one-page-at-a-time order and ended by quitting. */
+	const inTurn =
+		(read: CaptchaReader): CaptchaReader =>
+		async (url, options) => {
+			// As in load: checked before any await.
+			for (let wait = ahead(); wait !== null; wait = ahead()) await wait;
+			const signal = AbortSignal.any([options.signal, quit.signal]);
+			const ended = read(url, { ...options, signal }).finally(() => {
+				reading = null;
+			});
+			reading = { signal, ended };
+			return ended;
+		};
+
 	return {
 		async load(url, options) {
 			// Checked before any await, so a second caller is refused at once.
-			while (turn !== null) {
-				if (!turn.aborted) {
-					throw new Error('browser fetcher: one page at a time (the browser lane is held)');
-				}
-				await turn.ended;
-			}
-			if (stopped || options.signal.aborted) return refusal('stopped');
+			for (let wait = ahead(); wait !== null; wait = ahead()) await wait;
+			if (quit.signal.aborted || options.signal.aborted) return refusal('stopped');
 			if (!policy.allowNavigation(url, true)) return refusal('off_site');
 			return start(liveWindow(), url, options);
 		},
 
+		...(captcha === undefined
+			? {}
+			: { readCaptcha: inTurn(createCaptchaReader({ ...captcha, shopSession, policy })) }),
+
 		shutdown() {
-			stopped = true;
+			quit.abort();
 			const current = turn;
 			if (current !== null) {
 				// Settled before the destroy, as in the abort grace: a page reported gone

@@ -1,0 +1,22 @@
+<!-- synthetic: a picture puzzle served by another company's script and frame, with no validateCaptcha form -->
+<!doctype html>
+<html lang="en-gb">
+<head>
+<meta charset="utf-8">
+<title>Amazon.co.uk</title>
+<script src="https://puzzle.example/captcha/synthetic/challenge.js"></script>
+</head>
+<body>
+<main>
+<h1>Solve this puzzle to protect your account</h1>
+<p>Pick every picture that shows the item named below, then choose Confirm.</p>
+<div id="captcha-container">
+<iframe src="https://puzzle.example/captcha/synthetic/frame.html" title="Puzzle"></iframe>
+</div>
+<form method="post" action="/puzzle/verify">
+<input type="hidden" name="token" value="SyntheticToken000">
+<button type="submit" name="confirm" value="1">Confirm</button>
+</form>
+</main>
+</body>
+</html>

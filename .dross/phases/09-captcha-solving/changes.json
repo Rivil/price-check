@@ -1,0 +1,1397 @@
+{
+  "phase": "09-captcha-solving",
+  "pr": 22,
+  "base": "milestone/v0.2",
+  "base_commit": "efa70943b793fa49cb453ce7e004ce1a7dae2185",
+  "status": "shipped",
+  "tasks": {
+    "t-1": {
+      "files": [
+        ".gitleaks.toml"
+      ],
+      "commit": "6f313a9",
+      "completed_at": "2026-12-23T20:13:20.236349Z",
+      "landmarks": [
+        {
+          "feature": "secret scanning",
+          "symbol": "allowlists",
+          "loc": ".gitleaks.toml:90",
+          "what": "allows the phase 09 mutation-survivor ids in tests.json by exact file and line shape"
+        }
+      ]
+    },
+    "t-10": {
+      "files": [
+        "src/desktop/shop-session.ts",
+        "src/desktop/shop-session.spec.ts",
+        "src/desktop/browser-fetcher.ts",
+        "src/desktop/browser-fetcher.spec.ts"
+      ],
+      "commit": "63f664a",
+      "completed_at": "2026-12-23T20:58:04.57638Z",
+      "notes": "For t-21: the cross-origin image referrer (origin only) and the grant are unproven in real Electron; try to serve the image from a second loopback origin. For t-22: pass shopSession and captcha {nativeImage, solve}. boundary.spec BROWSER_MODULES does not list shop-session.ts. main.spec 'quit keeps the last answer' is timing-tight (300 ms of a ~1 s bound).",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "createCaptchaReader",
+          "loc": "src/desktop/shop-session.ts:289",
+          "what": "fetches one granted captcha image on the shop partition and returns only the matched answer"
+        }
+      ]
+    },
+    "t-11": {
+      "files": [
+        "src/lib/server/captcha/wait.ts",
+        "src/lib/server/captcha/wait.spec.ts"
+      ],
+      "commit": "062611a",
+      "completed_at": "2026-12-23T21:01:19.070387Z",
+      "notes": "captchaGate(db) is shared per database; fn inside run or probe must not call the gate again. For t-15: pageUrlOf must never throw (a throw loses the wait), so give it a fallback page and test it. onWait takes the one listener (t-16).",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "captchaGate",
+          "loc": "src/lib/server/captcha/wait.ts:62",
+          "what": "one lane per shop that holds every check while a captcha waits and lets one try through per 24 hours"
+        }
+      ]
+    },
+    "t-12": {
+      "files": [
+        "src/desktop/solve-window.ts",
+        "src/desktop/solve-window.spec.ts"
+      ],
+      "commit": "cf292c3",
+      "completed_at": "2026-12-23T21:14:48.549936Z",
+      "notes": "For t-16: a page script's own navigation re-arms 'reload', so the judge should say reload only for the home page after a submit. For t-22: pass shopSession shared with the fetcher and call shutdown() on quit. For t-21: check the could-not-load text stays 10 s in real Electron.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "createSolveWindow",
+          "loc": "src/desktop/solve-window.ts:140",
+          "what": "the one visible Amazon window that asks a judge about each page and closes when the captcha is gone"
+        }
+      ]
+    },
+    "t-13": {
+      "files": [
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts",
+        "src/lib/server/shops/index.ts",
+        "src/lib/server/browser-fallback.spec.ts"
+      ],
+      "commit": "0e45cde",
+      "completed_at": "2026-12-23T21:09:23.823158Z",
+      "notes": "For t-14: a probe needs the watch's canonical URL; with a short link or no browser it makes no request and is fetch_failed at browser. Run the suite with VITEST_MAX_WORKERS=6 on a loaded machine: two unrelated tests timed out at the default.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "checkInBrowser",
+          "loc": "src/lib/server/shops/amazon/adapter.ts:408",
+          "what": "reads and answers up to two captcha images in one check or hands over as blocked at stage captcha"
+        }
+      ]
+    },
+    "t-14": {
+      "files": [
+        "src/lib/server/checks.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/scheduler.ts",
+        "src/lib/server/scheduler.spec.ts",
+        "src/lib/server/browser-fallback.spec.ts",
+        "src/routes/watches/[id]/+page.server.ts",
+        "src/routes/watches/[id]/page.server.spec.ts"
+      ],
+      "commit": "c4dda2f",
+      "completed_at": "2026-12-23T21:24:06.10796Z",
+      "notes": "Files widened by three: the held Check now answer on the watch page and its test and the c-8 queue test. t-18 must pass the probe mode and solveWindowOpenedAt and retryNotice in hooks.server.ts or no try ends a wait. A blocked watch whose re-check is cut off by a crash waits its normal interval.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "tryWaiting",
+          "loc": "src/lib/server/checks.ts:239",
+          "what": "the one hidden try per 24 hours while a captcha waits and the only check let past it"
+        }
+      ]
+    },
+    "t-15": {
+      "files": [
+        "src/lib/server/watches.ts",
+        "src/lib/server/watches.spec.ts",
+        "src/lib/server/shops/registry.ts",
+        "src/lib/server/shops/registry.spec.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts"
+      ],
+      "commit": "8bac14e",
+      "completed_at": "2026-12-23T21:31:26.841826Z",
+      "notes": "For t-19: a held add returns ok with watch.lastCheckedAt null. Follow-up: if the database write fails right after a captcha is met then no wait starts and the next check asks Amazon once more. SHOP_HOME is Amazon's for any shop until v0.3 adds shops.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "addWatch",
+          "loc": "src/lib/server/watches.ts:65",
+          "what": "adds through the captcha gate and saves a full-link add unchecked while a captcha waits"
+        }
+      ]
+    },
+    "t-16": {
+      "files": [
+        "src/lib/server/captcha/solve-window.ts",
+        "src/lib/server/captcha/solve-window.spec.ts"
+      ],
+      "commit": "67bc28d",
+      "completed_at": "2026-12-24T07:28:12.623451Z",
+      "notes": "openSolveWindow(db) never rejects: null means the solve window is open else the in-app path to go to.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "openSolveWindow",
+          "loc": "src/lib/server/captcha/solve-window.ts:90",
+          "what": "opens the stored page of the waiting captcha and judges when it is solved"
+        }
+      ]
+    },
+    "t-17": {
+      "files": [
+        "src/lib/server/alerts/captcha-notice.ts",
+        "src/lib/server/alerts/captcha-notice.spec.ts",
+        "src/lib/server/alerts/alerts.ts",
+        "src/lib/server/alerts/alerts.spec.ts"
+      ],
+      "commit": "f2ba536",
+      "completed_at": "2026-12-24T07:33:27.698772Z",
+      "notes": "Follow-up: markNotified matches the shop only so a captcha that starts in the instant after another is cleared could be marked notified unseen; pass startedAt to close it.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "sendCaptchaNotice",
+          "loc": "src/lib/server/alerts/captcha-notice.ts:74",
+          "what": "one fixed-text desktop notice per waiting captcha that is retried until shown"
+        }
+      ]
+    },
+    "t-18": {
+      "files": [
+        "src/hooks.server.ts",
+        "src/hooks.server.spec.ts"
+      ],
+      "commit": "8defbb9",
+      "completed_at": "2026-12-24T07:36:43.407768Z",
+      "notes": "onWait's listener and the try's probe mode are live only when main publishes a browser bridge.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "setUpCaptcha",
+          "loc": "src/hooks.server.ts:53",
+          "what": "registers the captcha notice before the first pass and sends one still owed"
+        }
+      ]
+    },
+    "t-19": {
+      "files": [
+        "src/lib/components/CaptchaNotice.svelte",
+        "src/lib/components/CaptchaNotice.svelte.spec.ts",
+        "src/lib/server/captcha/page-state.ts",
+        "src/routes/+page.server.ts",
+        "src/routes/+page.svelte",
+        "src/routes/page.server.spec.ts",
+        "src/routes/page.svelte.spec.ts",
+        "src/routes/watches/[id]/+page.server.ts",
+        "src/routes/watches/[id]/+page.svelte",
+        "src/routes/watches/[id]/page.server.spec.ts",
+        "src/routes/watches/[id]/page.svelte.spec.ts",
+        "e2e/action-endpoints.ts"
+      ],
+      "commit": "ad3fe09",
+      "completed_at": "2026-12-24T07:44:46.820576Z",
+      "notes": "Files widened by three: page-state.ts shared by both routes and a rendered spec per page. Follow-up: the two submit handlers that reload after a refused action are the same code and could share a helper.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "CaptchaNotice",
+          "loc": "src/lib/components/CaptchaNotice.svelte:1",
+          "what": "the notice with the Solve captcha button on both pages while a captcha waits"
+        }
+      ]
+    },
+    "t-2": {
+      "files": [
+        "scripts/pack-captcha-letters.ts",
+        "scripts/pack-captcha-letters.spec.ts",
+        "src/desktop/captcha/letters.json",
+        "src/desktop/assets/captcha-letters.LICENSE.txt"
+      ],
+      "commit": "e39518b",
+      "completed_at": "2026-12-23T20:15:25.857726Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "readShapes",
+          "loc": "scripts/pack-captcha-letters.ts:88",
+          "what": "one-off packer that turns upstream letter shapes into letters.json and refuses any unreadable entry"
+        }
+      ]
+    },
+    "t-20": {
+      "files": [
+        "src/desktop/captcha-flow.spec.ts",
+        "README.md",
+        "scripts/readme.spec.ts",
+        "ARCHITECTURE.md"
+      ],
+      "commit": "7f582f6",
+      "completed_at": "2026-12-24T07:59:31.796084Z",
+      "notes": "The writer did not check that the stories can fail; the coordinator broke eight things one at a time in throwaway copies and each was caught by the expected story.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "captcha stories",
+          "loc": "src/desktop/captcha-flow.spec.ts:398",
+          "what": "the whole flow end to end over the real startup and a temp database"
+        }
+      ]
+    },
+    "t-21": {
+      "files": [
+        "src/desktop/testing/shop-server.ts",
+        "e2e/desktop/seed-child.ts",
+        "e2e/desktop/launch.ts",
+        "e2e/desktop/captcha.e2e.ts"
+      ],
+      "commit": "b9ae416",
+      "completed_at": "2026-12-24T08:57:23.563403Z",
+      "notes": "Commits b9abac2 and b9ae416. PR CI run 51547209745: 78 of 78 desktop e2e pass on Linux and Windows and macOS. The policy allows one test origin only so the image Referer across origins is proven by shop-session.spec.ts and not in Electron.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "captcha window tests",
+          "loc": "e2e/desktop/captcha.e2e.ts:1",
+          "what": "main's image reader and the solve window in real Electron on all three systems"
+        }
+      ]
+    },
+    "t-22": {
+      "files": [
+        "src/desktop/main.ts",
+        "src/desktop/main.spec.ts",
+        "src/desktop/boundary.spec.ts"
+      ],
+      "commit": "bd0c1f6",
+      "completed_at": "2026-12-24T07:50:01.89109Z",
+      "notes": "Under the e2e origin only openSolveWindow is mapped; load and readCaptcha get URLs as they are.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "underSeam",
+          "loc": "src/desktop/main.ts:502",
+          "what": "publishes the shared browser and solve window to the server and maps Amazon to the test origin in e2e only"
+        }
+      ]
+    },
+    "t-23": {
+      "files": [
+        "src/lib/server/shops/amazon/wall.spec.ts",
+        "src/desktop/browser-policy.spec.ts"
+      ],
+      "commit": "6b918da",
+      "completed_at": "2026-12-24T09:49:49.765988Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "robotCheck",
+          "loc": "src/lib/server/shops/amazon/wall.ts:179",
+          "what": "tests hold the button-wall image rule and unreadable image addresses and token order and the multi-digit IPv4 refusal"
+        }
+      ]
+    },
+    "t-24": {
+      "files": [
+        "src/desktop/captcha/solve.spec.ts",
+        "src/desktop/shop-session.spec.ts",
+        "src/desktop/solve-window.spec.ts"
+      ],
+      "commit": "4f0b073",
+      "completed_at": "2026-12-24T09:54:09.654556Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "size limit tests",
+          "loc": "src/desktop/captcha/solve.spec.ts:161",
+          "what": "tests hold the captcha image size limits and JPEG header reading and the solve window's late load failures"
+        }
+      ]
+    },
+    "t-25": {
+      "files": [
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/watches.spec.ts",
+        "src/routes/watches/[id]/page.server.spec.ts"
+      ],
+      "commit": "214880e",
+      "completed_at": "2026-12-24T09:58:12.496607Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "failed-write tests",
+          "loc": "src/lib/server/checks.spec.ts:785",
+          "what": "tests hold that a check or add whose write fails after a captcha frees the gate and sends no notice and that the next check starts the wait"
+        }
+      ]
+    },
+    "t-26": {
+      "files": [
+        "scripts/pack-captcha-letters.spec.ts"
+      ],
+      "commit": "e0abf9b",
+      "completed_at": "2026-12-24T10:02:33.581457Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "packHere",
+          "loc": "scripts/pack-captcha-letters.spec.ts:124",
+          "what": "in-process runs of the letter-packing script hold its refusals and file order and output format"
+        }
+      ]
+    },
+    "t-27": {
+      "files": [
+        "src/lib/components/CaptchaNotice.svelte.spec.ts",
+        "src/desktop/captcha/samples.spec.ts"
+      ],
+      "commit": "4fd16e4",
+      "completed_at": "2026-12-24T11:00:20.67106Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "watchSubmits",
+          "loc": "src/lib/components/CaptchaNotice.svelte.spec.ts:21",
+          "what": "the spec presses Solve captcha and fails if the page does not handle the submit itself"
+        }
+      ]
+    },
+    "t-3": {
+      "files": [
+        "src/lib/server/shops/amazon/wall.ts",
+        "src/lib/server/shops/amazon/wall.spec.ts",
+        "src/lib/server/shops/amazon/classify.ts",
+        "src/lib/server/shops/amazon/classify.spec.ts",
+        "src/lib/server/shops/amazon/fixtures/manifest.ts",
+        "src/lib/server/shops/amazon/fixtures/synthetic-puzzle.html",
+        "src/lib/server/shops/amazon/fixtures/synthetic-sign-in.html",
+        "src/lib/server/shops/amazon/fixtures/synthetic-captcha-changed.html"
+      ],
+      "commit": "b3dabe0",
+      "completed_at": "2026-12-23T20:20:36.893936Z",
+      "notes": "Follow-up: charactersCheck ignores a second captcha image outside the form (review FLAG; only the in-form image is ever answered).",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "robotCheck",
+          "loc": "src/lib/server/shops/amazon/wall.ts:179",
+          "what": "sorts a page into none / button / characters / other so only two exact forms are ever submitted"
+        }
+      ]
+    },
+    "t-4": {
+      "files": [
+        "drizzle/0014_captcha_wait.sql",
+        "drizzle/meta/0014_snapshot.json",
+        "drizzle/meta/_journal.json",
+        "src/lib/server/db/captcha-wait.schema.ts",
+        "src/lib/server/db/captcha-wait.schema.spec.ts",
+        "src/lib/server/db/schema.ts",
+        "src/lib/server/db/migrate.spec.ts"
+      ],
+      "commit": "56cd202",
+      "completed_at": "2026-12-23T20:22:20.479571Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "captchaWait",
+          "loc": "src/lib/server/db/captcha-wait.schema.ts:7",
+          "what": "one row per shop whose existence means a captcha waits for the user"
+        }
+      ]
+    },
+    "t-5": {
+      "files": [
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/types.spec.ts",
+        "src/lib/server/report-bridge.ts",
+        "src/desktop/reporter.ts",
+        "src/desktop/reporter.spec.ts",
+        "src/desktop/report-event.spec.ts",
+        "src/desktop/report-log.spec.ts"
+      ],
+      "commit": "4e21686",
+      "completed_at": "2026-12-23T20:26:52.785809Z",
+      "landmarks": [
+        {
+          "feature": "error reporting",
+          "symbol": "createReporter",
+          "loc": "src/desktop/reporter.ts:173",
+          "what": "a captcha the app solved is added to the saved diagnostics as blocked/captcha_solved and never sent"
+        }
+      ]
+    },
+    "t-6": {
+      "files": [
+        "src/lib/server/browser-bridge.ts",
+        "src/lib/server/browser-bridge.spec.ts",
+        "src/lib/server/notify-bridge.ts",
+        "src/desktop/notifier.ts",
+        "src/desktop/notifier.spec.ts"
+      ],
+      "commit": "6923e6e",
+      "completed_at": "2026-12-23T20:28:48.607454Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "BrowserBridge",
+          "loc": "src/lib/server/browser-bridge.ts:51",
+          "what": "main can read a captcha and open the solve window for the server; only the answer crosses"
+        }
+      ]
+    },
+    "t-7": {
+      "files": [
+        "src/desktop/browser-policy.ts",
+        "src/desktop/browser-policy.spec.ts"
+      ],
+      "commit": "ad7160d",
+      "completed_at": "2026-12-23T20:33:02.772837Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "createBrowserPolicy",
+          "loc": "src/desktop/browser-policy.ts:228",
+          "what": "grantImage lets one captcha image through and trustWindow gives the solve window any-https page parts"
+        }
+      ]
+    },
+    "t-8": {
+      "files": [
+        "src/lib/watch-view.ts",
+        "src/lib/watch-view.spec.ts",
+        "src/lib/watch-history.ts",
+        "src/lib/watch-history.spec.ts"
+      ],
+      "commit": "2355052",
+      "completed_at": "2026-12-23T20:35:12.896633Z",
+      "notes": "For t-19: a watch whose captcha is gone has failure.reason 'waiting'; the watch page must not head it 'Last check failed' or style it as a failure.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "CaptchaState",
+          "loc": "src/lib/watch-view.ts:22",
+          "what": "the desktop views say blocked only while a captcha waits and paused instead of overdue"
+        }
+      ]
+    },
+    "t-9": {
+      "files": [
+        "src/desktop/captcha/solve.ts",
+        "src/desktop/captcha/solve.spec.ts",
+        "src/desktop/captcha/samples.spec.ts",
+        "src/desktop/captcha/samples/notcorrupted.jpg",
+        "src/desktop/captcha/samples/corrupted.png",
+        "src/desktop/captcha/samples/corrupted_1.png",
+        "src/desktop/captcha/samples/corrupted_2.png",
+        "src/desktop/captcha/samples/notsolved.jpg",
+        "src/desktop/captcha/samples/README.md"
+      ],
+      "commit": "eb4c1d1",
+      "completed_at": "2026-12-23T20:42:45.964937Z",
+      "notes": "main.spec 'a rejected cookies.set' (1 s vi.waitFor) flaked once under heavy parallel load; passes alone.",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "solveCaptcha",
+          "loc": "src/desktop/captcha/solve.ts:173",
+          "what": "pure on-device matcher that returns all six letters or null and never guesses"
+        }
+      ]
+    }
+  },
+  "reviews": {
+    "t-1": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "package.json bumps the version from 0.2.3 to 0.2.4, but the task lists only .gitleaks.toml and its description does not mention a version change. Confirm the bump is intended for this commit. The 0.2.3 strings in src/desktop/browser-fetcher.spec.ts are self-contained fakes and are not affected.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The PR target (milestone/v0.2), the green ci.yml baseline and the pre-commit pnpm lint and pnpm check runs cannot be seen in the diff. They still need to be observed before the task is marked done.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-10": {
+      "outcome": "pass",
+      "rounds": 3,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "criterion": "c-1",
+          "text": "src/desktop/shop-session.ts:258: `await response.body?.cancel().catch(() =\u003e undefined)` on the non-200 path discards the cancel error with no adjacent comment giving the reason. The same discard at line 237 is commented; this one needs a reason too.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "src/desktop/shop-session.ts jpegSize does not skip optional 0xFF fill bytes between JPEG segments, so such a (legal but rare) file is reported unreadable. It fails safe: neither the decoder nor the solver sees it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-1",
+          "text": "src/desktop/shop-session.ts fetchImage sends the full product-page URL as a Referer header on a cross-origin image request without setting referrerPolicy. Electron's typings give the net request default as strict-origin-when-cross-origin, which a full cross-origin referrer does not satisfy, so Chromium may trim it or refuse the request. I could not confirm which from the repository. A refusal would be caught and reported as unreadable, so every captcha would silently go to the user. All specs use a fake fetch, and a same-origin loopback e2e would not show it. Check against real Electron with two origins, or set referrerPolicy explicitly or send only the origin.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The catch in createCaptchaReader also turns a failure of shopSession() (partition or policy set-up) into unreadable, with no trace. The comment gives the privacy reason, but a set-up fault will look the same as a bad image.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "main.ts does not yet pass captcha or shopSession, so readCaptcha is absent from the published bridge. The task record assigns that wiring to t-12.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 3,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "src/desktop/shop-session.spec.ts 'is made on the first call only, ready before anyone has it': expect(h.imageAllowed()).toBe(false) also holds when no onBeforeRequest listener was ever installed, so it does not prove the policy is on the partition. The contract line is still covered by 'one shop session, when %s asks first' in browser-fetcher.spec.ts (installSession calls and log order) and by 'lets the image through while it is read'.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 3,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/shop-session.ts createCaptchaReader calls shopSession() inside the try, so a failure to create or set up the partition is reported as an unreadable image, the same as a bad image. The commented catch and the 'Never rejects' doc make this deliberate, but a set-up fault would be hard to diagnose and would use up a solve try.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 3,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "MAX_CAPTCHA_WIDTH and MAX_CAPTCHA_HEIGHT (400 x 160) in src/desktop/shop-session.ts duplicate the unexported MAX_WIDTH and MAX_HEIGHT in src/desktop/captcha/solve.ts. They match today, but no test holds them together.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-11": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-6",
+          "text": "src/lib/server/captcha/wait.ts run(): pageUrlOf(result) is evaluated before startWait records anything. If a caller's pageUrlOf throws (e.g. a blocked failure with no product), the blocked result is lost, no wait is held even in memory, and the next queued check reaches the shop. The contract that pageUrlOf must not throw is not documented or tested.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "The 'an unsaved wait still holds' test fails the insert only once, so the retry in the next run() succeeds. A check being held while the retry also fails is covered only indirectly, by readWait returning the in-memory wait.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "claimProbe issues two UPDATEs: a clock-set-back reset, then the conditional claim. The claim itself is still a single conditional UPDATE, so parallel calls cannot both succeed.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-12": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-3",
+          "text": "src/desktop/solve-window.ts fail(): loadURL(LOAD_FAILED_PAGE) is called synchronously inside the did-fail-load and render-process-gone handlers, and any rejection closes the window at once. If Electron's trailing events from the failed load reject the new load's promise, the user would see the window vanish instead of the text. The fakes cannot show this and I have not confirmed that it happens; check it in real Electron or an e2e test.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-4",
+          "text": "src/desktop/solve-window.ts judgePage(): after the judge answers, only current !== opened is rechecked, not opened.failed. If the page fails or crashes while the judge is pending, and 'reload' arrives before the could-not-load page commits (its did-navigate bumps opened.page), the opening URL is loaded while the 10 s close timer still runs, and that page is not judged. Rare race; add opened.failed === null to the reload condition.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "src/desktop/solve-window.ts judgePage(): the tooLarge result returns silently with no comment at the site. A test covers it, but the window then never closes by itself on such a page; state the reason next to the return.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "mayReload is set by any main-frame will-navigate, including navigations started by page scripts and ones the policy then refuses, so 'once per submit' is really once per page-initiated navigation. A page that redirects itself after each reload could still repeat.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "SolveVerdict (src/lib/server/browser-bridge.ts:38) is keep, reload or cleared. 'keep' has no explicit branch and falls through as the specified no-op; the tests cover all three values.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-4",
+          "text": "src/desktop/solve-window.ts: mayReload is re-armed by every main-frame will-navigate, which Electron also emits for navigations started by page script, not only for user submits. If a page navigates itself and the resulting page is judged 'reload', the once-per-submit bound does not hold and the window could keep reloading. The 'no reload loop' test only models user submits.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "src/desktop/solve-window.ts judgePage: url and status are captured before readPage awaits. If the main frame navigates during the read, the judge may get the new page's html with the old url and status. The opened.page check guards only 'reload', not 'cleared', and does not run before the judge is called.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The description asks for pnpm lint and pnpm check to be observed green before committing. The review context holds no evidence of either run, and this review could not run them.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-13": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/shops/amazon/adapter.ts readImage: the refusals off_site, too_large and crashed, and any rejected read, all become a used try with nothing recorded. The doc comment and the 'image read ended' test cover this and the check still ends blocked at 'captcha', but a permanently failing image read will look the same as an unreadable image.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/shops/amazon/adapter.ts checkInBrowser: the catch replaces every throw in the browser phase with 'check failed in the browser'. The task asks for this and the comment explains it, but genuine parser or classifier bugs in this phase will no longer carry any detail.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-14": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-6",
+          "text": "src/hooks.server.ts:60 still passes check: (url) =\u003e checkUrl(url), which drops the { mode: 'probe' } that tryWaiting now sends. solveWindowOpenedAt and retryNotice are not passed there either. Until that is wired, the 24-hour try runs as a normal check in the real app, can never return captcha: 'gone', and so never ends a wait. TypeScript accepts the narrower function, so nothing fails. The file is not in this task's list and the record only says the scheduler takes injected hooks, so confirm that a sibling task wires it, with a test that the mode reaches checkUrl.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "If the app dies during the re-check of a blocked watch, settleUnfinishedChecks (src/lib/server/checks.ts:367) rewrites its reason to fetch_failed at the claim's time. That one watch then waits the normal interval instead of being due at once. This is the existing rule against refetching a page that may have hung the app, but it is a small exception to 'a crash loses nothing'.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "tryWaiting clears the wait before it records the result. If recording throws, the wait still ends, the error is logged, and the same pass goes on to the due watches. A test covers the cleared wait.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-15": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-6",
+          "text": "src/lib/server/watches.ts:83-87: settleAdd (database writes) runs inside the gate's fn. If the insert throws after a blocked check (for example a database error or an id collision), run() rejects before startWait in src/lib/server/captcha/wait.ts:150-152. The captcha was met but no wait starts, so the next queued check still reaches Amazon. checks.ts records inside the gate in the same way, so this is a rare path shared with existing code.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "src/lib/server/watches.spec.ts 'held part-way' uses a fixed 30 ms sleep to let the second add queue behind the first. On a slow run the second add could reach the gate only after the wait exists. The test would still pass, but without exercising the queued case it is named for.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/watches.ts:43 and :120-123: SHOP_HOME and canonicalAmazonUrl are used for any short link, whatever identity.shop is. That is correct while amazon-uk is the only shop, but a second adapter would open Amazon's page for its own captcha.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "An add that queues on the lane does not repeat the duplicate lookup before its check. Two concurrent full-link adds of one product in the desktop app therefore still make two requests, one after the other. Only one watch is stored, as before.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-16": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "src/lib/server/captcha/solve-window.ts, clear(): after a failed delete the judge answers 'keep' while the window shows an already solved product page. The retry only happens if the user navigates again or closes and reopens the window; clicking the notification just focuses the open window. The failure is logged and the test contract asks for this behaviour, so no action is needed.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/captcha/solve-window.ts, the judge's catch: its comment covers only pages too large or too slow to parse, but it also catches any other throw from look(), such as a bug in isRobotCheck or provesNoCaptcha, and nothing is logged. The result, 'keep', is the safe one.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-17": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-2",
+          "text": "src/lib/server/alerts/captcha-notice.ts send(): the startedAt comparison and gate.markNotified are separate awaits, and markNotified (src/lib/server/captcha/wait.ts:168) updates by shop only. If the wait is cleared and a new one starts between the re-read and the update, the new captcha is marked notified without ever being shown. The window is tiny; passing startedAt into markNotified's WHERE clause would close it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The alerts.ts filter keys on 'blocked' plus a published browser bridge, not on whether a captcha notice was shown, so a blocked check in the desktop app never sends the desktop check_failed alert, even if the notice is refused. This matches the task description, and the notice is retried on the next pass.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "At this commit sendCaptchaNotice has no production caller (only its spec uses it), so blocked checks in the desktop app give no desktop notification until the wiring lands. The task record does not claim the wiring.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-18": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-2",
+          "text": "src/hooks.server.spec.ts:473 'listener first' catches a missing listener but probably not a misordered one. The startScheduler mock starts meetCaptcha(), which awaits the lane and several db calls before the gate calls its listener. If setUpCaptcha() were moved to just after startScheduler(), it would still register in time and the test would pass. Asserting inside the startScheduler mock that the listener is already registered (e.g. a spy on captchaGate(h.db).onWait) would pin the order.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "src/hooks.server.ts setUpCaptcha: with a browser bridge but no notifier, it returns only solveWindowOpenedAt and registers no listener. That is reasonable, as there is nothing to show a notice with, but no test covers the branch and the doc comment does not mention it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/hooks.server.ts:57 - with a browser bridge but no notifier, setUpCaptcha skips the listener and the owed notice silently, and no test covers that branch. src/desktop/server.ts:220-222 always publishes the notifier before the browser bridge, so it is not reachable in the app today.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/hooks.server.ts:70 - the edited doc comment line was not re-wrapped and runs well past the surrounding comment width.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-19": {
+      "outcome": "pass",
+      "rounds": 3,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "spec",
+          "severity": "BLOCKING",
+          "criterion": "c-6",
+          "text": "test_contract says 'Check now while waiting' fails if the page then shows no Solve captcha button, but that test (src/routes/watches/[id]/page.server.spec.ts) only asserts the 409 data and that load returns captchaWaiting true. No test renders src/routes/watches/[id]/+page.svelte, so removing its {#if data.captchaWaiting}\u003cCaptchaNotice/\u003e block, or the refreshAll() in checkNow that brings the notice up after a refused action, fails no test. A page.svelte.spec.ts like the one for /settings would cover it.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": "src/routes/+page.svelte's new markup is also unrendered by any test: the notice, its solveMessage prop and the form.saved status line could each be dropped with every spec still passing.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "src/routes/watches/[id]/+page.svelte checkNow awaits refreshAll() before update() with no try/finally: if the reload rejects, update() never runs and the user sees no message for the refused Check now.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "On the watchlist the 'Saved … It will be checked once the captcha is solved.' status has no equivalent of the watch page's isStale check, so it can stay on screen after the notice's reload shows the captcha is solved.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-6",
+          "text": "src/routes/+page.svelte: the add form uses plain use:enhance, and Kit does not re-run load after a failed action. If a short-link add itself meets the captcha, or is refused because one started after the page loaded, the user sees the refusal but no Solve captcha notice until something else reloads the page. The watch page handles the same case with its checkNow submit function; consider doing the same for add.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/routes/watches/[id]/+page.svelte checkNow: when refreshAll rejects, the finally block still shows the answer and the rejection then propagates unhandled. The error surfaces rather than being swallowed, and a test pins this behaviour.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 3,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "src/routes/+page.svelte: the held-add status ('It will be checked once the captcha is solved') and the short-link refusal stay on screen after the notice's reload shows the captcha is solved. The watch page hides its equivalent message through isStale; the watchlist has no such handling.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 3,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The add and checkNow submit handlers are the same refreshAll-then-update code in src/routes/+page.svelte and src/routes/watches/[id]/+page.svelte; a shared helper would keep them in step.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-2": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "scripts/pack-captcha-letters.ts runCli: writeFileSync sits inside the same try as the parsing, so a write that fails partway (e.g. disk full) would print 'nothing written' although a truncated outfile may exist. The exit code is still 1, and this is a one-off script with committed output.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "src/desktop/assets/captcha-letters.LICENSE.txt credits sample images in src/desktop/captcha/samples, which this diff does not add. The sentence is only accurate once those samples are committed.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "The gitleaks contract line is covered only by the PR's CI job, as the contract itself states. .gitleaks.toml has no allowlist entry for letters.json, so any finding in the blobs would fail that job.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-20": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "src/desktop/captcha-flow.spec.ts afterEach: the 'blocked with no wait' check reads the watch view, which already hides a stored 'blocked' when no captcha waits (src/lib/watch-view.ts:75). It guards what the user sees, as the contract words it, but would not notice a stored blocked row left without a wait.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/captcha-flow.spec.ts afterEach: the cleanup steps in the finally block run in sequence, so a throwing cleanup or quit() would skip restoring globals, timers and the temp folder, and could cascade into later tests.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/readme.spec.ts: the negative README check only catches wording with 'never' before solve/type in one sentence; 'does not solve' would pass it. The positive assertions beside it cover the current claim.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The task requires pnpm lint and pnpm check to be observed green before committing; this read-only review could not confirm that.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-21": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "criterion": "c-3",
+          "text": "e2e/desktop/captcha.e2e.ts:194 records 'will-navigate', but the app refuses the off-origin link earlier. src/desktop/browser-policy.ts:305-307 installs the check on 'will-frame-navigate' too, which Electron emits before 'will-navigate', and a prevented event stops the later ones. The listener never runs, so navigations() stays [] and the poll at lines 376-378, which expects [{ url: .../linked, refused: true }], times out. 'the captcha page reaches no other site (r-01)' then fails although the app behaves correctly, leaving that test_contract line unproven. Listen on 'will-frame-navigate' instead. Based on Electron's documented event order; not run here.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "The off-site link test now asserts that the navigation was attempted and refused, so noWaitAfter cannot make it pass on a click that did nothing",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The diff is a follow-up to t-21 work already in HEAD; the tests for the other test_contract lines are present in the working tree's e2e/desktop/captcha.e2e.ts, not in this diff",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-22": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "src/desktop/main.ts underSeam: readCaptcha waits on browserGate(options.signal), but only load has a test for an abort while held by the gate. The code path is the same and the reader checks signal.aborted first, so this is a small coverage gap in test-only seam code.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "src/desktop/main.ts stopShopWindows calls browserFetcher.shutdown() and then solveWindow.shutdown() with no isolation, so a throw from the first would leave the solve window open. Nothing in the current fetcher shutdown is expected to throw.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-23": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "By reading, each of the four test_contract lines has an added case that fails on its named mutant; the swapped markup matches the synthetic-captcha and recorded-captcha-continue fixtures. Tests were not run by this review.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-24": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "src/desktop/captcha/solve.spec.ts:228-229: the new zero-width and zero-height cases assert the right result, but they cannot fail if the `width \u003c 1` or `height \u003c 1` check in solve.ts:51 is removed. An image with no columns or no rows has no ink, so sixLetters returns null anyway. Those removals look like equivalent mutants and should be recorded as such, not counted as killed. The upper limits, the integer checks and a shift of `height \u003c 1` to `\u003c= 1` are each caught by a new test.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-25": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/watches.spec.ts repeats the refuse-trigger SQL that src/lib/server/checks.spec.ts has as a helper; a shared testing helper could hold both if a third user appears",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "The failed-write tests check 'no notice is sent' through the gate's onWait listener and afterFailure, not through the real desktop notice; that is the right seam for these specs",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-26": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "The tests for the default outfile (:24) and the entry guard (:161) run the script in a child process, so an in-process mutation run may still list those mutants as survivors even though a hand-applied mutant would turn the tests red. Record the hand-applied evidence in the report.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-27": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "In src/lib/components/CaptchaNotice.svelte.spec.ts the closing typed.isConnected and typed.value checks cannot fail when use:enhance is removed, because watchSubmits itself stops the native submit. The handled and fetch assertions are what hold the contract, and they are enough.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-3": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-8",
+          "text": "src/lib/server/shops/amazon/wall.ts buttonCheck only looks for an img inside the form. A page whose form has only hidden fields but which shows a /captcha/ image outside that form is still 'button' and gets submitted. submitFormOf checks fields, iframes and buttons page-wide, so consider also refusing a page-wide captcha image here. No test covers this case.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "CAPTCHA_IMAGE_HOSTS matches STATIC_HOSTS in src/desktop/browser-policy.ts today, but no test compares the two lists. The wall.spec loop iterates CAPTCHA_IMAGE_HOSTS itself, so an added or changed host would go unnoticed.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The rewrapped header comment in src/lib/server/shops/amazon/classify.ts leaves one line much longer than the rest.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-8",
+          "text": "src/lib/server/shops/amazon/wall.ts charactersCheck counts images only inside the form, while buttonCheck looks for captcha images across the whole page. A second captcha image placed outside the form still gives 'characters', although the task asks for one image. The 'two images' row only tests a duplicate inside the form. Consider rejecting extra /captcha/ images page-wide; unrelated tracking pixels could still be allowed.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "CAPTCHA_IMAGE_HOSTS in wall.ts is a hand-kept copy of STATIC_HOSTS in src/desktop/browser-policy.ts. The lists match today, but no test in this diff would fail if they drifted apart; the wall.spec host loop iterates over the copy itself.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "submitFormOf also rejects pages with object or embed elements, but no 'changed form' row covers either one.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-4": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "The existing 'schema matches snapshot' test (src/lib/server/db/migrate.spec.ts:823) compares the snapshot by table and column names only; type, nullability and primary key are checked between schema.ts and the migrated database, not against the snapshot JSON. By reading, 0014_snapshot.json does match the captcha_wait schema on all of these.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-5": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "Nothing passes captcha to the reporter yet: settledCheck (src/lib/server/checks.ts:176-186) and failedAdd (src/lib/server/watches.ts:134-146) build SettledCheck field by field and leave out result.captcha, so no captcha_solved entry can appear in the running app. This task's record does not claim that wiring, and the field is optional so the compiler won't flag the omission; a sibling task must add it at both sites.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'gone' value adds no entry by design: the task description defines it as not solved, and the 'gone is not solved' test covers it for both passing and failing checks.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The task requires pnpm lint and pnpm check to be observed green before committing. The context holds no evidence of either, and this review could not run them.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-6": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "src/lib/server/browser-bridge.spec.ts 'only an answer crosses' asserts on the CaptchaReading alias, not on the awaited return type of BrowserBridge['readCaptcha']. If readCaptcha were later given a different inline result type, the assertion would not notice. Deriving the tested type from the method would close that gap.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "CaptchaReading's answer is a plain string in src/lib/server/browser-bridge.ts, so the 'six letters' and 'nor any free text' claims in its comment are convention, not enforced by the type. The producer or consumer should check the shape.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "The openSolveWindow doc comment says it resolves to whether a window is open, including when an existing one is focused, while the task record says 'whether a window opened'. The main-side implementation and its callers should follow the documented meaning.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The edited header comment in src/desktop/notifier.ts (line 22) was not re-wrapped and runs well past the surrounding line width.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-7": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-3",
+          "text": "isPublicName (src/desktop/browser-policy.ts:214-218) strips only one trailing dot. If the URL parser keeps an empty label, 'https://localhost../' becomes 'localhost.', which contains a dot and does not end in '.localhost', so it passes as a public name; '127.0.0.1..' may pass the same way. Such names probably do not resolve, so this is a rare path, but stripping all trailing dots or refusing empty labels would close it. The spec only tests a single trailing dot.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "takeGrant (src/desktop/browser-policy.ts:279, used at 336) runs before the per-window rules and ignores webContentsId. A solve window or page request for the same image URL would therefore use up the grant, and main's own read would be refused. This fails closed, and the record asks for one request of any type, so it only matters to the caller that uses the grant.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "allowSolveNavigation uses a truthy isMainFrame check, where allowNavigation uses === true. An event missing that field would get the looser sub-frame rule. The type requires the field, and the request filter still decides mainFrame loads separately.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "LOAD_FAILED_PAGE stays allowed in the solve window when a test origin is set. This fits the 'over the network' wording, but no test asserts it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-1",
+          "text": "src/desktop/browser-policy.ts:336 calls takeGrant(url) before looking at webContentsId, so a request from any window on the partition can use up a grant. If the solve window loads the same captcha image, which its own rules already allow, while a grant is outstanding, main's own read of that image is then refused. Checking allowRequest first and taking the grant only when it refuses would avoid this. No test covers a grant while a solve window is trusted.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "isPublicName (src/desktop/browser-policy.ts:214) judges the name only, so a public DNS name that resolves to a loopback or private address passes. The https and default-port requirement still keeps the app's own http server out of reach, and the task asks only for localhost and IP-literal hosts to be refused.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "LOAD_FAILED_PAGE tells the user 'This window closes by itself'. Nothing in this diff closes the window, so the task that shows the page (t-12) has to make that true.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-8": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "src/lib/watch-history.ts: timeline and chartInput take Pick\u003cCaptchaState, 'desktop'\u003e, not the full {desktop, captchaWaiting} the task describes. A CaptchaState variable is accepted, but an inline literal that includes captchaWaiting would fail TypeScript's excess-property check.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "src/lib/watch-view.ts:103 returns nextDueAt: now for a blocked desktop watch with no captcha waiting. This, and the comment that such a watch is due at once, only hold if the scheduler's due query treats those rows the same way. This diff does not touch the scheduler and I did not check it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "toWatchView returns a non-null failure with reason 'waiting' for a blocked watch whose captcha is gone, while checkStatus returns failed: false for the same row. The failure keeps the 'Last known price' label, but src/routes/watches/[id]/+page.svelte:33-36 will show 'Waiting for its next check' in failure styling once it passes the option.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-9": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-1",
+          "text": "src/desktop/captcha/solve.ts: solveCaptcha can throw, although the header says it never does. readColumns accepts images up to 1000x500, and a run wider than 33 columns is split only once, so a part can be hundreds of columns wide. recordOf then calls record.writeUInt16BE(bits), which throws a RangeError above 65535. Example: a 1000x500 image with full-height black runs 20, 460, 460 and 20 wide, separated by gaps, gives exactly six parts, two of them 454x500 = 227000 bits. A 200x70 captcha has at most 14000 pixels and cannot trigger this, so it is a rare path. The 'hostile images' test misses it because its 1000x500 all-black image gives only two parts. Fix by rejecting parts still wider than MAX_LETTER_WIDTH after the split (allowing for a wrapped letter), by returning null when bits \u003e 65535, or by lowering MAX_WIDTH and MAX_HEIGHT.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-1",
+          "text": "src/desktop/captcha/solve.spec.ts 'no new package' checks only the manifest's dependencies. A package added under devDependencies or optionalDependencies would pass it. The check on solve.ts's own imports covers the solver itself, but the test is narrower than the contract line 'if package.json gains a dependency'.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The catch in createSolver turns damaged letter data into an empty map without logging. The adjacent comment gives the reason, so it is not a swallowed-error finding. The effect is that corrupt shipped data looks the same as an unreadable captcha.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-1",
+          "text": "src/desktop/captcha/solve.spec.ts 'no new package' compares only manifest.dependencies. A package added under devDependencies or optionalDependencies would not fail it, which is narrower than 'if package.json gains a dependency'. The check on solve.ts's own imports does cover the solver itself.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/captcha/solve.ts knownShapes() catches damaged letter data and falls back to an empty map without logging. The adjacent comment gives the reason (every image becomes unreadable and the captcha goes to the user), and the 'damaged data' test covers it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The record layout built by recordOf and read by readLetters matches scripts/pack-captcha-letters.ts (big-endian uint16 bit count, bits packed highest first, zero padding). The 400 x 160 size cap keeps every bit count within 16 bits.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    }
+  }
+}

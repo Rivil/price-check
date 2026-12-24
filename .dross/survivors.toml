@@ -707,15 +707,6 @@
   reason = "Equivalent for every stored price: with a null target, pricePence <= null compares against 0, and adapters only ever store prices > 0 (amazon/extract.ts:26 returns null for <= 0), so dropped stays false"
 
 [[accepted]]
-  key = "6393b7616b8017c7"
-  file = "src/lib/server/alerts/alerts.ts"
-  op = "StringLiteral"
-  text = "const routed = await channelsFor(db, deps.key(), 'check_failed', { log });"
-  line = 216
-  accepted_in = "02-single-user"
-  reason = "Equivalent: channelsFor picks priceDrops only for 'price_drop' and checkFailures for any other kind, so '' routes exactly like 'check_failed'"
-
-[[accepted]]
   key = "4ff2f05c6d457098"
   file = "src/lib/server/local-request.ts"
   op = "ConditionalExpression"
@@ -9923,114 +9914,6 @@
   reason = "equivalent: sqliteTable fills an empty column name from its key, so text('') under this key names the same column"
 
 [[accepted]]
-  key = "35b0caea9e5cfe44"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "Regex"
-  text = "const appToken = `${appName.replace(/\\s+/g, '')}/${appVersion}`;"
-  line = 98
-  accepted_in = "08-browser-fallback"
-  reason = "Equivalent: with the g flag, removing whitespace one character at a time or in runs gives the same name."
-
-[[accepted]]
-  key = "d83eceb38cd9baf5"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "Regex"
-  text = ".split(/\\s+/)"
-  line = 100
-  accepted_in = "08-browser-fallback"
-  reason = "Equivalent: splitting on single spaces only adds empty tokens, which the token !== '' filter on the next line drops."
-
-[[accepted]]
-  key = "2a6d7f185d4d107e"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "ConditionalExpression"
-  text = ".filter((token) => token !== '' && token !== appToken && !/^Electron\\/\\S*$/.test(token))"
-  line = 101
-  accepted_in = "08-browser-fallback"
-  reason = "Equivalent for every user agent Electron builds: an empty token needs leading or trailing whitespace, which its default user agent never has, and join would only re-add it."
-
-[[accepted]]
-  key = "0e37903f83872d7d"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "StringLiteral"
-  text = ".filter((token) => token !== '' && token !== appToken && !/^Electron\\/\\S*$/.test(token))"
-  line = 101
-  accepted_in = "08-browser-fallback"
-  reason = "Equivalent for every user agent Electron builds: it has no empty token (no leading or trailing whitespace), so what the empty-token test compares with never matters."
-
-[[accepted]]
-  key = "7125e79c698530b5"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "Regex"
-  text = ".filter((token) => token !== '' && token !== appToken && !/^Electron\\/\\S*$/.test(token))"
-  line = 101
-  accepted_in = "08-browser-fallback"
-  reason = "Equivalent: a token holds no whitespace, so the $ after \\S* changes nothing; without the ^ only a token ending in another name + Electron/<version> differs, and Electron's default user agent has none (the app's own token is removed by the exact match)."
-
-[[accepted]]
-  key = "4eb4452ac4d54ced"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "ConditionalExpression"
-  text = "if (typeof result === 'object' && result !== null) {"
-  line = 177
-  accepted_in = "08-browser-fallback"
-  reason = "Equivalent: for a result that is not an object the next line's in operator throws, and the caller turns any throw from the read into the same 'reading the page failed' rejection as the throw at the end of pageFrom."
-
-[[accepted]]
-  key = "fcf0783bb1298285"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "LogicalOperator"
-  text = "if (typeof result === 'object' && result !== null) {"
-  line = 177
-  accepted_in = "08-browser-fallback"
-  reason = "Equivalent: for a result that is not an object the next line's in operator throws, and the caller turns any throw from the read into the same 'reading the page failed' rejection as the throw at the end of pageFrom."
-
-[[accepted]]
-  key = "709a6cad2de2a211"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "ConditionalExpression"
-  text = "if ('tooLarge' in result && result.tooLarge === true) return refusal('too_large');"
-  line = 178
-  accepted_in = "08-browser-fallback"
-  reason = "Unreachable difference: READ_PAGE_SCRIPT, run in an isolated world, only ever returns tooLarge as true. Any other value would be refused, never let through."
-
-[[accepted]]
-  key = "31eed16e393f0f5d"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "LogicalOperator"
-  text = "if ('tooLarge' in result && result.tooLarge === true) return refusal('too_large');"
-  line = 178
-  accepted_in = "08-browser-fallback"
-  reason = "Unreachable difference: READ_PAGE_SCRIPT, run in an isolated world, returns either { tooLarge: true } or { html }, for which && and || agree."
-
-[[accepted]]
-  key = "11835d6a38749933"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "ConditionalExpression"
-  text = "if ('html' in result && typeof result.html === 'string') {"
-  line = 179
-  accepted_in = "08-browser-fallback"
-  reason = "Unreachable difference: READ_PAGE_SCRIPT's only other result is { html } with a string (outerHTML or ''); a missing html makes Buffer.byteLength throw, which ends in the same rejection."
-
-[[accepted]]
-  key = "5dad944517de03a2"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "LogicalOperator"
-  text = "if ('html' in result && typeof result.html === 'string') {"
-  line = 179
-  accepted_in = "08-browser-fallback"
-  reason = "Unreachable difference: READ_PAGE_SCRIPT's only other result is { html } with a string, for which && and || agree."
-
-[[accepted]]
-  key = "9417fb1cdc7f61d7"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "StringLiteral"
-  text = "throw new Error('browser fetcher: reading the page gave no html');"
-  line = 185
-  accepted_in = "08-browser-fallback"
-  reason = "Unread text: the caller replaces any throw from the read with its own 'reading the page failed' error, so this message reaches nobody."
-
-[[accepted]]
   key = "473d52dd130e5b22"
   file = "src/desktop/browser-fetcher.ts"
   op = "ConditionalExpression"
@@ -10256,15 +10139,6 @@
   reason = "Unreachable: fetchPage never passes readBody false, so a product fetch's body is never null."
 
 [[accepted]]
-  key = "450850b1a339c1ae"
-  file = "src/lib/server/shops/amazon/adapter.ts"
-  op = "ConditionalExpression"
-  text = "if (browser !== null && memory.browserFirst()) {"
-  line = 265
-  accepted_in = "08-browser-fallback"
-  reason = "Unreachable difference: only a check that had a browser arms the memory, and in the app the bridge is published before the server loads, is never withdrawn, and every check uses the one shared client."
-
-[[accepted]]
   key = "e7e2659074bbe483"
   file = "src/lib/server/shops/amazon/browser-mode.ts"
   op = "ConditionalExpression"
@@ -10272,15 +10146,6 @@
   line = 33
   accepted_in = "08-browser-fallback"
   reason = "Equivalent: with no wall yet now() - undefined is NaN, and NaN < 24 h is false."
-
-[[accepted]]
-  key = "53d85a3e6df05718"
-  file = "src/lib/server/shops/amazon/wall.ts"
-  op = "StringLiteral"
-  text = "const url = new URL(form.getAttribute('action') ?? '', AMAZON_ORIGIN);"
-  line = 26
-  accepted_in = "08-browser-fallback"
-  reason = "Unreachable: the form was selected by form[action*=validateCaptcha], so it always has an action."
 
 [[accepted]]
   key = "11fc3de374f94ec2"
@@ -10472,15 +10337,6 @@
   reason = "Equivalent for every error thrown here: Object.hasOwn turns a non-string kind into text, and no error in the app or Node has a non-string kind spelling one of the four names."
 
 [[accepted]]
-  key = "010a58d99049373e"
-  file = "src/desktop/browser-fetcher.ts"
-  op = "StringLiteral"
-  text = "if (Buffer.byteLength(result.html, 'utf8') > MAX_PAGE_BYTES) return refusal('too_large');"
-  line = 181
-  accepted_in = "08-browser-fallback"
-  reason = "Equivalent: Buffer.byteLength counts UTF-8 when its encoding is empty. The other literal on this line, 'too_large', is killed by 'refuses html over the cap even when the read hands it over'."
-
-[[accepted]]
   key = "f293bce55bfe8456"
   file = "src/desktop/browser-fetcher.ts"
   op = "ConditionalExpression"
@@ -10488,3 +10344,1434 @@
   line = 211
   accepted_in = "08-browser-fallback"
   reason = "Equivalent for the false arm, the only one that survives: discard() destroys the target on the next line, so a kept reference is a destroyed window, which liveWindow() replaces and shutdown() skips. The true arm is killed by 'a late crash neither ends the next load nor drops its window'."
+
+[[accepted]]
+  key = "160e751dfbe89b49"
+  file = "src/desktop/main.ts"
+  op = "ConditionalExpression"
+  text = "browserTestOrigin.origin === null"
+  line = 436
+  accepted_in = "09-captcha-solving"
+  reason = "Stryker static-mutant artefact (testsCompleted 0): hand-spliced into a git-archive copy of 2e9028c, main.spec fails at load for both."
+
+[[accepted]]
+  key = "3d10971268641103"
+  file = "src/desktop/main.ts"
+  op = "EqualityOperator"
+  text = "browserTestOrigin.origin === null"
+  line = 436
+  accepted_in = "09-captcha-solving"
+  reason = "Stryker static-mutant artefact (testsCompleted 0): hand-spliced into a git-archive copy of 2e9028c, main.spec fails at load for both."
+
+[[accepted]]
+  key = "99077330b8880c8d"
+  file = "src/desktop/shop-session.ts"
+  op = "Regex"
+  text = "const appToken = `${appName.replace(/\\s+/g, '')}/${appVersion}`;"
+  line = 58
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: with the g flag, removing whitespace one character at a time or in runs gives the same name."
+
+[[accepted]]
+  key = "f635f225a6dd7bd9"
+  file = "src/desktop/shop-session.ts"
+  op = "Regex"
+  text = ".split(/\\s+/)"
+  line = 60
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: splitting on single spaces only adds empty tokens, which the token !== '' filter on the next line drops."
+
+[[accepted]]
+  key = "fdd5808d565775e6"
+  file = "src/desktop/shop-session.ts"
+  op = "ConditionalExpression"
+  text = ".filter((token) => token !== '' && token !== appToken && !/^Electron\\/\\S*$/.test(token))"
+  line = 61
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent for every user agent Electron builds: an empty token needs leading or trailing whitespace, which its default user agent never has."
+
+[[accepted]]
+  key = "8e078552e45da531"
+  file = "src/desktop/shop-session.ts"
+  op = "StringLiteral"
+  text = ".filter((token) => token !== '' && token !== appToken && !/^Electron\\/\\S*$/.test(token))"
+  line = 61
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent for every user agent Electron builds: an empty token needs leading or trailing whitespace, which its default user agent never has."
+
+[[accepted]]
+  key = "d3020bfb92629b89"
+  file = "src/desktop/shop-session.ts"
+  op = "Regex"
+  text = ".filter((token) => token !== '' && token !== appToken && !/^Electron\\/\\S*$/.test(token))"
+  line = 61
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: a token holds no whitespace, so the $ after \\S* changes nothing; without the ^ only a token ending in another name + Electron/<version> differs, and Electron's default user agent has none."
+
+[[accepted]]
+  key = "8ebd0dfc120be15b"
+  file = "src/desktop/shop-session.ts"
+  op = "ConditionalExpression"
+  text = "if (typeof result === 'object' && result !== null) {"
+  line = 139
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: for a result that is not an object the next line's in operator throws, and both callers of readPage treat any rejection alike."
+
+[[accepted]]
+  key = "11bec64b580ad129"
+  file = "src/desktop/shop-session.ts"
+  op = "LogicalOperator"
+  text = "if (typeof result === 'object' && result !== null) {"
+  line = 139
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: for a result that is not an object the next line's in operator throws, and both callers of readPage treat any rejection alike."
+
+[[accepted]]
+  key = "94485375214c83ad"
+  file = "src/desktop/shop-session.ts"
+  op = "ConditionalExpression"
+  text = "if ('tooLarge' in result && result.tooLarge === true) return { tooLarge: true };"
+  line = 140
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: READ_PAGE_SCRIPT, run in an isolated world, returns either { tooLarge: true } or { html }, for which all variants agree."
+
+[[accepted]]
+  key = "d8d5a1897250727a"
+  file = "src/desktop/shop-session.ts"
+  op = "LogicalOperator"
+  text = "if ('tooLarge' in result && result.tooLarge === true) return { tooLarge: true };"
+  line = 140
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: READ_PAGE_SCRIPT, run in an isolated world, returns either { tooLarge: true } or { html }, for which all variants agree."
+
+[[accepted]]
+  key = "c26ee3a508ccc813"
+  file = "src/desktop/shop-session.ts"
+  op = "BooleanLiteral"
+  text = "if ('tooLarge' in result && result.tooLarge === true) return { tooLarge: true };"
+  line = 140
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: both callers of readPage test only 'tooLarge' in the result, never its value."
+
+[[accepted]]
+  key = "3d80468c27c95bc0"
+  file = "src/desktop/shop-session.ts"
+  op = "ConditionalExpression"
+  text = "if ('html' in result && typeof result.html === 'string') {"
+  line = 141
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: READ_PAGE_SCRIPT's only other result is { html } with a string, for which all variants agree."
+
+[[accepted]]
+  key = "bd2463dae2966347"
+  file = "src/desktop/shop-session.ts"
+  op = "LogicalOperator"
+  text = "if ('html' in result && typeof result.html === 'string') {"
+  line = 141
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: READ_PAGE_SCRIPT's only other result is { html } with a string, for which all variants agree."
+
+[[accepted]]
+  key = "de23d279917d9ad9"
+  file = "src/desktop/shop-session.ts"
+  op = "StringLiteral"
+  text = "if (Buffer.byteLength(result.html, 'utf8') > MAX_PAGE_BYTES) return { tooLarge: true };"
+  line = 143
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: Buffer.byteLength counts UTF-8 when its encoding is empty."
+
+[[accepted]]
+  key = "b2aa2ec4c518d8f9"
+  file = "src/desktop/shop-session.ts"
+  op = "BooleanLiteral"
+  text = "if (Buffer.byteLength(result.html, 'utf8') > MAX_PAGE_BYTES) return { tooLarge: true };"
+  line = 143
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: both callers of readPage test only 'tooLarge' in the result, never its value."
+
+[[accepted]]
+  key = "ccc4241e7e051a25"
+  file = "src/desktop/shop-session.ts"
+  op = "StringLiteral"
+  text = "throw new Error('shop session: reading the page gave no html');"
+  line = 147
+  accepted_in = "09-captcha-solving"
+  reason = "Unread text: browser-fetcher.ts replaces any throw from the read with its own error and solve-window.ts drops it."
+
+[[accepted]]
+  key = "47731b8f92d2b945"
+  file = "src/desktop/shop-session.ts"
+  op = "ConditionalExpression"
+  text = "if (bytes.length < 24 || bytes.toString('latin1', 12, 16) !== 'IHDR') return null;"
+  line = 180
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: a PNG cut off before byte 24 makes the IHDR test or readUInt32BE fail, the reader's catch turns the throw into unreadable, and the decoder is still never called."
+
+[[accepted]]
+  key = "c04e8990a2d2e075"
+  file = "src/desktop/shop-session.ts"
+  op = "EqualityOperator"
+  text = "marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker);"
+  line = 186
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: 0xCF is differential lossless JPEG, which Chromium's decoder does not support, so the image is unreadable whether its size was taken or not."
+
+[[accepted]]
+  key = "8af3eb0ee7f73aad"
+  file = "src/desktop/shop-session.ts"
+  op = "EqualityOperator"
+  text = "while (at + 9 <= bytes.length && bytes[at] === 0xff) {"
+  line = 195
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: they differ only for a file that ends with its frame header. It holds no image data, so it is unreadable either way."
+
+[[accepted]]
+  key = "017c1ec82e5426bd"
+  file = "src/desktop/shop-session.ts"
+  op = "ArithmeticOperator"
+  text = "while (at + 9 <= bytes.length && bytes[at] === 0xff) {"
+  line = 195
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: past the end bytes[at] is undefined and ends the loop, and a header cut off by the end makes readUInt16BE throw, which the reader's catch turns into the same unreadable."
+
+[[accepted]]
+  key = "deb8c0340c9f7484"
+  file = "src/desktop/shop-session.ts"
+  op = "ConditionalExpression"
+  text = "if (marker === 0xda || marker === 0xd9) return null;"
+  line = 201
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only the 0xD9 arm survives. An end-of-image marker before any frame header means the file holds no image, so it is unreadable whatever follows it."
+
+[[accepted]]
+  key = "007f606c3fe82b8a"
+  file = "src/desktop/shop-session.ts"
+  op = "ConditionalExpression"
+  text = "if (size === null || size.width > MAX_CAPTCHA_WIDTH || size.height > MAX_CAPTCHA_HEIGHT) {"
+  line = 216
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only the size === null arm survives. Reading null.width throws, the reader's catch gives the same unreadable, and the decoder is not reached."
+
+[[accepted]]
+  key = "6a9b8dbbd8793df2"
+  file = "src/desktop/shop-session.ts"
+  op = "ConditionalExpression"
+  text = "if (response.body === null) return null;"
+  line = 227
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: getReader on a null body throws, and the reader's catch gives the same unreadable."
+
+[[accepted]]
+  key = "810c050809e0d688"
+  file = "src/desktop/shop-session.ts"
+  op = "ConditionalExpression"
+  text = "if (referer === undefined || !URL.canParse(referer)) return {};"
+  line = 251
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only the undefined arm survives, and URL.canParse(undefined) is false, so no header is sent either way."
+
+[[accepted]]
+  key = "05ad9f62dc017d1a"
+  file = "src/desktop/shop-session.ts"
+  op = "OptionalChaining"
+  text = "await response.body?.cancel().catch(() => undefined);"
+  line = 271
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: with a null body the call throws, and the reader's catch gives the same unreadable as the null on the next line."
+
+[[accepted]]
+  key = "eddbbba383619df4"
+  file = "src/desktop/shop-session.ts"
+  op = "StringLiteral"
+  text = "const onAbort = (): void => reject(new Error('shop session: stopped'));"
+  line = 280
+  accepted_in = "09-captcha-solving"
+  reason = "Unread text: createCaptchaReader's catch drops the error and answers from signal.aborted."
+
+[[accepted]]
+  key = "3541d196deb0f14d"
+  file = "src/desktop/shop-session.ts"
+  op = "ObjectLiteral"
+  text = "signal.addEventListener('abort', onAbort, { once: true });"
+  line = 281
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: an AbortSignal fires abort once."
+
+[[accepted]]
+  key = "be4292e27b92c33e"
+  file = "src/desktop/shop-session.ts"
+  op = "BooleanLiteral"
+  text = "signal.addEventListener('abort', onAbort, { once: true });"
+  line = 281
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: an AbortSignal fires abort once."
+
+[[accepted]]
+  key = "7cf48077032f5e1c"
+  file = "src/desktop/shop-session.ts"
+  op = "ArrowFunction"
+  text = "void work.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));"
+  line = 282
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: a listener left on the signal only rejects a promise that has already settled, and goes with the read's own signal."
+
+[[accepted]]
+  key = "2352fac5e468a734"
+  file = "src/desktop/shop-session.ts"
+  op = "StringLiteral"
+  text = "void work.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));"
+  line = 282
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: a listener left on the signal only rejects a promise that has already settled, and goes with the read's own signal."
+
+[[accepted]]
+  key = "ffbc46caf72c4c2e"
+  file = "src/desktop/shop-session.ts"
+  op = "ConditionalExpression"
+  text = "const bitmap = bytes === null ? null : decode(bytes, nativeImage);"
+  line = 304
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: decode(null) throws at its first subarray, and the reader's catch gives the same unreadable."
+
+[[accepted]]
+  key = "54b6819f6a1d077f"
+  file = "src/desktop/browser-policy.ts"
+  op = "MethodExpression"
+  text = "if (!name.includes('.') || name.startsWith('[')) return false;"
+  line = 216
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only a bracketed IPv6 host starts with '[', and the URL parser writes it without dots, so the test for a dot before this one has already refused it."
+
+[[accepted]]
+  key = "274263ae233277f7"
+  file = "src/desktop/browser-policy.ts"
+  op = "ConditionalExpression"
+  text = "webContentsId !== undefined && trusted.has(webContentsId)"
+  line = 264
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: trusted holds only numbers, so has(undefined) is false."
+
+[[accepted]]
+  key = "8f711db612756d39"
+  file = "src/desktop/captcha/solve.ts"
+  op = "ConditionalExpression"
+  text = "if (!Number.isInteger(width) || !Number.isInteger(height)) return null;"
+  line = 50
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: the one caller passes nativeImage's getSize(), whose width and height are integers. NaN is still refused by the length test two lines down."
+
+[[accepted]]
+  key = "e3eb032adfae1457"
+  file = "src/desktop/captcha/solve.ts"
+  op = "LogicalOperator"
+  text = "if (!Number.isInteger(width) || !Number.isInteger(height)) return null;"
+  line = 50
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: the one caller passes nativeImage's getSize(), whose width and height are integers. NaN is still refused by the length test two lines down."
+
+[[accepted]]
+  key = "4f6aa6d237a9832e"
+  file = "src/desktop/captcha/solve.ts"
+  op = "MethodExpression"
+  text = "const inked = letter.filter((column) => inkIn(column) > 0);"
+  line = 104
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: splitLetters cuts only runs in which every column has ink, so no letter ever holds a column to filter out."
+
+[[accepted]]
+  key = "6fc62e256593bf24"
+  file = "src/desktop/captcha/solve.ts"
+  op = "ConditionalExpression"
+  text = "const inked = letter.filter((column) => inkIn(column) > 0);"
+  line = 104
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: splitLetters cuts only runs in which every column has ink, so no letter ever holds a column to filter out."
+
+[[accepted]]
+  key = "a87fe50912f8766a"
+  file = "src/desktop/captcha/solve.ts"
+  op = "EqualityOperator"
+  text = "const inked = letter.filter((column) => inkIn(column) > 0);"
+  line = 104
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: splitLetters cuts only runs in which every column has ink, so no letter ever holds a column to filter out."
+
+[[accepted]]
+  key = "01f3d53c084866cb"
+  file = "src/desktop/captcha/solve.ts"
+  op = "ArithmeticOperator"
+  text = "const width = last - first + 1;"
+  line = 109
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: every column of a letter has ink, so first is always 0."
+
+[[accepted]]
+  key = "f81dc62a339dfe6c"
+  file = "src/desktop/captcha/solve.ts"
+  op = "EqualityOperator"
+  text = "for (let bit = 0; bit < bits; bit++) {"
+  line = 114
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: the one extra bit is in the row below bottom, which by definition of bottom has no ink."
+
+[[accepted]]
+  key = "daa78dd4c77eccdd"
+  file = "src/desktop/captcha/solve.ts"
+  op = "StringLiteral"
+  text = "if (!/^[A-Z]$/.test(letter)) throw new Error('not a letter');"
+  line = 126
+  accepted_in = "09-captcha-solving"
+  reason = "Unread text: createSolver's catch drops the error."
+
+[[accepted]]
+  key = "50b93b64098b064b"
+  file = "src/desktop/captcha/solve.ts"
+  op = "StringLiteral"
+  text = "if (end > data.length) throw new Error('cut-off letter data');"
+  line = 130
+  accepted_in = "09-captcha-solving"
+  reason = "Unread text: createSolver's catch drops the error."
+
+[[accepted]]
+  key = "e092054dd0ec17ab"
+  file = "src/desktop/reporter.ts"
+  op = "BooleanLiteral"
+  text = "{ ok: false, watchId: null, reason: 'blocked', stage: 'captcha_solved' },"
+  line = 173
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: checkEvent reads only reason, stage, shop and productId of what it is given, never ok."
+
+[[accepted]]
+  key = "b79101a2cb526fba"
+  file = "src/desktop/solve-window.ts"
+  op = "ConditionalExpression"
+  text = "if (opened.failed !== null) clearTimeout(opened.failed);"
+  line = 151
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: clearTimeout(null) does nothing."
+
+[[accepted]]
+  key = "51de2f191dfce549"
+  file = "src/desktop/solve-window.ts"
+  op = "ConditionalExpression"
+  text = "if (current === opened) current = null;"
+  line = 152
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: Electron emits closed inside destroy() or as the user closes the window, so a newer window is never current when an older one's closed event comes."
+
+[[accepted]]
+  key = "1e098b2098e36636"
+  file = "src/desktop/solve-window.ts"
+  op = "ConditionalExpression"
+  text = "if (current !== opened) return;"
+  line = 156
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: every caller has already made sure that its window is the current one, and forget() clears the timer of one that is not."
+
+[[accepted]]
+  key = "b4289169e5fb578e"
+  file = "src/desktop/solve-window.ts"
+  op = "OptionalChaining"
+  text = "const aborted = (error as { errno?: unknown } | null)?.errno === ERR_ABORTED;"
+  line = 177
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: Electron's loadURL only ever rejects with an Error object."
+
+[[accepted]]
+  key = "bead0d0e4d84c20b"
+  file = "src/desktop/solve-window.ts"
+  op = "ConditionalExpression"
+  text = "if (current !== opened || opened.failed !== null || status === null) return;"
+  line = 184
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: a destroyed webContents emits no did-finish-load, and did-navigate, which sets the status, always comes before it."
+
+[[accepted]]
+  key = "8871802b39632ef5"
+  file = "src/desktop/solve-window.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 192
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: without the return the verdict is undefined, which matches neither cleared nor reload, so nothing is done either way."
+
+[[accepted]]
+  key = "bd98c7d953279c8b"
+  file = "src/desktop/solve-window.ts"
+  op = "ConditionalExpression"
+  text = "if (event.isMainFrame) opened.mayReload = true;"
+  line = 233
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: Electron emits will-navigate for the main frame only."
+
+[[accepted]]
+  key = "450670fd4865b539"
+  file = "src/desktop/solve-window.ts"
+  op = "AssignmentOperator"
+  text = "opened.page += 1;"
+  line = 237
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: the counter is only compared for equality, and counting down gives every page its own number too."
+
+[[accepted]]
+  key = "92d9d99c43d9adbf"
+  file = "src/hooks.server.ts"
+  op = "OptionalChaining"
+  text = "const solveWindowOpenedAt = () => readBrowserBridge()?.solveWindowOpenedAt?.() ?? null;"
+  line = 55
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: this is made only after a bridge was found, and a published bridge is never withdrawn."
+
+[[accepted]]
+  key = "2829cec7d4c550be"
+  file = "src/hooks.server.ts"
+  op = "ConditionalExpression"
+  text = "if (notifier === undefined) return { solveWindowOpenedAt };"
+  line = 57
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable: server.ts always publishes the notifier before the browser bridge, so no bridge is ever found without a notifier."
+
+[[accepted]]
+  key = "de9ab7adf52bc5d5"
+  file = "src/hooks.server.ts"
+  op = "ObjectLiteral"
+  text = "if (notifier === undefined) return { solveWindowOpenedAt };"
+  line = 57
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable: server.ts always publishes the notifier before the browser bridge, so no bridge is ever found without a notifier."
+
+[[accepted]]
+  key = "95b6c7722e3b7dee"
+  file = "src/lib/server/captcha/wait.ts"
+  op = "OptionalChaining"
+  text = "await listener?.(wait);"
+  line = 121
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: where a wait can start there is a browser bridge, and hooks.server.ts sets the listener then, before the first check."
+
+[[accepted]]
+  key = "d01652ed6080ca73"
+  file = "src/lib/server/captcha/wait.ts"
+  op = "ArrowFunction"
+  text = "async probe(shop, fn, now = () => new Date()) {"
+  line = 157
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable: the one caller, tryWaiting, always passes its own now."
+
+[[accepted]]
+  key = "36e68d62069aabdf"
+  file = "src/lib/server/shops/amazon/wall.ts"
+  op = "StringLiteral"
+  text = ".some((element) => /captcha/i.test(element.getAttribute(name) ?? ''))"
+  line = 65
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable: the element was selected by that same attribute, so it always has it."
+
+[[accepted]]
+  key = "f79d51b67abbcd02"
+  file = "src/lib/server/shops/amazon/wall.ts"
+  op = "StringLiteral"
+  text = "const action = parseUrl(form.getAttribute('action') ?? '')?.href;"
+  line = 104
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: a missing action resolves to an address that is not in SUBMIT_URLS either way."
+
+[[accepted]]
+  key = "2a7887da5f3bbebd"
+  file = "src/lib/server/shops/amazon/wall.ts"
+  op = "ConditionalExpression"
+  text = "if (action === undefined || !SUBMIT_URLS.has(action)) return null;"
+  line = 105
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only the undefined arm survives, and SUBMIT_URLS.has(undefined) is false, so the form is refused either way."
+
+[[accepted]]
+  key = "b8ff138c9a507cb0"
+  file = "src/lib/server/shops/amazon/wall.ts"
+  op = "StringLiteral"
+  text = "if (images.some((img) => /captcha/i.test(img.getAttribute('src') ?? ''))) return null;"
+  line = 135
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: the default stands in for a missing src, and neither text contains captcha."
+
+[[accepted]]
+  key = "ded1becc51aee77f"
+  file = "src/lib/server/shops/amazon/wall.ts"
+  op = "StringLiteral"
+  text = "const url = parseUrl(src ?? '');"
+  line = 142
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: a missing src resolves to an address on www.amazon.co.uk, which is not an image host, either way."
+
+[[accepted]]
+  key = "fa334431cc462462"
+  file = "src/lib/server/shops/amazon/wall.ts"
+  op = "ConditionalExpression"
+  text = "if (inputs.length !== 3 || text.length !== 1 || text[0] !== ANSWER_FIELD) return null;"
+  line = 158
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only the text.length arm survives. With three inputs, of which two must be the hidden tokens, there is never more than one text field."
+
+[[accepted]]
+  key = "3508e74c5ff113a0"
+  file = "src/lib/server/shops/amazon/wall.ts"
+  op = "MethodExpression"
+  text = "const tokens = inputs.filter((input) => typeOf(input) === 'hidden').map(fieldOf);"
+  line = 166
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: the text field's own value is then set first and replaced by the answer on the next line, so the same fields are sent."
+
+[[accepted]]
+  key = "5e25eaf76b88693d"
+  file = "src/lib/server/shops/amazon/wall.ts"
+  op = "ConditionalExpression"
+  text = "const tokens = inputs.filter((input) => typeOf(input) === 'hidden').map(fieldOf);"
+  line = 166
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: the text field's own value is then set first and replaced by the answer on the next line, so the same fields are sent."
+
+[[accepted]]
+  key = "f8604474866e16a7"
+  file = "src/lib/server/captcha/solve-window.ts"
+  op = "StringLiteral"
+  text = "return provesNoCaptcha({ url, status }, root, asin) ? 'product' : 'other';"
+  line = 33
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only 'product' and 'captcha' are ever compared with, and anything else is another page."
+
+[[accepted]]
+  key = "37af080f488b4f51"
+  file = "src/lib/server/captcha/solve-window.ts"
+  op = "ConditionalExpression"
+  text = "const asin = target.kind === 'product' ? target.asin : '';"
+  line = 40
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: without a product there is no asin, and a 404 counts only on a product URL, whose asin equals neither undefined, '' nor the dummy."
+
+[[accepted]]
+  key = "2ef83586503113ab"
+  file = "src/lib/server/captcha/solve-window.ts"
+  op = "StringLiteral"
+  text = "const asin = target.kind === 'product' ? target.asin : '';"
+  line = 40
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: without a product there is no asin, and a 404 counts only on a product URL, whose asin equals neither undefined, '' nor the dummy."
+
+[[accepted]]
+  key = "1ef95130b590b88c"
+  file = "src/lib/server/captcha/solve-window.ts"
+  op = "OptionalChaining"
+  text = "const opened = await readBrowserBridge()?.openSolveWindow?.(wait.pageUrl, judge);"
+  line = 95
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: main always publishes a bridge with openSolveWindow, and there is a wait only where there is a bridge."
+
+[[accepted]]
+  key = "c5d15aaeb912884a"
+  file = "src/lib/server/scheduler.ts"
+  op = "ConditionalExpression"
+  text = "return openedAt !== null && openedAt <= now && now - openedAt < SOLVE_WINDOW_MS;"
+  line = 173
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only the null arm survives, and null counts as 0, an opening long past the hour."
+
+[[accepted]]
+  key = "a7cbf378ab17dd2c"
+  file = "src/lib/server/scheduler.ts"
+  op = "ArrowFunction"
+  text = "solveWindowOpenedAt = () => null,"
+  line = 186
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: undefined <= now is false, so no window is being used, as with null."
+
+[[accepted]]
+  key = "b2686aad53068dd2"
+  file = "src/lib/server/scheduler.ts"
+  op = "OptionalChaining"
+  text = "await retryNotice?.();"
+  line = 200
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: notify() runs only while a captcha waits, and hooks.server.ts passes retryNotice wherever one can."
+
+[[accepted]]
+  key = "9e631f684b47732b"
+  file = "src/lib/server/scheduler.ts"
+  op = "ConditionalExpression"
+  text = "if (shops.length === 0) return false;"
+  line = 208
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: with no waiting shop the loop does nothing and the second look finds none, so the answer is false either way."
+
+[[accepted]]
+  key = "fcb4e0c785be6f42"
+  file = "src/lib/server/scheduler.ts"
+  op = "LogicalOperator"
+  text = "for (const shop of shops) cleared = (await tryWaiting(db, shop, deps)) || cleared;"
+  line = 211
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: the ended wait is then not reported, so the same pass goes on to the due watches, which now include every one the captcha had held, instead of leaving them to the pass that follows at once."
+
+[[accepted]]
+  key = "b262596e09403685"
+  file = "src/lib/server/shops/amazon/adapter.ts"
+  op = "ConditionalExpression"
+  text = "if (browser !== null && (probe || memory.browserFirst())) {"
+  line = 272
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: only a check that had a browser arms the memory, the 24-hour try without one is refused in check(), and a published bridge is never withdrawn."
+
+[[accepted]]
+  key = "34170bbaeee729d0"
+  file = "src/lib/server/watches.ts"
+  op = "ConditionalExpression"
+  text = "if (identity.shop === null) {"
+  line = 88
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: the gate finds no wait for a null shop, so the check runs once and its result, an unsupported or crashed one and never blocked, is returned the same."
+
+[[accepted]]
+  key = "d436ab61f4a75008"
+  file = "src/lib/server/watches.ts"
+  op = "BlockStatement"
+  text = "if (identity.shop === null) {"
+  line = 88
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: the gate finds no wait for a null shop, so the check runs once and its result, an unsupported or crashed one and never blocked, is returned the same."
+
+[[accepted]]
+  key = "1f82c4bfc23b1929"
+  file = "src/lib/server/watches.ts"
+  op = "ConditionalExpression"
+  text = "if (watchId !== undefined) reportSolved(watchId, result);"
+  line = 158
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: an add that is not kept always names the existing watch, so watchId is never undefined."
+
+[[accepted]]
+  key = "ffaef0fe8104ea37"
+  file = "src/lib/watch-view.ts"
+  op = "ObjectLiteral"
+  text = "const NO_CAPTCHA_STATE: CaptchaState = { desktop: false, captchaWaiting: false };"
+  line = 24
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: captchaWaiting is only read together with desktop, which is falsy in both."
+
+[[accepted]]
+  key = "db61b2f128f84b72"
+  file = "src/lib/watch-view.ts"
+  op = "BooleanLiteral"
+  text = "const NO_CAPTCHA_STATE: CaptchaState = { desktop: false, captchaWaiting: false };"
+  line = 24
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: captchaWaiting is only read together with desktop, which is falsy in both."
+
+[[accepted]]
+  key = "fd5dded8bbf3cb59"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "export const USAGE = 'usage: node scripts/pack-captcha-letters.ts <training_data folder> [outfile]';"
+  line = 26
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "c780659d39392ecf"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "Regex"
+  text = "if (!/^[0-9a-f]{2}$/i.test(hex)) throw new Error('bad \\\\x escape in a bytes repr');"
+  line = 67
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: hex is never longer than two characters, so an unanchored pair is the whole of it."
+
+[[accepted]]
+  key = "62b91f6e148aa2b3"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ObjectLiteral"
+  text = "const bits = inflateSync(parseBytesRepr(entry), { maxOutputLength: MAX_BITS }).toString('latin1');"
+  line = 82
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "a71987ed252ef507"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ConditionalExpression"
+  text = "if (!/^[01]+$/.test(bits)) throw new Error('not all 0 and 1');"
+  line = 83
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "65225a38e43b774c"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "Regex"
+  text = "if (!/^[01]+$/.test(bits)) throw new Error('not all 0 and 1');"
+  line = 83
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "77e8ad31fe4a2f30"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "BlockStatement"
+  text = "} catch (cause) {"
+  line = 95
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "36d64dc8051c010a"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "throw new Error(`${letter}.json entry ${index}: ${(cause as Error).message}`, { cause });"
+  line = 96
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "2a2c9f6dcb0e1f11"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ObjectLiteral"
+  text = "throw new Error(`${letter}.json entry ${index}: ${(cause as Error).message}`, { cause });"
+  line = 96
+  accepted_in = "09-captcha-solving"
+  reason = "Unread: runCli prints only the message, never the cause."
+
+[[accepted]]
+  key = "7cd066de54d8ba4f"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "EqualityOperator"
+  text = "for (let i = 0; i < bits.length; i++) {"
+  line = 113
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: past the end bits[i] is undefined, which is not '1'."
+
+[[accepted]]
+  key = "fda5d73c9f140054"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ConditionalExpression"
+  text = "if (bits[i] === '1') record[2 + (i >> 3)] |= 0x80 >> (i & 7);"
+  line = 114
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "f88e1a51e3f69f7e"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ArithmeticOperator"
+  text = "if (bits[i] === '1') record[2 + (i >> 3)] |= 0x80 >> (i & 7);"
+  line = 114
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "59d56177427830c8"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ObjectLiteral"
+  text = "return deflateSync(Buffer.concat(records), { level: 9 }).toString('base64');"
+  line = 118
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: the level changes only how small the blob is; it inflates to the same records."
+
+[[accepted]]
+  key = "8e88dbc4bc261b7a"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "const list: unknown = JSON.parse(readFileSync(join(folder, name), 'utf8'));"
+  line = 129
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: without an encoding readFileSync gives a Buffer, which JSON.parse reads as the same UTF-8 text."
+
+[[accepted]]
+  key = "5ace158702102ffd"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "LogicalOperator"
+  text = "import.meta.main ??"
+  line = 159
+  accepted_in = "09-captcha-solving"
+  reason = "Entry-guard fallback for Node < 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus && gives the same value."
+
+[[accepted]]
+  key = "2a7794dac2b2ad90"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ConditionalExpression"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 160
+  accepted_in = "09-captcha-solving"
+  reason = "Entry-guard fallback for Node < 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus && gives the same value."
+
+[[accepted]]
+  key = "4609f32a2de573cf"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "LogicalOperator"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 160
+  accepted_in = "09-captcha-solving"
+  reason = "Entry-guard fallback for Node < 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus && gives the same value."
+
+[[accepted]]
+  key = "ae5943e66981dcf1"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "EqualityOperator"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 160
+  accepted_in = "09-captcha-solving"
+  reason = "Entry-guard fallback for Node < 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus && gives the same value."
+
+[[accepted]]
+  key = "2bf99197f5ba77fe"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "BlockStatement"
+  text = "function readFolder(folder: string): Record<string, unknown[]> {"
+  line = 121
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "bca618e4230f7d21"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ArrowFunction"
+  text = ".filter((name) => name.endsWith('.json'))"
+  line = 123
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "855c2cb355e9e6cb"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "MethodExpression"
+  text = ".filter((name) => name.endsWith('.json'))"
+  line = 123
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "bf69c764a54f1a16"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ConditionalExpression"
+  text = "if (files.length === 0) throw new Error('no letter files in that folder');"
+  line = 125
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "0d74ba50eef5abe9"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "EqualityOperator"
+  text = "if (files.length === 0) throw new Error('no letter files in that folder');"
+  line = 125
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "e198429488505e3d"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "BlockStatement"
+  text = "files.map((name) => {"
+  line = 127
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "9ee4cc16474a3b95"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "BooleanLiteral"
+  text = "if (!/^[A-Z]\\.json$/.test(name)) throw new Error(`${name} is not a letter file`);"
+  line = 128
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "256f01418398d9e6"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ConditionalExpression"
+  text = "if (!/^[A-Z]\\.json$/.test(name)) throw new Error(`${name} is not a letter file`);"
+  line = 128
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "db8dce0775988b70"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ConditionalExpression"
+  text = "if (!Array.isArray(list) || list.length === 0) throw new Error(`${name} is not a list`);"
+  line = 130
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "196ac1b702bee877"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "LogicalOperator"
+  text = "if (!Array.isArray(list) || list.length === 0) throw new Error(`${name} is not a list`);"
+  line = 130
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "d903f88a88ea3cfa"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "BooleanLiteral"
+  text = "if (!Array.isArray(list) || list.length === 0) throw new Error(`${name} is not a list`);"
+  line = 130
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "99542c43c43b0846"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "EqualityOperator"
+  text = "if (!Array.isArray(list) || list.length === 0) throw new Error(`${name} is not a list`);"
+  line = 130
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "9af949654099e5f2"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ArrayDeclaration"
+  text = "return [name[0], list as unknown[]];"
+  line = 131
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "e598fde3d2ee2739"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "BlockStatement"
+  text = "export function runCli(argv: string[]): number {"
+  line = 137
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "7d9027a1aaecc52a"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "LogicalOperator"
+  text = "if (!folder || rest.length > 0) {"
+  line = 139
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "689839d0fd5668be"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "BooleanLiteral"
+  text = "if (!folder || rest.length > 0) {"
+  line = 139
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "e57fb3c03df3abac"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "EqualityOperator"
+  text = "if (!folder || rest.length > 0) {"
+  line = 139
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "036a6c82b38ec890"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "BlockStatement"
+  text = "if (!folder || rest.length > 0) {"
+  line = 139
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "6e913b0af8d5813b"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "BlockStatement"
+  text = "try {"
+  line = 143
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "d91974b76d6bd5ca"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ArrayDeclaration"
+  text = "[...shapes].map(([letter, list]) => [letter, packShapes(list)])"
+  line = 146
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "1c69be4b3e64fa2a"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ArrowFunction"
+  text = "[...shapes].map(([letter, list]) => [letter, packShapes(list)])"
+  line = 146
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "a93d936274f76144"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "BlockStatement"
+  text = "} catch (error) {"
+  line = 152
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "ded5df529193fbcc"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "console.error(`nothing written: ${(error as Error).message}`);"
+  line = 153
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "f66062819e73e8eb"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "MethodExpression"
+  text = "if (isEntry) process.exitCode = runCli(process.argv.slice(2));"
+  line = 161
+  accepted_in = "09-captcha-solving"
+  reason = "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+
+[[accepted]]
+  key = "7d9c23e4f15ad4cb"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "throw new Error('not a bytes repr');"
+  line = 49
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "10917968253be38d"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "if (char === quote) throw new Error('unescaped quote in a bytes repr');"
+  line = 55
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "5cf8c4c99ac1e012"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "if (code < 0x20 || code > 0x7e) throw new Error('unprintable character in a bytes repr');"
+  line = 58
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "02ae0ac0940682c4"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "if (++i >= end) throw new Error('cut-off escape in a bytes repr');"
+  line = 63
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "19dad1a1f433f720"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "if (!/^[0-9a-f]{2}$/i.test(hex)) throw new Error('bad \\\\x escape in a bytes repr');"
+  line = 67
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "b6980edbac308fc3"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "throw new Error('unknown escape in a bytes repr');"
+  line = 73
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "ff2764e3b1286a30"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "if (typeof entry !== 'string') throw new Error('not a string');"
+  line = 81
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "3b53482eb83ecc77"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "if (!/^[01]+$/.test(bits)) throw new Error('not all 0 and 1');"
+  line = 83
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "6a626e56f67ae50b"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "if (files.length === 0) throw new Error('no letter files in that folder');"
+  line = 125
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "817276d531a53b9e"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "if (!/^[A-Z]\\.json$/.test(name)) throw new Error(`${name} is not a letter file`);"
+  line = 128
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "4000d12c56715f4d"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "if (!Array.isArray(list) || list.length === 0) throw new Error(`${name} is not a list`);"
+  line = 130
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "74373f70424991cc"
+  file = "src/lib/server/captcha/wait.ts"
+  op = "StringLiteral"
+  text = "console.error(`[captcha] the wait could not be saved: ${formatError(error)}`);"
+  line = 100
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "cc57221af4640777"
+  file = "src/lib/server/captcha/wait.ts"
+  op = "StringLiteral"
+  text = "console.error(`[captcha] the wait listener failed: ${formatError(error)}`);"
+  line = 123
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "a171cb75ed6fa0ed"
+  file = "src/lib/server/captcha/solve-window.ts"
+  op = "StringLiteral"
+  text = "console.error(`[captcha] the solved wait could not be cleared: ${formatError(error)}`);"
+  line = 51
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "22cd80bcf30dbe2b"
+  file = "src/lib/server/captcha/solve-window.ts"
+  op = "StringLiteral"
+  text = "console.error(`[captcha] no pass after the solved captcha: ${formatError(error)}`);"
+  line = 59
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "828e63345f9a9ddd"
+  file = "src/lib/server/captcha/solve-window.ts"
+  op = "StringLiteral"
+  text = "console.error(`[captcha] the solve window did not open: ${formatError(error)}`);"
+  line = 98
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "2fde7928c6f6b57d"
+  file = "src/lib/server/alerts/captcha-notice.ts"
+  op = "StringLiteral"
+  text = "'Price checks are paused until you do. Click here to open the captcha.';"
+  line = 18
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "72ed9d7ba005ef09"
+  file = "src/lib/server/alerts/captcha-notice.ts"
+  op = "StringLiteral"
+  text = "console.error(`[captcha] the notice was not shown: ${result.reason}`);"
+  line = 36
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "b0b1515da0fb3ff8"
+  file = "src/lib/server/alerts/captcha-notice.ts"
+  op = "StringLiteral"
+  text = ".catch((error) => console.error(`[captcha] the notice failed: ${formatError(error)}`))"
+  line = 82
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "f80bb8dd2b60fc2a"
+  file = "src/desktop/solve-window.ts"
+  op = "StringLiteral"
+  text = "export const SOLVE_WINDOW_TITLE = 'Solve captcha';"
+  line = 35
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "08df42a110225cda"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "console.log(`packed ${count} shapes of ${shapes.size} letters`);"
+  line = 150
+  category = "desk-message-text"
+  accepted_in = "09-captcha-solving"
+
+[[accepted]]
+  key = "a52d7070a12e6fa7"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ArrayDeclaration"
+  text = "const count = [...shapes.values()].reduce((sum, list) => sum + list.length, 0);"
+  line = 149
+  accepted_in = "09-captcha-solving"
+  reason = "Log line only: the count is printed after the file is written and used nowhere else. Mutated it reads 0, undefined or a negative number, in a one-off developer script that no build or test parses; the packed file and the exit code are pinned."
+
+[[accepted]]
+  key = "5eb1f5f6e27bcfb1"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ArrowFunction"
+  text = "const count = [...shapes.values()].reduce((sum, list) => sum + list.length, 0);"
+  line = 149
+  accepted_in = "09-captcha-solving"
+  reason = "Log line only: the count is printed after the file is written and used nowhere else. Mutated it reads 0, undefined or a negative number, in a one-off developer script that no build or test parses; the packed file and the exit code are pinned."
+
+[[accepted]]
+  key = "1041c35eca055b24"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ArithmeticOperator"
+  text = "const count = [...shapes.values()].reduce((sum, list) => sum + list.length, 0);"
+  line = 149
+  accepted_in = "09-captcha-solving"
+  reason = "Log line only: the count is printed after the file is written and used nowhere else. Mutated it reads 0, undefined or a negative number, in a one-off developer script that no build or test parses; the packed file and the exit code are pinned."
+
+[[accepted]]
+  key = "f0863705c64990ab"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "StringLiteral"
+  text = "new URL('../src/desktop/captcha/letters.json', import.meta.url)"
+  line = 24
+  accepted_in = "09-captcha-solving"
+  reason = "Runs only in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a git-archive copy of cbd5e63: pack-captcha-letters.spec fails 'writes to src/desktop/captcha/letters.json beside its own folder by default'."
+
+[[accepted]]
+  key = "276c692048c93db1"
+  file = "scripts/pack-captcha-letters.ts"
+  op = "ConditionalExpression"
+  text = "if (isEntry) process.exitCode = runCli(process.argv.slice(2));"
+  line = 161
+  accepted_in = "09-captcha-solving"
+  reason = "Runs only in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a git-archive copy of cbd5e63: pack-captcha-letters.spec fails 11 tests of 'the script' for false, and 'does nothing when it is only imported' for true."
+
+[[accepted]]
+  key = "44eaccec0a365498"
+  file = "src/lib/server/captcha/solve-window.ts"
+  op = "BlockStatement"
+  text = "} catch (error) {"
+  line = 57
+  accepted_in = "09-captcha-solving"
+  reason = "Log line only: the catch still swallows the failed pass request and 'cleared' is still returned; the next scheduled pass checks the watches either way."
+
+[[accepted]]
+  key = "de2cd00e54648888"
+  file = "src/lib/server/captcha/solve-window.ts"
+  op = "ConditionalExpression"
+  text = "if (wait === null) return WATCHLIST;"
+  line = 93
+  accepted_in = "09-captcha-solving"
+  reason = "Log line only: only the false arm survives. With no wait, reading its page address throws inside the same try, whose catch returns the same watchlist path and opens nothing."
+
+[[accepted]]
+  key = "e1c9b535b22ad5c4"
+  file = "src/lib/server/alerts/captcha-notice.ts"
+  op = "ConditionalExpression"
+  text = "while (wait !== null && wait.notifiedAt === null && (await desktopIsOn(db))) {"
+  line = 50
+  accepted_in = "09-captcha-solving"
+  reason = "Log line only: only the arm that drops the null test survives. With no wait the next test throws before anything is shown, and sendCaptchaNotice's catch logs it and resolves as before."
+
+[[accepted]]
+  key = "8d810b7b5534024b"
+  file = "src/lib/server/alerts/captcha-notice.ts"
+  op = "OptionalChaining"
+  text = "if (current?.startedAt.getTime() === wait.startedAt.getTime()) {"
+  line = 59
+  accepted_in = "09-captcha-solving"
+  reason = "Log line only: when the wait is gone after the notice was shown, the read throws instead of ending the loop; nothing is marked or shown again either way, and sendCaptchaNotice's catch logs it."
+
+[[accepted]]
+  key = "96b71440e819e7f0"
+  file = "src/desktop/solve-window.ts"
+  op = "StringLiteral"
+  text = "backgroundColor: '#ffffff',"
+  line = 108
+  accepted_in = "09-captcha-solving"
+  reason = "Looks only: the window's colour before its first page is painted."
+
+[[accepted]]
+  key = "ee0bf755ca7b1439"
+  file = "src/desktop/solve-window.ts"
+  op = "BooleanLiteral"
+  text = "autoHideMenuBar: true,"
+  line = 109
+  accepted_in = "09-captcha-solving"
+  reason = "Looks only: on Windows and Linux the same menu bar is shown at once instead of on Alt; macOS has none in the window."
+
+[[accepted]]
+  key = "9b1a1b811a42d2b9"
+  file = "src/lib/server/db/captcha-wait.schema.ts"
+  op = "StringLiteral"
+  text = "shop: text('shop').primaryKey(),"
+  line = 9
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: drizzle falls back to the property key for an empty column name, and that key is 'shop' too. The table itself comes from the committed migration 0014."
+
+[[accepted]]
+  key = "bbc6cef148061f3d"
+  file = "src/desktop/browser-policy.ts"
+  op = "Regex"
+  text = "return !name.endsWith('.localhost') && !/^\\d+\\.\\d+\\.\\d+\\.\\d+$/.test(name);"
+  line = 217
+  accepted_in = "09-captcha-solving"
+  reason = "Unreachable difference: only the pattern without its ^ survives. The URL parser rejects every host whose last label is a number unless it is a plain IPv4 address, which both patterns refuse. Only a name ending in two dots, such as a.1.2.3.4.., gets past it; the mutant refuses that one, and its empty label can never be looked up."
+
+[[accepted]]
+  key = "cbed348f85d4160d"
+  file = "src/desktop/shop-session.ts"
+  op = "ConditionalExpression"
+  text = "while (at + 9 <= bytes.length && bytes[at] === 0xff) {"
+  line = 195
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only dropping the length bound survives. Past the end bytes[at] is undefined and the walk stops; nearer the end a read out of range throws, and createCaptchaReader's catch answers unreadable, as it does for null."
+
+[[accepted]]
+  key = "dfd5f1421bfcac2e"
+  file = "src/desktop/captcha/solve.ts"
+  op = "ConditionalExpression"
+  text = "if (width < 1 || height < 1 || width > MAX_WIDTH || height > MAX_HEIGHT) return null;"
+  line = 51
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only the lower limits survive. An image with no columns or no rows, or one column wide, holds no ink or one part at most, and six are needed, so it is unreadable either way. Dropping either upper limit fails solve.spec 'size: one column more' or 'size: one row more'."
+
+[[accepted]]
+  key = "bc1ee206dd4bbd40"
+  file = "src/desktop/captcha/solve.ts"
+  op = "LogicalOperator"
+  text = "if (width < 1 || height < 1 || width > MAX_WIDTH || height > MAX_HEIGHT) return null;"
+  line = 51
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only the lower limits survive. An image with no columns or no rows, or one column wide, holds no ink or one part at most, and six are needed, so it is unreadable either way. Dropping either upper limit fails solve.spec 'size: one column more' or 'size: one row more'."
+
+[[accepted]]
+  key = "6d8aa814538eec44"
+  file = "src/desktop/captcha/solve.ts"
+  op = "EqualityOperator"
+  text = "if (width < 1 || height < 1 || width > MAX_WIDTH || height > MAX_HEIGHT) return null;"
+  line = 51
+  accepted_in = "09-captcha-solving"
+  reason = "Equivalent: only the lower limits survive. An image with no columns or no rows, or one column wide, holds no ink or one part at most, and six are needed, so it is unreadable either way. Dropping either upper limit fails solve.spec 'size: one column more' or 'size: one row more'."

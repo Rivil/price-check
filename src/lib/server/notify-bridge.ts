@@ -7,11 +7,14 @@
 
 const NOTIFIER_KEY = Symbol.for('price-check.notifier');
 
-/** One notification to show. clickPath resolves the in-app path a click opens. */
+/**
+ * One notification to show. clickPath runs only on a click and resolves the in-app path
+ * to open, or null when it handled the click itself and the app window stays as it is.
+ */
 export type DesktopNotice = {
 	title: string;
 	body: string;
-	clickPath(): Promise<string>;
+	clickPath(): Promise<string | null>;
 };
 
 /** Why a desktop send failed: no OS support, or the OS reported a failure. */

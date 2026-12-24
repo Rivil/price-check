@@ -1,10 +1,27 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { refreshAll } from '$app/navigation';
+	import CaptchaNotice from '#lib/components/CaptchaNotice.svelte';
 	import PriceChart from '#lib/components/PriceChart.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const watch = $derived(data.watch);
+	/** Held by a captcha that has been solved since: its message is no longer true. */
+	const isStale = $derived(form?.held === true && !data.captchaWaiting);
+
+	// A refused action reloads nothing by itself, and one held by a captcha this page has
+	// not heard of yet must bring up the notice with its Solve button.
+	const checkNow: SubmitFunction =
+		() =>
+		async ({ result, update }) => {
+			try {
+				if (result.type === 'failure') await refreshAll();
+			} finally {
+				// Also when the reload failed: the answer to the press is still shown.
+				await update();
+			}
+		};
 </script>
 
 <svelte:head>
@@ -13,6 +30,10 @@
 
 <main>
 	<h1>{watch.label}</h1>
+
+	{#if data.captchaWaiting}
+		<CaptchaNotice message={form?.solveMessage} />
+	{/if}
 
 	{#if watch.imageUrl}
 		<img src={watch.imageUrl} alt={watch.label} width="240" height="240" />
@@ -30,7 +51,11 @@
 		<dd>{watch.target ?? 'No target'}</dd>
 		<dt>Last checked</dt>
 		<dd>{watch.checkedAt ?? 'Never'}</dd>
-		{#if watch.failure}
+		{#if watch.failure?.reason === 'waiting'}
+			<!-- Its captcha is solved, so nothing is wrong any more (c-5). -->
+			<dt>Status</dt>
+			<dd>{watch.failure.label}</dd>
+		{:else if watch.failure}
 			<dt>Last check failed</dt>
 			<dd class="failure">
 				{watch.failure.label}{watch.failure.message ? ` — ${watch.failure.message}` : ''}
@@ -44,9 +69,9 @@
 		>
 	</p>
 
-	<form method="post" action="?/check" use:enhance>
+	<form method="post" action="?/check" use:enhance={checkNow}>
 		<button>Check now</button>
-		{#if form?.checkMessage}
+		{#if form?.checkMessage && !isStale}
 			<p role="alert">{form.checkMessage}</p>
 		{:else if form?.checked !== undefined}
 			<p role="status">

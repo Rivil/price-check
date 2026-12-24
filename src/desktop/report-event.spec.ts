@@ -402,6 +402,13 @@ describe('a failed check', () => {
 		expect(event.fingerprint).toEqual(['check', 'amazon-uk', 'blocked', 'browser']);
 	});
 
+	it.each(['captcha', 'captcha_solved'] as const)('%s stage is tagged, no new key', (stage) => {
+		const event = checkEvent({ ...FAILURE, stage, captcha: 'solved' }, context());
+		expect(event.tags.stage).toBe(stage);
+		expect(event.fingerprint).toEqual(['check', 'amazon-uk', 'blocked', stage]);
+		expect(allKeyPaths(event).filter((path) => !REPORT_KEYS.includes(path))).toEqual([]);
+	});
+
 	it('a wall and then the browser are two streaks of one watch, not one', () => {
 		// The key as the reporter names it, from what the event tagged.
 		const keyOf = (stage: Failure['stage']) => {

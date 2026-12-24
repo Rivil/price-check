@@ -229,7 +229,7 @@ describe('browser fallback, end to end', () => {
 		});
 	});
 
-	it("c-2: a real captcha in the browser is blocked at 'browser', and reported so", async () => {
+	it("c-2: a real captcha in the browser is blocked at 'captcha', and reported so", async () => {
 		await seedWatch('w1', FIRST, 7 * HOUR);
 		const browser = publishFakeBrowser((url) => ({ url, status: 200, html: syntheticCaptcha }));
 		const checkSettled = publishFakeReports();
@@ -247,7 +247,7 @@ describe('browser fallback, end to end', () => {
 				reason: 'blocked',
 				message: ROBOT_CHECK,
 				checkedAt: NOW,
-				stage: 'browser'
+				stage: 'captcha'
 			}
 		]);
 		expect(await points('w1')).toEqual([]);
@@ -264,7 +264,7 @@ describe('browser fallback, end to end', () => {
 					shop: 'amazon-uk',
 					productId: FIRST,
 					reason: 'blocked',
-					stage: 'browser'
+					stage: 'captcha'
 				}
 			]
 		]);
@@ -310,7 +310,7 @@ describe('browser fallback, end to end', () => {
 			if (url === pageUrl(FIRST)) return { url, status: 200, html: recordedPlain };
 			const page = referer ?? url;
 			turns.push(page);
-			// The first load holds the browser until all three checks have asked for it.
+			// The first load holds the browser until all three checks have been started.
 			await release.promise;
 			await flush();
 			// Each product shows the button wall, so each check loads, presses and reloads.
@@ -325,21 +325,19 @@ describe('browser fallback, end to end', () => {
 		await checkNow(h.db, 'armed', { check: checkUrl });
 		expect(fetched).toEqual(PLAIN_WALL);
 
-		let asked = 0;
-		const allAsked = deferred();
-		const check = (url: string) => {
-			const result = checkUrl(url);
-			if (++asked === 3) allAsked.resolve();
-			return result;
-		};
-		const scheduler = startPass(check);
-		const manual = checkNow(h.db, 'manual', { check });
+		const scheduler = startPass(checkUrl);
+		const manual = checkNow(h.db, 'manual', { check: checkUrl });
 		const added = addWatch(
 			h.db,
 			{ url: canonicalUrl(FOURTH), target: '' },
-			{ identify: (url) => defaultRegistry.identify(url), check, newId: () => 'added' }
+			{ identify: (url) => defaultRegistry.identify(url), check: checkUrl, newId: () => 'added' }
 		);
-		await allAsked.promise;
+		// A re-check waits at the captcha gate for the one before it, so they never all ask
+		// the browser at once. With the first load held, the rest get time to overtake.
+		// Not vi.waitFor, which would move the fake clock on.
+		while (turns.length === 0) await flush();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(turns).toHaveLength(1);
 		release.resolve();
 		await Promise.all([scheduler.stop(), manual, added]);
 

@@ -87,6 +87,7 @@ paths = [
   '''^\.dross/phases/06-remediate-security/tests\.json$''',
   '''^\.dross/phases/07-error-reporting/tests\.json$''',
   '''^\.dross/phases/08-browser-fallback/tests\.json$''',
+  '''^\.dross/phases/09-captcha-solving/tests\.json$''',
 ]
 regexTarget = "line"
 regexes = ['''^\s*"Key": "[0-9a-f]{16}",?$''']

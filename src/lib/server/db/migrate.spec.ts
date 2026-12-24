@@ -681,7 +681,7 @@ describe('migrateDb', () => {
 		expect(before.data.check_failure).toHaveLength(8 + ADAPTER_STAGES.length);
 		expect((await columns('watch')).map((c) => c.name)).not.toContain('check_started_at');
 
-		await migrateDb(db, MIGRATIONS_FOLDER);
+		await migrateDb(db, folderUpTo(13));
 
 		expect(entry(13).tag).toBe('0013_check_started_at');
 		expect(entry(13).when).toBeGreaterThan(entry(12).when);
@@ -693,7 +693,7 @@ describe('migrateDb', () => {
 			watch: rowsBefore.watch.map((row) => ({ ...(row as object), check_started_at: null }))
 		});
 		expect(appliedAfter.slice(0, appliedBefore.length)).toStrictEqual(appliedBefore);
-		expect(appliedAfter).toHaveLength(journal.entries.length);
+		expect(appliedAfter).toHaveLength(14);
 
 		// Only watch's own definition differs, by one nullable column at the end: no
 		// rebuild, so its index and every other table are as they were.
@@ -710,6 +710,43 @@ describe('migrateDb', () => {
 			pk: 0
 		});
 		expect(Number((await run('pragma foreign_keys')).rows[0].foreign_keys)).toBe(1);
+		expect((await run('pragma foreign_key_check')).rows).toEqual([]);
+
+		// The next launch migrates again and finds nothing to do.
+		db.$client.close();
+		db = createDb(`file:${join(dir, 'app.db')}`);
+		await migrateDb(db, folderUpTo(13));
+		expect(await dump()).toStrictEqual(after);
+	});
+
+	// One empty table is added; every existing row and definition stays as it was, so a
+	// blocked watch from 0.2.3 does not start a wait.
+	it('upgrade 0013->0014', async () => {
+		await migrateDb(db, folderUpTo(13));
+		expect(await lastApplied()).toEqual({ count: 14, when: entry(13).when });
+		await seedAt0012();
+		await run("update watch set last_check_reason = 'blocked', check_started_at = ?", [V015_AT]);
+		const before = await dump();
+		for (const [table, rows] of Object.entries(before.data)) {
+			expect(rows.length, table).toBeGreaterThan(0);
+		}
+
+		await migrateDb(db, MIGRATIONS_FOLDER);
+
+		expect(entry(14).tag).toBe('0014_captcha_wait');
+		expect(entry(14).when).toBeGreaterThan(entry(13).when);
+		const after = await dump();
+		const { __drizzle_migrations: appliedBefore, ...rowsBefore } = before.data;
+		const { __drizzle_migrations: appliedAfter, ...rowsAfter } = after.data;
+		expect(rowsAfter).toStrictEqual({ ...rowsBefore, captcha_wait: [] });
+		expect(appliedAfter.slice(0, appliedBefore.length)).toStrictEqual(appliedBefore);
+		expect(appliedAfter).toHaveLength(journal.entries.length);
+
+		const old = after.schema.filter((row) => !String(row.name).includes('captcha_wait'));
+		expect(old).toStrictEqual(before.schema);
+		expect((await columns('captcha_wait')).filter((c) => c.pk > 0)).toEqual([
+			{ name: 'shop', pk: 1 }
+		]);
 		expect((await run('pragma foreign_key_check')).rows).toEqual([]);
 
 		// The next launch migrates again and finds nothing to do.
@@ -748,6 +785,7 @@ describe('migrateDb', () => {
 
 		const created = await tables();
 		expect(created.filter((name) => name !== '__drizzle_migrations')).toEqual([
+			'captcha_wait',
 			'check_failure',
 			'notify_channel',
 			'price_drop_delivery',
@@ -771,6 +809,7 @@ describe('migrateDb', () => {
 		expect(indexedColumns.filter((name) => name.endsWith('.user_id'))).toEqual([]);
 
 		expect(Object.keys(schema).sort()).toEqual([
+			'captchaWait',
 			'checkFailure',
 			'notifyChannel',
 			'priceDropDelivery',

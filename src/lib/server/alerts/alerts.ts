@@ -7,6 +7,7 @@
 // never a topic, a token or an error's text (c-7).
 import { and, eq, sql } from 'drizzle-orm';
 import { formatPence } from '../../money.ts';
+import { readBrowserBridge } from '../browser-bridge.ts';
 import type { Db } from '../db/client.ts';
 import { priceDropDelivery, watch } from '../db/schema.ts';
 import type { CheckFailure } from '../shops/types.ts';
@@ -202,6 +203,8 @@ export async function alertAfterSuccess(
  * Called after a failed check has been recorded: tells each enabled channel set for
  * failed checks, in parallel, every time — no claim and no record, so a long outage
  * alerts on each check and nothing is retried (decision failure_alerts_no_retry).
+ * In the desktop app a blocked check is not told to the desktop channel: the captcha
+ * notice (captcha-notice.ts) is its one desktop notification (09-captcha-solving c-2).
  * Never throws — a failed alert must never fail the check.
  */
 export async function alertAfterFailure(
@@ -215,7 +218,11 @@ export async function alertAfterFailure(
 		const [w] = await db.select().from(watch).where(eq(watch.id, watchId));
 		if (w === undefined) return { outcome: 'not_found', channels: {} };
 
-		const routed = await channelsFor(db, deps.key(), 'check_failed', { log });
+		// By the result, not the captcha's wait row: this runs before that row is saved.
+		const hasCaptchaNotice = result.reason === 'blocked' && readBrowserBridge() !== undefined;
+		const routed = (await channelsFor(db, deps.key(), 'check_failed', { log })).filter(
+			(channel) => !(hasCaptchaNotice && channel.kind === 'desktop')
+		);
 		if (routed.length === 0) return { outcome: 'no_channel', channels: {} };
 
 		const label = w.title ?? w.canonicalUrl;

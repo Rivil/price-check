@@ -14,6 +14,8 @@
 // - The limits count a report before it is sent, on disk. One that is then dropped stays
 //   counted, and its streak stays marked: that watch is not reported for the same failure
 //   until it recovers or the app is updated (decision no_offline_queue).
+// - A captcha the app solved is no failure. It is only logged for the diagnostics
+//   (09-captcha-solving c-7) and never gets to the limits or the client.
 //
 // Reporting must never cause an error or another report. Nothing here throws into a
 // caller, waits or retries. No error's text is logged.
@@ -163,6 +165,16 @@ export function createReporter({
 			});
 		},
 		checkSettled(check) {
+			// Guarded on its own: if this fails, the check's own outcome still counts.
+			guarded(() => {
+				if (check.captcha !== 'solved') return;
+				// Without shop or product: the entry says that a captcha was solved, no more.
+				const event = checkEvent(
+					{ ok: false, watchId: null, reason: 'blocked', stage: 'captcha_solved' },
+					eventContext()
+				);
+				log.add(event);
+			});
 			guarded(() => {
 				if (check.ok) {
 					// Without consent too. It only ever removes a mark, and a watch that recovered

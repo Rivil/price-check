@@ -5,7 +5,7 @@
 // both copies resolve to the same key. Only a type import, which leaves nothing at
 // runtime: main bundles this file, and it refuses $app/* and libsql, and the server
 // bundle must never pull in electron.
-import type { AdapterStage, FailureReason } from './shops/types.ts';
+import type { AdapterStage, CaptchaOutcome, FailureReason } from './shops/types.ts';
 
 const REPORTS_KEY = Symbol.for('price-check.reports');
 
@@ -19,10 +19,11 @@ export type ReportErrorSource = 'main' | 'server' | 'page' | 'scheduler' | 'upda
  * A finished check. No message, title or URL on purpose: they can hold personal data.
  * Build it field by field: the compiler lets a spread CheckFailure through, message
  * included. shop and productId are missing when the link never led to a product,
- * watchId is null before the watch exists.
+ * watchId is null before the watch exists. captcha says what became of one, never what
+ * it showed or what was answered.
  */
 export type SettledCheck =
-	| { ok: true; watchId: string }
+	| { ok: true; watchId: string; captcha?: CaptchaOutcome }
 	| {
 			ok: false;
 			watchId: string | null;
@@ -30,6 +31,7 @@ export type SettledCheck =
 			productId?: string;
 			reason: FailureReason;
 			stage?: AdapterStage;
+			captcha?: CaptchaOutcome;
 	  };
 
 /** What main publishes. Consent, limits and sending are all on its side. */

@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { isActionFailure } from '@sveltejs/kit';
 import { saveChannel } from '#lib/server/alerts/channels.ts';
 import { setAlertsKey } from '#lib/server/alerts/crypto.ts';
+import { publishBrowserBridge, type BrowserBridge } from '#lib/server/browser-bridge.ts';
 import { dueWatches } from '#lib/server/checks.ts';
-import { pricePoint, watch } from '#lib/server/db/schema.ts';
+import { captchaWait, pricePoint, watch } from '#lib/server/db/schema.ts';
 import { failure, type CheckResult } from '#lib/server/shops/types.ts';
 import { createTestDb, type TestDb } from '#lib/server/testing/test-db.ts';
 
@@ -75,6 +76,24 @@ function addPoints(watchId: string, points: [daysAgo: number, pricePence: number
 	);
 }
 
+const BRIDGE_KEY = Symbol.for('price-check.browser');
+const WAITING_PAGE = 'https://www.amazon.co.uk/dp/B0WAITING1';
+
+/** Makes this the desktop app, whose solve window opens or not. */
+function publishDesktop(opens = true) {
+	const openWindow = vi.fn<NonNullable<BrowserBridge['openSolveWindow']>>(async () => opens);
+	publishBrowserBridge({
+		load: () => Promise.reject(new Error('no page is loaded here')),
+		openSolveWindow: openWindow
+	});
+	return openWindow;
+}
+
+const seedWait = () =>
+	state
+		.h!.db.insert(captchaWait)
+		.values({ shop: 'amazon-uk', pageUrl: WAITING_PAGE, startedAt: new Date() });
+
 /** Two watches, w1 and w2, both last checked at CHECKED_AT. */
 async function seed() {
 	const row = (id: string, productId: string, title: string) => ({
@@ -96,12 +115,15 @@ beforeEach(async () => {
 	state.checkUrl = vi.fn<(url: string) => Promise<CheckResult>>();
 	state.intervalHours = undefined;
 });
-afterEach(() => state.h!.dispose());
+afterEach(() => {
+	Reflect.deleteProperty(globalThis, BRIDGE_KEY);
+	state.h!.dispose();
+});
 
 describe('load', () => {
 	it('fresh install', async () => {
 		// No login, no redirect, no account: the empty watchlist straight away.
-		await expect(load(event())).resolves.toEqual({ watches: [] });
+		await expect(load(event())).resolves.toEqual({ captchaWaiting: false, watches: [] });
 	});
 
 	it('load', async () => {
@@ -121,7 +143,7 @@ describe('load', () => {
 
 	it('carries no nav data (the layout owns the header)', async () => {
 		const data = (await load(event())) as Record<string, unknown>;
-		expect(Object.keys(data)).toStrictEqual(['watches']);
+		expect(Object.keys(data)).toStrictEqual(['captchaWaiting', 'watches']);
 	});
 
 	it('status interval', async () => {
@@ -168,7 +190,72 @@ describe('load', () => {
 	});
 });
 
+describe('captcha', () => {
+	const statusOf = async (id: string) =>
+		(await card(id)).status as unknown as { text: string; failed: boolean };
+	const block = () => state.h!.db.update(watch).set({ lastCheckReason: 'blocked' });
+
+	it('waits only in the desktop app, and only with a row', async () => {
+		const waiting = async () =>
+			((await load(event())) as { captchaWaiting: boolean }).captchaWaiting;
+		await seedWait();
+		expect(await waiting()).toBe(false);
+		publishDesktop();
+		expect(await waiting()).toBe(true);
+		await state.h!.db.delete(captchaWait);
+		expect(await waiting()).toBe(false);
+	});
+
+	it('a card reads as blocked only while a captcha waits', async () => {
+		await seed();
+		await block();
+		publishDesktop();
+		await seedWait();
+		expect((await statusOf('w1')).text).toContain('Blocked by Amazon');
+		await state.h!.db.delete(captchaWait);
+		expect(await statusOf('w1')).toMatchObject({ failed: false });
+		expect((await statusOf('w1')).text).not.toMatch(/blocked/i);
+		expect((await card('w1')) as unknown).toMatchObject({ failure: { reason: 'waiting' } });
+	});
+
+	it('nothing posted decides the URL', async () => {
+		const openWindow = publishDesktop();
+		await seedWait();
+		const posted = { url: 'https://evil.example/', pageUrl: 'https://evil.example/' };
+		expect(await actions.solve!(event(posted))).toEqual({ asked: true });
+		expect(openWindow).toHaveBeenCalledExactlyOnceWith(WAITING_PAGE, expect.any(Function));
+	});
+
+	it('stale button: with no captcha waiting nothing opens', async () => {
+		const openWindow = publishDesktop();
+		expect(await actions.solve!(event())).toEqual({ asked: true });
+		expect(openWindow).not.toHaveBeenCalled();
+	});
+
+	it('could not open', async () => {
+		publishDesktop(false);
+		await seedWait();
+		const refused = await actions.solve!(event());
+		expect(isActionFailure(refused)).toBe(true);
+		expect(refused).toMatchObject({
+			status: 503,
+			data: { solveMessage: 'The captcha window did not open. Try again.' }
+		});
+	});
+});
+
 describe('actions.add', () => {
+	it('held add', async () => {
+		publishDesktop();
+		await seedWait();
+		const url = 'https://www.amazon.co.uk/dp/B0HELDADD1';
+		expect(await actions.add!(event({ url, target: '20' }))).toEqual({
+			saved: `Saved ${url}. It will be checked once the captcha is solved.`
+		});
+		expect(state.checkUrl).not.toHaveBeenCalled();
+		expect(await cards()).toHaveLength(1);
+	});
+
 	it('add refusals', async () => {
 		const badTarget = await actions.add!(
 			event({ url: 'https://www.amazon.com/dp/B000000000', target: '24.999' })

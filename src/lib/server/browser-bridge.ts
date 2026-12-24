@@ -22,9 +22,40 @@ export type BrowserLoadOptions = {
 	signal: AbortSignal;
 };
 
-/** What main publishes: one hidden browser, loading one page at a time. */
+/**
+ * What main read in a captcha image: six letters, or that it could not read them, or
+ * the browser's refusal. The image is fetched and matched in main, so neither it, its
+ * pixels nor any free text ever crosses the bridge (c-1, c-7).
+ */
+export type CaptchaReading =
+	{ answer: string } | { unreadable: true } | { refused: BrowserRefusal };
+
+/**
+ * What the solve window does with a page the user reached in it: leave it alone, load
+ * the URL it was opened with again (never the current page), or close, as the captcha
+ * is gone.
+ */
+export type SolveVerdict = 'keep' | 'reload' | 'cleared';
+
+/** Asked about each page the solve window finishes loading. */
+export type SolveJudge = (page: {
+	url: string;
+	status: number;
+	html: string;
+}) => Promise<SolveVerdict>;
+
+/**
+ * What main publishes: one hidden browser, loading one page at a time, and the captcha
+ * parts. Those are optional: without them a captcha is left recorded as blocked.
+ */
 export type BrowserBridge = {
 	load(url: string, options: BrowserLoadOptions): Promise<BrowserPage>;
+	/** Fetches one captcha image and matches its letters on this device. */
+	readCaptcha?(url: string, options: BrowserLoadOptions): Promise<CaptchaReading>;
+	/** Opens the solve window, or focuses the open one. Resolves to whether one is open. */
+	openSolveWindow?(url: string, judge: SolveJudge): Promise<boolean>;
+	/** When the open solve window was opened, in epoch ms; null with none open. */
+	solveWindowOpenedAt?(): number | null;
 };
 
 type BrowserHolder = { [BROWSER_KEY]?: BrowserBridge; [LANE_KEY]?: Promise<void> };

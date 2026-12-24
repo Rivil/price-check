@@ -3,13 +3,22 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dueWatches, type DueWatch } from './checks.ts';
-import { watch } from './db/schema.ts';
+import { publishBrowserBridge } from './browser-bridge.ts';
+import { PROBE_INTERVAL_MS, captchaGate } from './captcha/wait.ts';
+import { captchaWait, checkFailure, watch } from './db/schema.ts';
 import { saveChannel } from './alerts/channels.ts';
 import { setAlertsKey } from './alerts/crypto.ts';
 import type { Db } from './db/client.ts';
 import { publishReportBridge, type ReportBridge } from './report-bridge.ts';
-import { STOP_DRAIN_MS, TICK_MS, createScheduler, startScheduler } from './scheduler.ts';
-import type { CheckResult } from './shops/types.ts';
+import {
+	SOLVE_WINDOW_MS,
+	STOP_DRAIN_MS,
+	TICK_MS,
+	createScheduler,
+	startScheduler,
+	type StartOptions
+} from './scheduler.ts';
+import { failure, type CheckResult } from './shops/types.ts';
 import { createTestDb, type TestDb } from './testing/test-db.ts';
 
 const w = (id: string): DueWatch => ({
@@ -396,6 +405,59 @@ describe('createScheduler', () => {
 		expect(log).not.toHaveBeenCalled();
 	});
 
+	it('a wait found gone ends the pass, and one more follows at once', async () => {
+		const order: string[] = [];
+		const waits = vi
+			.fn<() => Promise<boolean>>()
+			.mockImplementationOnce(async () => {
+				order.push('gone');
+				return true;
+			})
+			.mockImplementation(async () => {
+				order.push('none');
+				return false;
+			});
+		const due = vi.fn(async () => {
+			order.push('due');
+			return [];
+		});
+		const scheduler = createScheduler({ waits, due, checkOne: vi.fn() });
+
+		await scheduler.tick();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(order).toEqual(['gone', 'none', 'due']);
+
+		// Stopped while the try ran: nothing follows it.
+		const gate = deferred();
+		waits.mockImplementationOnce(() => gate.promise.then(() => true));
+		void scheduler.tick();
+		const stopping = scheduler.stop(1000);
+		gate.resolve();
+		await stopping;
+		await vi.advanceTimersByTimeAsync(0);
+		expect(due).toHaveBeenCalledOnce();
+	});
+
+	it('a failing try is logged and reported, and the pass goes on', async () => {
+		const boom = new Error('boom');
+		const log = vi.fn();
+		const onError = vi.fn();
+		const checkOne = vi.fn();
+		await createScheduler({
+			waits: () => Promise.reject(boom),
+			due: async () => [w('a')],
+			checkOne,
+			log,
+			onError
+		}).tick();
+
+		expect(checkOne).toHaveBeenCalledOnce();
+		expect(log).toHaveBeenCalledExactlyOnceWith(
+			expect.stringMatching(/^captcha try failed: Error\n {4}at /)
+		);
+		expect(onError.mock.calls).toEqual([[boom]]);
+	});
+
 	it('stop drops a queued follow-up', async () => {
 		const gate = deferred();
 		const due = vi.fn(async () => [w('a')]);
@@ -583,6 +645,222 @@ describe('startScheduler', () => {
 		expect(() =>
 			startScheduler({ db: h.db, check, env: { CHECK_INTERVAL_HOURS: 'abc' }, building: false })
 		).toThrow('CHECK_INTERVAL_HOURS');
+	});
+});
+
+describe('startScheduler while a captcha waits', () => {
+	const BRIDGE_KEY = Symbol.for('price-check.browser');
+	const SHOP = 'amazon-uk';
+	const MINUTE = 60_000;
+	const HOUR = 60 * MINUTE;
+	const NOW = new Date('2026-12-23T12:00:00Z');
+	const PROBE = { mode: 'probe' };
+	const captcha = () => failure('blocked', 'captcha', 'captcha');
+	const success = (extra: Partial<CheckResult> = {}) =>
+		({
+			ok: true,
+			shop: SHOP,
+			productId: 'B0ABC12345',
+			canonicalUrl: 'https://www.amazon.co.uk/dp/B0ABC12345',
+			title: 'Acme Kettle',
+			pricePence: 1800,
+			imageUrl: null,
+			...extra
+		}) as CheckResult;
+
+	let h: TestDb;
+	let consoleError: ReturnType<typeof vi.spyOn>;
+
+	beforeEach(async () => {
+		h = await createTestDb();
+		vi.useFakeTimers({ now: NOW, toFake: ['setInterval', 'clearInterval', 'Date'] });
+		consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+		publishBrowserBridge({ load: () => Promise.reject(new Error('no page is loaded here')) });
+	});
+	afterEach(() => {
+		Reflect.deleteProperty(globalThis, BRIDGE_KEY);
+		consoleError.mockRestore();
+		vi.useRealTimers();
+		h.dispose();
+	});
+
+	const ago = (ms: number) => new Date(NOW.getTime() - ms);
+	const addRow = (id: string, fields: Partial<typeof watch.$inferInsert> = {}) =>
+		h.db.insert(watch).values({ ...w(id), ...fields });
+	const seedWait = (startedAt = NOW) =>
+		h.db.insert(captchaWait).values({ shop: SHOP, pageUrl: w('a').canonicalUrl, startedAt });
+	const waits = () => h.db.select().from(captchaWait);
+	const urls = (check: ReturnType<typeof vi.fn<StartOptions['check']>>) =>
+		check.mock.calls.map(([url]) => url.slice(url.lastIndexOf('/') + 1));
+
+	/** Starts the scheduler, whose first pass begins at once; stop() waits for it. */
+	function start(check: StartOptions['check'], options: Partial<StartOptions> = {}) {
+		const controls = startScheduler({ env: {}, building: false, db: h.db, check, ...options });
+		if (controls === null) throw new Error('the scheduler did not start');
+		return controls;
+	}
+
+	it('paused', async () => {
+		for (const id of ['a', 'b', 'c', 'd', 'e']) await addRow(id);
+		await seedWait();
+		const check = vi.fn<StartOptions['check']>(async () => captcha());
+		// Called once per pass, after any try: the count says how many passes got there.
+		const retryNotice = vi.fn();
+		// Polled in real time: vi.waitFor would move the faked clock past the 24 hours.
+		const passes = async (n: number) => {
+			while (retryNotice.mock.calls.length < n) {
+				await new Promise((resolve) => setTimeout(resolve, 5));
+			}
+		};
+
+		const controls = start(check, { retryNotice });
+		await passes(1);
+		vi.setSystemTime(NOW.getTime() + PROBE_INTERVAL_MS - 1);
+		controls.requestPass();
+		await passes(2);
+		expect(check).not.toHaveBeenCalled();
+
+		vi.setSystemTime(NOW.getTime() + PROBE_INTERVAL_MS);
+		controls.requestPass();
+		await passes(3);
+		controls.requestPass();
+		await passes(4);
+		await controls.stop();
+		// A restart at the same moment.
+		await start(check, { retryNotice }).stop();
+
+		expect(retryNotice).toHaveBeenCalledTimes(5);
+		expect(check.mock.calls).toEqual([[w('a').canonicalUrl, PROBE]]);
+		expect(consoleError).not.toHaveBeenCalled();
+	});
+
+	it('a try needs no due watch', async () => {
+		await addRow('a', { lastCheckedAt: ago(HOUR) });
+		await seedWait(ago(PROBE_INTERVAL_MS));
+		const check = vi.fn<StartOptions['check']>(async () => captcha());
+
+		await start(check, { env: { CHECK_INTERVAL_HOURS: '168' } }).stop();
+
+		expect(check.mock.calls).toEqual([[w('a').canonicalUrl, PROBE]]);
+	});
+
+	it('the pass stops', async () => {
+		for (const id of ['a', 'b', 'c', 'd', 'e']) await addRow(id);
+		const check = vi.fn<StartOptions['check']>(async () => captcha());
+
+		await start(check).stop();
+
+		expect(check.mock.calls).toEqual([[w('a').canonicalUrl]]);
+		expect(await waits()).toMatchObject([{ pageUrl: w('a').canonicalUrl, startedAt: NOW }]);
+		expect(await h.db.select().from(checkFailure)).toMatchObject([{ watchId: 'a' }]);
+	});
+
+	it('straight away', async () => {
+		const recent = { lastCheckedAt: ago(MINUTE) };
+		await addRow('a', { ...recent, lastCheckReason: 'blocked' });
+		await addRow('b', { ...recent, lastCheckReason: 'blocked', lastCheckMessage: 'from 0.2.3' });
+		await addRow('c');
+		await addRow('fine', recent);
+		await seedWait(ago(HOUR));
+		const check = vi.fn<StartOptions['check']>(async () => success());
+
+		await start(check).stop();
+		expect(check).not.toHaveBeenCalled();
+
+		await captchaGate(h.db).clearWait(SHOP);
+		await start(check).stop();
+		expect(urls(check).sort()).toEqual(['a', 'b', 'c']);
+	});
+
+	it('a try that finds the captcha gone is followed by a pass over what it held', async () => {
+		await addRow('a', { lastCheckedAt: ago(MINUTE), lastCheckReason: 'blocked' });
+		await addRow('b', { lastCheckedAt: ago(MINUTE), lastCheckReason: 'blocked' });
+		await seedWait(ago(PROBE_INTERVAL_MS));
+		const check = vi.fn<StartOptions['check']>(async (_, options) =>
+			success(options?.mode === 'probe' ? { captcha: 'gone' } : {})
+		);
+		const retryNotice = vi.fn();
+
+		const controls = start(check, { retryNotice });
+		await vi.waitFor(() => expect(check).toHaveBeenCalledTimes(2));
+		await controls.stop();
+
+		expect(check.mock.calls).toEqual([[w('a').canonicalUrl, PROBE], [w('b').canonicalUrl]]);
+		expect(await waits()).toEqual([]);
+		// Nothing is left to tell the user about.
+		expect(retryNotice).not.toHaveBeenCalled();
+	});
+
+	it("not under the user's hands", async () => {
+		expect(SOLVE_WINDOW_MS).toBe(HOUR);
+		await addRow('a');
+		await seedWait(ago(PROBE_INTERVAL_MS));
+		const check = vi.fn<StartOptions['check']>(async () => captcha());
+		const retryNotice = vi.fn();
+		const pass = (openedAt: number | null) =>
+			start(check, { solveWindowOpenedAt: () => openedAt, retryNotice }).stop();
+
+		await pass(NOW.getTime() - (HOUR - 1));
+		await pass(NOW.getTime());
+		expect(check).not.toHaveBeenCalled();
+		// Not stamped either: the try is still due once the hour is up.
+		expect((await waits())[0].lastTryAt).toBeNull();
+		expect(retryNotice).toHaveBeenCalledTimes(2);
+
+		await pass(NOW.getTime() - HOUR);
+		expect(check.mock.calls).toEqual([[w('a').canonicalUrl, PROBE]]);
+	});
+
+	it('a window opened in the future, by a clock set back, does not stop the try', async () => {
+		await addRow('a');
+		await seedWait(ago(PROBE_INTERVAL_MS));
+		const check = vi.fn<StartOptions['check']>(async () => captcha());
+		await start(check, { solveWindowOpenedAt: () => NOW.getTime() + 1 }).stop();
+		expect(check).toHaveBeenCalledOnce();
+	});
+
+	it('cleared behind the window', async () => {
+		await addRow('a', { lastCheckedAt: ago(MINUTE), lastCheckReason: 'blocked' });
+		await addRow('b', { lastCheckedAt: ago(MINUTE), lastCheckReason: 'blocked' });
+		await seedWait(ago(PROBE_INTERVAL_MS));
+		const check = vi.fn<StartOptions['check']>(async (_, options) =>
+			success(options?.mode === 'probe' ? { captcha: 'gone' } : {})
+		);
+		// Opened two hours ago and forgotten, open throughout.
+		const controls = start(check, { solveWindowOpenedAt: () => NOW.getTime() - 2 * HOUR });
+		await vi.waitFor(() => expect(check).toHaveBeenCalledTimes(2));
+
+		// Now the user solves it there: the wait is cleared again and a pass is asked for.
+		await captchaGate(h.db).clearWait(SHOP);
+		controls.requestPass();
+		await controls.stop();
+		await start(check).stop();
+
+		expect(urls(check)).toEqual(['a', 'b']);
+		expect(consoleError).not.toHaveBeenCalled();
+	});
+
+	it('retryNotice: none without a wait, and a failing or hanging one holds up nothing', async () => {
+		await addRow('a');
+		const check = vi.fn<StartOptions['check']>(async () => success());
+		const retryNotice = vi.fn<() => unknown>();
+		await start(check, { retryNotice }).stop();
+		expect(retryNotice).not.toHaveBeenCalled();
+
+		await seedWait();
+		retryNotice.mockImplementationOnce(() => new Promise(() => {}));
+		await start(check, { retryNotice }).stop();
+		expect(consoleError).not.toHaveBeenCalled();
+
+		retryNotice.mockImplementationOnce(() => {
+			throw new Error('secret text');
+		});
+		await start(check, { retryNotice }).stop();
+		expect(retryNotice).toHaveBeenCalledTimes(2);
+		expect(consoleError.mock.calls).toEqual([
+			[expect.stringMatching(/^\[scheduler\] captcha notice failed: Error\n {4}at /)]
+		]);
+		expect(consoleError.mock.calls.flat().join()).not.toContain('secret text');
 	});
 });
 

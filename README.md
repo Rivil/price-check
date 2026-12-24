@@ -46,7 +46,17 @@ The AppImage runs on 64-bit Intel and AMD PCs (x86_64).
 
 ### When Amazon asks if you're a robot
 
-Amazon sometimes answers a price check with a robot check instead of the product page. The app then tries again in a small browser of its own, which stays hidden. It opens only amazon.co.uk pages and keeps its own Amazon cookies, separate from the browser you use. If Amazon shows only a "continue shopping" button, the app presses it once. It never signs in, types anything or solves a captcha: if Amazon still says no, the check is marked as blocked and the app tries again at the next one.
+Amazon sometimes answers a price check with a robot check instead of the product page. The app then tries again in a small browser of its own, which stays hidden. It opens only amazon.co.uk pages and keeps its own Amazon cookies, separate from the browser you use. If Amazon shows only a "continue shopping" button, the app presses it once.
+
+If Amazon shows a picture of letters to type in, the app reads the letters itself, on your computer, and submits them. The picture is sent to no other service. The app tries at most two pictures. It never signs in, and it fills in no other form.
+
+If that doesn't work, or Amazon shows any other kind of check, the app needs you:
+
+- You get one notification, **Amazon needs you to solve a captcha**, as long as the Desktop card is on in your alert settings. The app also shows a **Solve captcha** button.
+- Click either one. Amazon's page opens in a window of its own, where you solve the captcha. The window closes by itself when you're done, and the watches that were waiting are checked straight away.
+- Until then, price checks are paused. You can still add a watch with a full product link, and it's checked once the captcha is solved. Once every 24 hours the app looks whether Amazon still asks, and carries on by itself if it doesn't.
+
+The letter shapes the app compares the picture with come from the [amazoncaptcha](https://github.com/a-maliarov/amazoncaptcha) project by Anatolii Maliarov, used under the [MIT licence](src/desktop/assets/captcha-letters.LICENSE.txt).
 
 ### Updates
 

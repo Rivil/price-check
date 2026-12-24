@@ -43,7 +43,7 @@ function fakeNotificationClass(supported = true) {
 	return { Notification: FakeNotification satisfies NotificationCtor, created };
 }
 
-function notice(clickPath: () => Promise<string> = async () => '/watches/w1'): DesktopNotice {
+function notice(clickPath: DesktopNotice['clickPath'] = async () => '/watches/w1'): DesktopNotice {
 	return { title: 'Kettle is now £19.99', body: 'Target £20.00', clickPath };
 }
 
@@ -240,6 +240,44 @@ describe('createNotifier clicks', () => {
 		const later = vi.fn();
 		handle.setClickHandler(later);
 		expect(later).not.toHaveBeenCalled();
+	});
+
+	it('null opens nothing', async () => {
+		const clickPath = vi.fn(async () => null);
+		const { handle, last } = setup();
+		const handler = vi.fn();
+		handle.setClickHandler(handler);
+		void handle.notifier.show(notice(clickPath));
+		last().emit('show');
+		last().emit('click');
+		await flush();
+		expect(clickPath).toHaveBeenCalledOnce();
+		expect(handler).not.toHaveBeenCalled();
+	});
+
+	it('null before setClickHandler leaves no click waiting', async () => {
+		const { handle, last } = setup();
+		void handle.notifier.show(notice(async () => null));
+		last().emit('click');
+		await flush();
+		const handler = vi.fn();
+		handle.setClickHandler(handler);
+		expect(handler).not.toHaveBeenCalled();
+	});
+
+	it('only on click', async () => {
+		const clickPath = vi.fn(async () => null);
+		const { handle, last } = setup();
+		handle.setClickHandler(vi.fn());
+		const shown = handle.notifier.show(notice(clickPath));
+		last().emit('show');
+		await shown;
+		last().emit('close');
+		await flush();
+		expect(clickPath).not.toHaveBeenCalled();
+		last().emit('click');
+		await flush();
+		expect(clickPath).toHaveBeenCalledOnce();
 	});
 
 	it('survives a throwing click handler', async () => {

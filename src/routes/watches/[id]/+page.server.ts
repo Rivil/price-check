@@ -1,6 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { liveAfterFailure, liveAfterSuccess } from '#lib/server/alerts/live.ts';
+import { captchaState, solveCaptcha } from '#lib/server/captcha/page-state.ts';
 import { checkNow, failureHistory, priceHistory } from '#lib/server/checks.ts';
 import { db } from '#lib/server/db/index.ts';
 import { checkUrl } from '#lib/server/shops/index.ts';
@@ -14,16 +15,19 @@ export const load: PageServerLoad = async ({ params }) => {
 	const watch = await getWatch(db, params.id);
 	if (!watch) error(404, 'No such watch');
 	const now = new Date();
-	const [history, failures] = await Promise.all([
+	const [history, failures, captcha] = await Promise.all([
 		priceHistory(db, watch.id),
-		failureHistory(db, watch.id)
+		failureHistory(db, watch.id),
+		captchaState(db)
 	]);
 	return {
-		watch: toWatchView(watch),
-		timeline: timeline(history, failures),
+		captchaWaiting: captcha.captchaWaiting,
+		watch: toWatchView(watch, captcha),
+		timeline: timeline(history, failures, captcha),
 		stats: priceStats(history),
 		// No chart until a check succeeds, however many have failed (c-8).
-		chart: history.length === 0 ? null : chartInput(history, failures, watch.targetPence, now),
+		chart:
+			history.length === 0 ? null : chartInput(history, failures, watch.targetPence, now, captcha),
 		now: now.getTime()
 	};
 };
@@ -38,7 +42,7 @@ export const actions: Actions = {
 		return { saved: true };
 	},
 
-	/** 'Check now': one live check through the shared client, refused within the cooldown. */
+	/** 'Check now': one live check through the shared client, refused within the cooldown or while a captcha waits. */
 	check: async ({ params }) => {
 		const outcome = await checkNow(db, params.id, {
 			check: (url) => checkUrl(url),
@@ -46,8 +50,17 @@ export const actions: Actions = {
 			afterFailure: liveAfterFailure(db)
 		});
 		if (outcome.kind === 'not_found') error(404, 'No such watch');
-		if (outcome.kind === 'cooldown') return fail(429, { checkMessage: outcome.message });
+		if (outcome.kind === 'cooldown')
+			return fail(429, { checkMessage: outcome.message, held: false });
+		if (outcome.kind === 'captcha') return fail(409, { checkMessage: outcome.message, held: true });
 		return { checked: outcome.result.ok };
+	},
+
+	/** 'Solve captcha': the page it opens is the server's own; nothing posted is read. */
+	solve: async () => {
+		const message = await solveCaptcha(db);
+		if (message !== null) return fail(503, { solveMessage: message });
+		return { asked: true };
 	},
 
 	delete: async ({ params }) => {

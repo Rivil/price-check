@@ -184,6 +184,16 @@ export async function seedWatches(userData: string, urls: string[]): Promise<voi
 	await insertWatches(userData, watches, { migrate: true });
 }
 
+/**
+ * A migrated DB in `userData` holding `watch`, blocked by a captcha met just now, and the
+ * wait for the user on its page, written by a child process. Launch it with the scheduler
+ * off, and start no check in it once the captcha is solved: a check's plain request
+ * would go to the live shop (r-01).
+ */
+export async function seedCaptchaWait(userData: string, watch: SeedWatch): Promise<void> {
+	await runSeedChild(['captcha', userData, JSON.stringify({ watch })]);
+}
+
 /** Sets lastCheckedAt on the given watches, from a child process. */
 export async function ageLastChecks(userData: string, ids: string[], at: Date): Promise<void> {
 	await runSeedChild(['age', userData, JSON.stringify({ ids, at: at.getTime() })]);
@@ -206,9 +216,11 @@ export async function seedV015(
 export type DbSnapshot = {
 	watches: Record<string, unknown>[];
 	channels: Record<string, unknown>[];
+	/** The captchas that wait for the user. */
+	waits: Record<string, unknown>[];
 };
 
-/** Every watch and alert channel in the userData DB, read by a child process. */
+/** Every watch, alert channel and waiting captcha in the userData DB, read by a child process. */
 export async function dbSnapshot(userData: string): Promise<DbSnapshot> {
 	return JSON.parse(await runSeedChild(['snapshot', userData])) as DbSnapshot;
 }

@@ -304,16 +304,22 @@ describe('test helpers', () => {
 	});
 });
 
-// 08-browser-fallback c-4, c-5: the fallback browser, its policy and its e2e seam live in
-// Electron main only. main.ts hands the server the fetcher through the browser bridge
+// 08-browser-fallback c-4, c-5 and 09-captcha-solving c-1, c-3: the fallback browser, its
+// policy and its e2e seam, the shop session, the solve window and the captcha matcher live
+// in Electron main only. main.ts hands the server the fetcher through the browser bridge
 // (#lib/server/browser-bridge.ts); nothing that ships outside src/desktop, the SvelteKit
 // app and the build scripts included, may reach the modules themselves, so the retry
 // exists only where main wires it, and nothing else can point the browser at an origin.
 // The e2e harnesses (e2e/) are test code and may name the seam's variable.
 const SCRIPTS = join(ROOT, 'scripts');
-const BROWSER_MODULES = ['browser-fetcher.ts', 'browser-policy.ts', 'browser-seam.ts'].map((name) =>
-	join(DESKTOP, name)
-);
+const BROWSER_MODULES = [
+	'browser-fetcher.ts',
+	'browser-policy.ts',
+	'browser-seam.ts',
+	'shop-session.ts',
+	'solve-window.ts',
+	'captcha/solve.ts'
+].map((name) => join(DESKTOP, name));
 
 /** Why `specifier` in `fromFile` reaches a fallback browser module, or null. */
 function browserModuleViolation(specifier: string, fromFile: string): string | null {
@@ -349,6 +355,11 @@ describe('fallback browser modules', () => {
 		expect(browserModuleViolation('../src/desktop/browser-seam.ts', fromScript)).toBe(
 			'imports src/desktop/browser-seam.ts'
 		);
+		for (const module of ['shop-session.ts', 'solve-window.ts', 'captcha/solve.ts']) {
+			expect(browserModuleViolation(`$lib/../desktop/${module}`, fromLib)).toBe(
+				`imports src/desktop/${module}`
+			);
+		}
 		expect(browserModuleViolation('#lib/server/browser-bridge.ts', fromLib)).toBeNull();
 		expect(browserModuleViolation('../src/desktop/browser-seam.spec.ts', fromScript)).toBeNull();
 		expect(browserModuleViolation('electron', fromLib)).toBeNull();

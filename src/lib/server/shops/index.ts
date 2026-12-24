@@ -40,6 +40,7 @@ export const defaultRegistry = createShopRegistry([amazonAdapter]);
 export function checkUrl(input: string, deps: Partial<CheckDeps> = {}): Promise<CheckResult> {
 	return defaultRegistry.check(input, {
 		client: deps.client ?? asShopClient(getSharedClient()),
-		browser: deps.browser ?? readBrowserBridge()
+		browser: deps.browser ?? readBrowserBridge(),
+		mode: deps.mode
 	});
 }

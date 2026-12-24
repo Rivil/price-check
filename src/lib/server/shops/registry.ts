@@ -14,10 +14,14 @@ import {
 export type Resolution =
 	{ kind: 'adapter'; adapter: ShopAdapter; url: URL } | { kind: 'unsupported' };
 
-/** What a URL names before any request: a product, something only a check can name, or nothing. */
+/**
+ * What a URL names before any request: a product, something only a check can name, or
+ * nothing. needs_check still names the shop, by the id of the adapter that claimed the
+ * URL; null only when claiming it threw.
+ */
 export type Identification =
 	| { kind: 'product'; shop: string; productId: string; canonicalUrl: string }
-	| { kind: 'needs_check' }
+	| { kind: 'needs_check'; shop: string | null }
 	| { kind: 'unsupported' };
 
 export type ShopRegistry = {
@@ -84,7 +88,7 @@ export function createShopRegistry(adapters: readonly ShopAdapter[]): ShopRegist
 			resolution = resolve(input);
 		} catch {
 			// A claims() that throws is reported by check(); identity just isn't known.
-			return { kind: 'needs_check' };
+			return { kind: 'needs_check', shop: null };
 		}
 		if (resolution.kind === 'unsupported') return { kind: 'unsupported' };
 		const { adapter, url } = resolution;
@@ -95,7 +99,7 @@ export function createShopRegistry(adapters: readonly ShopAdapter[]): ShopRegist
 			identity = null;
 		}
 		return identity === null
-			? { kind: 'needs_check' }
+			? { kind: 'needs_check', shop: adapter.id }
 			: { kind: 'product', shop: adapter.id, ...identity };
 	}
 

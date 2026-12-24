@@ -7,12 +7,14 @@ import {
 	type BrowserBridge,
 	type BrowserLoadOptions,
 	type BrowserPage,
-	type BrowserRefusal
+	type BrowserRefusal,
+	type CaptchaReading
 } from '../../browser-bridge.ts';
 import { createRateLimitedClient, MAX_PAGE_BYTES, type FetchLike } from '../http-client.ts';
 import { checkUrl, getSharedClient } from '../index.ts';
 import type { GuardOptions } from '../parse-guard.ts';
 import type {
+	CheckDeps,
 	CheckResult,
 	ShopClient,
 	ShopClientErrorKind,
@@ -24,6 +26,7 @@ import {
 	amazonAdapter,
 	BROWSER_LOAD_TIMEOUT_MS,
 	createAmazonAdapter,
+	MAX_CAPTCHA_IMAGES,
 	REQUEST_HEADERS
 } from './adapter.ts';
 import { BROWSER_FIRST_MS } from './browser-mode.ts';
@@ -205,7 +208,8 @@ describe('amazonAdapter', () => {
 				canonicalUrl: 'https://www.amazon.co.uk/dp/B0ABC12345'
 			});
 			expect(registry.identify('https://amzn.eu/d/abc1234')).toStrictEqual({
-				kind: 'needs_check'
+				kind: 'needs_check',
+				shop: 'amazon-uk'
 			});
 			expect(fresh.identify?.(new URL('https://amzn.to/3xYzAbc'))).toBeNull();
 
@@ -1041,11 +1045,11 @@ describe('browser fallback', () => {
 		imageUrl: recordedPlain.ok ? recordedPlain.imageUrl : null
 	};
 	const ROBOT_CHECK = 'Amazon served a robot-check (captcha) page';
-	const BLOCKED_IN_BROWSER = {
+	const HANDED_OVER = {
 		ok: false,
 		reason: 'blocked',
 		message: ROBOT_CHECK,
-		stage: 'browser'
+		stage: 'captcha'
 	};
 	const BLOCKED_AT_WALL = { ok: false, reason: 'blocked', message: ROBOT_CHECK, stage: 'wall' };
 
@@ -1285,13 +1289,13 @@ describe('browser fallback', () => {
 		const adapter = createAmazonAdapter(undefined, { now: () => time });
 		// The browser's own wall is pressed, and walls again: blocked, and the 24 h stand.
 		const first = rig(wallsAfterClick(), [browserPage(wallHtml), browserPage(wallHtml)]);
-		expect(await first.check(adapter)).toStrictEqual(BLOCKED_IN_BROWSER);
+		expect(await first.check(adapter)).toStrictEqual(HANDED_OVER);
 		expect(first.log).toEqual([...PLAIN_WALL, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
 
 		// A wall met inside the window, in the browser: it must not move the window's end.
 		time = BROWSER_FIRST_MS / 2;
 		const inside = rig({}, [browserPage(fixtures['synthetic-captcha'], 503)]);
-		expect(await inside.check(adapter)).toStrictEqual(BLOCKED_IN_BROWSER);
+		expect(await inside.check(adapter)).toStrictEqual(HANDED_OVER);
 		expect(inside.log).toEqual([`browser ${PLAIN_FETCH}`]);
 
 		time = BROWSER_FIRST_MS;
@@ -1577,13 +1581,13 @@ describe('browser fallback', () => {
 		}
 	});
 
-	it('a real captcha is never submitted', async () => {
+	it('no image reader: a real captcha is handed over, never submitted', async () => {
 		for (const status of [200, 503]) {
 			const runs = await bothWays(() => [browserPage(fixtures['synthetic-captcha'], status)]);
 			for (const { name, result, run, before } of runs) {
 				const label = `${name}, HTTP ${status}`;
-				expect(result, label).toStrictEqual(BLOCKED_IN_BROWSER);
-				// Nothing typed or submitted: no further load, and no plain request.
+				expect(result, label).toStrictEqual(HANDED_OVER);
+				// The bridge has no readCaptcha. Nothing typed or submitted: no further load, and no plain request.
 				expect(run.log, label).toEqual([...before, `browser ${PLAIN_FETCH}`]);
 				expect(run.load, label).toHaveBeenCalledOnce();
 			}
@@ -1603,7 +1607,7 @@ describe('browser fallback', () => {
 				wallPage()
 			])) {
 				const label = `${name}, ${wallName} after the press`;
-				expect(result, label).toStrictEqual(BLOCKED_IN_BROWSER);
+				expect(result, label).toStrictEqual(HANDED_OVER);
 				expect(run.log, label).toEqual([...before, `browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
 			}
 			// The press lands elsewhere and the reload walls.
@@ -1613,7 +1617,7 @@ describe('browser fallback', () => {
 				wallPage()
 			])) {
 				const label = `${name}, ${wallName} at the reload`;
-				expect(result, label).toStrictEqual(BLOCKED_IN_BROWSER);
+				expect(result, label).toStrictEqual(HANDED_OVER);
 				expect(run.log, label).toEqual([
 					...before,
 					`browser ${PLAIN_FETCH}`,
@@ -1741,5 +1745,414 @@ describe('browser fallback', () => {
 			await adapter.check(new URL(SHORT), { client: client.client, browser: bridge })
 		).toStrictEqual(RECORDED_SUCCESS);
 		expect(log).toEqual([`plain ${SHORT}`, `browser ${PLAIN_FETCH}`]);
+	});
+
+	describe('captcha', () => {
+		const captchaHtml = fixtures['synthetic-captcha'];
+		const IMAGE = 'https://images-na.ssl-images-amazon.com/captcha/synthetic/Captcha_synthetic.jpg';
+		const VALIDATE = 'https://www.amazon.co.uk/errors/validateCaptcha';
+		/** Where the synthetic captcha's form goes with this answer typed in. */
+		const answerUrl = (answer: string) =>
+			`${VALIDATE}?amzn=SyntheticToken000&amzn-r=%2Fdp%2F${PLAIN_ASIN}&field-keywords=${answer}`;
+		const captcha = () => browserPage(captchaHtml);
+		const product = () => browserPage(fixtures['recorded-plain']);
+		const FIRST_TRY: CaptchaReading = { answer: 'ABCDEF' };
+		const SECOND_TRY: CaptchaReading = { answer: 'GHJKLM' };
+		const UNREADABLE: CaptchaReading = { unreadable: true };
+
+		type Pages = (BrowserPage | Error)[] | ((load: number) => BrowserPage);
+		type Readings = (CaptchaReading | Error)[] | (() => CaptchaReading);
+
+		/** A bridge that can read captcha images; each read is logged as 'image <url>'. */
+		function captchaBrowser(pages: Pages, readings: Readings, log: string[]) {
+			let loads = 0;
+			const load = vi.fn(async (url: string, options: BrowserLoadOptions): Promise<BrowserPage> => {
+				void options;
+				log.push(`browser ${url}`);
+				const page = typeof pages === 'function' ? pages(++loads) : pages.shift();
+				if (page === undefined) throw new Error(`unexpected browser load of ${url}`);
+				if (page instanceof Error) throw page;
+				return page;
+			});
+			const readCaptcha = vi.fn(
+				async (url: string, options: BrowserLoadOptions): Promise<CaptchaReading> => {
+					void options;
+					log.push(`image ${url}`);
+					const reading = typeof readings === 'function' ? readings() : readings.shift();
+					if (reading === undefined) throw new Error(`unexpected image read of ${url}`);
+					if (reading instanceof Error) throw reading;
+					return reading;
+				}
+			);
+			return { bridge: { load, readCaptcha } satisfies BrowserBridge, load, readCaptcha };
+		}
+
+		/**
+		 * One check in the browser. A normal one starts browser-first; the 24-hour try uses
+		 * a fresh adapter, which would otherwise start with a plain request.
+		 */
+		async function run(pages: Pages, readings: Readings = [], mode?: CheckDeps['mode']) {
+			const adapter = mode === 'probe' ? createAmazonAdapter() : (await armed()).adapter;
+			const log: string[] = [];
+			const { client, request, slot } = slotClient({}, log);
+			const browser = captchaBrowser(pages, readings, log);
+			const result: CheckResult = await adapter.check(new URL(PLAIN_URL), {
+				client,
+				browser: browser.bridge,
+				mode
+			});
+			const submits = log.filter((line) => line.includes('/errors/validateCaptcha'));
+			return { ...browser, result, log, submits, request, slot };
+		}
+
+		it('solved', async () => {
+			// The answer leads to the product page itself.
+			const direct = await run([captcha(), product()], [FIRST_TRY]);
+			expect(direct.result).toStrictEqual({ ...RECORDED_SUCCESS, captcha: 'solved' });
+			expect(direct.log).toEqual([
+				`browser ${PLAIN_FETCH}`,
+				`image ${IMAGE}`,
+				`browser ${answerUrl('ABCDEF')}`
+			]);
+			const signal = expect.any(AbortSignal);
+			expect(direct.readCaptcha.mock.calls).toEqual([[IMAGE, { referer: PLAIN_FETCH, signal }]]);
+			expect(direct.load.mock.calls[1]).toEqual([
+				answerUrl('ABCDEF'),
+				{ referer: PLAIN_FETCH, signal }
+			]);
+			// Each is its own turn in the client's queue, under the same time limit.
+			expect(direct.slot.mock.calls.map(([url, , options]) => [url, options])).toEqual(
+				[PLAIN_FETCH, IMAGE, answerUrl('ABCDEF')].map((url) => [
+					url,
+					{ timeoutMs: BROWSER_LOAD_TIMEOUT_MS }
+				])
+			);
+
+			// It leads elsewhere: the product page is loaded once more.
+			const viaHome = await run([captcha(), pressedHome(), product()], [FIRST_TRY]);
+			expect(viaHome.result).toStrictEqual({ ...RECORDED_SUCCESS, captcha: 'solved' });
+			expect(viaHome.submits).toHaveLength(1);
+			expect(viaHome.log.at(-1)).toBe(`browser ${PLAIN_FETCH}`);
+
+			// The first answer is wrong, the second right.
+			const second = await run([captcha(), captcha(), product()], [FIRST_TRY, SECOND_TRY]);
+			expect(second.result).toStrictEqual({ ...RECORDED_SUCCESS, captcha: 'solved' });
+			expect(second.submits).toEqual(
+				['ABCDEF', 'GHJKLM'].map((answer) => `browser ${answerUrl(answer)}`)
+			);
+		});
+
+		it('solved, then a product that cannot be bought', async () => {
+			const expected = classifyProductPage(fixtures['synthetic-unavailable']);
+			expect(expected).toMatchObject({ ok: false, reason: 'unavailable' });
+			const { result } = await run(
+				[captcha(), browserPage(fixtures['synthetic-unavailable'])],
+				[FIRST_TRY]
+			);
+			expect(result).toStrictEqual({ ...expected, captcha: 'solved' });
+		});
+
+		it('an answer that ends on an error page does not count as solved', async () => {
+			const { result } = await run(
+				[captcha(), browserPage('Service Unavailable', 503)],
+				[FIRST_TRY]
+			);
+			expect(result).toStrictEqual({
+				ok: false,
+				reason: 'fetch_failed',
+				message: 'product page returned HTTP 503',
+				stage: 'request'
+			});
+		});
+
+		it('two tries', async () => {
+			expect(MAX_CAPTCHA_IMAGES).toBe(2);
+			for (const [name, readings, submits] of [
+				['wrong, wrong', [FIRST_TRY, SECOND_TRY], ['ABCDEF', 'GHJKLM']],
+				['unreadable, wrong', [UNREADABLE, SECOND_TRY], ['GHJKLM']],
+				['wrong, unreadable', [FIRST_TRY, UNREADABLE], ['ABCDEF']],
+				['unreadable, unreadable', [UNREADABLE, UNREADABLE], []]
+			] as [string, CaptchaReading[], string[]][]) {
+				// Amazon never stops asking, and a third image would be read as well.
+				const check = await run(captcha, [...readings, FIRST_TRY]);
+				expect(check.result, name).toStrictEqual(HANDED_OVER);
+				expect(check.readCaptcha, name).toHaveBeenCalledTimes(2);
+				expect(check.submits, name).toEqual(
+					submits.map((answer) => `browser ${answerUrl(answer)}`)
+				);
+			}
+		});
+
+		it('nothing is submitted for an unreadable image', async () => {
+			const { result, log } = await run([captcha(), product()], [UNREADABLE]);
+			// The product page came back without a captcha: read as usual, and not solved.
+			expect(result).toStrictEqual(RECORDED_SUCCESS);
+			expect(log).toEqual([`browser ${PLAIN_FETCH}`, `image ${IMAGE}`, `browser ${PLAIN_FETCH}`]);
+		});
+
+		it('never submits another form', async () => {
+			const SIGN_IN = 'https://www.amazon.co.uk/ap/signin';
+			for (const [fixture, url, expected] of [
+				[
+					'synthetic-sign-in',
+					SIGN_IN,
+					{
+						ok: false,
+						reason: 'fetch_failed',
+						message: 'product page redirected to a different page',
+						stage: 'landing'
+					}
+				],
+				['synthetic-puzzle', PLAIN_FETCH, HANDED_OVER],
+				['synthetic-captcha-changed', PLAIN_FETCH, HANDED_OVER]
+			] as [string, string, object][]) {
+				const { result, log } = await run(
+					() => browserPage(fixtures[fixture], 200, url),
+					() => FIRST_TRY
+				);
+				expect(result, fixture).toStrictEqual(expected);
+				expect(log, fixture).toEqual([`browser ${PLAIN_FETCH}`]);
+			}
+		});
+
+		it('no wall loop', async () => {
+			const button = () => browserPage(wallHtml);
+			const cycles: [string, (() => BrowserPage)[], CaptchaReading, number][] = [
+				['captcha first', [captcha, button], FIRST_TRY, 4],
+				['button first', [button, captcha], FIRST_TRY, 3],
+				['unreadable', [captcha, button], UNREADABLE, 3],
+				// The longest: every submit lands elsewhere, so each is followed by a reload.
+				['by way of home', [captcha, pressedHome, button, pressedHome], FIRST_TRY, 7]
+			];
+			for (const [name, cycle, reading, loads] of cycles) {
+				const { result, load } = await run(
+					(n) => {
+						// Fails here, rather than hanging, if the loop has no end.
+						if (n > 20) throw new Error('the walls never ended');
+						return cycle[(n - 1) % cycle.length]();
+					},
+					() => reading
+				);
+				expect(result, name).toStrictEqual(HANDED_OVER);
+				expect(load, name).toHaveBeenCalledTimes(loads);
+			}
+		});
+
+		it('image read ended', async () => {
+			const usedTries: [string, CaptchaReading | Error][] = [
+				...(['off_site', 'too_large', 'crashed'] as const).map(
+					(refused): [string, CaptchaReading] => [refused, { refused }]
+				),
+				['timed out', clientError('timeout')],
+				['rejected', new Error('read exploded')]
+			];
+			for (const [name, reading] of usedTries) {
+				// One used try: the next image is still read, and nothing was submitted for this one.
+				const once = await run([captcha(), captcha(), product()], [reading, SECOND_TRY]);
+				expect(once.result, name).toStrictEqual({ ...RECORDED_SUCCESS, captcha: 'solved' });
+				expect(once.submits, name).toEqual([`browser ${answerUrl('GHJKLM')}`]);
+
+				const twice = await run(captcha, () => {
+					if (reading instanceof Error) throw reading;
+					return reading;
+				});
+				expect(twice.result, name).toStrictEqual(HANDED_OVER);
+				expect(twice.readCaptcha, name).toHaveBeenCalledTimes(2);
+			}
+
+			// The app is quitting: a failed check, not a captcha for the user.
+			for (const before of [[], [UNREADABLE]] as CaptchaReading[][]) {
+				const { result, load } = await run(captcha, [...before, { refused: 'stopped' }]);
+				expect(result).toStrictEqual({
+					ok: false,
+					reason: 'fetch_failed',
+					message: 'browser was stopped before the page loaded',
+					stage: 'browser'
+				});
+				expect(load).toHaveBeenCalledTimes(before.length + 1);
+			}
+		});
+
+		it('sent nowhere else', async () => {
+			const log: string[] = [];
+			const { client, slot } = slotClient(wallsAfterClick(), log);
+			const { bridge } = captchaBrowser(
+				[browserPage(wallHtml), captcha(), captcha(), pressedHome(), product()],
+				[UNREADABLE, FIRST_TRY],
+				log
+			);
+			expect(
+				await createAmazonAdapter().check(new URL(PLAIN_URL), { client, browser: bridge })
+			).toStrictEqual({ ...RECORDED_SUCCESS, captcha: 'solved' });
+
+			const hosts = (kind: string) =>
+				new Set(
+					log
+						.filter((line) => line.startsWith(`${kind} `))
+						.map((line) => new URL(line.slice(kind.length + 1)).host)
+				);
+			const amazon = new Set(['www.amazon.co.uk']);
+			expect(hosts('plain')).toEqual(amazon);
+			expect(hosts('browser')).toEqual(amazon);
+			expect(hosts('image')).toEqual(new Set([new URL(IMAGE).host]));
+			expect(new Set(slot.mock.calls.map(([url]) => new URL(url).host))).toEqual(
+				new Set(['www.amazon.co.uk', new URL(IMAGE).host])
+			);
+		});
+
+		it('keeps the answer to itself', async () => {
+			const leak = () => new Error(`failed: ${answerUrl('ABCDEF')}`);
+			const SHORT = 'https://amzn.eu/d/abc';
+			// A page whose html cannot be read throws where no load failure is caught.
+			const unreadablePage = (): BrowserPage => ({
+				url: PLAIN_FETCH,
+				status: 200,
+				get html(): string {
+					throw leak();
+				}
+			});
+			for (const [name, reply, message, stage] of [
+				['a rejected load', leak, 'browser page load failed', 'browser'],
+				['a throw', unreadablePage, 'check failed in the browser', 'adapter']
+			] as [string, () => BrowserPage | Error, string, string][]) {
+				for (const [url, product] of [
+					[PLAIN_URL, {}],
+					[SHORT, { product: { shop: 'amazon-uk', productId: PLAIN_ASIN } }]
+				] as [string, object][]) {
+					const { client } = slotClient({
+						[SHORT]: { status: 301, location: PLAIN_URL },
+						...wallsAfterClick()
+					});
+					const { bridge, load } = captchaBrowser([captcha(), reply()], [FIRST_TRY], []);
+					const result = await createAmazonAdapter().check(new URL(url), {
+						client,
+						browser: bridge
+					});
+					expect(load, name).toHaveBeenCalledTimes(2);
+					expect(JSON.stringify(result), name).not.toMatch(/ABCDEF|validateCaptcha/);
+					expect(result, name).toStrictEqual({
+						ok: false,
+						reason: 'fetch_failed',
+						message,
+						stage,
+						...product
+					});
+				}
+			}
+		});
+
+		it('the 24-hour try only looks', async () => {
+			const met = await run(captcha, () => FIRST_TRY, 'probe');
+			expect(met.result).toStrictEqual(HANDED_OVER);
+			expect(met.log).toEqual([`browser ${PLAIN_FETCH}`]);
+
+			// Pressing the button may lead to a captcha: still no image, still no answer.
+			const pressed = await run(
+				(n) => (n === 1 ? browserPage(wallHtml) : captcha()),
+				() => FIRST_TRY,
+				'probe'
+			);
+			expect(pressed.result).toStrictEqual(HANDED_OVER);
+			expect(pressed.log).toEqual([`browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
+
+			// Through checkUrl, which passes the mode on.
+			const log: string[] = [];
+			const { client } = slotClient({ [PLAIN_FETCH]: plainPage() }, log);
+			const { bridge } = captchaBrowser([product()], [], log);
+			expect(await checkUrl(PLAIN_URL, { client, browser: bridge, mode: 'probe' })).toStrictEqual({
+				...RECORDED_SUCCESS,
+				captcha: 'gone'
+			});
+			expect(log).toEqual([`browser ${PLAIN_FETCH}`]);
+		});
+
+		it('the 24-hour try only looks: without a browser or a product link it asks for nothing', async () => {
+			const cases: [string, string, boolean][] = [
+				['no bridge', PLAIN_URL, false],
+				['a short link', 'https://amzn.eu/d/abc', true]
+			];
+			for (const [name, url, withBridge] of cases) {
+				const log: string[] = [];
+				const { client } = slotClient({}, log);
+				const { bridge } = captchaBrowser([], [], log);
+				const result = await createAmazonAdapter().check(new URL(url), {
+					client,
+					browser: withBridge ? bridge : undefined,
+					mode: 'probe'
+				});
+				expect(result, name).toStrictEqual({
+					ok: false,
+					reason: 'fetch_failed',
+					message: 'the captcha try needs the browser and a product link',
+					stage: 'browser'
+				});
+				expect(log, name).toEqual([]);
+			}
+		});
+
+		it('the try reports what it saw', async () => {
+			const gone: [string, BrowserPage, object][] = [
+				['the product', product(), RECORDED_SUCCESS],
+				[
+					'another product',
+					browserPage(fixtures['recorded-plain'], 200, `${HOME}dp/B0OTHERASN`),
+					{
+						ok: false,
+						reason: 'fetch_failed',
+						message: 'product page redirected to a different page',
+						stage: 'landing'
+					}
+				],
+				[
+					'an unavailable product',
+					browserPage(fixtures['synthetic-unavailable']),
+					classifyProductPage(fixtures['synthetic-unavailable'])
+				],
+				[
+					'its own 404',
+					browserPage('Not Found', 404),
+					{
+						ok: false,
+						reason: 'not_found',
+						message: 'product not found (HTTP 404)',
+						stage: 'request'
+					}
+				]
+			];
+			for (const [name, page, expected] of gone) {
+				const { result } = await run([page], [], 'probe');
+				expect(result, name).toStrictEqual({ ...expected, captcha: 'gone' });
+			}
+
+			const proveNothing: [string, () => BrowserPage][] = [
+				['the button-only wall', () => browserPage(wallHtml)],
+				['a captcha', captcha],
+				['a puzzle', () => browserPage(fixtures['synthetic-puzzle'])],
+				['a changed captcha', () => browserPage(fixtures['synthetic-captcha-changed'])],
+				['a 503', () => browserPage('Service Unavailable', 503)],
+				['the home page', pressedHome]
+			];
+			for (const [name, page] of proveNothing) {
+				const { result } = await run(page, [], 'probe');
+				expect(result.ok, name).toBe(false);
+				expect(result, name).not.toHaveProperty('captcha');
+			}
+		});
+
+		it('the try presses the button', async () => {
+			for (const [name, after] of [
+				['straight to the product', []],
+				['by way of the home page', [pressedHome()]]
+			] as [string, BrowserPage[]][]) {
+				const { result, log } = await run(
+					[browserPage(wallHtml), ...after, product()],
+					[],
+					'probe'
+				);
+				expect(result, name).toStrictEqual({ ...RECORDED_SUCCESS, captcha: 'gone' });
+				expect(log.slice(0, 2), name).toEqual([`browser ${PLAIN_FETCH}`, `browser ${SUBMIT}`]);
+				expect(log, name).toHaveLength(2 + after.length);
+			}
+		});
 	});
 });

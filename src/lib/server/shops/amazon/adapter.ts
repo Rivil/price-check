@@ -7,7 +7,8 @@ import {
 	withBrowser,
 	type BrowserBridge,
 	type BrowserPage,
-	type BrowserRefusal
+	type BrowserRefusal,
+	type CaptchaReading
 } from '../../browser-bridge.ts';
 import { guardedParse, PageTooLarge, ParseTimeout, type GuardOptions } from '../parse-guard.ts';
 import { crashed } from '../registry.ts';
@@ -22,10 +23,10 @@ import {
 	type ShopResponse
 } from '../types.ts';
 import { createWallMemory, type WallMemory } from './browser-mode.ts';
-import { classifyParsedPage, isBotWallRoot } from './classify.ts';
+import { classifyParsedPage, isBotWallRoot, provesNoCaptcha } from './classify.ts';
 import { resolveShortLink } from './short-link.ts';
 import { canonicalAmazonUrl, normaliseAmazonUrl } from './url.ts';
-import { clickThroughFrom, createCookieJar, type CookieJar } from './wall.ts';
+import { clickThroughFrom, createCookieJar, robotCheck, type CookieJar } from './wall.ts';
 
 export const AMAZON_UK = 'amazon-uk';
 
@@ -39,6 +40,9 @@ export const REQUEST_HEADERS: Record<string, string> = {
 
 /** The longest one browser page load may take before the check fails (c-3). */
 export const BROWSER_LOAD_TIMEOUT_MS = 60_000;
+
+/** The most captcha images one check reads; then the user is asked (decision solve_tries). */
+export const MAX_CAPTCHA_IMAGES = 2;
 
 const ROBOT_CHECK = 'Amazon served a robot-check (captcha) page';
 
@@ -206,7 +210,7 @@ function browserLoadFailure(error: unknown): CheckFailure {
 /**
  * One page load in the browser, as a turn in the client's queue under its own time
  * limit, and its html parsed under the same cap and limit as a plain fetch's body.
- * `referer` is sent only on a wall's press.
+ * `referer` is sent only when a robot check's form is submitted.
  */
 async function loadInBrowser(
 	url: string,
@@ -254,16 +258,19 @@ type ProductDeps = {
 	jar: CookieJar;
 	guard: GuardOptions;
 	memory: WallMemory;
+	/** The 24-hour try: the browser only, and no captcha image is read. */
+	probe: boolean;
 };
 
 async function checkProduct(
 	asin: string,
 	canonicalUrl: string,
-	{ client, browser, jar, guard, memory }: ProductDeps
+	{ client, browser, jar, guard, memory, probe }: ProductDeps
 ): Promise<CheckResult> {
-	// While a recent plain wall stands, no plain product request is made at all.
-	if (browser !== null && memory.browserFirst()) {
-		return checkInBrowser(asin, canonicalUrl, browser, guard);
+	// While a recent plain wall stands, and in the 24-hour try, no plain product request
+	// is made at all.
+	if (browser !== null && (probe || memory.browserFirst())) {
+		return checkInBrowser(asin, canonicalUrl, browser, guard, probe);
 	}
 	// Only the product page URL: tracking params and slugs never reach Amazon.
 	const pageUrl = productPageUrl(asin);
@@ -290,44 +297,133 @@ async function checkProduct(
 		// Only this, a plain fetch's wall with a browser to retry in, starts the 24 h
 		// (decision browser_after_wall).
 		memory.markWalled();
-		return checkInBrowser(asin, canonicalUrl, browser, guard);
+		return checkInBrowser(asin, canonicalUrl, browser, guard, probe);
 	}
 	return readProduct(asin, canonicalUrl, page);
 }
 
 /**
- * The check's one browser phase. It holds the one browser throughout, product load,
- * press and reload alike, so two checks' loads never interleave. A button-only wall is
- * pressed once, as the plain fetch does: its form is a GET, so the press is a load of
- * the form's URL with the product page as referer, never a click in the page. A real
- * captcha, or a wall after the press, is blocked at 'browser'. No wall met here
- * restarts the 24 h.
+ * One captcha image read in main, as a turn in the client's queue: its six letters, null
+ * for a used try, or the failure of a check the quit stopped. A refused, failed or
+ * timed-out read is a used try like an unreadable image.
+ */
+async function readImage(
+	imageUrl: string,
+	pageUrl: string,
+	read: NonNullable<BrowserBridge['readCaptcha']>,
+	client: SlotClient
+): Promise<string | null | CheckFailure> {
+	let reading: CaptchaReading;
+	try {
+		reading = await client.slot(
+			imageUrl,
+			(signal) => read(imageUrl, { referer: pageUrl, signal }),
+			{
+				timeoutMs: BROWSER_LOAD_TIMEOUT_MS
+			}
+		);
+	} catch {
+		// The error may name the image, so nothing of it is kept (c-7).
+		return null;
+	}
+	if ('refused' in reading && reading.refused === 'stopped') return refusalFailure('stopped');
+	return 'answer' in reading ? reading.answer : null;
+}
+
+/** Where the browser phase ended: a page that is no robot check, or why there is none. */
+type Reached = { page: FetchedPage | CheckFailure; answered: boolean };
+
+/**
+ * Loads the product page and gets past the robot checks it meets. Only two forms are ever
+ * submitted (c-8), each a GET, so a submit is a load of the form's URL with the product
+ * page as referer, never a click or typing in the page:
+ *
+ * - the button-only wall, pressed once, as the plain fetch does;
+ * - the type-the-characters captcha, for at most MAX_CAPTCHA_IMAGES images, and never in
+ *   the 24-hour try. An unreadable image submits nothing; the product page is loaded
+ *   again for a new one.
+ *
+ * Anything else, and either of these once used up, is blocked at 'captcha', for the user.
+ * Each pass of the loop uses up the press or an image, so it always ends.
+ */
+async function reachProduct(
+	asin: string,
+	browser: Browser,
+	guard: GuardOptions,
+	probe: boolean
+): Promise<Reached> {
+	const { bridge, client } = browser;
+	const pageUrl = productPageUrl(asin);
+	const handOver = () => failure('blocked', ROBOT_CHECK, 'captcha');
+	let pressed = false;
+	let images = 0;
+	let answered = false;
+
+	let page = await loadInBrowser(pageUrl, browser, guard);
+	while (page.ok) {
+		const check = robotCheck(page.root);
+		if (check.kind === 'none') break;
+
+		let submitUrl: string | null;
+		if (check.kind === 'button' && !pressed) {
+			pressed = true;
+			submitUrl = check.url;
+		} else if (
+			check.kind === 'characters' &&
+			!probe &&
+			bridge.readCaptcha !== undefined &&
+			images < MAX_CAPTCHA_IMAGES
+		) {
+			images++;
+			const read = bridge.readCaptcha.bind(bridge);
+			const answer = await readImage(check.imageUrl, pageUrl, read, client);
+			if (answer !== null && typeof answer !== 'string') return { page: answer, answered };
+			// No image may be read after this one, so no new one is asked for.
+			if (answer === null && images === MAX_CAPTCHA_IMAGES) return { page: handOver(), answered };
+			submitUrl = answer === null ? null : check.answerUrl(answer);
+			answered ||= answer !== null;
+		} else {
+			return { page: handOver(), answered };
+		}
+
+		if (submitUrl !== null) {
+			page = await loadInBrowser(submitUrl, browser, guard, pageUrl);
+			if (!page.ok) break;
+			// A submit that lands on the product page is read as is, and one that lands on
+			// another robot check is looked at above; anywhere else, the product page is
+			// loaded once more.
+			if (landing(page.response.url, asin) === 'requested' || isBotWallRoot(page.root)) continue;
+		}
+		page = await loadInBrowser(pageUrl, browser, guard);
+	}
+	return { page, answered };
+}
+
+/**
+ * The check's one browser phase. It holds the one browser throughout, every load and
+ * image read alike, so two checks' loads never interleave. No wall met here restarts the
+ * 24 h. The result says what became of the captcha only when the page it was read from
+ * proves that none is asked for.
  */
 function checkInBrowser(
 	asin: string,
 	canonicalUrl: string,
 	browser: Browser,
-	guard: GuardOptions
+	guard: GuardOptions,
+	probe: boolean
 ): Promise<CheckResult> {
 	return withBrowser(async () => {
-		const pageUrl = productPageUrl(asin);
-		let page = await loadInBrowser(pageUrl, browser, guard);
-		if (!page.ok) return page;
-		if (!isBotWallRoot(page.root)) return readProduct(asin, canonicalUrl, page);
-
-		const pressUrl = clickThroughFrom(page.root);
-		if (pressUrl === null) return failure('blocked', ROBOT_CHECK, 'browser');
-		page = await loadInBrowser(pressUrl, browser, guard, pageUrl);
-		if (!page.ok) return page;
-		if (isBotWallRoot(page.root)) return failure('blocked', ROBOT_CHECK, 'browser');
-		// A press that lands on the product page is read as is; anywhere else, the
-		// product page is loaded once more.
-		if (landing(page.response.url, asin) !== 'requested') {
-			page = await loadInBrowser(pageUrl, browser, guard);
+		try {
+			const { page, answered } = await reachProduct(asin, browser, guard, probe);
 			if (!page.ok) return page;
-			if (isBotWallRoot(page.root)) return failure('blocked', ROBOT_CHECK, 'browser');
+			const result = readProduct(asin, canonicalUrl, page);
+			if (!(probe || answered) || !provesNoCaptcha(page.response, page.root, asin)) return result;
+			return { ...result, captcha: probe ? 'gone' : 'solved' };
+		} catch {
+			// Never the error's own text, which crashed() would copy: it may hold a submit URL,
+			// and with it the answer (c-7).
+			return failure('fetch_failed', 'check failed in the browser', 'adapter');
 		}
-		return readProduct(asin, canonicalUrl, page);
 	});
 }
 
@@ -396,7 +492,17 @@ export function createAmazonAdapter(
 			const target = normaliseAmazonUrl(url.href);
 			if (target.kind === 'unsupported') return failure('unsupported', 'unsupported URL', 'url');
 			const { client } = deps;
-			const product: ProductDeps = { client, browser: usableBrowser(deps), jar, guard, memory };
+			const browser = usableBrowser(deps);
+			const probe = deps.mode === 'probe';
+			// The 24-hour try makes no plain request, so it needs the browser and a product link.
+			if (probe && (browser === null || target.kind !== 'product')) {
+				return failure(
+					'fetch_failed',
+					'the captcha try needs the browser and a product link',
+					'browser'
+				);
+			}
+			const product: ProductDeps = { client, browser, jar, guard, memory, probe };
 			if (target.kind === 'product') {
 				return checkProduct(target.asin, target.canonicalUrl, product);
 			}

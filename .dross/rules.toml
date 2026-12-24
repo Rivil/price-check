@@ -24,6 +24,6 @@
 
 [[rule]]
   id = "r-05"
-  text = "In /dross-verify, a seeded 'did not measure' FLAG on a file that is only test code (e2e/**, *.e2e.ts, src/**/testing/**) does not hold back a pass: keep the FLAG in verify.toml and the report, and leave it out of the verdict. The same FLAG on a production file still counts."
+  text = "In /dross-verify, a seeded 'did not measure' FLAG does not hold back a pass when (a) the file is only test code (e2e/**, *.e2e.ts, src/**/testing/**), or (b) it is a production file and the report shows, for that file, either that nothing the phase changed in it can be mutated (types, comments, re-exports, constant lists), or that breaks made by hand in the changed code were each caught by a named test. Keep the FLAG and its evidence in verify.toml and the report, and leave it out of the verdict. A production file without that evidence still counts."
   severity = "hard"
-  created = "2026-12-23"
+  created = "2026-12-24"

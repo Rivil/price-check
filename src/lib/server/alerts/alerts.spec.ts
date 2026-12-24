@@ -10,6 +10,8 @@ import {
 	type MockInstance
 } from 'vitest';
 import { eq } from 'drizzle-orm';
+import { publishBrowserBridge } from '../browser-bridge.ts';
+import { captchaWait } from '../db/captcha-wait.schema.ts';
 import { notifyChannel, priceDropDelivery, watch } from '../db/schema.ts';
 import { createTestDb, type TestDb } from '../testing/test-db.ts';
 import { setTarget } from '../watches.ts';
@@ -1011,6 +1013,73 @@ describe('alertAfterFailure', () => {
 			kind: 'check_failed',
 			watchId: 'w7',
 			click: 'https://www.amazon.co.uk/dp/B0SEVEN'
+		});
+	});
+
+	describe('a captcha', () => {
+		/** Runs as inside the desktop app, where the captcha notice tells the user. */
+		const inDesktopApp = () =>
+			publishBrowserBridge({ load: () => Promise.reject(new Error('no page is loaded here')) });
+		afterEach(() => {
+			Reflect.deleteProperty(globalThis, Symbol.for('price-check.browser'));
+		});
+
+		it('no second desktop notice', async () => {
+			inDesktopApp();
+			const desktop = fakeKind('desktop');
+			const resend = fakeKind('resend');
+			const smtp = fakeKind('smtp');
+			await saveNtfy(FAILURES);
+			for (const kind of ['desktop', 'resend', 'smtp']) await saveFake(kind, FAILURES);
+			await addWatch('w1');
+			await h.db.insert(captchaWait).values({
+				shop: 'amazon-uk',
+				pageUrl: 'https://www.amazon.co.uk/dp/w1',
+				startedAt: NOW
+			});
+
+			expect(await alertAfterFailure(h.db, 'w1', blocked, deps())).toEqual({
+				outcome: 'sent',
+				channels: { ntfy: 'sent', resend: 'sent', smtp: 'sent' }
+			});
+			for (const send of [ntfySend, resend, smtp])
+				expect(sentKinds(send)).toEqual(['check_failed']);
+			expect(desktop).not.toHaveBeenCalled();
+
+			// Any other failure is still the desktop's to tell.
+			const offline = failure('fetch_failed', 'no answer', 'request');
+			expect((await alertAfterFailure(h.db, 'w1', offline, deps())).channels).toEqual({
+				ntfy: 'sent',
+				desktop: 'sent',
+				resend: 'sent',
+				smtp: 'sent'
+			});
+		});
+
+		it('no row needed', async () => {
+			inDesktopApp();
+			const desktop = fakeKind('desktop');
+			await saveFake('desktop', FAILURES);
+			await addWatch('w1');
+
+			expect(await h.db.select().from(captchaWait)).toEqual([]);
+			expect(await alertAfterFailure(h.db, 'w1', blocked, deps())).toEqual({
+				outcome: 'no_channel',
+				channels: {}
+			});
+			expect(desktop).not.toHaveBeenCalled();
+		});
+
+		it('dev server unchanged', async () => {
+			const desktop = fakeKind('desktop');
+			await saveFake('desktop', FAILURES);
+			await addWatch('w1');
+
+			expect(await alertAfterFailure(h.db, 'w1', blocked, deps())).toEqual({
+				outcome: 'sent',
+				channels: { desktop: 'sent' }
+			});
+			expect(sentKinds(desktop)).toEqual(['check_failed']);
 		});
 	});
 

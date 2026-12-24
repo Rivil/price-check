@@ -3,7 +3,7 @@
 // the page reads the same whatever the viewer's timezone.
 import type { ChartInput } from './chart.ts';
 import { formatPence } from './money.ts';
-import { failureLabel, formatCheckedAt } from './watch-view.ts';
+import { failureLabel, formatCheckedAt, type CaptchaState } from './watch-view.ts';
 
 export type PriceCheck = { pricePence: number; checkedAt: Date };
 export type FailedCheck = { reason: string; message: string | null; checkedAt: Date };
@@ -20,14 +20,26 @@ export type PriceStats = {
 	change: string | null;
 };
 
-/** 'Blocked by Amazon — captcha page', or the label alone with no message. */
-function failureText({ reason, message }: FailedCheck) {
+/** What the history needs to know: a past captcha reads the same whether one waits now. */
+type HistoryView = Pick<CaptchaState, 'desktop'>;
+
+/**
+ * 'Blocked by Amazon — captcha page', or the label alone with no message. The desktop
+ * app keeps 'blocked' for a captcha that waits now (c-5), so there a past one says what
+ * happened instead.
+ */
+function failureText({ reason, message }: FailedCheck, view?: HistoryView) {
+	if (view?.desktop && reason === 'blocked') return 'Amazon asked for a captcha';
 	const label = failureLabel(reason);
 	return message ? `${label} — ${message}` : label;
 }
 
 /** Every check, newest first (decision failure_reasons). */
-export function timeline(points: PriceCheck[], failures: FailedCheck[]): TimelineRow[] {
+export function timeline(
+	points: PriceCheck[],
+	failures: FailedCheck[],
+	view?: HistoryView
+): TimelineRow[] {
 	const dated = [
 		...points.map((point) => {
 			const row: TimelineRow = {
@@ -41,7 +53,7 @@ export function timeline(points: PriceCheck[], failures: FailedCheck[]): Timelin
 			const row: TimelineRow = {
 				kind: 'failure',
 				checkedAt: formatCheckedAt(failure.checkedAt),
-				reason: failureText(failure)
+				reason: failureText(failure, view)
 			};
 			return { at: failure.checkedAt.getTime(), row };
 		})
@@ -79,7 +91,8 @@ export function chartInput(
 	points: PriceCheck[],
 	failures: FailedCheck[],
 	targetPence: number | null,
-	now: Date
+	now: Date,
+	view?: HistoryView
 ): ChartInput {
 	return {
 		points: points.map(({ pricePence, checkedAt }) => ({
@@ -89,7 +102,7 @@ export function chartInput(
 		})),
 		failures: failures.map((failure) => ({
 			at: failure.checkedAt.getTime(),
-			label: `Failed: ${failureText(failure)} · ${formatCheckedAt(failure.checkedAt)}`
+			label: `Failed: ${failureText(failure, view)} · ${formatCheckedAt(failure.checkedAt)}`
 		})),
 		targetPence,
 		now: now.getTime()

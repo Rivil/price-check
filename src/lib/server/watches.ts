@@ -1,12 +1,16 @@
 // The watchlist: add (one check, at add time), list, get, change the target,
 // delete. The watches belong to the install (decision data_scope), one per product.
+// In the desktop app the add's check goes through the captcha gate: while a captcha
+// waits for the user, a full link is saved unchecked and a short link is refused (c-6).
 // Shop access is injected (identify + check), so nothing here can reach the network
 // on its own (r-01).
 import { and, desc, eq } from 'drizzle-orm';
 import { parsePounds } from '../money.ts';
+import { captchaGate, isHeld } from './captcha/wait.ts';
 import type { Db } from './db/client.ts';
 import { checkFailure, pricePoint, priceDropDelivery, watch } from './db/schema.ts';
 import { reportCheckSettled, type SettledCheck } from './report-bridge.ts';
+import { canonicalAmazonUrl } from './shops/amazon/url.ts';
 import { unsupported, type Identification } from './shops/registry.ts';
 import type { CheckFailure, CheckResult, FailedProduct, FailureReason } from './shops/types.ts';
 
@@ -25,12 +29,18 @@ export type WatchDeps = {
 
 export type AddInput = { url: string; target: string };
 
+/** A watch saved while a captcha waited has no lastCheckedAt: nothing has checked it yet. */
 export type AddResult =
 	| { ok: true; watch: Watch }
 	| { ok: false; field: 'url' | 'target'; message: string; existingId?: string };
 
 export const ALREADY_WATCHED = 'This product is already on your watchlist';
 export const URL_REQUIRED = 'Paste an amazon.co.uk product link';
+export const FULL_LINK_WHILE_WAITING =
+	'Amazon is waiting for you to solve a captcha. Until then, paste the full product link: finding the product behind a short link needs a request to Amazon';
+
+/** Opened for a captcha met before a short link had named its product. */
+const SHOP_HOME = 'https://www.amazon.co.uk/';
 
 /**
  * Failures that mean the URL itself is wrong: only the user can fix them, so the
@@ -69,13 +79,66 @@ export async function addWatch(db: Db, input: AddInput, deps: WatchDeps): Promis
 		if (existing !== null) return already(existing);
 	}
 
-	const result = await deps.check(url);
+	let added!: AddResult;
+	const checkAndKeep = async () => {
+		const result = await deps.check(url);
+		added = await settleAdd(db, deps, identity, target.pence, result);
+		return result;
+	};
+	if (identity.shop === null) {
+		// Claiming the URL threw, and does so again in the check: no shop is ever asked.
+		await checkAndKeep();
+		return added;
+	}
+	const outcome = await captchaGate(db).run(
+		identity.shop,
+		(result) => pageToOpen(identity, result),
+		checkAndKeep,
+		deps.now
+	);
+	if (!isHeld(outcome)) return added;
+
+	// Naming a short link's product would take a request to the shop.
+	if (identity.kind !== 'product') {
+		return { ok: false, field: 'url', message: FULL_LINK_WHILE_WAITING };
+	}
+	// Never checked, so it is first in the pass that follows the captcha.
+	return insert(db, deps, {
+		shop: identity.shop,
+		productId: identity.productId,
+		canonicalUrl: identity.canonicalUrl,
+		targetPence: target.pence
+	});
+}
+
+type Claimed = Exclude<Identification, { kind: 'unsupported' }>;
+
+/**
+ * The page opened for the user when an add's check meets a captcha: the product's, or
+ * the shop's home page when a short link never led to one. Never the short link itself.
+ */
+function pageToOpen(identity: Claimed, result: CheckFailure): string {
+	if (identity.kind === 'product') return identity.canonicalUrl;
+	return result.product === undefined ? SHOP_HOME : canonicalAmazonUrl(result.product.productId);
+}
+
+/** Keeps or refuses the add by what its check found, and reports the check. */
+async function settleAdd(
+	db: Db,
+	deps: WatchDeps,
+	identity: Claimed,
+	targetPence: number | null,
+	result: CheckResult
+): Promise<AddResult> {
 	const checkedAt = (deps.now ?? (() => new Date()))();
 
 	if (result.ok) {
 		// A short link is only named by its check, so dedupe again here.
 		const existing = await findWatched(db, result.shop, result.productId);
-		if (existing !== null) return already(existing);
+		if (existing !== null) {
+			reportSolved(existing.id, result);
+			return already(existing);
+		}
 		const added = await insert(
 			db,
 			deps,
@@ -86,12 +149,13 @@ export async function addWatch(db: Db, input: AddInput, deps: WatchDeps): Promis
 				title: result.title,
 				imageUrl: result.imageUrl,
 				pricePence: result.pricePence,
-				targetPence: target.pence,
+				targetPence,
 				lastCheckedAt: checkedAt
 			},
-			result,
-			checkedAt
+			{ result, checkedAt }
 		);
+		const watchId = added.ok ? added.watch.id : added.existingId;
+		if (watchId !== undefined) reportSolved(watchId, result);
 		if (added.ok) await runAfterSuccess(deps.afterSuccess, added.watch.id);
 		return added;
 	}
@@ -111,19 +175,31 @@ export async function addWatch(db: Db, input: AddInput, deps: WatchDeps): Promis
 			shop: identity.shop,
 			productId: identity.productId,
 			canonicalUrl: identity.canonicalUrl,
-			targetPence: target.pence,
+			targetPence,
 			lastCheckedAt: checkedAt,
 			lastCheckReason: result.reason,
 			lastCheckMessage: result.message
 		},
-		result,
-		checkedAt
+		{ result, checkedAt }
 	);
 	// Reported under the new watch's id, so the scheduler failing the same way later
 	// is the same streak. The loser of a product race keeps no watch and its check
-	// is not reported: the winner's add reports that product.
-	if (kept.ok) reportCheckSettled(failedAdd(kept.watch.id, kept.watch, result));
+	// is not reported: the winner's add reports that product. Only a captcha solved on
+	// the way is the loser's own news, so then it is reported under the winner's watch.
+	if (kept.ok || result.captcha !== undefined) {
+		const watchId = kept.ok ? kept.watch.id : (kept.existingId ?? null);
+		reportCheckSettled(failedAdd(watchId, identity, result));
+	}
 	return kept;
+}
+
+/**
+ * A successful add is reported only when the app solved a captcha in it, under the
+ * watch that has the product, new or not.
+ */
+function reportSolved(watchId: string, result: CheckResult): void {
+	if (result.captcha === undefined) return;
+	reportCheckSettled({ ok: true, watchId, captcha: result.captcha });
 }
 
 /**
@@ -141,7 +217,8 @@ function failedAdd(
 		watchId,
 		...(named === undefined ? {} : { shop: named.shop, productId: named.productId }),
 		reason: result.reason,
-		stage: result.stage
+		stage: result.stage,
+		...(result.captcha === undefined ? {} : { captcha: result.captcha })
 	};
 }
 
@@ -210,16 +287,21 @@ function already(existing: Watch): AddResult {
 	return { ok: false, field: 'url', message: ALREADY_WATCHED, existingId: existing.id };
 }
 
+/** Stores the watch, with its first check's history row unless it was not checked. */
 async function insert(
 	db: Db,
 	deps: WatchDeps,
 	fields: Omit<typeof watch.$inferInsert, 'id'>,
-	result: CheckResult,
-	checkedAt: Date
+	checked?: { result: CheckResult; checkedAt: Date }
 ): Promise<AddResult> {
 	// The id is drawn only once an insert is certain: a duplicate never costs one.
 	const values = { ...fields, id: (deps.newId ?? (() => crypto.randomUUID()))() };
 	try {
+		if (checked === undefined) {
+			const [row] = await db.insert(watch).values(values).returning();
+			return { ok: true, watch: row };
+		}
+		const { result, checkedAt } = checked;
 		// The add's own check is the watch's first history entry (scheduled-checks c-5),
 		// a price or a failure: the two land together or not at all. A batch, not an
 		// interactive transaction: libsql runs a batch on its shared connection in one

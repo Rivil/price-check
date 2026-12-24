@@ -1,10 +1,14 @@
-// Classifies a fetched amazon.co.uk product page into a typed outcome. Pure: no
-// status codes, no requests. Imported by the adapter:check CLI, so it runs under
-// Node type stripping: no $app/* or $env/* imports, explicit .ts extensions,
-// erasable syntax only.
+// Classifies a fetched amazon.co.uk product page into a typed outcome, and says whether
+// a page proves that Amazon asks for no captcha. Pure: no requests. Imported by the
+// adapter:check CLI, so it runs under Node type stripping: no $app/* or $env/* imports,
+// explicit .ts extensions, erasable syntax only.
 import { parse, type HTMLElement } from 'node-html-parser';
 import { failure, type CheckFailure } from '../types.ts';
 import { extractBuyBoxPrice, extractImage, extractTitle } from './extract.ts';
+import { normaliseAmazonUrl } from './url.ts';
+import { isRobotCheck } from './wall.ts';
+
+export { BOT_WALL_TEXT } from './wall.ts';
 
 /** The page-level part of a successful check; the adapter adds shop, ASIN and URL. */
 export type PageSuccess = { ok: true; title: string; pricePence: number; imageUrl: string | null };
@@ -14,31 +18,12 @@ export type PageOutcome = PageSuccess | CheckFailure;
 export const VARIANT_MESSAGE =
 	'pick a size/colour on Amazon, then paste the URL of that exact variant';
 
-/**
- * Phrases of Amazon's robot-check wall. They mark a wall only on a page with no
- * #productTitle: a real product page can quote them in a review or a feature
- * bullet, and that text must not turn a priced page into 'blocked' (SEC-06).
- */
-export const BOT_WALL_TEXT = [
-	/make sure you(?:'|&#39;|’)re not a robot/i,
-	/enter the characters you see below/i,
-	/type the characters you see in this image/i,
-	/click the button below to continue shopping/i
-];
-
 const PRICE_RANGE =
 	'#corePrice_feature_div .a-price-range, #corePriceDisplay_desktop_feature_div .a-price-range, #apex_desktop .a-price-range';
 
-/**
- * Whether the parsed page is Amazon's captcha / robot-check wall. A validateCaptcha
- * form marks a wall on any page; the wall's phrases count only when the page is not
- * a product page (no #productTitle).
- */
+/** Whether the parsed page is a robot check of any kind: see isRobotCheck. */
 export function isBotWallRoot(page: HTMLElement): boolean {
-	if (page.querySelector('form[action*="validateCaptcha"]') !== null) return true;
-	if (page.querySelector('#productTitle') !== null) return false;
-	const text = page.text;
-	return BOT_WALL_TEXT.some((pattern) => pattern.test(text));
+	return isRobotCheck(page);
 }
 
 /** Whether the body is Amazon's captcha / robot-check wall, whatever the HTTP status. */
@@ -118,4 +103,20 @@ export function classifyParsedPage(page: HTMLElement): PageOutcome {
 		title === null ? 'no product title found' : 'no buy-box price found',
 		'parse'
 	);
+}
+
+/**
+ * Whether the page proves that Amazon no longer asks for a captcha: an amazon.co.uk
+ * product page, whichever product it is, or a 404 on the requested product's own URL.
+ * Any other page (the home page, an error, a sign-in) proves nothing.
+ */
+export function provesNoCaptcha(
+	{ url, status }: { url: string; status: number },
+	page: HTMLElement,
+	asin: string
+): boolean {
+	const target = normaliseAmazonUrl(url);
+	if (target.kind !== 'product' || isRobotCheck(page)) return false;
+	if (status === 404) return target.asin === asin;
+	return status >= 200 && status <= 299 && extractTitle(page) !== null;
 }

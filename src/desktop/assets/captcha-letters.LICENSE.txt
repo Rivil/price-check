@@ -1,0 +1,32 @@
+The captcha letter shapes in this app (src/desktop/captcha/letters.json) and the
+captcha sample images in its tests (src/desktop/captcha/samples) come from the
+amazoncaptcha project, repacked but otherwise unchanged:
+
+https://github.com/a-maliarov/amazoncaptcha
+commit a6ebc69a690b8b625648764c42c83f750ae0d975
+
+They are used under that project's licence, which follows.
+
+--------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2020 Anatolii Maliarov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

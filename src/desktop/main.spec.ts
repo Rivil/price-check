@@ -33,6 +33,12 @@
 // server's own origin, fails startup, and under the seam no load starts before the app's
 // origin is known. The fetcher and the policy are the real ones, over a fake partition.
 //
+// And the captcha parts' wiring (09-captcha-solving c-1, c-3, c-4): the bridge also reads
+// captcha images, with the real matcher, and opens the solve window; both windows share one
+// partition, neither is made at launch, and quitting stops both. Under the seam only, the
+// gate holds both calls too, and the solve window alone has www.amazon.co.uk mapped to the
+// test origin and back. The solve window is the real one.
+//
 // main.ts value-imports Electron and starts the app at module load, so Electron,
 // electron-updater, the tray and the server's loading are mocked: the import builds
 // nothing real. Every import goes through importMain, which keeps main's process-wide
@@ -51,7 +57,12 @@ import { removeTempDir } from '#lib/server/testing/temp-dir.ts';
 import { parseCaptureRecords } from '../../scripts/process-probe.ts';
 import { APP_ID } from './app-id.ts';
 import { REPORT_CONSENT_FILE_NAME, REPORT_LOG_FILE_NAME } from './app-paths.ts';
-import type { BrowserBridge, BrowserPage } from '#lib/server/browser-bridge.ts';
+import type {
+	BrowserBridge,
+	BrowserPage,
+	CaptchaReading,
+	SolveJudge
+} from '#lib/server/browser-bridge.ts';
 import type { BrowserFetcher, BrowserFetcherDeps } from './browser-fetcher.ts';
 import type { BrowserPolicyOptions } from './browser-policy.ts';
 import { BROWSER_TEST_ORIGIN_ENV, BROWSER_TEST_ORIGIN_REFUSED } from './browser-seam.ts';
@@ -83,6 +94,18 @@ type FakePartition = {
 	userAgent: string;
 	/** Every cookie set on this partition: the app's must never be one. */
 	cookies: unknown[];
+	/** Every URL session.fetch was asked for. */
+	fetched: string[];
+};
+
+/** One window constructed: its options, whether it was destroyed, what its page loaded. */
+type FakeWindowRecord = {
+	options: unknown;
+	destroyed: boolean;
+	/** Every URL webContents.loadURL was given. */
+	loads: string[];
+	/** The main frame lands on `url` and finishes loading, as after the user's submit. */
+	land(url: string): void;
 };
 
 /** Shared with the mock factories, which vitest hoists above everything else. */
@@ -144,8 +167,8 @@ const h = vi.hoisted(() => ({
 	fetchers: [] as BrowserFetcher[],
 	/** Every partition session.fromPartition made. */
 	partitions: [] as FakePartition[],
-	/** Every window constructed: its options, and whether it was destroyed. */
-	windows: [] as { options: unknown; destroyed: boolean }[]
+	/** Every window constructed. */
+	windows: [] as FakeWindowRecord[]
 }));
 
 const ORIGIN = 'http://127.0.0.1:43210';
@@ -162,17 +185,25 @@ vi.mock('electron', () => {
 	class FakeContents {
 		private readonly listeners = new Map<string, ContentsListener[]>();
 		private url = '';
-		constructor(private readonly owner: { destroyed: boolean }) {}
+		constructor(
+			private readonly owner: FakeWindowRecord,
+			readonly id: number
+		) {}
 		setWindowOpenHandler() {}
 		on(event: string, listener: ContentsListener) {
 			this.listeners.set(event, [...(this.listeners.get(event) ?? []), listener]);
 			return this;
 		}
 		setAudioMuted() {}
-		/** Lands on `url` with a 200, as a main-frame did-navigate reports it. */
 		async loadURL(url: string) {
+			this.owner.loads.push(url);
+			this.land(url);
+		}
+		/** Lands on `url` with a 200, as a main-frame did-navigate reports it, and finishes. */
+		land(url: string) {
 			this.url = url;
 			for (const listener of this.listeners.get('did-navigate') ?? []) listener({}, url, 200);
+			for (const listener of this.listeners.get('did-finish-load') ?? []) listener();
 		}
 		getURL() {
 			return this.url;
@@ -186,14 +217,19 @@ vi.mock('electron', () => {
 		}
 	}
 	class FakeWindow {
-		private readonly record: { options: unknown; destroyed: boolean };
+		private readonly record: FakeWindowRecord;
 		webContents: FakeContents;
 		constructor(options?: { webPreferences?: { partition?: string } }) {
 			const partition = options?.webPreferences?.partition;
 			h.log.push(partition === undefined ? 'BrowserWindow' : `BrowserWindow ${partition}`);
-			this.record = { options, destroyed: false };
+			this.record = {
+				options,
+				destroyed: false,
+				loads: [],
+				land: (url) => this.webContents.land(url)
+			};
 			h.windows.push(this.record);
-			this.webContents = new FakeContents(this.record);
+			this.webContents = new FakeContents(this.record, h.windows.length);
 		}
 		destroy() {
 			this.record.destroyed = true;
@@ -256,13 +292,27 @@ vi.mock('electron', () => {
 			}
 		},
 		Menu: { buildFromTemplate: () => ({}), setApplicationMenu() {} },
+		nativeImage: {
+			// Decodes everything to a blank captcha, which the real matcher cannot read.
+			createFromBuffer: () => ({
+				isEmpty: () => false,
+				getSize: () => ({ width: 200, height: 70 }),
+				toBitmap: () => Buffer.alloc(200 * 70 * 4, 0xff)
+			})
+		},
 		Notification: fake,
 		powerMonitor: fake,
 		safeStorage: fake,
 		session: {
 			fromPartition(name: string) {
 				h.log.push(`fromPartition ${name}`);
-				const partition: FakePartition = { name, requestListeners: [], userAgent: '', cookies: [] };
+				const partition: FakePartition = {
+					name,
+					requestListeners: [],
+					userAgent: '',
+					cookies: [],
+					fetched: []
+				};
 				h.partitions.push(partition);
 				return {
 					webRequest: {
@@ -276,6 +326,15 @@ vi.mock('electron', () => {
 					getUserAgent: () => FAKE_USER_AGENT,
 					setUserAgent(userAgent: string) {
 						partition.userAgent = userAgent;
+					},
+					/** Answers with the start of a PNG that declares a captcha's size. */
+					async fetch(url: string) {
+						partition.fetched.push(url);
+						const png = Buffer.alloc(33);
+						png.write('\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR', 'latin1');
+						png.writeUInt32BE(200, 16);
+						png.writeUInt32BE(70, 20);
+						return new Response(png);
 					},
 					cookies: {
 						set(details: unknown) {
@@ -375,7 +434,7 @@ vi.mock('./browser-fetcher.ts', async (importOriginal) => {
 			h.fetcherDeps.push(deps);
 			const fetcher = real.createBrowserFetcher(deps);
 			const recorded: BrowserFetcher = {
-				load: (url, options) => fetcher.load(url, options),
+				...fetcher,
 				shutdown() {
 					h.log.push('browser.shutdown');
 					fetcher.shutdown();
@@ -1682,27 +1741,51 @@ describe('main.ts wiring of the fallback browser', () => {
 		return browser.load(url, { signal: new AbortController().signal });
 	}
 
+	/** A captcha image the real policy grants under the seam. */
+	const IMAGE_URL = `${TEST_ORIGIN}/captcha/abc/Captcha_xyz.jpg`;
+
+	function readCaptcha(browser: BrowserBridge, url = IMAGE_URL): Promise<CaptchaReading> {
+		return browser.readCaptcha!(url, { signal: new AbortController().signal });
+	}
+
+	/** A judge that leaves every page alone, and the URL of each page it was asked about. */
+	function recordingJudge() {
+		const seen: string[] = [];
+		const judge: SolveJudge = async ({ url }) => {
+			seen.push(url);
+			return 'keep';
+		};
+		return { judge, seen };
+	}
+
 	const requestRecord = () => (globalThis as Record<symbol, unknown>)[BROWSER_REQUESTS_KEY];
 
 	it.each([
 		['a real launch', undefined],
 		['a launch under the seam', TEST_ORIGIN]
-	] as const)('no fallback window at launch: %s', async (_name, browserOrigin) => {
-		quiet();
-		const run = await launchMain({ browserOrigin });
-		expect(await run.outcome).toBe('started');
-		// One fetcher, built at load, and nothing of it made: the app's window is the only one.
-		builtFetcher();
-		expect(h.log).toEqual([...STARTED, `loadURL ${ORIGIN}`]);
-		expect(h.partitions).toEqual([]);
-		expect(h.windows).toHaveLength(1);
-	});
+	] as const)(
+		'made only when needed: no partition or shop window at launch, %s',
+		async (_name, browserOrigin) => {
+			quiet();
+			const run = await launchMain({ browserOrigin });
+			expect(await run.outcome).toBe('started');
+			// One fetcher, built at load, and nothing of it or of the solve window made: the
+			// app's window is the only one.
+			builtFetcher();
+			expect(serverBrowser().solveWindowOpenedAt!()).toBeNull();
+			expect(h.log).toEqual([...STARTED, `loadURL ${ORIGIN}`]);
+			expect(h.partitions).toEqual([]);
+			expect(h.windows).toHaveLength(1);
+		}
+	);
 
-	it('a real launch hands loadAdapterHandler the fetcher itself, on the Amazon hosts', async () => {
+	it("a real launch hands loadAdapterHandler the fetcher's own calls, on the Amazon hosts", async () => {
 		quiet();
 		const run = await launchMain();
 		expect(await run.outcome).toBe('started');
-		expect(serverBrowser()).toBe(builtFetcher());
+		expect(serverBrowser().load).toBe(builtFetcher().load);
+		expect(serverBrowser().readCaptcha).toBeDefined();
+		expect(serverBrowser().readCaptcha).toBe(builtFetcher().readCaptcha);
 		expect(h.policyOptions).toEqual([{}]);
 		const { policy, app } = h.fetcherDeps[0];
 		expect(policy.allowNavigation(AMAZON_PAGE, true)).toBe(true);
@@ -1813,6 +1896,119 @@ describe('main.ts wiring of the fallback browser', () => {
 		expect(await load(serverBrowser())).toEqual({ refused: 'stopped' });
 	});
 
+	it.each([
+		['a real launch', undefined, AMAZON_PAGE],
+		['a launch under the seam', TEST_ORIGIN, PAGE_URL]
+	] as const)(
+		'quit stops the browser and the solve window: %s',
+		async (_name, browserOrigin, opened) => {
+			quiet();
+			const run = await launchMain({ browserOrigin });
+			expect(await run.outcome).toBe('started');
+			const browser = serverBrowser();
+			const { judge } = recordingJudge();
+			expect(await browser.openSolveWindow!(AMAZON_PAGE, judge)).toBe(true);
+			expect(h.windows.slice(1).map((window) => window.loads)).toEqual([[opened]]);
+			expect(browser.solveWindowOpenedAt!()).toEqual(expect.any(Number));
+
+			quit();
+			await exited();
+			expect(h.windows[1].destroyed).toBe(true);
+			expect(browser.solveWindowOpenedAt!()).toBeNull();
+			expect(await browser.openSolveWindow!(AMAZON_PAGE, judge)).toBe(false);
+			expect(h.windows).toHaveLength(2);
+		}
+	);
+
+	it('the hidden browser and the solve window share one partition, made once', async () => {
+		quiet();
+		const run = await launchMain({ browserOrigin: TEST_ORIGIN });
+		expect(await run.outcome).toBe('started');
+		await serverBrowser().openSolveWindow!(AMAZON_PAGE, recordingJudge().judge);
+		await load(serverBrowser());
+		await readCaptcha(serverBrowser());
+		expect(h.log.slice(STARTED.length + 1)).toEqual([
+			'fromPartition persist:shop-browser',
+			'BrowserWindow persist:shop-browser',
+			'BrowserWindow persist:shop-browser'
+		]);
+		expect(h.partitions[0].requestListeners).toHaveLength(1);
+	});
+
+	it('the real matcher is wired, with nativeImage to decode for it', async () => {
+		quiet();
+		const run = await launchMain({ browserOrigin: TEST_ORIGIN });
+		expect(await run.outcome).toBe('started');
+		// Imported after main, so these are the modules this launch loaded.
+		const { solveCaptcha } = await import('./captcha/solve.ts');
+		const { nativeImage } = await import('electron');
+		const { captcha } = h.fetcherDeps[0];
+		expect(captcha?.solve).toBe(solveCaptcha);
+		expect(captcha?.nativeImage).toBe(nativeImage);
+		// The whole way through the bridge: fetched, decoded and, being blank, not read.
+		expect(await readCaptcha(serverBrowser())).toEqual({ unreadable: true });
+		expect(h.partitions[0].fetched).toEqual([IMAGE_URL]);
+	});
+
+	it('under the seam the solve window opens the test origin, and its judge sees Amazon', async () => {
+		quiet();
+		const run = await launchMain({ browserOrigin: TEST_ORIGIN });
+		expect(await run.outcome).toBe('started');
+		const { judge, seen } = recordingJudge();
+		expect(await serverBrowser().openSolveWindow!(`${AMAZON_PAGE}?psc=1#top`, judge)).toBe(true);
+		const window = h.windows[1];
+		expect(window.loads).toEqual([`${PAGE_URL}?psc=1#top`]);
+		await vi.waitFor(() => expect(seen).toEqual([`${AMAZON_PAGE}?psc=1#top`]));
+
+		window.land(`${TEST_ORIGIN}/errors/validateCaptcha?a=b`);
+		await vi.waitFor(() => expect(seen).toHaveLength(2));
+		expect(seen[1]).toBe('https://www.amazon.co.uk/errors/validateCaptcha?a=b');
+	});
+
+	it('under the seam only the solve window is mapped: a load or an image is not', async () => {
+		quiet();
+		const run = await launchMain({ browserOrigin: TEST_ORIGIN });
+		expect(await run.outcome).toBe('started');
+		const browser = serverBrowser();
+		expect(await load(browser, AMAZON_PAGE)).toEqual({ refused: 'off_site' });
+		const image = 'https://www.amazon.co.uk/captcha/abc/Captcha_xyz.jpg';
+		expect(await readCaptcha(browser, image)).toEqual({ refused: 'off_site' });
+		// Another host is not mapped either, so the policy refuses it.
+		const { judge } = recordingJudge();
+		for (const url of [
+			'https://evil.example/dp/B0TESTASIN',
+			'http://www.amazon.co.uk/dp/B0TESTASIN',
+			'not a url'
+		]) {
+			expect(await browser.openSolveWindow!(url, judge), url).toBe(false);
+		}
+		expect(h.windows).toHaveLength(1);
+		expect(h.partitions).toEqual([]);
+	});
+
+	it.each([
+		['without the test origin', false, undefined],
+		['in a packaged app', true, TEST_ORIGIN]
+	] as const)('no mapping in a real launch: %s', async (_name, packaged, browserOrigin) => {
+		quiet();
+		// Packaged, a finished startup starts the updater.
+		failingAutoUpdater(new Error('offline'));
+		const run = await launchMain({ packaged, browserOrigin });
+		expect(await run.outcome).toBe('started');
+		const browser = serverBrowser();
+		const { judge, seen } = recordingJudge();
+		expect(await browser.openSolveWindow!(PAGE_URL, judge)).toBe(false);
+		expect(h.windows).toHaveLength(1);
+
+		expect(await browser.openSolveWindow!(AMAZON_PAGE, judge)).toBe(true);
+		const window = h.windows[1];
+		expect(window.loads).toEqual([AMAZON_PAGE]);
+		// A page the policy would never let it reach: the judge is told where it really is.
+		window.land(PAGE_URL);
+		await vi.waitFor(() => expect(seen).toHaveLength(2));
+		expect(seen[1]).toBe(PAGE_URL);
+	});
+
 	it('a test origin the seam refuses fails startup before the server env is built', async () => {
 		h.messageDetails.length = 0;
 		const consoleError = quiet();
@@ -1876,6 +2072,44 @@ describe('main.ts wiring of the fallback browser', () => {
 		expect(await run.outcome).toBe('started');
 		await loaded;
 		expect(page).toEqual({ url: PAGE_URL, status: 200, html: FAKE_HTML });
+	});
+
+	it("under the seam no image is read and no solve window opens before the app's origin is known", async () => {
+		quiet();
+		const cookie = deferredCookie();
+		h.setCookie = () => cookie.settled;
+		cleanups.push(() => (h.setCookie = () => Promise.resolve()));
+		const run = await launchMain({ browserOrigin: TEST_ORIGIN });
+		await vi.waitFor(() => expect(h.log).toContain('cookies.set'));
+
+		const settled: unknown[] = [];
+		const browser = serverBrowser();
+		const calls = [
+			readCaptcha(browser),
+			browser.openSolveWindow!(AMAZON_PAGE, recordingJudge().judge)
+		].map((call) => call.then((result) => void settled.push(result)));
+		await sleep(20);
+		expect(settled).toEqual([]);
+		expect(h.partitions).toEqual([]);
+		expect(h.windows).toEqual([]);
+
+		cookie.release();
+		expect(await run.outcome).toBe('started');
+		await Promise.all(calls);
+		expect(settled).toHaveLength(2);
+		expect(settled).toEqual(expect.arrayContaining([{ unreadable: true }, true]));
+	});
+
+	it('a failed startup under the seam refuses an image and opens no solve window', async () => {
+		quiet();
+		const run = await launchMain({ browserOrigin: ORIGIN });
+		expect(await run.outcome).toBe('failed');
+		await exited();
+		const browser = serverBrowser();
+		expect(await readCaptcha(browser, `${ORIGIN}/captcha/a.jpg`)).toEqual({ refused: 'stopped' });
+		expect(await browser.openSolveWindow!(AMAZON_PAGE, recordingJudge().judge)).toBe(false);
+		expect(h.partitions).toEqual([]);
+		expect(h.windows).toEqual([]);
 	});
 
 	it('under the seam a load that aborts while held is refused, and never loads', async () => {

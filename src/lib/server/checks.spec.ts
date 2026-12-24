@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import ts from 'typescript';
 import {
+	CAPTCHA_MESSAGE,
 	CHECK_COOLDOWN_MS,
 	COOLDOWN_MESSAGE,
 	UNFINISHED_MESSAGE,
@@ -14,11 +15,15 @@ import {
 	priceHistory,
 	recordCheck,
 	settleUnfinishedChecks,
+	tryWaiting,
+	waitingShops,
 	type CheckDeps
 } from './checks.ts';
-import { checkFailure, pricePoint, watch } from './db/schema.ts';
+import { PROBE_INTERVAL_MS, captchaGate } from './captcha/wait.ts';
+import { createDb } from './db/client.ts';
+import { captchaWait, checkFailure, pricePoint, watch } from './db/schema.ts';
 import { publishReportBridge, type ReportBridge } from './report-bridge.ts';
-import type { BrowserBridge, BrowserPage } from './browser-bridge.ts';
+import { publishBrowserBridge, type BrowserBridge, type BrowserPage } from './browser-bridge.ts';
 import { amazonAdapter, createAmazonAdapter } from './shops/amazon/adapter.ts';
 import recordedPlain from './shops/amazon/fixtures/recorded-plain.html?raw';
 import recordedWall from './shops/amazon/fixtures/recorded-captcha-continue.html?raw';
@@ -96,6 +101,31 @@ const points = (watchId: string) =>
 	h.db.select().from(pricePoint).where(eq(pricePoint.watchId, watchId));
 const failures = (watchId: string) =>
 	h.db.select().from(checkFailure).where(eq(checkFailure.watchId, watchId));
+
+type Write = { table: 'watch' | 'price_point' | 'check_failure'; op: 'UPDATE' | 'INSERT' };
+
+/**
+ * Makes SQLite itself refuse one kind of write, optionally only for rows
+ * matching when, so one statement of a batch really fails part-way through.
+ */
+async function refuse({ table, op }: Write, when?: string) {
+	await h.db.$client.execute(
+		`CREATE TRIGGER refuse BEFORE ${op} ON ${table}${when === undefined ? '' : ` WHEN ${when}`}
+		BEGIN SELECT RAISE(ABORT, 'refused write'); END`
+	);
+}
+const allow = () => h.db.$client.execute('DROP TRIGGER refuse');
+
+/** The messages along a rejection's cause chain: drizzle wraps the driver's error. */
+async function rejection(promise: Promise<unknown>): Promise<string> {
+	const error = await promise.then(
+		() => null,
+		(e: unknown) => e
+	);
+	const messages: string[] = [];
+	for (let e: unknown = error; e instanceof Error; e = e.cause) messages.push(e.message);
+	return messages.join(' <- ');
+}
 
 beforeEach(async () => {
 	ids = 0;
@@ -647,6 +677,397 @@ describe('checkNow', () => {
 	});
 });
 
+describe('while a captcha waits', () => {
+	const BRIDGE_KEY = Symbol.for('price-check.browser');
+	const REPORTS_KEY = Symbol.for('price-check.reports');
+	const SHOP = 'amazon-uk';
+	const INTERVAL = 6 * HOUR;
+	const MINUTE = 60_000;
+	const captcha = () => failure('blocked', 'captcha', 'captcha');
+
+	beforeEach(() => {
+		publishBrowserBridge({ load: () => Promise.reject(new Error('no page is loaded here')) });
+	});
+	afterEach(() => {
+		Reflect.deleteProperty(globalThis, BRIDGE_KEY);
+		Reflect.deleteProperty(globalThis, REPORTS_KEY);
+	});
+
+	const waits = () => h.db.select().from(captchaWait);
+	/** A wait met by watch `id`, old enough for its first try unless said otherwise. */
+	const seedWait = (id: string, fields: Partial<typeof captchaWait.$inferInsert> = {}) =>
+		h.db.insert(captchaWait).values({
+			shop: SHOP,
+			pageUrl: dueOf(id).canonicalUrl,
+			startedAt: ago(PROBE_INTERVAL_MS),
+			...fields
+		});
+
+	it('held takes no claim', async () => {
+		await addWatchRow('old', { lastCheckedAt: ago(7 * HOUR) });
+		await addWatchRow('recent', { lastCheckedAt: ago(MINUTE) });
+		await addWatchRow('never');
+		await seedWait('old');
+		const before = await h.db.select().from(watch);
+		const check = vi.fn<CheckDeps['check']>(async () => ok());
+		const deps: CheckDeps = { check, now: () => NOW, newId };
+
+		// Within the cooldown too: the captcha is the answer, not the 15 minutes.
+		for (const id of ['old', 'recent', 'never']) {
+			expect(await checkNow(h.db, id, deps), id).toEqual({
+				kind: 'captcha',
+				message: CAPTCHA_MESSAGE
+			});
+		}
+		expect(CAPTCHA_MESSAGE).toMatch(/^Amazon is waiting for you to solve a captcha/);
+		expect(await checkDue(h.db, dueOf('old'), INTERVAL, deps)).toBeNull();
+		expect(await checkNow(h.db, 'missing', deps)).toEqual({ kind: 'not_found' });
+
+		expect(check).not.toHaveBeenCalled();
+		expect(await h.db.select().from(watch)).toEqual(before);
+	});
+
+	it('the check that meets a captcha starts the wait, on its own product page', async () => {
+		await addWatchRow('w1');
+		await addWatchRow('w2');
+		const check = vi.fn<CheckDeps['check']>(async () => captcha());
+		const deps: CheckDeps = { check, now: () => NOW, newId };
+
+		// The second is queued before the first has met the captcha.
+		expect(
+			await Promise.all([checkNow(h.db, 'w1', deps), checkNow(h.db, 'w2', deps)])
+		).toMatchObject([{ kind: 'checked' }, { kind: 'captcha' }]);
+
+		expect(check).toHaveBeenCalledOnce();
+		expect(await waits()).toEqual([
+			{
+				shop: SHOP,
+				pageUrl: dueOf('w1').canonicalUrl,
+				startedAt: NOW,
+				lastTryAt: null,
+				notifiedAt: null
+			}
+		]);
+		expect((await stored('w2')).lastCheckedAt).toBeNull();
+	});
+
+	it('a watch deleted while its Check now waits its turn is gone, not in cooldown', async () => {
+		await addWatchRow('w1');
+		await addWatchRow('w2');
+		let release!: (result: CheckResult) => void;
+		const check = vi.fn<CheckDeps['check']>(
+			() => new Promise<CheckResult>((resolve) => (release = resolve))
+		);
+		const deps: CheckDeps = { check, now: () => NOW, newId };
+		// Only watched: the real gate runs.
+		const queued = vi.spyOn(captchaGate(h.db), 'run');
+		const first = checkNow(h.db, 'w1', deps);
+		await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+		const second = checkNow(h.db, 'w2', deps);
+		// It has read its watch by now, so only the look after its turn can miss it.
+		await vi.waitFor(() => expect(queued).toHaveBeenCalledTimes(2));
+		await h.db.delete(watch).where(eq(watch.id, 'w2'));
+		release(ok());
+
+		expect(await second).toEqual({ kind: 'not_found' });
+		expect(await first).toMatchObject({ kind: 'checked' });
+		expect(check).toHaveBeenCalledOnce();
+	});
+
+	it.each<[string, (id: string, deps: CheckDeps) => Promise<unknown>, unknown]>([
+		[
+			'Check now',
+			(id, deps) => checkNow(h.db, id, deps),
+			{ kind: 'captcha', message: CAPTCHA_MESSAGE }
+		],
+		['a scheduled check', (id, deps) => checkDue(h.db, dueOf(id), INTERVAL, deps), null]
+	])(
+		'a captcha whose check cannot be recorded waits from the next check on: %s',
+		async (_, run, held) => {
+			for (const id of ['w1', 'w2', 'w3']) await addWatchRow(id);
+			const told = vi.fn();
+			captchaGate(h.db).onWait(told);
+			const check = vi.fn<CheckDeps['check']>(async () => captcha());
+			const afterFailure = vi.fn(async () => {});
+			const deps: CheckDeps = { check, now: () => NOW, newId, afterFailure };
+
+			await refuse({ table: 'check_failure', op: 'INSERT' });
+			expect(await rejection(run('w1', deps))).toMatch('refused write');
+			await allow();
+
+			// The wait lives in the same database, so none is started and nobody is told.
+			expect(check).toHaveBeenCalledOnce();
+			expect(await waits()).toEqual([]);
+			expect(told).not.toHaveBeenCalled();
+			expect(afterFailure).not.toHaveBeenCalled();
+			// Its claim stands, as after any check that throws.
+			expect(await stored('w1')).toMatchObject({
+				lastCheckedAt: NOW,
+				lastCheckReason: null,
+				checkStartedAt: NOW
+			});
+
+			// The gate is free: the next check asks once more, and holds the one behind it.
+			const [, third] = await Promise.all([run('w2', deps), run('w3', deps)]);
+			expect(third).toEqual(held);
+			expect(check.mock.calls).toEqual([[dueOf('w1').canonicalUrl], [dueOf('w2').canonicalUrl]]);
+			const wait = {
+				shop: SHOP,
+				pageUrl: dueOf('w2').canonicalUrl,
+				startedAt: NOW,
+				lastTryAt: null,
+				notifiedAt: null
+			};
+			expect(await waits()).toEqual([wait]);
+			expect(told.mock.calls).toEqual([[wait]]);
+			expect(afterFailure).toHaveBeenCalledOnce();
+		}
+	);
+
+	it('a queued check claims at its turn, not when it asked', async () => {
+		await addWatchRow('w1');
+		await addWatchRow('w2');
+		let clock = NOW;
+		const later = new Date(NOW.getTime() + 10 * MINUTE);
+		const check = vi.fn<CheckDeps['check']>(async () => {
+			clock = later;
+			return ok();
+		});
+		const deps: CheckDeps = { check, now: () => clock, newId };
+
+		// checkDue takes its turn as it is called; checkNow reads its watch first.
+		await Promise.all([checkDue(h.db, dueOf('w1'), INTERVAL, deps), checkNow(h.db, 'w2', deps)]);
+
+		expect(await points('w1')).toMatchObject([{ checkedAt: NOW }]);
+		expect(await points('w2')).toMatchObject([{ checkedAt: later }]);
+	});
+
+	it('straight away: a blocked watch is due whatever its age, once', async () => {
+		// As 0.2.3 left it: no wait was ever kept for it.
+		await addWatchRow('blocked', { lastCheckedAt: ago(MINUTE), lastCheckReason: 'blocked' });
+		await addWatchRow('failed', { lastCheckedAt: ago(MINUTE), lastCheckReason: 'fetch_failed' });
+		await addWatchRow('fine', { lastCheckedAt: ago(MINUTE) });
+
+		const due = await dueWatches(h.db, NOW, INTERVAL);
+		expect(due).toEqual([dueOf('blocked')]);
+
+		const deps: CheckDeps = { check: async () => ok(1500), now: () => NOW, newId };
+		expect(await checkDue(h.db, due[0], INTERVAL, deps)).toEqual(ok(1500));
+		expect(await dueWatches(h.db, NOW, INTERVAL)).toEqual([]);
+	});
+
+	it('one claim', async () => {
+		await addWatchRow('w1', { lastCheckedAt: ago(MINUTE), lastCheckReason: 'blocked' });
+		const check = vi.fn<CheckDeps['check']>(() => new Promise<CheckResult>(() => {}));
+		const deps: CheckDeps = { check, now: () => NOW, newId };
+		void checkDue(h.db, dueOf('w1'), INTERVAL, deps);
+		await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+
+		expect(await dueWatches(h.db, NOW, INTERVAL)).toEqual([]);
+		// Another client has a gate of its own, so only the claim itself can refuse here.
+		const other = createDb(h.url);
+		try {
+			expect(await checkDue(other, dueOf('w1'), INTERVAL, deps)).toBeNull();
+		} finally {
+			other.$client.close();
+		}
+		expect(check).toHaveBeenCalledOnce();
+	});
+
+	it('dev server keeps the interval', async () => {
+		Reflect.deleteProperty(globalThis, BRIDGE_KEY);
+		await addWatchRow('w1', { lastCheckedAt: ago(MINUTE), lastCheckReason: 'blocked' });
+		await seedWait('w1');
+		const check = vi.fn<CheckDeps['check']>(async () => ok());
+		const deps: CheckDeps = { check, now: () => NOW, newId };
+
+		expect(await dueWatches(h.db, NOW, INTERVAL)).toEqual([]);
+		expect(await checkDue(h.db, dueOf('w1'), INTERVAL, deps)).toBeNull();
+		// Nor does a row left behind hold or try anything there.
+		expect(await waitingShops(h.db)).toEqual([]);
+		expect(await tryWaiting(h.db, SHOP, deps)).toBe(false);
+		expect(check).not.toHaveBeenCalled();
+	});
+
+	it('waitingShops: each shop once, also one with no watch', async () => {
+		expect(await waitingShops(h.db)).toEqual([]);
+		await addWatchRow('w1');
+		await addWatchRow('w2');
+		await addWatchRow('w3', { shop: 'other-shop' });
+		await seedWait('w1');
+		await seedWait('w1', { shop: 'unwatched-shop' });
+		expect((await waitingShops(h.db)).sort()).toEqual([SHOP, 'unwatched-shop']);
+	});
+
+	it("the try goes to the wait's own watch, else to the oldest-checked one", async () => {
+		await addWatchRow('fresh', { lastCheckedAt: ago(MINUTE) });
+		await addWatchRow('older', { lastCheckedAt: ago(HOUR) });
+		await addWatchRow('elsewhere', { shop: 'other-shop', lastCheckedAt: ago(9 * HOUR) });
+		await seedWait('fresh');
+		const check = vi.fn<CheckDeps['check']>(async () => captcha());
+		const tryAt = (ms: number) =>
+			tryWaiting(h.db, SHOP, { check, now: () => new Date(NOW.getTime() + ms), newId });
+
+		await tryAt(0);
+		await h.db.delete(watch).where(eq(watch.id, 'fresh'));
+		await tryAt(PROBE_INTERVAL_MS);
+
+		expect(check.mock.calls).toEqual([
+			[dueOf('fresh').canonicalUrl, { mode: 'probe' }],
+			[dueOf('older').canonicalUrl, { mode: 'probe' }]
+		]);
+	});
+
+	it('with no wait left there is nothing to try', async () => {
+		// Solved between the scheduler's look and the try.
+		await addWatchRow('w1', { lastCheckedAt: ago(7 * HOUR) });
+		const check = vi.fn<CheckDeps['check']>(async () => ok(1500, { captcha: 'gone' }));
+		expect(await tryWaiting(h.db, SHOP, { check, now: () => NOW, newId })).toBe(false);
+		expect(check).not.toHaveBeenCalled();
+	});
+
+	it('with no watch to try, the day is not used up', async () => {
+		await seedWait('w1');
+		const check = vi.fn<CheckDeps['check']>(async () => captcha());
+		expect(await tryWaiting(h.db, SHOP, { check, now: () => NOW })).toBe(false);
+		expect(check).not.toHaveBeenCalled();
+		expect((await waits())[0].lastTryAt).toBeNull();
+	});
+
+	it.each<[string, CheckResult]>([
+		['offline', failure('fetch_failed', 'browser page load failed', 'browser')],
+		['a 503', failure('fetch_failed', 'product page returned HTTP 503', 'request')],
+		['a robot check', captcha()],
+		['the home page', failure('fetch_failed', 'redirected to a different page', 'landing')],
+		// Only the mark is proof, never a result that merely looks fine.
+		['an unmarked success', ok()]
+	])('an offline try proves nothing, and is a quiet try: %s', async (_, result) => {
+		await addWatchRow('w1', { lastCheckedAt: ago(HOUR), lastCheckReason: 'blocked' });
+		await seedWait('w1', { notifiedAt: ago(5 * HOUR) });
+		const [wait] = await waits();
+		const before = await stored('w1');
+		const checkSettled = vi.fn();
+		const reportError = vi.fn();
+		publishReportBridge({
+			status: () => ({ available: true, answer: 'yes' }),
+			setAnswer: async () => true,
+			reportError,
+			checkSettled,
+			diagnostics: () => '{}'
+		});
+		const alert = vi.fn(async () => {});
+
+		const cleared = await tryWaiting(h.db, SHOP, {
+			check: async () => result,
+			now: () => NOW,
+			newId,
+			afterSuccess: alert,
+			afterFailure: alert
+		});
+
+		expect(cleared).toBe(false);
+		// The try itself is stamped; the notified time and the rest stand.
+		expect(await waits()).toEqual([{ ...wait, lastTryAt: NOW }]);
+		expect(await stored('w1')).toEqual(before);
+		expect(await failures('w1')).toEqual([]);
+		expect(await points('w1')).toEqual([]);
+		expect(alert).not.toHaveBeenCalled();
+		expect(checkSettled).not.toHaveBeenCalled();
+		expect(reportError).not.toHaveBeenCalled();
+	});
+
+	it.each<[string, CheckResult]>([
+		['its own page', ok(1500, { captcha: 'gone' })],
+		['redirected', { ...failure('fetch_failed', 'a different page', 'landing'), captcha: 'gone' }],
+		['unavailable', { ...failure('unavailable', 'no offer', 'offer'), captcha: 'gone' }],
+		['not found', { ...failure('not_found', 'HTTP 404', 'request'), captcha: 'gone' }]
+	])('any product page is proof: %s', async (_, result) => {
+		await addWatchRow('w1', { lastCheckedAt: ago(HOUR), lastCheckReason: 'blocked' });
+		await seedWait('w1');
+		const afterSuccess = vi.fn(async () => {});
+		const afterFailure = vi.fn(async () => {});
+
+		const cleared = await tryWaiting(h.db, SHOP, {
+			check: async () => result,
+			now: () => NOW,
+			newId,
+			afterSuccess,
+			afterFailure
+		});
+
+		expect(cleared).toBe(true);
+		expect(await waits()).toEqual([]);
+		// Recorded and alerted as a normal check is.
+		expect(await stored('w1')).toMatchObject({
+			lastCheckedAt: NOW,
+			lastCheckReason: result.ok ? null : result.reason,
+			checkStartedAt: null
+		});
+		expect(await points('w1')).toHaveLength(result.ok ? 1 : 0);
+		expect(await failures('w1')).toHaveLength(result.ok ? 0 : 1);
+		expect(afterSuccess).toHaveBeenCalledTimes(result.ok ? 1 : 0);
+		expect(afterFailure).toHaveBeenCalledTimes(result.ok ? 0 : 1);
+	});
+
+	it('a try that cannot be recorded still ends the wait', async () => {
+		await addWatchRow('w1');
+		await recordCheck(h.db, 'w1', ok(), ago(HOUR), () => 'taken');
+		await seedWait('w1');
+		await expect(
+			tryWaiting(h.db, SHOP, {
+				check: async () => ok(1500, { captcha: 'gone' }),
+				now: () => NOW,
+				newId: () => 'taken'
+			})
+		).rejects.toThrow();
+		expect(await waits()).toEqual([]);
+	});
+
+	it('a crash does not repeat the try', async () => {
+		await addWatchRow('w1', { lastCheckedAt: ago(HOUR) });
+		await seedWait('w1');
+		const check = vi.fn<CheckDeps['check']>(() => new Promise<CheckResult>(() => {}));
+		void tryWaiting(h.db, SHOP, { check, now: () => NOW, newId });
+		await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+		expect((await waits())[0].lastTryAt).toEqual(NOW);
+
+		// The app dies here. The next launch has a client, and so a gate, of its own.
+		const relaunched = createDb(h.url);
+		try {
+			expect(await settleUnfinishedChecks(relaunched, newId)).toBe(0);
+			const again = (ms: number) =>
+				tryWaiting(relaunched, SHOP, {
+					check: async (...args) => {
+						void check(...args);
+						return captcha();
+					},
+					now: () => new Date(NOW.getTime() + ms)
+				});
+			expect(await again(PROBE_INTERVAL_MS - 1)).toBe(false);
+			expect(check).toHaveBeenCalledOnce();
+			await again(PROBE_INTERVAL_MS);
+			expect(check).toHaveBeenCalledTimes(2);
+		} finally {
+			relaunched.$client.close();
+		}
+	});
+
+	it('the wait cleared while a try runs is not opened again by it', async () => {
+		await addWatchRow('w1');
+		await seedWait('w1');
+		const cleared = await tryWaiting(h.db, SHOP, {
+			check: async () => {
+				await captchaGate(h.db).clearWait(SHOP);
+				return captcha();
+			},
+			now: () => NOW,
+			newId
+		});
+		expect(cleared).toBe(false);
+		expect(await waits()).toEqual([]);
+	});
+});
+
 describe('unfinished checks', () => {
 	const INTERVAL = 6 * HOUR;
 	/** A check that never settles, as a page that hangs the app does. */
@@ -921,37 +1342,12 @@ describe('unfinished checks', () => {
 });
 
 describe('all-or-nothing writes', () => {
-	type Write = { table: 'watch' | 'price_point' | 'check_failure'; op: 'UPDATE' | 'INSERT' };
-
-	/**
-	 * Makes SQLite itself refuse one kind of write, optionally only for rows
-	 * matching when, so one statement of a batch really fails part-way through.
-	 */
-	async function refuse({ table, op }: Write, when?: string) {
-		await h.db.$client.execute(
-			`CREATE TRIGGER refuse BEFORE ${op} ON ${table}${when === undefined ? '' : ` WHEN ${when}`}
-			BEGIN SELECT RAISE(ABORT, 'refused write'); END`
-		);
-	}
-	const allow = () => h.db.$client.execute('DROP TRIGGER refuse');
-
 	/** Every row the writes could touch, to compare before and after. */
 	const snapshot = async () => ({
 		watches: await h.db.select().from(watch),
 		points: await h.db.select().from(pricePoint),
 		failures: await h.db.select().from(checkFailure)
 	});
-
-	/** The messages along a rejection's cause chain: drizzle wraps the driver's error. */
-	async function rejection(promise: Promise<unknown>): Promise<string> {
-		const error = await promise.then(
-			() => null,
-			(e: unknown) => e
-		);
-		const messages: string[] = [];
-		for (let e: unknown = error; e instanceof Error; e = e.cause) messages.push(e.message);
-		return messages.join(' <- ');
-	}
 
 	it("a check's writes are all or nothing", async () => {
 		const startedAt = ago(60_000);
@@ -1175,6 +1571,39 @@ describe('reports', () => {
 			[{ ok: true, watchId: 'w2' }]
 		]);
 		expect(JSON.stringify(bridge.checkSettled.mock.calls)).not.toContain(MARKER);
+	});
+
+	it('what became of a captcha is passed on, and nothing else of it', async () => {
+		await addMarkedRow('w1');
+		await addMarkedRow('w2');
+		const bridge = publishFake();
+		const lost = failure('unavailable', `${MARKER} gone`, 'offer');
+
+		await checkNow(h.db, 'w1', {
+			check: async () => ok(1500, { captcha: 'solved' }),
+			now: () => NOW,
+			newId
+		});
+		await checkNow(h.db, 'w2', {
+			check: async () => ({ ...lost, captcha: 'solved' }),
+			now: () => NOW,
+			newId
+		});
+
+		expect(bridge.checkSettled.mock.calls).toStrictEqual([
+			[{ ok: true, watchId: 'w1', captcha: 'solved' }],
+			[
+				{
+					ok: false,
+					watchId: 'w2',
+					shop: 'amazon-uk',
+					productId: productIdOf('w2'),
+					reason: 'unavailable',
+					stage: 'offer',
+					captcha: 'solved'
+				}
+			]
+		]);
 	});
 
 	it('reported once the check is on record, before the alert hooks', async () => {

@@ -203,7 +203,10 @@ describe('createShopRegistry', () => {
 			canonicalUrl: 'https://a.example/p/42'
 		});
 		// Claimed, but the adapter cannot name the product offline.
-		expect(registry.identify('https://a.example/short/abc')).toStrictEqual({ kind: 'needs_check' });
+		expect(registry.identify('https://a.example/short/abc')).toStrictEqual({
+			kind: 'needs_check',
+			shop: 'a'
+		});
 		for (const input of ['https://elsewhere.example/p/1', 'garbage', 'ftp://a.example/p/1']) {
 			expect(registry.identify(input), input).toStrictEqual({ kind: 'unsupported' });
 		}
@@ -222,7 +225,10 @@ describe('createShopRegistry', () => {
 			}
 		);
 		for (const input of ['https://amzn.eu/d/abc1234', 'https://amzn.to/3xYzAbc']) {
-			expect(registry.identify(input), input).toStrictEqual({ kind: 'needs_check' });
+			expect(registry.identify(input), input).toStrictEqual({
+				kind: 'needs_check',
+				shop: 'amazon-uk'
+			});
 		}
 		for (const input of [
 			'https://www.amazon.com/dp/B0ABC12345',
@@ -233,12 +239,33 @@ describe('createShopRegistry', () => {
 		}
 	});
 
+	it('needs_check names its shop', () => {
+		const other = stubShop('other', 'other.example');
+		const check = vi.fn(amazonAdapter.check);
+		const registry = createShopRegistry([other.adapter, { ...amazonAdapter, check }]);
+		const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no request'));
+		try {
+			expect(registry.identify('https://amzn.eu/d/abc1234')).toStrictEqual({
+				kind: 'needs_check',
+				shop: amazonAdapter.id
+			});
+			expect(amazonAdapter.id).toBe('amazon-uk');
+			expect(check).not.toHaveBeenCalled();
+			expect(fetch).not.toHaveBeenCalled();
+		} finally {
+			fetch.mockRestore();
+		}
+	});
+
 	it('identify optional', () => {
 		const plain = stubShop('plain', 'plain.example');
 		expect(plain.adapter.identify).toBeUndefined();
 		const registry = createShopRegistry([plain.adapter]);
 
-		expect(registry.identify('https://plain.example/p/1')).toStrictEqual({ kind: 'needs_check' });
+		expect(registry.identify('https://plain.example/p/1')).toStrictEqual({
+			kind: 'needs_check',
+			shop: 'plain'
+		});
 		expect(plain.check).not.toHaveBeenCalled();
 	});
 
@@ -253,8 +280,15 @@ describe('createShopRegistry', () => {
 		});
 		const registry = createShopRegistry([a.adapter, b.adapter]);
 
-		expect(registry.identify('https://a.example/p/1')).toStrictEqual({ kind: 'needs_check' });
-		expect(registry.identify('https://b.example/p/1')).toStrictEqual({ kind: 'needs_check' });
+		expect(registry.identify('https://a.example/p/1')).toStrictEqual({
+			kind: 'needs_check',
+			shop: 'a'
+		});
+		// Nothing claimed it, so there is no shop to name.
+		expect(registry.identify('https://b.example/p/1')).toStrictEqual({
+			kind: 'needs_check',
+			shop: null
+		});
 	});
 
 	it('never rejects', async () => {
