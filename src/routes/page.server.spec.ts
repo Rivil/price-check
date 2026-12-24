@@ -4,10 +4,12 @@ import { isActionFailure } from '@sveltejs/kit';
 import { saveChannel } from '#lib/server/alerts/channels.ts';
 import { setAlertsKey } from '#lib/server/alerts/crypto.ts';
 import { publishBrowserBridge, type BrowserBridge } from '#lib/server/browser-bridge.ts';
+import { captchaGate } from '#lib/server/captcha/wait.ts';
 import { dueWatches } from '#lib/server/checks.ts';
 import { captchaWait, pricePoint, watch } from '#lib/server/db/schema.ts';
 import { failure, type CheckResult } from '#lib/server/shops/types.ts';
 import { createTestDb, type TestDb } from '#lib/server/testing/test-db.ts';
+import { SHORT_LINK_TOO_LATE } from '#lib/server/watches.ts';
 
 // The route's db is a fresh migrated temp SQLite; its shop keeps the real offline
 // identify but checkUrl is a stub, so nothing here can reach amazon.co.uk (r-01).
@@ -351,5 +353,92 @@ describe('actions.add', () => {
 			await actions.add!(event({ url: 'https://www.amazon.co.uk/dp/B0FAILED01', target: '' }))
 		).toEqual({ added: 'https://www.amazon.co.uk/dp/B0FAILED01' });
 		expect(await cards()).toHaveLength(2);
+	});
+});
+
+describe('actions.add at the time limit', () => {
+	const URL_ = 'https://www.amazon.co.uk/dp/B0QUEUED01';
+	/** Every add must have its answer by now (c-3). */
+	const ANSWERED_BY = 60_000;
+	const SAVED = { saved: `Saved ${URL_}. It will be checked when its turn comes.` };
+	/** Ends whatever a test left waiting, so that nothing outlives its database. */
+	let end: () => void;
+
+	beforeEach(() => {
+		// Only the timers: the database and flush() need the real event loop.
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	});
+	afterEach(async () => {
+		end();
+		await flush();
+		vi.useRealTimers();
+	});
+
+	/** Lets everything that waits for no timer finish. */
+	async function flush() {
+		for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve));
+	}
+
+	/** Posts the add form and gives its answer once the limit has passed. */
+	async function addAtLimit(form: Record<string, string>) {
+		const seen = vi.fn<(answer: unknown) => void>();
+		void Promise.resolve(actions.add!(event(form))).then(seen);
+		await flush();
+		await vi.advanceTimersByTimeAsync(ANSWERED_BY);
+		await flush();
+		expect(seen).toHaveBeenCalledOnce();
+		return seen.mock.calls[0][0];
+	}
+
+	/** The desktop app with another check under way, so that an add's own has to queue. */
+	function holdLane() {
+		publishDesktop();
+		void captchaGate(state.h!.db).run(
+			'amazon-uk',
+			() => WAITING_PAGE,
+			() => new Promise<null>((resolve) => (end = () => resolve(null)))
+		);
+	}
+
+	/** A shop that does not answer until the test ends. */
+	function holdShop() {
+		state.checkUrl.mockReturnValue(
+			new Promise((resolve) => (end = () => resolve(failure('blocked', 'test over', 'wall'))))
+		);
+	}
+
+	it('queued add', async () => {
+		holdLane();
+		expect(await addAtLimit({ url: URL_, target: '20' })).toEqual(SAVED);
+		expect(state.checkUrl).not.toHaveBeenCalled();
+		expect(await cards()).toHaveLength(1);
+	});
+
+	it('queued add, its check already running', async () => {
+		holdShop();
+		expect(await addAtLimit({ url: URL_, target: '' })).toEqual(SAVED);
+		expect(state.checkUrl).toHaveBeenCalledOnce();
+		expect(await cards()).toHaveLength(1);
+	});
+
+	it('queued add, made again after its watch was deleted', async () => {
+		holdShop();
+		await addAtLimit({ url: URL_, target: '' });
+		await state.h!.db.delete(watch);
+		expect(await addAtLimit({ url: URL_, target: '' })).toEqual(SAVED);
+		expect(state.checkUrl).toHaveBeenCalledOnce();
+		expect(await cards()).toHaveLength(1);
+	});
+
+	it('short link asks again', async () => {
+		holdLane();
+		const typed = { url: 'https://amzn.eu/d/0abcdef', target: '24.99' };
+		const refused = await addAtLimit(typed);
+		expect(isActionFailure(refused)).toBe(true);
+		expect(refused).toMatchObject({
+			status: 400,
+			data: { field: 'url', message: SHORT_LINK_TOO_LATE, ...typed }
+		});
+		expect(await cards()).toEqual([]);
 	});
 });

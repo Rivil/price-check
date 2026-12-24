@@ -8,7 +8,7 @@ import { checkIntervalFromEnv } from '#lib/server/checks.ts';
 import { db } from '#lib/server/db/index.ts';
 import { checkUrl, defaultRegistry } from '#lib/server/shops/index.ts';
 import { recentPrices } from '#lib/server/sparklines.ts';
-import { addWatch, listWatches, type WatchDeps } from '#lib/server/watches.ts';
+import { addWatch, listWatches, uncheckedReason, type WatchDeps } from '#lib/server/watches.ts';
 import { sparkline, type SparklinePoint } from '#lib/sparkline.ts';
 import { checkStatus, toWatchView } from '#lib/watch-view.ts';
 
@@ -19,6 +19,13 @@ const shop: WatchDeps = {
 	// A new watch already at or below its target alerts straight away.
 	afterSuccess: (watchId) => liveAfterSuccess(db)(watchId)
 };
+
+/** What the form says about a watch saved before its first check was done, by the reason. */
+const CHECKED_LATER = {
+	captcha: 'It will be checked once the captcha is solved.',
+	// Also said when the check has already begun: it may still be waiting inside the shop client.
+	queue: 'It will be checked when its turn comes.'
+} satisfies Record<NonNullable<ReturnType<typeof uncheckedReason>>, string>;
 
 /** The sparkline's accessible name. It leaves out the title, which the card already says. */
 function sparklineLabel(points: SparklinePoint[]): string {
@@ -61,11 +68,9 @@ export const actions: Actions = {
 			return fail(400, { field: result.field, message: result.message, url, target });
 		}
 		const label = result.watch.title ?? result.watch.canonicalUrl;
-		// Only an add held by a waiting captcha is stored without a first check (c-6).
-		if (result.watch.lastCheckedAt === null) {
-			return { saved: `Saved ${label}. It will be checked once the captcha is solved.` };
-		}
-		return { added: label };
+		const reason = uncheckedReason(result);
+		if (reason === null) return { added: label };
+		return { saved: `Saved ${label}. ${CHECKED_LATER[reason]}` };
 	},
 
 	/** 'Solve captcha': the page it opens is the server's own; nothing posted is read. */

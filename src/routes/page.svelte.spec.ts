@@ -77,9 +77,12 @@ describe('watchlist', () => {
 		expect(update).toHaveBeenCalledTimes(1);
 	});
 
-	it('held add: says the product is saved and checked later', async () => {
-		const saved = 'Saved a kettle. It will be checked once the captcha is solved.';
-		render(Page, props(true, { saved }));
+	it.each([
+		['held add', 'It will be checked once the captcha is solved.'],
+		['queued add', 'It will be checked when its turn comes.']
+	])('%s: says the product is saved and checked later', async (_, later) => {
+		const saved = `Saved a kettle. ${later}`;
+		render(Page, props(false, { saved }));
 		await expect.element(page.getByRole('status')).toHaveTextContent(saved);
 	});
 });
