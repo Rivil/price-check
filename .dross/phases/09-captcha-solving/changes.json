@@ -286,6 +286,71 @@
         }
       ]
     },
+    "t-23": {
+      "files": [
+        "src/lib/server/shops/amazon/wall.spec.ts",
+        "src/desktop/browser-policy.spec.ts"
+      ],
+      "commit": "6b918da",
+      "completed_at": "2026-12-24T09:49:49.765988Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "robotCheck",
+          "loc": "src/lib/server/shops/amazon/wall.ts:179",
+          "what": "tests hold the button-wall image rule and unreadable image addresses and token order and the multi-digit IPv4 refusal"
+        }
+      ]
+    },
+    "t-24": {
+      "files": [
+        "src/desktop/captcha/solve.spec.ts",
+        "src/desktop/shop-session.spec.ts",
+        "src/desktop/solve-window.spec.ts"
+      ],
+      "commit": "4f0b073",
+      "completed_at": "2026-12-24T09:54:09.654556Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "size limit tests",
+          "loc": "src/desktop/captcha/solve.spec.ts:161",
+          "what": "tests hold the captcha image size limits and JPEG header reading and the solve window's late load failures"
+        }
+      ]
+    },
+    "t-25": {
+      "files": [
+        "src/lib/server/checks.spec.ts",
+        "src/lib/server/watches.spec.ts",
+        "src/routes/watches/[id]/page.server.spec.ts"
+      ],
+      "commit": "214880e",
+      "completed_at": "2026-12-24T09:58:12.496607Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "failed-write tests",
+          "loc": "src/lib/server/checks.spec.ts:785",
+          "what": "tests hold that a check or add whose write fails after a captcha frees the gate and sends no notice and that the next check starts the wait"
+        }
+      ]
+    },
+    "t-26": {
+      "files": [
+        "scripts/pack-captcha-letters.spec.ts"
+      ],
+      "commit": "e0abf9b",
+      "completed_at": "2026-12-24T10:02:33.581457Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "packHere",
+          "loc": "scripts/pack-captcha-letters.spec.ts:124",
+          "what": "in-process runs of the letter-packing script hold its refusals and file order and output format"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/amazon/wall.ts",
@@ -959,6 +1024,68 @@
           "severity": "NOTE",
           "criterion": "c-3",
           "text": "src/desktop/main.ts stopShopWindows calls browserFetcher.shutdown() and then solveWindow.shutdown() with no isolation, so a throw from the first would leave the solve window open. Nothing in the current fetcher shutdown is expected to throw.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-23": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "By reading, each of the four test_contract lines has an added case that fails on its named mutant; the swapped markup matches the synthetic-captcha and recorded-captcha-continue fixtures. Tests were not run by this review.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-24": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "src/desktop/captcha/solve.spec.ts:228-229: the new zero-width and zero-height cases assert the right result, but they cannot fail if the `width \u003c 1` or `height \u003c 1` check in solve.ts:51 is removed. An image with no columns or no rows has no ink, so sixLetters returns null anyway. Those removals look like equivalent mutants and should be recorded as such, not counted as killed. The upper limits, the integer checks and a shift of `height \u003c 1` to `\u003c= 1` are each caught by a new test.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-25": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/watches.spec.ts repeats the refuse-trigger SQL that src/lib/server/checks.spec.ts has as a helper; a shared testing helper could hold both if a third user appears",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "The failed-write tests check 'no notice is sent' through the gate's onWait listener and afterFailure, not through the real desktop notice; that is the right seam for these specs",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-26": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "The tests for the default outfile (:24) and the entry guard (:161) run the script in a child process, so an in-process mutation run may still list those mutants as survivors even though a hand-applied mutant would turn the tests red. Record the hand-applied evidence in the report.",
           "resolution": "non-blocking, left"
         }
       ]

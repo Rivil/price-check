@@ -1,3 +1,4 @@
+task_seq = 26
 # Phase 09 plan. Drafted by a three-lens panel (risk / mvp / verification) and merged by a cold judge: see panel/synthesis.md.
 # Michal settled the 20 disagreements on 2026-12-23. Where they differ from the judge: any amazon.co.uk product page proves the captcha is gone;
 # the solve window may load page parts from any https site; a failed load shows a message in that window; matching runs in Electron main.
@@ -428,3 +429,47 @@ description   = "main.ts builds one shop session, the fetcher with t-9's solve f
 covers        = ["c-1", "c-3", "c-4"]
 test_contract = ["if launch creates the partition or either window, main.spec 'made only when needed' fails", "if quit leaves the solve window alive, or an open after quit starts makes one, 'stops the browser' fails", "if a packaged launch, or one without the seam, maps any URL, 'no mapping in a real launch' fails", "if readCaptcha or openSolveWindow passes the seam's gate before the app's origin is known, the existing gate spec, extended to both, fails", "if main passes the fetcher no solve function, or one other than t-9's, main.spec 'the real matcher is wired' fails", "if shop-session.ts, solve-window.ts or captcha/solve.ts is missing from BROWSER_MODULES in boundary.spec, or breaks a rule that list is held to, boundary.spec fails"]
 status        = "done"
+
+[[task]]
+id = "t-23"
+wave = 7
+title = "Hold the wall forms and the host rule"
+files = ["src/lib/server/shops/amazon/wall.spec.ts", "src/desktop/browser-policy.spec.ts"]
+description = "Survivors wall.ts:85, :133, :143, :152 and browser-policy.ts:217. Tests only: no production code changes. Each target was a surviving mutant in verify.toml at d7212da; show each new test red by hand-applying its mutant, then restore the file. Before committing: pnpm lint and pnpm check observed green (r-04)."
+test_contract = ["a form of hidden fields with an ordinary image (no 'captcha' in its address) inside it is not a button wall and is never submitted: if buttonCheck's img test goes, wall.spec fails", "a captcha page whose image address is not a valid URL still counts as a robot check but gives no image to read, without throwing: if parseUrl's catch or captchaImageUrl's null test goes, wall.spec fails", "the characters form is recognised with its two token fields in either order: if names() stops sorting, wall.spec fails", "an IPv4 host whose parts have several digits (e.g. 203.0.113.25) is refused as a public name: if the pattern's last part takes one digit only, browser-policy.spec fails"]
+status = "done"
+covers = ["c-2", "c-3", "c-8"]
+depends_on = ["t-20"]
+
+[[task]]
+id = "t-24"
+wave = 7
+title = "Hold the image limits and late load failures"
+files = ["src/desktop/captcha/solve.spec.ts", "src/desktop/shop-session.spec.ts", "src/desktop/solve-window.spec.ts"]
+description = "Survivors captcha/solve.ts:46, :51, :98; shop-session.ts:173, :186, :195, :210; solve-window.ts:163, :177, :242. Synthetic bitmaps and hand-built image headers only. Tests only: no production code changes. Each target was a surviving mutant in verify.toml at d7212da; show each new test red by hand-applying its mutant, then restore the file. Before committing: pnpm lint and pnpm check observed green (r-04)."
+test_contract = ["a pixel whose ink verdict turns on its blue weight or on the rounding is read as Pillow's L conversion reads it: if isInk's blue term or rounding changes, solve.spec fails", "width and height at the limit are read and one past it, zero, or a fraction are refused: if any part of the size test goes or shifts by one, solve.spec fails", "a first letter of exactly the minimum width is accepted and one column narrower is refused: if the comparison shifts, solve.spec fails", "a JPEG whose segments before the frame header include C4, C8 and CC is measured by its real frame header; one whose image data or end comes first is unreadable; a file that is neither JPEG nor PNG never reaches the decoder: if one of these tests goes, shop-session.spec fails", "a second failure of an already failed solve window, a late rejection of its earlier load, and a late did-fail-load each do what the code's comments say: if a guard at :163, :177 or :242 is removed or fixed to true, solve-window.spec fails"]
+status = "done"
+covers = ["c-1", "c-3"]
+depends_on = ["t-20"]
+
+[[task]]
+id = "t-25"
+wave = 7
+title = "Hold Check now, passes and a failed write"
+files = ["src/lib/server/checks.spec.ts", "src/lib/server/watches.spec.ts", "src/routes/watches/[id]/page.server.spec.ts"]
+description = "Survivors checks.ts:242, :349 and watches/[id]/+page.server.ts:54, plus the verify FLAG on watches.ts:83 and checks.ts:194: a database write that fails right after a captcha is met. That one is pinned as it is, because the wait lives in the same database. If a test shows worse than one more request, stop and report. Tests only: no production code changes. Each target was a surviving mutant in verify.toml at d7212da; show each new test red by hand-applying its mutant, then restore the file. Before committing: pnpm lint and pnpm check observed green (r-04)."
+test_contract = ["Check now within the cooldown answers held: false beside its message: if the flag flips, page.server.spec fails", "tryWaiting with no wait left returns false and asks no shop: if its null test goes or it returns true, checks.spec fails", "a watch deleted while its Check now waits its turn gives not_found, not cooldown: if the second look goes, checks.spec fails", "a check, and an add, whose database write fails right after meeting a captcha: the error reaches the caller, no notice is sent and no gate stays locked, and the next check asks Amazon exactly once and then starts the wait: if the gate stays held or more than one request is made, checks.spec or watches.spec fails"]
+status = "done"
+covers = ["c-2", "c-4", "c-5", "c-6"]
+depends_on = ["t-20"]
+
+[[task]]
+id = "t-26"
+wave = 7
+title = "Hold the letter-packing script"
+files = ["scripts/pack-captcha-letters.spec.ts"]
+description = "Survivors pack-captcha-letters.ts:24, :46, :58, :81, :122, :123, :128, :139, :148, :161. Behaviour only: the wording of its messages stays untested. A mutant that is truly equivalent is named in the report with its reason, not tested. Tests only: no production code changes. Each target was a surviving mutant in verify.toml at d7212da; show each new test red by hand-applying its mutant, then restore the file. Before committing: pnpm lint and pnpm check observed green (r-04)."
+test_contract = ["each refusal the script makes (bad input shape, wrong size, unknown or missing letter, output that differs) is shown by an input just inside and one just outside it: if a condition at :46, :58, :81, :139 or :161 goes or shifts, the spec fails", "the packed output keeps its order and its file name parsing: if the steps at :122, :123, :128 or :148 change, the spec fails"]
+status = "done"
+covers = ["c-1"]
+depends_on = ["t-20"]
