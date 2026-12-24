@@ -134,6 +134,18 @@ describe('robotCheck', () => {
 		}
 	});
 
+	it('takes the two token fields in either order', () => {
+		const amzn = '<input type="hidden" name="amzn" value="SyntheticToken000">';
+		const amznR = '<input type="hidden" name="amzn-r" value="&#047;dp&#047;B0TESTPLN1">';
+		const check = characters(swap(CAPTCHA, amzn + amznR, amznR + amzn));
+		expect(check.imageUrl).toBe(IMAGE_URL);
+		expect([...new URL(check.answerUrl('ABCXYZ')).searchParams]).toEqual([
+			['amzn-r', '/dp/B0TESTPLN1'],
+			['amzn', 'SyntheticToken000'],
+			['field-keywords', 'ABCXYZ']
+		]);
+	});
+
 	it('an image outside the form is not the captcha image', () => {
 		const pixel = '<img src="https://elsewhere.example/pixel.gif">';
 		expect(characters(swap(CAPTCHA, '</body>', `${pixel}</body>`)).imageUrl).toBe(IMAGE_URL);
@@ -177,6 +189,7 @@ describe('robotCheck', () => {
 		['field-keywords as a password', 'type="text"', 'type="password"'],
 		['no image', IMG, ''],
 		['an image with no src', IMG, '<img>'],
+		['an image address that is no URL', IMAGE_URL, 'https://[captcha/a.jpg'],
 		['two images', IMG, IMG + IMG],
 		['an image on another host', 'images-na.ssl-images-amazon.com', 'evil.example'],
 		['a look-alike image host', 'ssl-images-amazon.com/', 'ssl-images-amazon.com.evil.example/'],
@@ -206,6 +219,7 @@ describe('robotCheck', () => {
 			['</body>', '<form action="/s"></form></body>'],
 			['</body>', '<input type="text" name="more"></body>'],
 			['</body>', `${IMG}</body>`],
+			[END, `<img src="https://m.media-amazon.com/images/logo.png">${END}`],
 			['button type="submit"', 'button type="submit" formaction="/s"'],
 			['button type="submit"', 'button type="submit" name="go"'],
 			['/errors_page/validateCaptcha', '/errors_page/validateCaptcha/2'],

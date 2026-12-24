@@ -727,6 +727,7 @@ describe('browser policy: the solve window', () => {
 			'https://0.0.0.0/',
 			'https://192.168.1.1/',
 			'https://203.0.113.7/',
+			'https://203.0.113.25/',
 			'https://[::1]/',
 			'https://[::ffff:127.0.0.1]/',
 			'https://[2001:db8::1]/',
