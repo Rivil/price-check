@@ -1,3 +1,4 @@
+task_seq = 21
 [phase]
   id = "10-release-v0-2"
 
@@ -13,7 +14,7 @@
     "if package.json's version is below 0.2.5, or checkReleaseTag refuses that version's own v and -rc.1 tags, the new release-tag.spec case fails",
     "if the PR has the wrong base, `gh pr checks` lists no ci.yml job and the task is not done",
   ]
-  status = "in_progress"
+  status = "done"
 
 [[task]]
   id = "t-2"
@@ -31,7 +32,7 @@
     "macOS, Windows, unpackaged, or no APPIMAGE: if any file or Electron call is touched, 'Linux AppImage only' fails",
     "Linux CI: a stale entry is written before the updated AppImage starts; if it does not name the running file afterwards, update.packaged 'login entry follows the update' fails",
   ]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-3"
@@ -49,7 +50,7 @@
     "while a captcha waits, if a future-dated watch reaches the shop, 'held after a clock change' fails",
     "if checkStatus gives a nextDueAt after now, or 'overdue', for a future last check, watch-view.spec 'clock set back' fails",
   ]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-4"
@@ -66,7 +67,7 @@
     "if a rejected or settled entry stays in the map, 'the key is free again' fails; a rejection after the limit must not be unhandled",
     "if a timer is left after an early answer, 'no timer left' fails",
   ]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-5"
@@ -82,7 +83,7 @@
     "if a control run with no settings does not pick 1.1.0, 'the test can fail' fails",
     "an exception with no reason comment fails 'every exception says why'",
   ]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-6"
@@ -92,7 +93,7 @@
   description = "High, critical and unknown severities fail in both trees, build and test tools included. A moderate one passes only with a record: tree, package, GHSA id, reason, date. audit.yml also runs on signing/** and pnpm-workspace.yaml, and on demand for release day. Read the CI hardening reference first and check audit.yml against it. workflow-reader.spec pins the old path list. Five files: one gate and its trigger."
   covers = ["c-4", "c-5"]
   test_contract = ["a high advisory reached only through a test tool: if exit is 0, 'dev tools count' fails (0 today); the same for critical and an unknown severity", "a moderate with no record, a record for the other tree or package, or an empty reason: if exit is 0, 'open mediums need a reason' fails", "if a high one is let through because it has a record, 'a record never covers a high' fails", "if a record whose advisory is gone fails the run, or is not printed as stale, 'stale record' fails", "a missing or malformed record file: if exit is 0, 'fails closed' fails", "if audit.yml's pull_request paths lack pnpm-lock.yaml, package.json, signing/** or pnpm-workspace.yaml, or it has no workflow_dispatch trigger, workflow-reader.spec 'reads the real ci.yml and audit.yml' fails"]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-7"
@@ -105,7 +106,18 @@
     "os.hostname() stubbed to 'some-laptop.example': if the greeting name is not the constant, 'fixed client name' fails, over STARTTLS (after the upgrade too) and implicit TLS",
     "if the stubbed name is anywhere in the raw message, Message-ID included, 'no computer name in the mail' fails",
   ]
-  status = "pending"
+  status = "done"
+
+[[task]]
+  id = "t-21"
+  wave = 1
+  title = "Keep Check now's cooldown after a clock change"
+  files = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts"]
+  description = "Undo only t-3's change to checkNow: a last check in the future counts as cooldown there again, as before t-3. The scheduler side of t-3 (dueAt, checkedInFuture) stays, so the next round still catches the watch up. Why: the e2e seed dates two amazon.co.uk watches a day ahead so that Check now can never run a live check (r-01). With t-3's checkNow change those tests sent real requests from CI on 2026-12-24."
+  covers = ["c-2"]
+  test_contract = ["a watch whose last check is a day in the future: if checkNow makes a request, claims the watch or answers anything but cooldown, checks.spec 'a future last check is still in cooldown' fails", "the same watch: if dueWatches omits it, checks.spec 'clock set back' fails", "if Check now runs a check on the seeded cooldown watches, watch-page.e2e 'check now cooldown' and contrast.e2e 'watch page light' fail (headless pnpm test:e2e, run after the fix only)"]
+  status = "done"
+  depends_on = ["t-3"]
 
 [[task]]
   id = "t-8"
@@ -121,7 +133,7 @@
     "the same after a click on Start at login and after setUpdateReady(true): if either throws, that test fails",
     "once isEnabled reads again, if a rebuild still shows unchecked, 'recovers' fails",
   ]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-9"
@@ -136,7 +148,7 @@
     "if loadKey runs before the folder is private, lifecycle.spec 'private before the key' fails",
     "if a second instance touches the folder, or a refused chmod stops startup, lifecycle.spec fails",
   ]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-10"
@@ -151,7 +163,7 @@
     "if app-paths.spec 'puts the packaged migrations' still names the unpacked folder, it fails",
     "CI on all three OSes: packaged smoke 'empty' and 'persists' fail if the packaged app can't migrate",
   ]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-11"
@@ -165,7 +177,7 @@
     "a flow map on defaults or on run, quoted keys, an anchor, an alias, a merge key, a tag or a '? run' key: if any passes, 'defaults.run in the plain form only' fails; each row in a job with secrets and one without",
     "if the plain block form with shell: bash is refused, 'plain form' fails; if a shipped workflow gets a violation, 'exits 0 on .github/workflows' fails",
   ]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-12"
@@ -181,7 +193,7 @@
     "if the restart and start-at-login note is missing, or no part says it is on by default and how to turn it off, 'start at login' fails",
     "if /packaging is in progress/i matches, 'no stale packaging note' fails; 'keeps the sandbox' stays green",
   ]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-13"
@@ -191,18 +203,18 @@
   description = "Ordered tables with Who, Computer (real or virtual), Result and Date: before the tags, on the test release, on v0.2.5. Holds the locked release_gate and bad_update steps, a fresh package audit on release day, a kept copy of the v0.1.5 data (or a VM snapshot) before the rc touches it, and a rollback rehearsal on the rc. A real captcha can't be forced, so that row may say \"not seen yet\" and stay open. No server names, addresses or tokens."
   covers = ["c-10", "c-4"]
   test_contract = ["if any of these is missing, 'every check has a row' fails, naming it: self-update from an installed v0.1.5 on macOS, Windows and Linux, each naming watches, price history and settings; a real captcha; checks resuming after a solve; error-report server limits; the report address in no build log, and in no file except the app's own main bundle; a green repo-settings run on main; the release-day package audit; the package audit row must give the commands to run locally (pnpm audit --json on both trees, then scripts/audit-shipped.ts), because the manual workflow run only works once it is on main", "if the rc.1 hand install over v0.1.5 has no row per OS naming surviving data, a price check and a notification, 'release gate' fails", "if a row lacks a Result, Date or Computer cell, or has a result without a date, 'fillable' fails; blank cells pass", "if the rc rows, the kept v0.1.5 data or the rollback rehearsal come after \"tag v0.2.5\", 'order' fails", "if the failed-update step does not say to turn the release into a draft at once and ship v0.2.6, 'bad update' fails", "if an address step prints a match instead of counting matches, 'never shows the address' fails", "if the page names a host other than github.com, 'no private details' fails"]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-14"
   wave = 2
   title = "Unpack only native binaries"
-  files = ["scripts/package-desktop.ts", "scripts/package-desktop.spec.ts", "scripts/verify-packaged.ts", "scripts/verify-packaged.spec.ts"]
+  files = ["scripts/package-desktop.ts", "scripts/package-desktop.spec.ts", "scripts/verify-packaged.ts", "scripts/verify-packaged.spec.ts", "src/desktop/main.ts"]
   depends_on = ["t-10"]
   description = "ASAR_UNPACK becomes the four @libsql platform packages' *.node files, and asar gets smartUnpack: false. libsql's JavaScript and drizzle/ stay in the archive. The verifier refuses any other unpacked file and wants both inside the archive."
   covers = ["c-6"]
   test_contract = ["if the config unpacks libsql's own JavaScript entry file, a @libsql package.json or any drizzle file, or leaves one of the four index.node files packed, package-desktop.spec 'native binaries only' fails; the same if smartUnpack is not false", "an unpacked .js, .json or .sql, or a build with no drizzle/meta/_journal.json in the archive: if verifyAppFiles returns no violation, verify-packaged.spec 'nothing but binaries outside' fails", "CI on all three OSes: `verify-packaged.ts layout` fails on a stray unpacked file; packaged smoke 'libsql outside asar' and 'persists' fail if the binary can't load or the database can't migrate. If Electron can't read the migrations there, stop and ask Michal, since that changes c-6"]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-15"
@@ -213,7 +225,7 @@
   description = "Any job that reads a secret: no container:, services: or working-directory:, inherited workflow defaults included. In signing jobs' runs, and in any other step given a secret, only $NAME, ${NAME}, $1 and $# expand. In signing jobs, tar -x must name -C dist-packaged. Constants hold the allowed places. \"Given a secret\" means the step's own env, with or run, or its job's or workflow's env, uses secrets.*. GitHub's built-in token, read as github.token, is a deliberate exemption: release.yml's publish step uses it with an array expansion."
   covers = ["c-7"]
   test_contract = ["${X:-y}, ${X:=y}, ${X@P}, ${!X}, ${X/a/b}, ${X[0]}, ${#X}, $((1)), $[1], $(cmd) and `cmd`, one row each, quoted and unquoted: if any passes in a signing run, or in another job's step that is given a secret, 'reading a variable only' fails; $NAME, \"${NAME}\", \"$1\" and \"$#\" must pass", "container: and services:, in block, flow and quoted-key form, in a signing job, a build job and repo-settings: if any passes, 'no container or services' fails", "working-directory on a step, in job defaults.run and in workflow defaults.run: if any passes, 'working directory' fails", "tar -xf with no -C, or with -C ., scripts, signing, .., dist-packaged/../scripts or $RUNNER_TEMP: if any passes, 'unpack target' fails; -C dist-packaged must pass", "if the same lines in a job with no secret are refused, 'secret jobs only' fails; if a shipped workflow gets a violation, 'exits 0 on .github/workflows' fails", "a step given only github.token that uses ${flags[@]+\"${flags[@]}\"}: if it is refused, 'the built-in token is exempt' fails; the same step given any secrets.* value must be refused"]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-16"
@@ -224,7 +236,7 @@
   description = "addWatch goes through the registry, keyed by product, or by the link when it is short. At the limit:\n- full link, still queued: saved unchecked, its queued turn dropped; the scheduler checks it.\n- full link, already running: saved claimed (last_checked_at and check_started_at set), and the late result is recorded on it.\n- short link: refused with \"try again\"; a late result keeps no watch.\nAddResult says why a saved watch is unchecked ('captcha' or 'queue'). recordCheck moves unchanged to check-record.ts, so watches.ts can use it without a circular import. checks.ts re-exports recordCheck, so its callers and checks.spec.ts stay as they are. A late result is reported through reportCheckSettled, as a settled add is today."
   covers = ["c-3", "c-11"]
   test_contract = ["the lane held by a check that never ends, a full link added: if there is no answer at 60 s of fake time, or no single watch with a null last check, 'saved at the limit' fails; also with 20 adds queued, and outside the desktop app", "the same with a short link: if it is saved, or the message does not ask to try again, 'short link at the limit' fails", "lane released afterwards, then a scheduler pass: if the product is checked other than exactly once, 'one first check' fails", "limit reached while the check runs: if dueWatches lists the row or Check now makes a request, 'saved while running' fails", "that check then ends with a price, with not_found and with blocked: if the result is not on the watch exactly once, or a price skips the alert hook, 'late result' fails, one row each; blocked must also start the captcha wait; and each failed late check the app reports today must send exactly one error report, under the saved watch's id", "the result lands while the limit's save is still being written: if there are two rows or a lost result, 'result during the save' fails", "a short link's check ending after the limit: if it creates a watch, 'the refusal stands' fails; if it failed, it is still reported once, with no watch id, as a refused add is today", "the same product added twice at once (two URL forms), and again after it was saved unchecked: if there are two rows or two checks, or the second is not \"already on your watchlist\" with the first one's id, 'same product twice' fails", "if a short link stored the product first and the queued full link still requests it, 'already kept' fails", "two adds, the first check refused as not_found: if the second gets another answer or makes a request, 'joined refusal' fails", "the watch stored but the alert hook never ending: if the add is unanswered at 60 s or reads as queued, 'a slow alert' fails", "the watch deleted, or the database closed, before the late result: if a rejection is unhandled or the lane stays locked, 'deleted meanwhile' fails", "the existing addWatch tests stay unchanged and green"]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-17"
@@ -242,13 +254,13 @@
     "if a bump breaks packaging, the PR's package and verify steps fail on that OS",
   ]
   preconditions = [{ run = "pnpm audit --json | node -e 'let s=\"\";process.stdin.on(\"data\",d=>s+=d).on(\"end\",()=>process.exit(JSON.parse(s).metadata?0:1))'" }]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-18"
   wave = 2
   title = "Check lockfile changes for young versions"
-  files = ["scripts/release-age.ts", "scripts/release-age.spec.ts", ".github/workflows/audit.yml"]
+  files = ["scripts/release-age.ts", "scripts/release-age.spec.ts", ".github/workflows/audit.yml", "scripts/workflow-reader.spec.ts"]
   depends_on = ["t-5", "t-6"]
   description = "On a pull request, compare both lockfiles with the base and ask the npm registry when each added name@version was published. Fail if one is under 7 days old and not on the exception list. Node built-ins only, no install. The checkout step fetches the base."
   covers = ["c-5"]
@@ -260,7 +272,7 @@
     "if scoped names or peer suffixes, @a/b@1.0.0(c@2.0.0), are misread, release-age.spec fails",
     "if audit.yml doesn't run it on pull requests, or runs an install, release-age.spec fails",
   ]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-19"
@@ -276,7 +288,7 @@
     "a short link at the limit: if the answer is not a 400 on the url field that keeps the typed link and target, 'short link asks again' fails",
     "if the page shows no role=status with the saved text, page.svelte.spec fails",
   ]
-  status = "pending"
+  status = "done"
 
 [[task]]
   id = "t-20"
