@@ -28,6 +28,24 @@ describe('serverEnv', () => {
 		}
 	);
 
+	it.each([
+		['NODE_TLS_REJECT_UNAUTHORIZED', '0'],
+		['Node_Tls_Reject_Unauthorized', '0'],
+		['NODE_EXTRA_CA_CERTS', '/tmp/ca.pem'],
+		['Node_Extra_Ca_Certs', '/tmp/ca.pem'],
+		['SSL_CERT_FILE', '/tmp/ca.pem'],
+		['Ssl_Cert_File', '/tmp/ca.pem'],
+		['SSL_CERT_DIR', '/tmp/certs'],
+		['Ssl_Cert_Dir', '/tmp/certs'],
+		['BODY_SIZE_LIMIT', 'Infinity'],
+		['Body_Size_Limit', 'Infinity']
+	])('TLS and body size never pass: %s', (name, value) => {
+		const env = serverEnv({ [name]: value, PATH: '/bin' }, input());
+
+		expect(Object.keys(env).map((key) => key.toUpperCase())).not.toContain(name.toUpperCase());
+		expect(env.PATH).toBe('/bin');
+	});
+
 	it("sets PROTOCOL_HEADER to 'x-forwarded-proto' over an inherited one", () => {
 		const env = serverEnv({ PROTOCOL_HEADER: 'x-evil-proto' }, input());
 
@@ -50,9 +68,13 @@ describe('serverEnv', () => {
 		expect('database_url' in env).toBe(false);
 	});
 
-	it('passes SCHEDULER_DISABLED and CHECK_INTERVAL_HOURS through', () => {
-		const env = serverEnv({ SCHEDULER_DISABLED: '1', CHECK_INTERVAL_HOURS: '12' }, input());
+	it('passes PATH, SCHEDULER_DISABLED and CHECK_INTERVAL_HOURS through', () => {
+		const env = serverEnv(
+			{ PATH: '/bin', SCHEDULER_DISABLED: '1', CHECK_INTERVAL_HOURS: '12' },
+			input()
+		);
 
+		expect(env.PATH).toBe('/bin');
 		expect(env.SCHEDULER_DISABLED).toBe('1');
 		expect(env.CHECK_INTERVAL_HOURS).toBe('12');
 	});
