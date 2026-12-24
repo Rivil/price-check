@@ -351,6 +351,22 @@
         }
       ]
     },
+    "t-27": {
+      "files": [
+        "src/lib/components/CaptchaNotice.svelte.spec.ts",
+        "src/desktop/captcha/samples.spec.ts"
+      ],
+      "commit": "4fd16e4",
+      "completed_at": "2026-12-24T11:00:20.67106Z",
+      "landmarks": [
+        {
+          "feature": "captcha solving",
+          "symbol": "watchSubmits",
+          "loc": "src/lib/components/CaptchaNotice.svelte.spec.ts:21",
+          "what": "the spec presses Solve captcha and fails if the page does not handle the submit itself"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/shops/amazon/wall.ts",
@@ -1086,6 +1102,20 @@
           "severity": "NOTE",
           "criterion": "c-1",
           "text": "The tests for the default outfile (:24) and the entry guard (:161) run the script in a child process, so an in-process mutation run may still list those mutants as survivors even though a hand-applied mutant would turn the tests red. Record the hand-applied evidence in the report.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-27": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "In src/lib/components/CaptchaNotice.svelte.spec.ts the closing typed.isConnected and typed.value checks cannot fail when use:enhance is removed, because watchSubmits itself stops the native submit. The handled and fetch assertions are what hold the contract, and they are enough.",
           "resolution": "non-blocking, left"
         }
       ]
