@@ -717,6 +717,48 @@ describe('addWatch and the captcha gate', () => {
 		]);
 	});
 
+	it('an add that cannot be stored starts no wait, and the next one does', async () => {
+		inDesktopApp();
+		const told = vi.fn();
+		captchaGate(h.db).onWait(told);
+		const { deps: d, check } = deps(CAPTCHA, CAPTCHA);
+
+		// SQLite itself refuses the failure row, so the batch storing the add fails.
+		await h.db.$client.execute(
+			`CREATE TRIGGER refuse BEFORE INSERT ON check_failure
+			BEGIN SELECT RAISE(ABORT, 'refused write'); END`
+		);
+		const error = await addWatch(h.db, { url: URL_, target: '' }, d).catch((e: unknown) => e);
+		await h.db.$client.execute('DROP TRIGGER refuse');
+
+		expect((error as Error).cause).toMatchObject({ message: 'refused write' });
+		expect(check).toHaveBeenCalledOnce();
+		expect(await rows()).toEqual([]);
+		// The wait lives in the same database, so none is started and nobody is told.
+		expect(await waits()).toEqual([]);
+		expect(told).not.toHaveBeenCalled();
+
+		// The gate is free: the same add asks once more, and holds the one behind it.
+		const added = await Promise.all([
+			addWatch(h.db, { url: URL_, target: '' }, d),
+			addWatch(h.db, { url: 'https://www.amazon.co.uk/dp/B0QUEUED01', target: '' }, d)
+		]);
+		expect(added).toMatchObject([
+			{ ok: true, watch: { productId: ASIN, lastCheckReason: 'blocked' } },
+			{ ok: true, watch: { productId: 'B0QUEUED01', lastCheckedAt: null } }
+		]);
+		expect(check.mock.calls).toEqual([[URL_], [URL_]]);
+		const wait = {
+			shop: 'amazon-uk',
+			pageUrl: CANONICAL,
+			startedAt: NOW,
+			lastTryAt: null,
+			notifiedAt: null
+		};
+		expect(await waits()).toEqual([wait]);
+		expect(told.mock.calls).toEqual([[wait]]);
+	});
+
 	it('held part-way', async () => {
 		inDesktopApp();
 		let meetCaptcha!: () => void;

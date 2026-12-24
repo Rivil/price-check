@@ -331,7 +331,8 @@ describe('watch page', () => {
 		expect(isActionFailure(refused)).toBe(true);
 		expect(refused).toMatchObject({
 			status: 429,
-			data: { checkMessage: 'Checked less than 15 minutes ago — try again later' }
+			// Not held by a captcha: the page hides a held message once none waits.
+			data: { checkMessage: 'Checked less than 15 minutes ago — try again later', held: false }
 		});
 		expect(state.checkUrl).toHaveBeenCalledOnce();
 

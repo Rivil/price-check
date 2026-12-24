@@ -102,6 +102,31 @@ const points = (watchId: string) =>
 const failures = (watchId: string) =>
 	h.db.select().from(checkFailure).where(eq(checkFailure.watchId, watchId));
 
+type Write = { table: 'watch' | 'price_point' | 'check_failure'; op: 'UPDATE' | 'INSERT' };
+
+/**
+ * Makes SQLite itself refuse one kind of write, optionally only for rows
+ * matching when, so one statement of a batch really fails part-way through.
+ */
+async function refuse({ table, op }: Write, when?: string) {
+	await h.db.$client.execute(
+		`CREATE TRIGGER refuse BEFORE ${op} ON ${table}${when === undefined ? '' : ` WHEN ${when}`}
+		BEGIN SELECT RAISE(ABORT, 'refused write'); END`
+	);
+}
+const allow = () => h.db.$client.execute('DROP TRIGGER refuse');
+
+/** The messages along a rejection's cause chain: drizzle wraps the driver's error. */
+async function rejection(promise: Promise<unknown>): Promise<string> {
+	const error = await promise.then(
+		() => null,
+		(e: unknown) => e
+	);
+	const messages: string[] = [];
+	for (let e: unknown = error; e instanceof Error; e = e.cause) messages.push(e.message);
+	return messages.join(' <- ');
+}
+
 beforeEach(async () => {
 	ids = 0;
 	h = await createTestDb();
@@ -726,6 +751,79 @@ describe('while a captcha waits', () => {
 		expect((await stored('w2')).lastCheckedAt).toBeNull();
 	});
 
+	it('a watch deleted while its Check now waits its turn is gone, not in cooldown', async () => {
+		await addWatchRow('w1');
+		await addWatchRow('w2');
+		let release!: (result: CheckResult) => void;
+		const check = vi.fn<CheckDeps['check']>(
+			() => new Promise<CheckResult>((resolve) => (release = resolve))
+		);
+		const deps: CheckDeps = { check, now: () => NOW, newId };
+		// Only watched: the real gate runs.
+		const queued = vi.spyOn(captchaGate(h.db), 'run');
+		const first = checkNow(h.db, 'w1', deps);
+		await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+		const second = checkNow(h.db, 'w2', deps);
+		// It has read its watch by now, so only the look after its turn can miss it.
+		await vi.waitFor(() => expect(queued).toHaveBeenCalledTimes(2));
+		await h.db.delete(watch).where(eq(watch.id, 'w2'));
+		release(ok());
+
+		expect(await second).toEqual({ kind: 'not_found' });
+		expect(await first).toMatchObject({ kind: 'checked' });
+		expect(check).toHaveBeenCalledOnce();
+	});
+
+	it.each<[string, (id: string, deps: CheckDeps) => Promise<unknown>, unknown]>([
+		[
+			'Check now',
+			(id, deps) => checkNow(h.db, id, deps),
+			{ kind: 'captcha', message: CAPTCHA_MESSAGE }
+		],
+		['a scheduled check', (id, deps) => checkDue(h.db, dueOf(id), INTERVAL, deps), null]
+	])(
+		'a captcha whose check cannot be recorded waits from the next check on: %s',
+		async (_, run, held) => {
+			for (const id of ['w1', 'w2', 'w3']) await addWatchRow(id);
+			const told = vi.fn();
+			captchaGate(h.db).onWait(told);
+			const check = vi.fn<CheckDeps['check']>(async () => captcha());
+			const afterFailure = vi.fn(async () => {});
+			const deps: CheckDeps = { check, now: () => NOW, newId, afterFailure };
+
+			await refuse({ table: 'check_failure', op: 'INSERT' });
+			expect(await rejection(run('w1', deps))).toMatch('refused write');
+			await allow();
+
+			// The wait lives in the same database, so none is started and nobody is told.
+			expect(check).toHaveBeenCalledOnce();
+			expect(await waits()).toEqual([]);
+			expect(told).not.toHaveBeenCalled();
+			expect(afterFailure).not.toHaveBeenCalled();
+			// Its claim stands, as after any check that throws.
+			expect(await stored('w1')).toMatchObject({
+				lastCheckedAt: NOW,
+				lastCheckReason: null,
+				checkStartedAt: NOW
+			});
+
+			// The gate is free: the next check asks once more, and holds the one behind it.
+			const [, third] = await Promise.all([run('w2', deps), run('w3', deps)]);
+			expect(third).toEqual(held);
+			expect(check.mock.calls).toEqual([[dueOf('w1').canonicalUrl], [dueOf('w2').canonicalUrl]]);
+			const wait = {
+				shop: SHOP,
+				pageUrl: dueOf('w2').canonicalUrl,
+				startedAt: NOW,
+				lastTryAt: null,
+				notifiedAt: null
+			};
+			expect(await waits()).toEqual([wait]);
+			expect(told.mock.calls).toEqual([[wait]]);
+			expect(afterFailure).toHaveBeenCalledOnce();
+		}
+	);
+
 	it('a queued check claims at its turn, not when it asked', async () => {
 		await addWatchRow('w1');
 		await addWatchRow('w2');
@@ -818,6 +916,14 @@ describe('while a captcha waits', () => {
 			[dueOf('fresh').canonicalUrl, { mode: 'probe' }],
 			[dueOf('older').canonicalUrl, { mode: 'probe' }]
 		]);
+	});
+
+	it('with no wait left there is nothing to try', async () => {
+		// Solved between the scheduler's look and the try.
+		await addWatchRow('w1', { lastCheckedAt: ago(7 * HOUR) });
+		const check = vi.fn<CheckDeps['check']>(async () => ok(1500, { captcha: 'gone' }));
+		expect(await tryWaiting(h.db, SHOP, { check, now: () => NOW, newId })).toBe(false);
+		expect(check).not.toHaveBeenCalled();
 	});
 
 	it('with no watch to try, the day is not used up', async () => {
@@ -1236,37 +1342,12 @@ describe('unfinished checks', () => {
 });
 
 describe('all-or-nothing writes', () => {
-	type Write = { table: 'watch' | 'price_point' | 'check_failure'; op: 'UPDATE' | 'INSERT' };
-
-	/**
-	 * Makes SQLite itself refuse one kind of write, optionally only for rows
-	 * matching when, so one statement of a batch really fails part-way through.
-	 */
-	async function refuse({ table, op }: Write, when?: string) {
-		await h.db.$client.execute(
-			`CREATE TRIGGER refuse BEFORE ${op} ON ${table}${when === undefined ? '' : ` WHEN ${when}`}
-			BEGIN SELECT RAISE(ABORT, 'refused write'); END`
-		);
-	}
-	const allow = () => h.db.$client.execute('DROP TRIGGER refuse');
-
 	/** Every row the writes could touch, to compare before and after. */
 	const snapshot = async () => ({
 		watches: await h.db.select().from(watch),
 		points: await h.db.select().from(pricePoint),
 		failures: await h.db.select().from(checkFailure)
 	});
-
-	/** The messages along a rejection's cause chain: drizzle wraps the driver's error. */
-	async function rejection(promise: Promise<unknown>): Promise<string> {
-		const error = await promise.then(
-			() => null,
-			(e: unknown) => e
-		);
-		const messages: string[] = [];
-		for (let e: unknown = error; e instanceof Error; e = e.cause) messages.push(e.message);
-		return messages.join(' <- ');
-	}
 
 	it("a check's writes are all or nothing", async () => {
 		const startedAt = ago(60_000);
