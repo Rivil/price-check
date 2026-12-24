@@ -4,7 +4,7 @@
 // desktop app every one goes through the captcha gate, so none reaches a shop whose
 // captcha waits for the user, except the 24-hour try (tryWaiting). Shop access is
 // injected (check), so nothing here can reach the network on its own (r-01).
-import { and, asc, desc, eq, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { union } from 'drizzle-orm/sqlite-core';
 import { readBrowserBridge } from './browser-bridge.ts';
 import { captchaGate, isHeld } from './captcha/wait.ts';
@@ -122,15 +122,26 @@ const DUE_COLUMNS = {
 };
 
 /**
+ * Whether a watch's last check is later than now: the computer's clock was set back.
+ * Never while a check of it is running, whose claim was stamped before the change.
+ */
+function checkedInFuture(now: Date) {
+	return and(gt(watch.lastCheckedAt, now), isNull(watch.checkStartedAt));
+}
+
+/**
  * Whether a watch is due at now: never checked, or last checked at least intervalMs
- * before. In the desktop app one whose last check was blocked is due whatever its age,
- * unless a check of it is running: the gate holds it while its captcha waits, so it is
- * checked by the first pass after the captcha is gone (c-4, c-5).
+ * before, or in the future (see checkedInFuture). The claim stamps the present time, so
+ * a clock set back costs one catch-up check, not one every pass. In the desktop app one
+ * whose last check was blocked is due whatever its age, unless a check of it is running:
+ * the gate holds it while its captcha waits, so it is checked by the first pass after the
+ * captcha is gone (c-4, c-5).
  */
 function dueAt(now: Date, intervalMs: number) {
 	return or(
 		isNull(watch.lastCheckedAt),
 		lte(watch.lastCheckedAt, new Date(now.getTime() - intervalMs)),
+		checkedInFuture(now),
 		readBrowserBridge() === undefined
 			? undefined
 			: and(eq(watch.lastCheckReason, 'blocked'), isNull(watch.checkStartedAt))
@@ -317,8 +328,9 @@ export type CheckNowResult =
  * check_started_at to the attempt time, so parallel calls cannot both pass the
  * cooldown and the scheduler does not see the watch as due while its fetch is in
  * flight. The claim stands whatever the fetch does: a failure is recorded at the
- * same time, and a check that throws still holds the cooldown. While a captcha waits
- * for the user the answer is 'captcha', cooldown or not, and nothing is claimed.
+ * same time, and a check that throws still holds the cooldown. A last check in the
+ * future is no cooldown (see checkedInFuture). While a captcha waits for the user the
+ * answer is 'captcha', cooldown or not, and nothing is claimed.
  */
 export async function checkNow(db: Db, watchId: string, deps: CheckDeps): Promise<CheckNowResult> {
 	const target = await getWatch(db, watchId);
@@ -331,7 +343,8 @@ export async function checkNow(db: Db, watchId: string, deps: CheckDeps): Promis
 			const now = (deps.now ?? (() => new Date()))();
 			const claimable = or(
 				isNull(watch.lastCheckedAt),
-				lte(watch.lastCheckedAt, new Date(now.getTime() - CHECK_COOLDOWN_MS))
+				lte(watch.lastCheckedAt, new Date(now.getTime() - CHECK_COOLDOWN_MS)),
+				checkedInFuture(now)
 			);
 			const [claimed] = await db
 				.update(watch)
