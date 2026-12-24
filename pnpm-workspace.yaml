@@ -28,6 +28,25 @@ overrides:
   # Since 4.0 plist is ESM only and they require() it, which Node 24 allows; the spec
   # loads it as each of them does. Drop it once no parent's range allows less than 5.0.1.
   plist: ~5.0.1
+  # GHSA-c859-jr93-m5j4 and GHSA-g3hv-75wg-m249 (slow glob matching, fixed in 11.0.8, with
+  # no backport to 9 or 10). @electron/universal asks for 9.x; app-builder-lib, eslint and
+  # Stryker for 10.x. None of them uses what 11 removed (makeRe, AST). Copies of 3.x and
+  # 5.x are not affected. Drop each line once no parent asks for that major.
+  minimatch@9: ^11.0.8
+  minimatch@10: ^11.0.8
+  # GHSA-rfgr-cjwv-66j6 (fixed in 7.8.6). app-builder-lib and Stryker's instrumenter ask
+  # for ~7.7. Drop it once no parent's range allows less than 7.8.6.
+  semver@7: ^7.8.6
+  # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr and four more in domutils < 4.1.0. Only the
+  # test mail parser (mailparser > html-to-text) brings this htmlparser2, which asks for
+  # 3.x. Drop it once html-to-text asks for an htmlparser2 with domutils 4.1.
+  htmlparser2>domutils: ^4.1.0
+  # GHSA-6pq8-jhm2-2vcw and three more in qs < 6.16.1. Stryker's typed-rest-client pins
+  # 6.15.1 exactly. Drop it once Stryker asks for typed-rest-client 3.1.3 or later.
+  typed-rest-client>qs: ^6.16.1
+  # GHSA-67mh-4wv8-2f99 (fixed in 0.25.0). drizzle-kit still lists the abandoned
+  # @esbuild-kit loader, which asks for 0.18. Drop it once drizzle-kit drops the loader.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0
 
 # The macOS release is one universal app, so both @libsql/darwin-* binaries must be
 # installed whatever the host's arch. libc stays at the host's own: no musl builds.

@@ -193,7 +193,7 @@ _introduced 09-captcha-solving · e39518b · extended 09-captcha-solving · bd0c
 Every failed check and failed first add stores its own check_failure row atomically, in one database batch (never an interactive transaction, which leaks a libsql connection), with the adapter stage it failed in (from a closed list, set where the failure is created; migration 0012 adds the column, so older rows keep no stage and still list; a check settled at the next launch has none either), and migration 0006 backfills each watch's current failure; failureHistory reads them newest first.
 
 - checkFailure — src/lib/server/db/check-failure.schema.ts:9
-- recordCheck — src/lib/server/checks.ts:58
+- recordCheck — src/lib/server/check-record.ts:23
 - ADAPTER_STAGES — src/lib/server/shops/types.ts:93
 - failure — src/lib/server/shops/types.ts:174
 - crashed — src/lib/server/shops/registry.ts:37
@@ -238,14 +238,16 @@ _introduced 03-desktop-shell · 79bbc38 · extended 05-release · 4152909 · ext
 
 ### Dependency checks
 
-An audit of both lockfiles, run weekly and when the app's dependencies change, fails on a high or critical advisory in anything that ships (production dependencies, Electron, SvelteKit, Svelte, adapter-node and the release signing toolchain) and on output it cannot read; a spec holds known-patched packages at or above their fixed versions, the shipped HTML parser's own domutils and css-what among them, and proves that each packaging tool loads the plist version pinned in both trees.
+An audit of both dependency trees, build and test tools included, runs weekly, on demand and on pull requests that change them or the audit's own rules. It fails on a high, critical or unknown-severity advisory, on a medium one with no written record of why it stays open, and on output it cannot read. Pins move transitive packages past their advisories, the same ones in both trees; a spec holds every moved package at or above its fixed version in both lockfiles, the shipped HTML parser's own domutils and css-what among them, and proves that each packaging tool loads the plist version pinned in both trees.
 
-- classify — scripts/audit-shipped.ts:85
-- audit step — .github/workflows/audit.yml:40
+- classify — scripts/audit-shipped.ts:131
+- accepted mediums — scripts/accepted-advisories.json
+- audit step — .github/workflows/audit.yml:48
 - patched versions — scripts/lockfile.spec.ts:90
-- PARSER_FLOORS — scripts/lockfile.spec.ts:129
-- advisory floors — scripts/lockfile.spec.ts:135
-- PLIST_CONSUMERS — scripts/lockfile.spec.ts:246
+- PARSER_FLOORS — scripts/lockfile.spec.ts:127
+- FLOORS — scripts/lockfile.spec.ts:146
+- advisory floors — scripts/lockfile.spec.ts:213
+- PLIST_CONSUMERS — scripts/lockfile.spec.ts:278
 
 _introduced 06-remediate-security · 188b9f2 · extended 08-browser-fallback · a27a42c_
 
