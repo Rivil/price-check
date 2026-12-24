@@ -1,0 +1,767 @@
+[verify]
+  phase = "09-captcha-solving"
+  generated_at = 2026-12-24T09:33:54.977105Z
+  verdict = "fail"
+  finalized = true
+  finalized_at = 2026-12-24T09:37:09.643907Z
+  measured_commit = "2e9028cc0125dcc5728c7bf514f11003f9448523"
+  measured_tree = "30742f709003b94894668e2d5f6ef69073316f86"
+
+[summary]
+  mutation_status = "measured"
+  measured_on = "local"
+  mutation_score = 0.8919400855920114
+  mutants_killed = 2501
+  mutants_survived = 269
+  mutants_not_covered = 76
+  mutants_no_block = 0
+  mutants_test_gap = 0
+  mutants_in_scope = 2804
+  unclassified_in_scope = 87
+  criteria_total = 8
+  criteria_covered = 4
+  criteria_uncovered = 4
+
+  [[summary.leg]]
+    language = "typescript"
+    tool = "stryker"
+    killed = 2501
+    survived = 269
+    timeout = 34
+    in_scope = 2804
+    score = 0.8919400855920114
+    file_count = 42
+    measured_on = "local"
+    ranges = ["e2e/action-endpoints.ts:9-22 (VariableDeclaration ACTION_ENDPOINTS)", "e2e/desktop/captcha.e2e.ts:1-17 (hunk)", "e2e/desktop/captcha.e2e.ts:104-105 (hunk)", "e2e/desktop/captcha.e2e.ts:106-114 (FunctionDeclaration expectNothingLeft)", "e2e/desktop/captcha.e2e.ts:115-116 (hunk)", "e2e/desktop/captcha.e2e.ts:117-125 (FunctionDeclaration quit)", "e2e/desktop/captcha.e2e.ts:126-126 (hunk)", "e2e/desktop/captcha.e2e.ts:127-127 (TSTypeAliasDeclaration WindowState)", "e2e/desktop/captcha.e2e.ts:128-128 (hunk)", "e2e/desktop/captcha.e2e.ts:129-134 (VariableDeclaration windowStates)", "e2e/desktop/captcha.e2e.ts:135-135 (hunk)", "e2e/desktop/captcha.e2e.ts:136-137 (VariableDeclaration solveWindows)", "e2e/desktop/captcha.e2e.ts:138-139 (hunk)", "e2e/desktop/captcha.e2e.ts:140-146 (FunctionDeclaration opened)", "e2e/desktop/captcha.e2e.ts:147-147 (hunk)", "e2e/desktop/captcha.e2e.ts:148-148 (VariableDeclaration solveButton)", "e2e/desktop/captcha.e2e.ts:149-149 (VariableDeclaration answerField)", "e2e/desktop/captcha.e2e.ts:150-151 (hunk)", "e2e/desktop/captcha.e2e.ts:152-158 (FunctionDeclaration tokenIn)", "e2e/desktop/captcha.e2e.ts:159-160 (hunk)", "e2e/desktop/captcha.e2e.ts:161-173 (FunctionDeclaration expectCaptchaSeen)", "e2e/desktop/captcha.e2e.ts:174-175 (hunk)", "e2e/desktop/captcha.e2e.ts:176-179 (FunctionDeclaration answerWith)", "e2e/desktop/captcha.e2e.ts:18-18 (ImportDeclaration)", "e2e/desktop/captcha.e2e.ts:180-180 (hunk)", "e2e/desktop/captcha.e2e.ts:181-181 (TSTypeAliasDeclaration Navigation)", "e2e/desktop/captcha.e2e.ts:182-188 (hunk)", "e2e/desktop/captcha.e2e.ts:189-201 (VariableDeclaration watchNavigations)", "e2e/desktop/captcha.e2e.ts:19-19 (ImportDeclaration)", "e2e/desktop/captcha.e2e.ts:20-20 (ImportDeclaration)", "e2e/desktop/captcha.e2e.ts:202-202 (hunk)", "e2e/desktop/captcha.e2e.ts:203-208 (VariableDeclaration navigations)", "e2e/desktop/captcha.e2e.ts:209-210 (hunk)", "e2e/desktop/captcha.e2e.ts:21-21 (ImportDeclaration)", "e2e/desktop/captcha.e2e.ts:211-218 (FunctionDeclaration closeSolveWindow)", "e2e/desktop/captcha.e2e.ts:219-219 (hunk)", "e2e/desktop/captcha.e2e.ts:22-22 (ImportDeclaration)", "e2e/desktop/captcha.e2e.ts:220-221 (VariableDeclaration requestsFor)", "e2e/desktop/captcha.e2e.ts:222-222 (VariableDeclaration productRequests)", "e2e/desktop/captcha.e2e.ts:223-224 (hunk)", "e2e/desktop/captcha.e2e.ts:225-243 (FunctionDeclaration callBrowser)", "e2e/desktop/captcha.e2e.ts:23-23 (ImportDeclaration)", "e2e/desktop/captcha.e2e.ts:24-24 (ImportDeclaration)", "e2e/desktop/captcha.e2e.ts:244-244 (hunk)", "e2e/desktop/captcha.e2e.ts:245-250 (ExpressionStatement)", "e2e/desktop/captcha.e2e.ts:25-25 (ImportDeclaration)", "e2e/desktop/captcha.e2e.ts:251-251 (hunk)", "e2e/desktop/captcha.e2e.ts:252-259 (ExpressionStatement)", "e2e/desktop/captcha.e2e.ts:26-34 (ImportDeclaration)", "e2e/desktop/captcha.e2e.ts:260-260 (hunk)", "e2e/desktop/captcha.e2e.ts:261-279 (ExpressionStatement)", "e2e/desktop/captcha.e2e.ts:280-280 (hunk)", "e2e/desktop/captcha.e2e.ts:281-291 (ExpressionStatement)", "e2e/desktop/captcha.e2e.ts:292-292 (hunk)", "e2e/desktop/captcha.e2e.ts:293-314 (ExpressionStatement)", "e2e/desktop/captcha.e2e.ts:315-315 (hunk)", "e2e/desktop/captcha.e2e.ts:316-335 (ExpressionStatement)", "e2e/desktop/captcha.e2e.ts:336-336 (hunk)", "e2e/desktop/captcha.e2e.ts:337-351 (ExpressionStatement)", "e2e/desktop/captcha.e2e.ts:35-43 (ImportDeclaration)", "e2e/desktop/captcha.e2e.ts:352-352 (hunk)", "e2e/desktop/captcha.e2e.ts:353-369 (ExpressionStatement)", "e2e/desktop/captcha.e2e.ts:370-370 (hunk)", "e2e/desktop/captcha.e2e.ts:371-391 (ExpressionStatement)", "e2e/desktop/captcha.e2e.ts:392-392 (hunk)", "e2e/desktop/captcha.e2e.ts:393-411 (ExpressionStatement)", "e2e/desktop/captcha.e2e.ts:44-45 (hunk)", "e2e/desktop/captcha.e2e.ts:46-46 (VariableDeclaration BRIDGE_KEY)", "e2e/desktop/captcha.e2e.ts:47-47 (hunk)", "e2e/desktop/captcha.e2e.ts:48-48 (VariableDeclaration REQUESTS_KEY)", "e2e/desktop/captcha.e2e.ts:49-49 (hunk)", "e2e/desktop/captcha.e2e.ts:50-50 (VariableDeclaration NAVIGATIONS_KEY)", "e2e/desktop/captcha.e2e.ts:51-51 (hunk)", "e2e/desktop/captcha.e2e.ts:52-52 (VariableDeclaration SAMPLE)", "e2e/desktop/captcha.e2e.ts:53-53 (VariableDeclaration ANSWER)", "e2e/desktop/captcha.e2e.ts:54-54 (VariableDeclaration WRONG_ANSWER)", "e2e/desktop/captcha.e2e.ts:55-55 (hunk)", "e2e/desktop/captcha.e2e.ts:56-56 (VariableDeclaration ASIN)", "e2e/desktop/captcha.e2e.ts:57-57 (VariableDeclaration PRODUCT_PATH)", "e2e/desktop/captcha.e2e.ts:58-64 (VariableDeclaration WATCH)", "e2e/desktop/captcha.e2e.ts:65-65 (hunk)", "e2e/desktop/captcha.e2e.ts:66-66 (VariableDeclaration CALL_TIMEOUT_MS)", "e2e/desktop/captcha.e2e.ts:67-67 (VariableDeclaration WINDOW_TIMEOUT_MS)", "e2e/desktop/captcha.e2e.ts:68-68 (hunk)", "e2e/desktop/captcha.e2e.ts:69-69 (VariableDeclaration PAGE_REFRESH_TIMEOUT_MS)", "e2e/desktop/captcha.e2e.ts:70-70 (hunk)", "e2e/desktop/captcha.e2e.ts:71-71 (VariableDeclaration LATE_MS)", "e2e/desktop/captcha.e2e.ts:72-72 (hunk)", "e2e/desktop/captcha.e2e.ts:73-73 (VariableDeclaration FAILED_TEXT_MS)", "e2e/desktop/captcha.e2e.ts:74-74 (hunk)", "e2e/desktop/captcha.e2e.ts:75-75 (VariableDeclaration shop)", "e2e/desktop/captcha.e2e.ts:76-76 (VariableDeclaration userData)", "e2e/desktop/captcha.e2e.ts:77-77 (VariableDeclaration desktop)", "e2e/desktop/captcha.e2e.ts:78-78 (hunk)", "e2e/desktop/captcha.e2e.ts:79-79 (VariableDeclaration page)", "e2e/desktop/captcha.e2e.ts:80-80 (hunk)", "e2e/desktop/captcha.e2e.ts:81-81 (VariableDeclaration pause)", "e2e/desktop/captcha.e2e.ts:82-83 (hunk)", "e2e/desktop/captcha.e2e.ts:84-87 (FunctionDeclaration running)", "e2e/desktop/captcha.e2e.ts:88-88 (hunk)", "e2e/desktop/captcha.e2e.ts:89-93 (FunctionDeclaration launch)", "e2e/desktop/captcha.e2e.ts:94-94 (hunk)", "e2e/desktop/captcha.e2e.ts:95-95 (TSTypeAliasDeclaration RequestRecord)", "e2e/desktop/captcha.e2e.ts:96-97 (hunk)", "e2e/desktop/captcha.e2e.ts:98-103 (VariableDeclaration requestRecord)", "e2e/desktop/launch.ts:187-192 (hunk)", "e2e/desktop/launch.ts:193-195 (FunctionDeclaration seedCaptchaWait)", "e2e/desktop/launch.ts:196-196 (hunk)", "e2e/desktop/launch.ts:216-221 (TSTypeAliasDeclaration DbSnapshot)", "e2e/desktop/launch.ts:223-223 (hunk)", "e2e/desktop/seed-child.ts:12-14 (hunk)", "e2e/desktop/seed-child.ts:2-4 (hunk)", "e2e/desktop/seed-child.ts:26-26 (ImportDeclaration)", "e2e/desktop/seed-child.ts:32-32 (VariableDeclaration OPS)", "e2e/desktop/seed-child.ts:50-135 (TryStatement)", "scripts/pack-captcha-letters.ts:1-17 (hunk)", "scripts/pack-captcha-letters.ts:107-108 (hunk)", "scripts/pack-captcha-letters.ts:109-119 (FunctionDeclaration packShapes)", "scripts/pack-captcha-letters.ts:120-120 (hunk)", "scripts/pack-captcha-letters.ts:121-134 (FunctionDeclaration readFolder)", "scripts/pack-captcha-letters.ts:135-136 (hunk)", "scripts/pack-captcha-letters.ts:137-156 (FunctionDeclaration runCli)", "scripts/pack-captcha-letters.ts:157-157 (hunk)", "scripts/pack-captcha-letters.ts:158-160 (VariableDeclaration isEntry)", "scripts/pack-captcha-letters.ts:161-161 (IfStatement)", "scripts/pack-captcha-letters.ts:18-18 (ImportDeclaration)", "scripts/pack-captcha-letters.ts:19-19 (ImportDeclaration)", "scripts/pack-captcha-letters.ts:20-20 (ImportDeclaration)", "scripts/pack-captcha-letters.ts:21-21 (ImportDeclaration)", "scripts/pack-captcha-letters.ts:22-22 (hunk)", "scripts/pack-captcha-letters.ts:23-25 (VariableDeclaration DEFAULT_OUTFILE)", "scripts/pack-captcha-letters.ts:26-26 (VariableDeclaration USAGE)", "scripts/pack-captcha-letters.ts:27-28 (hunk)", "scripts/pack-captcha-letters.ts:29-29 (VariableDeclaration MAX_BITS)", "scripts/pack-captcha-letters.ts:30-30 (hunk)", "scripts/pack-captcha-letters.ts:31-38 (VariableDeclaration ESCAPES)", "scripts/pack-captcha-letters.ts:39-40 (hunk)", "scripts/pack-captcha-letters.ts:41-77 (FunctionDeclaration parseBytesRepr)", "scripts/pack-captcha-letters.ts:78-79 (hunk)", "scripts/pack-captcha-letters.ts:80-85 (FunctionDeclaration shapeOf)", "scripts/pack-captcha-letters.ts:86-87 (hunk)", "scripts/pack-captcha-letters.ts:88-106 (FunctionDeclaration readShapes)", "src/desktop/browser-fetcher.ts:13-16 (hunk)", "src/desktop/browser-fetcher.ts:149-341 (FunctionDeclaration createBrowserFetcher)", "src/desktop/browser-fetcher.ts:23-24 (hunk)", "src/desktop/browser-fetcher.ts:29-30 (hunk)", "src/desktop/browser-fetcher.ts:3-4 (hunk)", "src/desktop/browser-fetcher.ts:34-35 (hunk)", "src/desktop/browser-fetcher.ts:46-46 (ImportDeclaration)", "src/desktop/browser-fetcher.ts:47-58 (ImportDeclaration)", "src/desktop/browser-fetcher.ts:60-60 (ExportNamedDeclaration)", "src/desktop/browser-fetcher.ts:65-65 (hunk)", "src/desktop/browser-fetcher.ts:66-66 (TSTypeAliasDeclaration FetcherSession)", "src/desktop/browser-fetcher.ts:69-81 (TSTypeAliasDeclaration FetcherWebContents)", "src/desktop/browser-fetcher.ts:90-96 (TSTypeAliasDeclaration BrowserFetcherDeps)", "src/desktop/browser-fetcher.ts:99-105 (TSTypeAliasDeclaration BrowserFetcher)", "src/desktop/browser-policy.ts:1-13 (hunk)", "src/desktop/browser-policy.ts:121-121 (hunk)", "src/desktop/browser-policy.ts:122-122 (TSTypeAliasDeclaration TrustedWebContents)", "src/desktop/browser-policy.ts:123-123 (hunk)", "src/desktop/browser-policy.ts:124-129 (TSTypeAliasDeclaration BrowserPolicyOptions)", "src/desktop/browser-policy.ts:131-155 (TSTypeAliasDeclaration BrowserPolicy)", "src/desktop/browser-policy.ts:16-17 (hunk)", "src/desktop/browser-policy.ts:195-195 (hunk)", "src/desktop/browser-policy.ts:196-198 (FunctionDeclaration isPlainHttps)", "src/desktop/browser-policy.ts:199-199 (hunk)", "src/desktop/browser-policy.ts:204-207 (FunctionDeclaration allowAmazon)", "src/desktop/browser-policy.ts:208-213 (hunk)", "src/desktop/browser-policy.ts:214-218 (FunctionDeclaration isPublicName)", "src/desktop/browser-policy.ts:219-219 (hunk)", "src/desktop/browser-policy.ts:22-26 (hunk)", "src/desktop/browser-policy.ts:220-226 (FunctionDeclaration isCaptchaImage)", "src/desktop/browser-policy.ts:228-354 (FunctionDeclaration createBrowserPolicy)", "src/desktop/browser-policy.ts:28-29 (hunk)", "src/desktop/browser-policy.ts:32-35 (hunk)", "src/desktop/browser-policy.ts:45-45 (hunk)", "src/desktop/browser-policy.ts:59-59 (hunk)", "src/desktop/browser-policy.ts:60-66 (VariableDeclaration SOLVE_TYPES)", "src/desktop/browser-policy.ts:67-68 (hunk)", "src/desktop/browser-policy.ts:69-69 (VariableDeclaration CAPTCHA_PATH)", "src/desktop/browser-policy.ts:70-75 (hunk)", "src/desktop/browser-policy.ts:76-82 (VariableDeclaration LOAD_FAILED_PAGE)", "src/desktop/browser-policy.ts:83-83 (hunk)", "src/desktop/browser-policy.ts:91-110 (TSTypeAliasDeclaration PolicySession)", "src/desktop/captcha/solve.ts:1-14 (hunk)", "src/desktop/captcha/solve.ts:101-102 (hunk)", "src/desktop/captcha/solve.ts:103-120 (FunctionDeclaration recordOf)", "src/desktop/captcha/solve.ts:121-122 (hunk)", "src/desktop/captcha/solve.ts:123-136 (FunctionDeclaration readLetters)", "src/desktop/captcha/solve.ts:137-138 (hunk)", "src/desktop/captcha/solve.ts:139-170 (FunctionDeclaration createSolver)", "src/desktop/captcha/solve.ts:15-15 (ImportDeclaration)", "src/desktop/captcha/solve.ts:16-16 (ImportDeclaration)", "src/desktop/captcha/solve.ts:17-18 (hunk)", "src/desktop/captcha/solve.ts:171-172 (hunk)", "src/desktop/captcha/solve.ts:173-173 (VariableDeclaration solveCaptcha)", "src/desktop/captcha/solve.ts:19-19 (TSTypeAliasDeclaration CaptchaBitmap)", "src/desktop/captcha/solve.ts:20-20 (hunk)", "src/desktop/captcha/solve.ts:21-21 (TSTypeAliasDeclaration CaptchaSolver)", "src/desktop/captcha/solve.ts:22-22 (hunk)", "src/desktop/captcha/solve.ts:23-23 (VariableDeclaration LETTERS)", "src/desktop/captcha/solve.ts:24-24 (hunk)", "src/desktop/captcha/solve.ts:25-25 (VariableDeclaration MAX_INK)", "src/desktop/captcha/solve.ts:26-26 (hunk)", "src/desktop/captcha/solve.ts:27-27 (VariableDeclaration MAX_LETTER_WIDTH)", "src/desktop/captcha/solve.ts:28-28 (hunk)", "src/desktop/captcha/solve.ts:29-29 (VariableDeclaration MIN_FIRST_WIDTH)", "src/desktop/captcha/solve.ts:30-30 (hunk)", "src/desktop/captcha/solve.ts:31-31 (VariableDeclaration JOIN_MARGIN)", "src/desktop/captcha/solve.ts:32-35 (hunk)", "src/desktop/captcha/solve.ts:36-36 (VariableDeclaration MAX_WIDTH)", "src/desktop/captcha/solve.ts:37-37 (VariableDeclaration MAX_HEIGHT)", "src/desktop/captcha/solve.ts:38-38 (hunk)", "src/desktop/captcha/solve.ts:39-39 (VariableDeclaration MAX_LETTER_DATA)", "src/desktop/captcha/solve.ts:40-41 (hunk)", "src/desktop/captcha/solve.ts:42-42 (TSTypeAliasDeclaration Column)", "src/desktop/captcha/solve.ts:43-44 (hunk)", "src/desktop/captcha/solve.ts:45-47 (FunctionDeclaration isInk)", "src/desktop/captcha/solve.ts:48-48 (hunk)", "src/desktop/captcha/solve.ts:49-59 (FunctionDeclaration readColumns)", "src/desktop/captcha/solve.ts:60-60 (hunk)", "src/desktop/captcha/solve.ts:61-61 (VariableDeclaration inkIn)", "src/desktop/captcha/solve.ts:62-63 (hunk)", "src/desktop/captcha/solve.ts:64-86 (FunctionDeclaration splitLetters)", "src/desktop/captcha/solve.ts:87-91 (hunk)", "src/desktop/captcha/solve.ts:92-100 (FunctionDeclaration sixLetters)", "src/desktop/main.ts:128-139 (hunk)", "src/desktop/main.ts:140-153 (ImportDeclaration)", "src/desktop/main.ts:169-169 (ImportDeclaration)", "src/desktop/main.ts:197-197 (ImportDeclaration)", "src/desktop/main.ts:198-198 (ImportDeclaration)", "src/desktop/main.ts:432-432 (hunk)", "src/desktop/main.ts:433-441 (VariableDeclaration shopDeps)", "src/desktop/main.ts:442-442 (VariableDeclaration shopSession)", "src/desktop/main.ts:443-444 (hunk)", "src/desktop/main.ts:445-450 (VariableDeclaration browserFetcher)", "src/desktop/main.ts:452-452 (hunk)", "src/desktop/main.ts:453-453 (VariableDeclaration solveWindow)", "src/desktop/main.ts:454-455 (hunk)", "src/desktop/main.ts:456-459 (FunctionDeclaration stopShopWindows)", "src/desktop/main.ts:460-461 (hunk)", "src/desktop/main.ts:466-468 (hunk)", "src/desktop/main.ts:470-473 (FunctionDeclaration openBrowser)", "src/desktop/main.ts:483-483 (hunk)", "src/desktop/main.ts:484-489 (VariableDeclaration shopBrowser)", "src/desktop/main.ts:490-491 (hunk)", "src/desktop/main.ts:492-492 (VariableDeclaration AMAZON_ORIGIN)", "src/desktop/main.ts:493-494 (hunk)", "src/desktop/main.ts:495-499 (FunctionDeclaration movedOrigin)", "src/desktop/main.ts:500-501 (hunk)", "src/desktop/main.ts:502-523 (FunctionDeclaration underSeam)", "src/desktop/main.ts:524-525 (hunk)", "src/desktop/main.ts:526-527 (VariableDeclaration serverBrowser)", "src/desktop/main.ts:786-887 (ExpressionStatement)", "src/desktop/notifier.ts:21-22 (hunk)", "src/desktop/notifier.ts:61-70 (FunctionDeclaration resolveClickPath)", "src/desktop/notifier.ts:72-161 (FunctionDeclaration createNotifier)", "src/desktop/reporter.ts:17-18 (hunk)", "src/desktop/reporter.ts:72-208 (FunctionDeclaration createReporter)", "src/desktop/shop-session.ts:1-25 (hunk)", "src/desktop/shop-session.ts:101-105 (hunk)", "src/desktop/shop-session.ts:106-106 (VariableDeclaration READ_WORLD_ID)", "src/desktop/shop-session.ts:107-113 (hunk)", "src/desktop/shop-session.ts:114-122 (VariableDeclaration READ_PAGE_SCRIPT)", "src/desktop/shop-session.ts:123-124 (hunk)", "src/desktop/shop-session.ts:125-127 (TSTypeAliasDeclaration ReadableContents)", "src/desktop/shop-session.ts:128-132 (hunk)", "src/desktop/shop-session.ts:133-148 (FunctionDeclaration readPage)", "src/desktop/shop-session.ts:149-150 (hunk)", "src/desktop/shop-session.ts:151-158 (TSTypeAliasDeclaration ImageDecoder)", "src/desktop/shop-session.ts:159-159 (hunk)", "src/desktop/shop-session.ts:160-165 (TSTypeAliasDeclaration CaptchaReaderDeps)", "src/desktop/shop-session.ts:166-167 (hunk)", "src/desktop/shop-session.ts:168-168 (TSTypeAliasDeclaration CaptchaReader)", "src/desktop/shop-session.ts:169-169 (hunk)", "src/desktop/shop-session.ts:170-170 (TSTypeAliasDeclaration Size)", "src/desktop/shop-session.ts:171-171 (hunk)", "src/desktop/shop-session.ts:172-172 (VariableDeclaration PNG_SIGNATURE)", "src/desktop/shop-session.ts:173-173 (VariableDeclaration JPEG_START)", "src/desktop/shop-session.ts:174-174 (hunk)", "src/desktop/shop-session.ts:175-176 (VariableDeclaration startsWith)", "src/desktop/shop-session.ts:177-178 (hunk)", "src/desktop/shop-session.ts:179-182 (FunctionDeclaration pngSize)", "src/desktop/shop-session.ts:183-184 (hunk)", "src/desktop/shop-session.ts:185-186 (VariableDeclaration isFrameHeader)", "src/desktop/shop-session.ts:187-191 (hunk)", "src/desktop/shop-session.ts:192-205 (FunctionDeclaration jpegSize)", "src/desktop/shop-session.ts:206-207 (hunk)", "src/desktop/shop-session.ts:208-212 (FunctionDeclaration declaredSize)", "src/desktop/shop-session.ts:213-213 (hunk)", "src/desktop/shop-session.ts:214-223 (FunctionDeclaration decode)", "src/desktop/shop-session.ts:224-225 (hunk)", "src/desktop/shop-session.ts:226-242 (FunctionDeclaration cappedBody)", "src/desktop/shop-session.ts:243-249 (hunk)", "src/desktop/shop-session.ts:250-254 (FunctionDeclaration refererHeader)", "src/desktop/shop-session.ts:255-256 (hunk)", "src/desktop/shop-session.ts:257-275 (FunctionDeclaration fetchImage)", "src/desktop/shop-session.ts:26-30 (ImportDeclaration)", "src/desktop/shop-session.ts:276-277 (hunk)", "src/desktop/shop-session.ts:278-284 (FunctionDeclaration untilAborted)", "src/desktop/shop-session.ts:285-285 (hunk)", "src/desktop/shop-session.ts:286-286 (VariableDeclaration refusal)", "src/desktop/shop-session.ts:287-288 (hunk)", "src/desktop/shop-session.ts:289-315 (FunctionDeclaration createCaptchaReader)", "src/desktop/shop-session.ts:31-31 (ImportDeclaration)", "src/desktop/shop-session.ts:32-32 (ImportDeclaration)", "src/desktop/shop-session.ts:33-33 (ImportDeclaration)", "src/desktop/shop-session.ts:34-35 (hunk)", "src/desktop/shop-session.ts:36-36 (VariableDeclaration SHOP_PARTITION)", "src/desktop/shop-session.ts:37-38 (hunk)", "src/desktop/shop-session.ts:39-39 (VariableDeclaration SHOP_ACCEPT_LANGUAGES)", "src/desktop/shop-session.ts:40-41 (hunk)", "src/desktop/shop-session.ts:42-42 (VariableDeclaration MAX_CAPTCHA_BYTES)", "src/desktop/shop-session.ts:43-44 (hunk)", "src/desktop/shop-session.ts:45-45 (VariableDeclaration MAX_CAPTCHA_WIDTH)", "src/desktop/shop-session.ts:46-46 (VariableDeclaration MAX_CAPTCHA_HEIGHT)", "src/desktop/shop-session.ts:47-52 (hunk)", "src/desktop/shop-session.ts:53-63 (FunctionDeclaration shopUserAgent)", "src/desktop/shop-session.ts:64-65 (hunk)", "src/desktop/shop-session.ts:66-70 (TSTypeAliasDeclaration ShopSession)", "src/desktop/shop-session.ts:71-71 (hunk)", "src/desktop/shop-session.ts:72-78 (TSTypeAliasDeclaration ShopSessionDeps)", "src/desktop/shop-session.ts:79-83 (hunk)", "src/desktop/shop-session.ts:84-84 (TSTypeAliasDeclaration GetShopSession)", "src/desktop/shop-session.ts:85-85 (hunk)", "src/desktop/shop-session.ts:86-100 (FunctionDeclaration createShopSession)", "src/desktop/solve-window.ts:1-19 (hunk)", "src/desktop/solve-window.ts:102-102 (hunk)", "src/desktop/solve-window.ts:103-122 (FunctionDeclaration solveWindowOptions)", "src/desktop/solve-window.ts:123-124 (hunk)", "src/desktop/solve-window.ts:125-138 (TSTypeAliasDeclaration Opened)", "src/desktop/solve-window.ts:139-139 (hunk)", "src/desktop/solve-window.ts:140-269 (FunctionDeclaration createSolveWindow)", "src/desktop/solve-window.ts:20-20 (ImportDeclaration)", "src/desktop/solve-window.ts:21-21 (ImportDeclaration)", "src/desktop/solve-window.ts:22-27 (ImportDeclaration)", "src/desktop/solve-window.ts:28-33 (ImportDeclaration)", "src/desktop/solve-window.ts:34-34 (hunk)", "src/desktop/solve-window.ts:35-35 (VariableDeclaration SOLVE_WINDOW_TITLE)", "src/desktop/solve-window.ts:36-37 (hunk)", "src/desktop/solve-window.ts:38-38 (VariableDeclaration FAILED_CLOSE_MS)", "src/desktop/solve-window.ts:39-40 (hunk)", "src/desktop/solve-window.ts:41-41 (VariableDeclaration ERR_ABORTED)", "src/desktop/solve-window.ts:42-43 (hunk)", "src/desktop/solve-window.ts:44-67 (TSTypeAliasDeclaration SolveWebContents)", "src/desktop/solve-window.ts:68-69 (hunk)", "src/desktop/solve-window.ts:70-79 (TSTypeAliasDeclaration SolveBrowserWindow)", "src/desktop/solve-window.ts:80-80 (hunk)", "src/desktop/solve-window.ts:81-88 (TSTypeAliasDeclaration SolveWindowDeps)", "src/desktop/solve-window.ts:89-89 (hunk)", "src/desktop/solve-window.ts:90-101 (TSTypeAliasDeclaration SolveWindow)", "src/desktop/testing/shop-server.ts:1-2 (hunk)", "src/desktop/testing/shop-server.ts:115-115 (hunk)", "src/desktop/testing/shop-server.ts:116-122 (VariableDeclaration CAPTCHA_SAMPLES)", "src/desktop/testing/shop-server.ts:123-123 (hunk)", "src/desktop/testing/shop-server.ts:124-124 (TSTypeAliasDeclaration CaptchaSample)", "src/desktop/testing/shop-server.ts:125-126 (hunk)", "src/desktop/testing/shop-server.ts:127-127 (TSTypeAliasDeclaration SolvableSample)", "src/desktop/testing/shop-server.ts:128-128 (hunk)", "src/desktop/testing/shop-server.ts:129-129 (VariableDeclaration CAPTCHA_IMAGE_DIR)", "src/desktop/testing/shop-server.ts:130-131 (hunk)", "src/desktop/testing/shop-server.ts:132-134 (FunctionDeclaration captchaImagePath)", "src/desktop/testing/shop-server.ts:135-136 (hunk)", "src/desktop/testing/shop-server.ts:137-137 (VariableDeclaration ELSEWHERE_LINK_ID)", "src/desktop/testing/shop-server.ts:138-138 (hunk)", "src/desktop/testing/shop-server.ts:139-139 (VariableDeclaration SAMPLE_DIR)", "src/desktop/testing/shop-server.ts:21-29 (hunk)", "src/desktop/testing/shop-server.ts:321-321 (hunk)", "src/desktop/testing/shop-server.ts:322-326 (FunctionDeclaration swapOnce)", "src/desktop/testing/shop-server.ts:327-328 (hunk)", "src/desktop/testing/shop-server.ts:329-348 (FunctionDeclaration captchaPage)", "src/desktop/testing/shop-server.ts:349-349 (hunk)", "src/desktop/testing/shop-server.ts:350-350 (VariableDeclaration CLEARED)", "src/desktop/testing/shop-server.ts:351-351 (VariableDeclaration COOKIE)", "src/desktop/testing/shop-server.ts:376-379 (TSTypeAliasDeclaration ShopOptions)", "src/desktop/testing/shop-server.ts:380-380 (hunk)", "src/desktop/testing/shop-server.ts:382-520 (FunctionDeclaration startShopServer)", "src/desktop/testing/shop-server.ts:5-5 (hunk)", "src/desktop/testing/shop-server.ts:74-74 (hunk)", "src/desktop/testing/shop-server.ts:75-75 (VariableDeclaration ANSWER_PATH)", "src/desktop/testing/shop-server.ts:76-77 (hunk)", "src/hooks.server.ts:18-22 (ImportDeclaration)", "src/hooks.server.ts:4-4 (ImportDeclaration)", "src/hooks.server.ts:46-52 (hunk)", "src/hooks.server.ts:53-62 (FunctionDeclaration setUpCaptcha)", "src/hooks.server.ts:63-63 (hunk)", "src/hooks.server.ts:7-7 (ImportDeclaration)", "src/hooks.server.ts:70-70 (hunk)", "src/hooks.server.ts:75-98 (VariableDeclaration init)", "src/hooks.server.ts:8-8 (ImportDeclaration)", "src/hooks.server.ts:9-9 (ImportDeclaration)", "src/lib/components/CaptchaNotice.svelte:1-7 (hunk)", "src/lib/components/CaptchaNotice.svelte:10-10 (hunk)", "src/lib/components/CaptchaNotice.svelte:11-11 (VariableDeclaration REFRESH_MS)", "src/lib/components/CaptchaNotice.svelte:12-12 (hunk)", "src/lib/components/CaptchaNotice.svelte:13-16 (TSTypeAliasDeclaration Props)", "src/lib/components/CaptchaNotice.svelte:17-17 (VariableDeclaration)", "src/lib/components/CaptchaNotice.svelte:18-18 (hunk)", "src/lib/components/CaptchaNotice.svelte:19-19 (VariableDeclaration titleId)", "src/lib/components/CaptchaNotice.svelte:20-20 (hunk)", "src/lib/components/CaptchaNotice.svelte:21-40 (ExpressionStatement)", "src/lib/components/CaptchaNotice.svelte:41-42 (hunk)", "src/lib/components/CaptchaNotice.svelte:43-52 (Element section)", "src/lib/components/CaptchaNotice.svelte:53-66 (hunk)", "src/lib/components/CaptchaNotice.svelte:8-8 (ImportDeclaration)", "src/lib/components/CaptchaNotice.svelte:9-9 (ImportDeclaration)", "src/lib/server/alerts/alerts.ts:10-10 (ImportDeclaration)", "src/lib/server/alerts/alerts.ts:206-207 (hunk)", "src/lib/server/alerts/alerts.ts:210-248 (FunctionDeclaration alertAfterFailure)", "src/lib/server/alerts/captcha-notice.ts:1-7 (hunk)", "src/lib/server/alerts/captcha-notice.ts:10-10 (ImportDeclaration)", "src/lib/server/alerts/captcha-notice.ts:11-11 (ImportDeclaration)", "src/lib/server/alerts/captcha-notice.ts:12-12 (ImportDeclaration)", "src/lib/server/alerts/captcha-notice.ts:13-13 (ImportDeclaration)", "src/lib/server/alerts/captcha-notice.ts:14-14 (ImportDeclaration)", "src/lib/server/alerts/captcha-notice.ts:15-15 (hunk)", "src/lib/server/alerts/captcha-notice.ts:16-16 (VariableDeclaration CAPTCHA_NOTICE_TITLE)", "src/lib/server/alerts/captcha-notice.ts:17-18 (VariableDeclaration CAPTCHA_NOTICE_BODY)", "src/lib/server/alerts/captcha-notice.ts:19-20 (hunk)", "src/lib/server/alerts/captcha-notice.ts:21-21 (VariableDeclaration sending)", "src/lib/server/alerts/captcha-notice.ts:22-22 (hunk)", "src/lib/server/alerts/captcha-notice.ts:23-29 (FunctionDeclaration desktopIsOn)", "src/lib/server/alerts/captcha-notice.ts:30-31 (hunk)", "src/lib/server/alerts/captcha-notice.ts:32-41 (FunctionDeclaration show)", "src/lib/server/alerts/captcha-notice.ts:42-42 (hunk)", "src/lib/server/alerts/captcha-notice.ts:43-65 (FunctionDeclaration send)", "src/lib/server/alerts/captcha-notice.ts:66-73 (hunk)", "src/lib/server/alerts/captcha-notice.ts:74-86 (FunctionDeclaration sendCaptchaNotice)", "src/lib/server/alerts/captcha-notice.ts:8-8 (ImportDeclaration)", "src/lib/server/alerts/captcha-notice.ts:9-9 (ImportDeclaration)", "src/lib/server/browser-bridge.ts:25-29 (hunk)", "src/lib/server/browser-bridge.ts:30-31 (TSTypeAliasDeclaration CaptchaReading)", "src/lib/server/browser-bridge.ts:32-37 (hunk)", "src/lib/server/browser-bridge.ts:38-38 (TSTypeAliasDeclaration SolveVerdict)", "src/lib/server/browser-bridge.ts:39-40 (hunk)", "src/lib/server/browser-bridge.ts:41-45 (TSTypeAliasDeclaration SolveJudge)", "src/lib/server/browser-bridge.ts:46-50 (hunk)", "src/lib/server/browser-bridge.ts:51-59 (TSTypeAliasDeclaration BrowserBridge)", "src/lib/server/captcha/page-state.ts:1-2 (hunk)", "src/lib/server/captcha/page-state.ts:10-10 (VariableDeclaration NOT_OPENED_MESSAGE)", "src/lib/server/captcha/page-state.ts:11-11 (hunk)", "src/lib/server/captcha/page-state.ts:12-12 (VariableDeclaration isWaiting)", "src/lib/server/captcha/page-state.ts:13-14 (hunk)", "src/lib/server/captcha/page-state.ts:15-18 (FunctionDeclaration captchaState)", "src/lib/server/captcha/page-state.ts:19-24 (hunk)", "src/lib/server/captcha/page-state.ts:25-28 (FunctionDeclaration solveCaptcha)", "src/lib/server/captcha/page-state.ts:3-3 (ImportDeclaration)", "src/lib/server/captcha/page-state.ts:4-4 (ImportDeclaration)", "src/lib/server/captcha/page-state.ts:5-5 (ImportDeclaration)", "src/lib/server/captcha/page-state.ts:6-6 (ImportDeclaration)", "src/lib/server/captcha/page-state.ts:7-7 (ImportDeclaration)", "src/lib/server/captcha/page-state.ts:8-8 (ImportDeclaration)", "src/lib/server/captcha/page-state.ts:9-9 (hunk)", "src/lib/server/captcha/solve-window.ts:1-7 (hunk)", "src/lib/server/captcha/solve-window.ts:10-10 (ImportDeclaration)", "src/lib/server/captcha/solve-window.ts:11-11 (ImportDeclaration)", "src/lib/server/captcha/solve-window.ts:12-12 (ImportDeclaration)", "src/lib/server/captcha/solve-window.ts:13-13 (ImportDeclaration)", "src/lib/server/captcha/solve-window.ts:14-14 (ImportDeclaration)", "src/lib/server/captcha/solve-window.ts:15-15 (ImportDeclaration)", "src/lib/server/captcha/solve-window.ts:16-16 (ImportDeclaration)", "src/lib/server/captcha/solve-window.ts:17-17 (ImportDeclaration)", "src/lib/server/captcha/solve-window.ts:18-18 (ImportDeclaration)", "src/lib/server/captcha/solve-window.ts:19-20 (hunk)", "src/lib/server/captcha/solve-window.ts:21-21 (VariableDeclaration WATCHLIST)", "src/lib/server/captcha/solve-window.ts:22-22 (hunk)", "src/lib/server/captcha/solve-window.ts:23-23 (TSTypeAliasDeclaration Seen)", "src/lib/server/captcha/solve-window.ts:24-25 (hunk)", "src/lib/server/captcha/solve-window.ts:26-34 (FunctionDeclaration look)", "src/lib/server/captcha/solve-window.ts:35-36 (hunk)", "src/lib/server/captcha/solve-window.ts:37-82 (FunctionDeclaration createSolveJudge)", "src/lib/server/captcha/solve-window.ts:8-8 (ImportDeclaration)", "src/lib/server/captcha/solve-window.ts:83-89 (hunk)", "src/lib/server/captcha/solve-window.ts:9-9 (ImportDeclaration)", "src/lib/server/captcha/solve-window.ts:90-101 (FunctionDeclaration openSolveWindow)", "src/lib/server/captcha/wait.ts:1-5 (hunk)", "src/lib/server/captcha/wait.ts:10-10 (ImportDeclaration)", "src/lib/server/captcha/wait.ts:11-11 (ImportDeclaration)", "src/lib/server/captcha/wait.ts:12-13 (hunk)", "src/lib/server/captcha/wait.ts:14-14 (VariableDeclaration PROBE_INTERVAL_MS)", "src/lib/server/captcha/wait.ts:15-15 (hunk)", "src/lib/server/captcha/wait.ts:16-16 (TSTypeAliasDeclaration CaptchaWait)", "src/lib/server/captcha/wait.ts:17-18 (hunk)", "src/lib/server/captcha/wait.ts:19-19 (TSTypeAliasDeclaration CaptchaHeld)", "src/lib/server/captcha/wait.ts:20-20 (hunk)", "src/lib/server/captcha/wait.ts:21-21 (TSTypeAliasDeclaration WaitListener)", "src/lib/server/captcha/wait.ts:22-22 (hunk)", "src/lib/server/captcha/wait.ts:23-53 (TSTypeAliasDeclaration CaptchaGate)", "src/lib/server/captcha/wait.ts:54-54 (hunk)", "src/lib/server/captcha/wait.ts:55-57 (FunctionDeclaration isHeld)", "src/lib/server/captcha/wait.ts:58-58 (hunk)", "src/lib/server/captcha/wait.ts:59-59 (VariableDeclaration gates)", "src/lib/server/captcha/wait.ts:6-6 (ImportDeclaration)", "src/lib/server/captcha/wait.ts:60-61 (hunk)", "src/lib/server/captcha/wait.ts:62-69 (FunctionDeclaration captchaGate)", "src/lib/server/captcha/wait.ts:7-7 (ImportDeclaration)", "src/lib/server/captcha/wait.ts:70-70 (hunk)", "src/lib/server/captcha/wait.ts:71-177 (FunctionDeclaration createGate)", "src/lib/server/captcha/wait.ts:8-8 (ImportDeclaration)", "src/lib/server/captcha/wait.ts:9-9 (ImportDeclaration)", "src/lib/server/checks.ts:10-10 (ImportDeclaration)", "src/lib/server/checks.ts:12-12 (ImportDeclaration)", "src/lib/server/checks.ts:124-129 (hunk)", "src/lib/server/checks.ts:130-138 (FunctionDeclaration dueAt)", "src/lib/server/checks.ts:141-142 (hunk)", "src/lib/server/checks.ts:157-159 (hunk)", "src/lib/server/checks.ts:161-184 (FunctionDeclaration checkDue)", "src/lib/server/checks.ts:190-190 (hunk)", "src/lib/server/checks.ts:192-196 (FunctionDeclaration checkWatch)", "src/lib/server/checks.ts:197-198 (hunk)", "src/lib/server/checks.ts:199-210 (FunctionDeclaration settleCheck)", "src/lib/server/checks.ts:211-215 (hunk)", "src/lib/server/checks.ts:216-228 (FunctionDeclaration waitingShops)", "src/lib/server/checks.ts:229-238 (hunk)", "src/lib/server/checks.ts:23-24 (VariableDeclaration CAPTCHA_MESSAGE)", "src/lib/server/checks.ts:239-271 (FunctionDeclaration tryWaiting)", "src/lib/server/checks.ts:26-38 (TSTypeAliasDeclaration CheckDeps)", "src/lib/server/checks.ts:277-289 (FunctionDeclaration settledCheck)", "src/lib/server/checks.ts:3-6 (hunk)", "src/lib/server/checks.ts:308-312 (TSTypeAliasDeclaration CheckNowResult)", "src/lib/server/checks.ts:320-321 (hunk)", "src/lib/server/checks.ts:323-353 (FunctionDeclaration checkNow)", "src/lib/server/checks.ts:8-8 (ImportDeclaration)", "src/lib/server/checks.ts:9-9 (ImportDeclaration)", "src/lib/server/db/captcha-wait.schema.ts:1-4 (hunk)", "src/lib/server/db/captcha-wait.schema.ts:5-5 (ImportDeclaration)", "src/lib/server/db/captcha-wait.schema.ts:6-6 (hunk)", "src/lib/server/db/captcha-wait.schema.ts:7-17 (VariableDeclaration captchaWait)", "src/lib/server/db/schema.ts:5-5 (ExportAllDeclaration)", "src/lib/server/notify-bridge.ts:10-13 (hunk)", "src/lib/server/notify-bridge.ts:14-18 (TSTypeAliasDeclaration DesktopNotice)", "src/lib/server/report-bridge.ts:22-23 (hunk)", "src/lib/server/report-bridge.ts:25-35 (TSTypeAliasDeclaration SettledCheck)", "src/lib/server/report-bridge.ts:8-8 (ImportDeclaration)", "src/lib/server/scheduler.ts:154-167 (TSTypeAliasDeclaration StartOptions)", "src/lib/server/scheduler.ts:169-169 (hunk)", "src/lib/server/scheduler.ts:170-174 (FunctionDeclaration isBeingSolved)", "src/lib/server/scheduler.ts:175-175 (hunk)", "src/lib/server/scheduler.ts:181-228 (FunctionDeclaration startScheduler)", "src/lib/server/scheduler.ts:24-28 (hunk)", "src/lib/server/scheduler.ts:29-29 (VariableDeclaration SOLVE_WINDOW_MS)", "src/lib/server/scheduler.ts:3-4 (hunk)", "src/lib/server/scheduler.ts:30-30 (hunk)", "src/lib/server/scheduler.ts:31-46 (TSTypeAliasDeclaration SchedulerDeps)", "src/lib/server/scheduler.ts:5-13 (ImportDeclaration)", "src/lib/server/scheduler.ts:69-152 (FunctionDeclaration createScheduler)", "src/lib/server/shops/amazon/adapter.ts:213-213 (hunk)", "src/lib/server/shops/amazon/adapter.ts:255-263 (TSTypeAliasDeclaration ProductDeps)", "src/lib/server/shops/amazon/adapter.ts:26-26 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:265-303 (FunctionDeclaration checkProduct)", "src/lib/server/shops/amazon/adapter.ts:29-29 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:306-309 (hunk)", "src/lib/server/shops/amazon/adapter.ts:310-331 (FunctionDeclaration readImage)", "src/lib/server/shops/amazon/adapter.ts:332-333 (hunk)", "src/lib/server/shops/amazon/adapter.ts:334-334 (TSTypeAliasDeclaration Reached)", "src/lib/server/shops/amazon/adapter.ts:335-348 (hunk)", "src/lib/server/shops/amazon/adapter.ts:349-400 (FunctionDeclaration reachProduct)", "src/lib/server/shops/amazon/adapter.ts:401-406 (hunk)", "src/lib/server/shops/amazon/adapter.ts:408-428 (FunctionDeclaration checkInBrowser)", "src/lib/server/shops/amazon/adapter.ts:44-44 (hunk)", "src/lib/server/shops/amazon/adapter.ts:45-45 (VariableDeclaration MAX_CAPTCHA_IMAGES)", "src/lib/server/shops/amazon/adapter.ts:46-46 (hunk)", "src/lib/server/shops/amazon/adapter.ts:471-526 (FunctionDeclaration createAmazonAdapter)", "src/lib/server/shops/amazon/adapter.ts:6-12 (ImportDeclaration)", "src/lib/server/shops/amazon/classify.ts:1-4 (hunk)", "src/lib/server/shops/amazon/classify.ts:10-10 (hunk)", "src/lib/server/shops/amazon/classify.ts:107-112 (hunk)", "src/lib/server/shops/amazon/classify.ts:11-11 (ExportNamedDeclaration)", "src/lib/server/shops/amazon/classify.ts:113-122 (FunctionDeclaration provesNoCaptcha)", "src/lib/server/shops/amazon/classify.ts:24-24 (hunk)", "src/lib/server/shops/amazon/classify.ts:25-27 (FunctionDeclaration isBotWallRoot)", "src/lib/server/shops/amazon/classify.ts:8-8 (ImportDeclaration)", "src/lib/server/shops/amazon/classify.ts:9-9 (ImportDeclaration)", "src/lib/server/shops/amazon/fixtures/manifest.ts:29-181 (VariableDeclaration FIXTURES)", "src/lib/server/shops/amazon/fixtures/manifest.ts:6-16 (TSTypeAliasDeclaration FixtureShape)", "src/lib/server/shops/amazon/wall.ts:1-5 (hunk)", "src/lib/server/shops/amazon/wall.ts:10-10 (hunk)", "src/lib/server/shops/amazon/wall.ts:11-14 (VariableDeclaration SUBMIT_URLS)", "src/lib/server/shops/amazon/wall.ts:115-115 (VariableDeclaration typeOf)", "src/lib/server/shops/amazon/wall.ts:116-117 (hunk)", "src/lib/server/shops/amazon/wall.ts:118-122 (FunctionDeclaration submitUrl)", "src/lib/server/shops/amazon/wall.ts:124-125 (VariableDeclaration fieldOf)", "src/lib/server/shops/amazon/wall.ts:126-131 (hunk)", "src/lib/server/shops/amazon/wall.ts:132-138 (FunctionDeclaration buttonCheck)", "src/lib/server/shops/amazon/wall.ts:139-140 (hunk)", "src/lib/server/shops/amazon/wall.ts:141-147 (FunctionDeclaration captchaImageUrl)", "src/lib/server/shops/amazon/wall.ts:148-149 (hunk)", "src/lib/server/shops/amazon/wall.ts:15-19 (hunk)", "src/lib/server/shops/amazon/wall.ts:150-176 (FunctionDeclaration charactersCheck)", "src/lib/server/shops/amazon/wall.ts:177-178 (hunk)", "src/lib/server/shops/amazon/wall.ts:179-184 (FunctionDeclaration robotCheck)", "src/lib/server/shops/amazon/wall.ts:185-186 (hunk)", "src/lib/server/shops/amazon/wall.ts:187-189 (FunctionDeclaration clickThroughUrl)", "src/lib/server/shops/amazon/wall.ts:190-191 (hunk)", "src/lib/server/shops/amazon/wall.ts:192-195 (FunctionDeclaration clickThroughFrom)", "src/lib/server/shops/amazon/wall.ts:196-196 (hunk)", "src/lib/server/shops/amazon/wall.ts:20-24 (VariableDeclaration CAPTCHA_IMAGE_HOSTS)", "src/lib/server/shops/amazon/wall.ts:25-25 (hunk)", "src/lib/server/shops/amazon/wall.ts:26-26 (VariableDeclaration TOKEN_FIELDS)", "src/lib/server/shops/amazon/wall.ts:27-27 (VariableDeclaration ANSWER_FIELD)", "src/lib/server/shops/amazon/wall.ts:28-28 (VariableDeclaration ANSWER)", "src/lib/server/shops/amazon/wall.ts:29-34 (hunk)", "src/lib/server/shops/amazon/wall.ts:35-40 (VariableDeclaration BOT_WALL_TEXT)", "src/lib/server/shops/amazon/wall.ts:41-42 (hunk)", "src/lib/server/shops/amazon/wall.ts:43-49 (VariableDeclaration MARKED_ATTRIBUTES)", "src/lib/server/shops/amazon/wall.ts:50-50 (hunk)", "src/lib/server/shops/amazon/wall.ts:51-58 (TSTypeAliasDeclaration RobotCheck)", "src/lib/server/shops/amazon/wall.ts:59-59 (hunk)", "src/lib/server/shops/amazon/wall.ts:60-68 (FunctionDeclaration hasCaptchaMarker)", "src/lib/server/shops/amazon/wall.ts:71-73 (hunk)", "src/lib/server/shops/amazon/wall.ts:75-80 (FunctionDeclaration isRobotCheck)", "src/lib/server/shops/amazon/wall.ts:81-81 (hunk)", "src/lib/server/shops/amazon/wall.ts:82-89 (FunctionDeclaration parseUrl)", "src/lib/server/shops/amazon/wall.ts:90-90 (hunk)", "src/lib/server/shops/amazon/wall.ts:91-91 (TSTypeAliasDeclaration SubmitForm)", "src/lib/server/shops/amazon/wall.ts:93-97 (hunk)", "src/lib/server/shops/amazon/wall.ts:98-113 (FunctionDeclaration submitFormOf)", "src/lib/server/shops/index.ts:40-46 (FunctionDeclaration checkUrl)", "src/lib/server/shops/registry.ts:17-21 (hunk)", "src/lib/server/shops/registry.ts:22-25 (TSTypeAliasDeclaration Identification)", "src/lib/server/shops/registry.ts:54-107 (FunctionDeclaration createShopRegistry)", "src/lib/server/shops/types.ts:125-128 (hunk)", "src/lib/server/shops/types.ts:129-129 (TSTypeAliasDeclaration CaptchaOutcome)", "src/lib/server/shops/types.ts:130-130 (hunk)", "src/lib/server/shops/types.ts:131-140 (TSTypeAliasDeclaration CheckSuccess)", "src/lib/server/shops/types.ts:151-152 (hunk)", "src/lib/server/shops/types.ts:154-161 (TSTypeAliasDeclaration CheckFailure)", "src/lib/server/shops/types.ts:165-171 (TSTypeAliasDeclaration CheckDeps)", "src/lib/server/shops/types.ts:191-191 (hunk)", "src/lib/server/shops/types.ts:93-119 (VariableDeclaration ADAPTER_STAGES)", "src/lib/server/watches.ts:113-113 (hunk)", "src/lib/server/watches.ts:114-114 (TSTypeAliasDeclaration Claimed)", "src/lib/server/watches.ts:115-119 (hunk)", "src/lib/server/watches.ts:120-123 (FunctionDeclaration pageToOpen)", "src/lib/server/watches.ts:124-125 (hunk)", "src/lib/server/watches.ts:126-194 (FunctionDeclaration settleAdd)", "src/lib/server/watches.ts:13-13 (ImportDeclaration)", "src/lib/server/watches.ts:196-199 (hunk)", "src/lib/server/watches.ts:200-203 (FunctionDeclaration reportSolved)", "src/lib/server/watches.ts:204-204 (hunk)", "src/lib/server/watches.ts:210-223 (FunctionDeclaration failedAdd)", "src/lib/server/watches.ts:290-290 (hunk)", "src/lib/server/watches.ts:291-330 (FunctionDeclaration insert)", "src/lib/server/watches.ts:3-4 (hunk)", "src/lib/server/watches.ts:32-32 (hunk)", "src/lib/server/watches.ts:39-40 (VariableDeclaration FULL_LINK_WHILE_WAITING)", "src/lib/server/watches.ts:41-42 (hunk)", "src/lib/server/watches.ts:43-43 (VariableDeclaration SHOP_HOME)", "src/lib/server/watches.ts:65-112 (FunctionDeclaration addWatch)", "src/lib/server/watches.ts:9-9 (ImportDeclaration)", "src/lib/watch-history.ts:23-23 (hunk)", "src/lib/watch-history.ts:24-24 (TSTypeAliasDeclaration HistoryView)", "src/lib/watch-history.ts:25-30 (hunk)", "src/lib/watch-history.ts:31-35 (FunctionDeclaration failureText)", "src/lib/watch-history.ts:38-62 (FunctionDeclaration timeline)", "src/lib/watch-history.ts:6-6 (ImportDeclaration)", "src/lib/watch-history.ts:90-110 (FunctionDeclaration chartInput)", "src/lib/watch-view.ts:141-141 (hunk)", "src/lib/watch-view.ts:142-149 (FunctionDeclaration failureOf)", "src/lib/watch-view.ts:150-150 (hunk)", "src/lib/watch-view.ts:151-163 (FunctionDeclaration toWatchView)", "src/lib/watch-view.ts:17-21 (hunk)", "src/lib/watch-view.ts:22-22 (TSTypeAliasDeclaration CaptchaState)", "src/lib/watch-view.ts:23-23 (hunk)", "src/lib/watch-view.ts:24-24 (VariableDeclaration NO_CAPTCHA_STATE)", "src/lib/watch-view.ts:25-25 (hunk)", "src/lib/watch-view.ts:26-39 (TSTypeAliasDeclaration WatchView)", "src/lib/watch-view.ts:51-51 (hunk)", "src/lib/watch-view.ts:52-52 (VariableDeclaration WAITING_LABEL)", "src/lib/watch-view.ts:53-53 (VariableDeclaration PAUSED)", "src/lib/watch-view.ts:54-54 (hunk)", "src/lib/watch-view.ts:74-74 (hunk)", "src/lib/watch-view.ts:75-77 (FunctionDeclaration isCaptchaGone)", "src/lib/watch-view.ts:78-78 (hunk)", "src/lib/watch-view.ts:89-91 (hunk)", "src/lib/watch-view.ts:93-127 (FunctionDeclaration checkStatus)", "src/routes/+page.server.ts:31-51 (VariableDeclaration load)", "src/routes/+page.server.ts:53-77 (VariableDeclaration actions)", "src/routes/+page.server.ts:6-6 (ImportDeclaration)", "src/routes/+page.svelte:12-21 (VariableDeclaration add)", "src/routes/+page.svelte:2-2 (ImportDeclaration)", "src/routes/+page.svelte:28-125 (Element main)", "src/routes/+page.svelte:3-3 (ImportDeclaration)", "src/routes/+page.svelte:5-5 (ImportDeclaration)", "src/routes/+page.svelte:9-11 (hunk)", "src/routes/watches/[id]/+page.server.ts:14-33 (VariableDeclaration load)", "src/routes/watches/[id]/+page.server.ts:35-70 (VariableDeclaration actions)", "src/routes/watches/[id]/+page.server.ts:4-4 (ImportDeclaration)", "src/routes/watches/[id]/+page.svelte:10-10 (hunk)", "src/routes/watches/[id]/+page.svelte:11-11 (VariableDeclaration isStale)", "src/routes/watches/[id]/+page.svelte:12-14 (hunk)", "src/routes/watches/[id]/+page.svelte:15-24 (VariableDeclaration checkNow)", "src/routes/watches/[id]/+page.svelte:2-2 (ImportDeclaration)", "src/routes/watches/[id]/+page.svelte:3-3 (ImportDeclaration)", "src/routes/watches/[id]/+page.svelte:31-147 (Element main)", "src/routes/watches/[id]/+page.svelte:4-4 (ImportDeclaration)"]
+
+[[criterion]]
+  id = "c-1"
+  status = "weak"
+  tests = ["src/desktop/captcha-flow.spec.ts:399 'solved: a sample's pixels lead to a price stored as a plain check's is'", "src/lib/server/shops/amazon/adapter.spec.ts:1808 'solved'", "src/lib/server/shops/amazon/adapter.spec.ts:1868 'two tries'", "src/lib/server/shops/amazon/adapter.spec.ts:1886 'nothing is submitted for an unreadable image'", "src/lib/server/shops/amazon/adapter.spec.ts:1976 'sent nowhere else'", "src/desktop/captcha/samples.spec.ts:40 '%s reads %s'", "src/desktop/captcha/samples.spec.ts:46 'never guesses'", "src/desktop/main.spec.ts:1938 'the real matcher is wired, with nativeImage to decode for it'", "src/desktop/shop-session.spec.ts:193 'one request: this URL, no redirect followed, nothing cached on disk'", "e2e/desktop/captcha.e2e.ts:261 'nativeImage matches: main reads each sample's letters'"]
+  notes = "The flow is proven: the four solvable samples are read exactly, in vitest and in real Electron, the price is stored as a plain check's, at most two images are used and nothing goes to another host. Weak on the image reading itself: no test fails when blue stops counting towards the grey (solve.ts:46), when a first letter exactly 14 columns wide is refused (:98), when either size limit goes alone (:51), or when the JPEG header walk takes a table for the frame header or skips the start-of-file check (shop-session.ts:173, :186, :195, :210)."
+
+[[criterion]]
+  id = "c-2"
+  status = "weak"
+  tests = ["src/desktop/captcha-flow.spec.ts:434 'handed over: one notice and one wait, and the other due watches never reach Amazon'", "src/desktop/captcha-flow.spec.ts:475 'the add meets it first: an add that opens the wait shows the notice'", "src/lib/server/alerts/captcha-notice.spec.ts:63 'one notification'", "src/lib/server/alerts/captcha-notice.spec.ts:94 'whatever the box says: %s ticked'", "src/lib/server/alerts/captcha-notice.spec.ts:101 'Desktop off is silent'", "src/lib/server/alerts/alerts.spec.ts:1027 'no second desktop notice'", "src/hooks.server.spec.ts:473 'listener first: a captcha met by the scheduler's first pass is told'", "src/lib/server/shops/amazon/adapter.spec.ts:1893 'never submits another form'", "src/lib/server/shops/amazon/wall.spec.ts:192 'changed form: %s'"]
+  notes = "One notice per waiting captcha is pinned across overlapping checks, restarts and refused sends, through the real startup. Weak on one kind of unrecognised captcha: no test has a form whose image address is not a valid URL. With the null check at wall.ts:143 gone, or the catch at :85 emptied, that page makes robotCheck throw, so the check ends as an ordinary failure and nobody is told."
+
+[[criterion]]
+  id = "c-3"
+  status = "weak"
+  tests = ["src/hooks.server.spec.ts:450 'a lost notice is sent, once, and never by itself opens the window'", "src/desktop/solve-window.spec.ts:166 'never by itself'", "src/desktop/solve-window.spec.ts:192 'locked webPreferences'", "src/desktop/browser-policy.spec.ts:688 'solve window: its page is amazon.co.uk over https only'", "src/desktop/browser-policy.spec.ts:675 'puzzle parts load'", "src/desktop/browser-policy.spec.ts:701 'solve window: no part from loopback, an IP, another port or scheme'", "src/lib/server/captcha/solve-window.spec.ts:179 'opens the wait's own page, with a judge that ends the wait'", "src/routes/page.server.spec.ts:221 'nothing posted decides the URL'", "e2e/desktop/captcha.e2e.ts:281 'a launch opens the solve window never by itself (c-3)'", "e2e/desktop/captcha.e2e.ts:293 'the user can see it, from the notification and from the button (c-3, c-5)'", "e2e/desktop/captcha.e2e.ts:371 'the captcha page reaches no other site (r-01)'"]
+  notes = "Opening on a click only, one visible window with a loaded image, and the amazon.co.uk main frame are pinned, also in real Electron. Weak on what counts as another site: every numeric address in the policy table ends in a single digit, so no test fails if longer endings stop being recognised (browser-policy.ts:217). The code itself refuses them. In e2e the test origin replaces the Amazon host list (r-01), so the list is proven in vitest only."
+
+[[criterion]]
+  id = "c-4"
+  status = "covered"
+  tests = ["src/desktop/captcha-flow.spec.ts:518 'solved by the user: every waiting watch is checked with no time passing'", "src/desktop/captcha-flow.spec.ts:501 'restart: the wait is still there and still holds every check'", "src/lib/server/captcha/solve-window.spec.ts:89 'counts as solved: %s'", "src/lib/server/captcha/solve-window.spec.ts:102 'another page is no proof: %s'", "src/lib/server/captcha/solve-window.spec.ts:129 'order: the wait is gone before the one pass is asked for'", "src/lib/server/scheduler.spec.ts:758 'straight away'", "src/desktop/solve-window.spec.ts:231 'a fresh page each time: closing by hand changes nothing'", "src/desktop/solve-window.spec.ts:305 'closes when solved'", "e2e/desktop/captcha.e2e.ts:316 'the user can solve it, and it is solved for the checks too (c-4, c-5)'", "e2e/desktop/captcha.e2e.ts:337 'a wrong answer keeps it open (c-4)'", "e2e/desktop/captcha.e2e.ts:353 'each opening loads a fresh page, also after a relaunch (c-4)'"]
+  notes = "Breaks if a solved page leaves the window open or the wait in place, if any blocked, held or added watch is not checked with the clock standing still, or if an opening reuses a page. The re-checks after a solve are proven in vitest over the real scheduler, not in Electron, where a check's plain fetch would go to the live shop."
+
+[[criterion]]
+  id = "c-5"
+  status = "covered"
+  tests = ["src/lib/watch-view.spec.ts:259 'blocked iff waiting'", "src/lib/watch-history.spec.ts:51 'the desktop app names a past captcha, and changes nothing else'", "src/lib/watch-history.spec.ts:129 'chart labels too'", "src/routes/page.server.spec.ts:198 'waits only in the desktop app, and only with a row'", "src/routes/page.server.spec.ts:209 'a card reads as blocked only while a captcha waits'", "src/routes/watches/[id]/page.server.spec.ts:396 'no blocked in the history of the desktop app'", "src/routes/page.svelte.spec.ts:39 'shows the Solve captcha button only while a captcha waits'", "src/desktop/captcha-flow.spec.ts:518 'solved by the user: every waiting watch is checked with no time passing'", "e2e/desktop/captcha.e2e.ts:316 'the user can solve it, and it is solved for the checks too (c-4, c-5)'"]
+  notes = "Breaks if any reason, card, page, history row or chart label says blocked without a wait, or a blocked watch with one does not. The list, watch page and notice markup are held by rendered specs: 19 of 19 hand-made breaks in the three .svelte files failed a test."
+
+[[criterion]]
+  id = "c-6"
+  status = "covered"
+  tests = ["src/desktop/captcha-flow.spec.ts:486 'held: Check now, an add, a resume and a pass at once make no request'", "src/desktop/captcha-flow.spec.ts:550 'ignored for three days: one load every 24 hours and no second notice'", "src/desktop/captcha-flow.spec.ts:501 'restart: the wait is still there and still holds every check'", "src/lib/server/captcha/wait.spec.ts:68 'a queued check does not reach Amazon (the row is written %s)'", "src/lib/server/captcha/wait.spec.ts:285 'one try per 24 hours'", "src/lib/server/scheduler.spec.ts:703 'paused'", "src/lib/server/scheduler.spec.ts:794 'not under the user's hands'", "src/lib/server/checks.spec.ts:681 'held takes no claim'", "src/lib/server/shops/amazon/adapter.spec.ts:2044 'the 24-hour try only looks'", "src/lib/server/watches.spec.ts:651 'saved unchecked'", "src/lib/server/watches.spec.ts:762 'short link'", "src/hooks.server.spec.ts:487 'mode reaches checkUrl'", "src/routes/watches/[id]/page.svelte.spec.ts:61 'Check now while waiting: a held press brings up the message and the button'"]
+  notes = "Breaks if any path sends a request while a captcha waits, or the hidden try runs other than once in 24 hours. The try is one check, as the locked decision says: when it meets the button-only wall it presses it, which is one or two more loads (adapter.spec.ts:2142)."
+
+[[criterion]]
+  id = "c-7"
+  status = "covered"
+  tests = ["src/desktop/captcha-flow.spec.ts:663 'through solved, timed-out, thrown and failed runs'", "src/lib/server/shops/amazon/adapter.spec.ts:2003 'keeps the answer to itself'", "src/desktop/shop-session.spec.ts:415 'no URL in errors, and nothing logged'", "src/desktop/reporter.spec.ts:427 'solved is recorded, whatever the answer, and says nothing more'", "src/desktop/reporter.spec.ts:440 'solved is never sent, counted or made a streak'", "src/lib/server/browser-bridge.spec.ts:95 'only an answer crosses'", "src/lib/server/alerts/captcha-notice.spec.ts:260 'fixed text'"]
+  notes = "Breaks if the image address, form token, answer or page text reaches the console, a sent report, the diagnostics, a notice or any database column. The scan is first shown to find a planted marker in all five. main's own half (fetching and matching the image) is faked there and held by shop-session.spec."
+
+[[criterion]]
+  id = "c-8"
+  status = "weak"
+  tests = ["src/lib/server/shops/amazon/wall.spec.ts:121 'the known captcha'", "src/lib/server/shops/amazon/wall.spec.ts:192 'changed form: %s'", "src/lib/server/shops/amazon/wall.spec.ts:198 'button-only stays button-only'", "src/lib/server/shops/amazon/wall.spec.ts:220 'any other robot check is other'", "src/lib/server/shops/amazon/wall.spec.ts:225 'a sign-in page is no captcha'", "src/lib/server/shops/amazon/adapter.spec.ts:1893 'never submits another form'", "src/lib/server/shops/amazon/adapter.spec.ts:1918 'no wall loop'", "src/desktop/solve-window.spec.ts:288 'hands each page to the judge; the app never types here'"]
+  notes = "The sign-in page, the puzzle page and the changed form the criterion names are each never submitted, and some 40 single changes to the captcha form are refused. Weak on the button-only wall: no test has an image inside a form of hidden fields unless its address says captcha. Without wall.ts:133 such a form is taken for the wall and submitted (shown by hand: 'button' instead of 'other')."
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure e2e/action-endpoints.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure e2e/desktop/captcha.e2e.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure e2e/desktop/launch.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure e2e/desktop/seed-child.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure src/desktop/testing/shop-server.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure src/lib/components/CaptchaNotice.svelte: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure src/lib/server/browser-bridge.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure src/lib/server/db/schema.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure src/lib/server/notify-bridge.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure src/lib/server/report-bridge.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure src/lib/server/shops/amazon/fixtures/manifest.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure src/lib/server/shops/types.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure src/routes/+page.svelte: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure src/routes/watches/[id]/+page.svelte: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/captcha/solve-window.ts:51:18 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/captcha/solve-window.ts:57:19 (BlockStatement)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/captcha/solve-window.ts:59:18 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/captcha/solve-window.ts:98:17 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/captcha/solve-window.ts:93:7 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/routes/watches/[id]/+page.server.ts:54:60 (BooleanLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/captcha/wait.ts:100:18 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/captcha/wait.ts:123:18 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/shops/amazon/wall.ts:85:10 (BlockStatement)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/shops/amazon/wall.ts:143:6 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/shops/amazon/wall.ts:152:3 (MethodExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/shops/amazon/wall.ts:133:6 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/shops/amazon/wall.ts:133:25 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:46:10 (ArithmeticOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:46:40 (ArithmeticOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:6 (LogicalOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:6 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:6 (LogicalOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:6 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:6 (LogicalOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:6 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:6 (EqualityOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:19 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:19 (EqualityOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:33 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:33 (EqualityOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:54 (EqualityOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:51:54 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/captcha/solve.ts:98:34 (EqualityOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/solve-window.ts:108:20 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/solve-window.ts:109:20 (BooleanLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/solve-window.ts:163:7 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/solve-window.ts:177:20 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/solve-window.ts:242:52 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/solve-window.ts:35:35 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/alerts/captcha-notice.ts:36:17 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/alerts/captcha-notice.ts:50:9 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/alerts/captcha-notice.ts:82:35 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/alerts/captcha-notice.ts:59:7 (OptionalChaining)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/alerts/captcha-notice.ts:18:2 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:81:49 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:83:45 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:122:16 (MethodExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:122:16 (MethodExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:123:35 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:125:42 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:128:9 (Regex)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:128:9 (Regex)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:128:9 (Regex)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:128:53 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:130:67 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:139:6 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:139:6 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:139:17 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:148:26 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:148:58 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:149:17 (ArrayDeclaration)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:149:45 (ArrowFunction)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:149:60 (ArithmeticOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:150:15 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:46:4 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:49:19 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:55:39 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:58:8 (EqualityOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:58:23 (EqualityOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:58:52 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:63:35 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:67:53 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:73:20 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:81:6 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:24:10 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:161:5 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: scripts/pack-captcha-letters.ts:161:5 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/shop-session.ts:186:2 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/shop-session.ts:186:39 (ArrayDeclaration)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/shop-session.ts:195:9 (LogicalOperator)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/shop-session.ts:195:9 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/shop-session.ts:195:35 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/shop-session.ts:210:6 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/shop-session.ts:173:32 (ArrayDeclaration)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/browser-policy.ts:217:42 (Regex)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/desktop/browser-policy.ts:217:42 (Regex)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/checks.ts:242:28 (BooleanLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/checks.ts:349:54 (ObjectLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/checks.ts:349:62 (StringLiteral)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/checks.ts:242:6 (ConditionalExpression)"
+
+[[finding]]
+  severity = "BLOCKING"
+  text = "stryker mutant survived: src/lib/server/checks.ts:349:7 (ConditionalExpression)"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped .gitleaks.toml: no mutation adapter for .toml"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped ARCHITECTURE.md: no mutation adapter for .md"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped README.md: no mutation adapter for .md"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped drizzle/0014_captcha_wait.sql: no mutation adapter for .sql"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped drizzle/meta/0014_snapshot.json: no mutation adapter for .json"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped drizzle/meta/_journal.json: no mutation adapter for .json"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped package.json: no mutation adapter for .json"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/assets/captcha-letters.LICENSE.txt: no mutation adapter for .txt"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/captcha/letters.json: no mutation adapter for .json"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/captcha/samples/README.md: no mutation adapter for .md"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/captcha/samples/corrupted.png: no mutation adapter for .png"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/captcha/samples/corrupted_1.png: no mutation adapter for .png"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/captcha/samples/corrupted_2.png: no mutation adapter for .png"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/captcha/samples/notcorrupted.jpg: no mutation adapter for .jpg"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/captcha/samples/notsolved.jpg: no mutation adapter for .jpg"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/shops/amazon/fixtures/synthetic-captcha-changed.html: no mutation adapter for .html"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/shops/amazon/fixtures/synthetic-puzzle.html: no mutation adapter for .html"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/shops/amazon/fixtures/synthetic-sign-in.html: no mutation adapter for .html"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped scripts/pack-captcha-letters.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped scripts/readme.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/boundary.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/browser-fetcher.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/browser-policy.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/captcha-flow.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/captcha/samples.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/captcha/solve.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/main.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/notifier.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/report-event.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/report-log.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/reporter.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/shop-session.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/desktop/solve-window.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/hooks.server.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/components/CaptchaNotice.svelte.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/alerts/alerts.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/alerts/captcha-notice.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/browser-bridge.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/browser-fallback.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/captcha/solve-window.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/captcha/wait.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/checks.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/db/captcha-wait.schema.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/db/migrate.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/scheduler.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/shops/amazon/adapter.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/shops/amazon/classify.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/shops/amazon/wall.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/shops/registry.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/shops/types.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/watches.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/watch-history.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/watch-view.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/routes/page.server.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/routes/page.svelte.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/routes/watches/[id]/page.server.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/routes/watches/[id]/page.svelte.spec.ts: test file"
+
+[[finding]]
+  severity = "FLAG"
+  text = "CI on 2e9028c itself has no macOS result: in run 51550471130 GitHub never gave the macOS job a runner (0 steps run), so the run and the PR check are red. Linux and Windows passed there. macOS passed in run 51547209745 at b9ae416, which differs from 2e9028c only in two .dross files, so that result stands for this code. The job needs a re-run before shipping."
+
+[[finding]]
+  severity = "FLAG"
+  text = "src/lib/server/watches.ts:83 and src/lib/server/checks.ts:194 (review of t-15): a check's database write runs inside the gate. If it fails right after a captcha was met, no wait starts and the next check asks Amazon once more. No test covers it."
+
+[[finding]]
+  severity = "NOTE"
+  text = "Verdict: fail, because 87 in-scope survivors have no disposition. 56 are on lines where a behaviour is not held by any test, and 31 change only a text or a log line. No criterion is uncovered and no fault was found in the code itself."
+
+[[finding]]
+  severity = "NOTE"
+  text = "Gaps to close with tests, the first three being what makes c-8, c-2 and c-3 weak: wall.ts:133 (an image in the button-only form), wall.ts:85 and :143 (an image address that is no URL), browser-policy.ts:217 (numeric hosts with a longer last part), captcha/solve.ts:46, :51, :98, shop-session.ts:173, :186, :195, :210, watches/[id]/+page.server.ts:54 (held: true on a cooldown refusal would hide its message), checks.ts:242 (a captcha solved as a pass starts would be reported as a scheduler error), checks.ts:349 (a watch deleted while Check now waits its turn), desktop/solve-window.ts:163, :177, :242 (late load failures), wall.ts:152 (the order of the two tokens), and pack-captcha-letters.ts:24, :46, :58, :81, :122, :123, :128, :139, :148, :161 (a one-off script the build never runs)."
+
+[[finding]]
+  severity = "NOTE"
+  text = "Wording or log line only, left open because this run accepted only equivalents and tool artefacts: captcha-notice.ts:18, :36, :50, :59, :82, wait.ts:100, :123, server captcha/solve-window.ts:51, :57, :59, :93, :98, desktop/solve-window.ts:35, :108, :109 (title, background, menu bar) and the error and summary texts of pack-captcha-letters.ts. The existing category desk-message-text describes most of them."
+
+[[finding]]
+  severity = "NOTE"
+  text = "Mutation method: plain dross verify died copying dist-packaged's symlinks (ENOTSUP). Stryker was then run directly on this Mac over dross's own ranges for the changed production .ts files (518 entries; watches/[id]/+page.server.ts whole, since Stryker takes no range on a path with brackets), 2807 mutants in 12m00s, and read with --reuse-report. Scratch config and shims stayed outside the repo. 34 mutants timed out and 3 errored; those are neither killed nor survived."
+
+[[finding]]
+  severity = "NOTE"
+  text = "Left out of the mutation run: e2e/action-endpoints.ts, e2e/desktop/{captcha.e2e,launch,seed-child}.ts, src/desktop/testing/shop-server.ts and the fixtures manifest (test code, r-05), and CaptchaNotice.svelte and the two +page.svelte (only browser tests run them, where Stryker cannot switch a mutant on). Instead 19 hand-made breaks in those three were each caught by a client spec. The leg's ranges list still names all of these; they were not instrumented."
+
+[[finding]]
+  severity = "NOTE"
+  text = "browser-bridge.ts, db/schema.ts, notify-bridge.ts, report-bridge.ts and shops/types.ts were given to Stryker, but their changed lines are types, comments, a re-export and an 'as const' list, which hold nothing it mutates. r-05 covers test-only files, so their FLAGs, and those of the three .svelte files, still count: with every survivor cleared the verdict would be partial unless the rule is widened."
+
+[[finding]]
+  severity = "NOTE"
+  text = "Survivors: 139 accepted this run on 121 lines and operators, each with its own reason (equivalent, unreachable in the app, a text nobody reads, a static or child-process artefact replayed by hand); 43 were accepted by earlier phases; none routed. 16 acceptances whose lines this phase moved or rewrote were retired. Every survivor of the packer script and the disputed ones elsewhere were spliced into a copy of 2e9028c one at a time and run against their specs."
+
+[[finding]]
+  severity = "NOTE"
+  text = "Tests at 2e9028c, on macOS: dross test 5222 of 5222 in 140 files, pnpm lint and pnpm check clean. CI 51550471130 at 2e9028c: Linux and Windows desktop e2e 78 of 78 each, packaged 22 and 20 passed (2 and 4 skipped), headless e2e 194 each. CI 51547209745 at b9ae416: all three systems green, desktop 78 of 78 each, macOS packaged 16 passed and 8 skipped. The 78 include the 8 tests of captcha.e2e.ts; the log prints totals only, and none was skipped."
+
+[[finding]]
+  severity = "NOTE"
+  text = "Not shown anywhere: a real Amazon captcha (routed to 10-release-v0-2 as b72dbd5ec631f7f4), the re-checks after a solve in real Electron, and the image request's Referer across origins in Electron (shop-session.spec only)."
+
+[[finding]]
+  severity = "NOTE"
+  text = "Locked decisions checked against the code: one hidden check per 24 hours with no new notice, the matcher in the app's own code with the MIT licence kept and no new package, at most two images with an unreadable one using a try, and the notice whatever the failed-checks box says. All four hold."
+
+[[finding]]
+  severity = "NOTE"
+  text = "Solo review: all 22 tasks passed and none failed. 3 BLOCKING findings (t-10, t-19, t-21) were fixed in their fix rounds. FLAGs still true of the code: a captcha that starts in the instant after another is cleared could be marked as told (captcha/wait.ts:168), a page's own script can re-arm the solve window's reload (desktop/solve-window.ts:233), and any request on the partition can use up an image grant (browser-policy.ts:336)."
