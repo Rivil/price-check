@@ -91,14 +91,7 @@
   files = ["scripts/audit-shipped.ts", "scripts/audit-shipped.spec.ts", "scripts/accepted-advisories.json", ".github/workflows/audit.yml", "scripts/workflow-reader.spec.ts"]
   description = "High, critical and unknown severities fail in both trees, build and test tools included. A moderate one passes only with a record: tree, package, GHSA id, reason, date. audit.yml also runs on signing/** and pnpm-workspace.yaml, and on demand for release day. Read the CI hardening reference first and check audit.yml against it. workflow-reader.spec pins the old path list. Five files: one gate and its trigger."
   covers = ["c-4", "c-5"]
-  test_contract = [
-    "a high advisory reached only through a test tool: if exit is 0, 'dev tools count' fails (0 today); the same for critical and an unknown severity",
-    "a moderate with no record, a record for the other tree or package, or an empty reason: if exit is 0, 'open mediums need a reason' fails",
-    "if a high one is let through because it has a record, 'a record never covers a high' fails",
-    "if a record whose advisory is gone fails the run, or is not printed as stale, 'stale record' fails",
-    "a missing or malformed record file: if exit is 0, 'fails closed' fails",
-    "if audit.yml's pull_request paths lack pnpm-lock.yaml, package.json, signing/** or pnpm-workspace.yaml, workflow-reader.spec 'reads the real ci.yml and audit.yml' fails",
-  ]
+  test_contract = ["a high advisory reached only through a test tool: if exit is 0, 'dev tools count' fails (0 today); the same for critical and an unknown severity", "a moderate with no record, a record for the other tree or package, or an empty reason: if exit is 0, 'open mediums need a reason' fails", "if a high one is let through because it has a record, 'a record never covers a high' fails", "if a record whose advisory is gone fails the run, or is not printed as stale, 'stale record' fails", "a missing or malformed record file: if exit is 0, 'fails closed' fails", "if audit.yml's pull_request paths lack pnpm-lock.yaml, package.json, signing/** or pnpm-workspace.yaml, or it has no workflow_dispatch trigger, workflow-reader.spec 'reads the real ci.yml and audit.yml' fails"]
   status = "pending"
 
 [[task]]
@@ -197,15 +190,7 @@
   files = ["docs/release-checklist-v0.2.5.md", "scripts/release-checklist.spec.ts"]
   description = "Ordered tables with Who, Computer (real or virtual), Result and Date: before the tags, on the test release, on v0.2.5. Holds the locked release_gate and bad_update steps, a fresh package audit on release day, a kept copy of the v0.1.5 data (or a VM snapshot) before the rc touches it, and a rollback rehearsal on the rc. A real captcha can't be forced, so that row may say \"not seen yet\" and stay open. No server names, addresses or tokens."
   covers = ["c-10", "c-4"]
-  test_contract = [
-    "if any of these is missing, 'every check has a row' fails, naming it: self-update from an installed v0.1.5 on macOS, Windows and Linux, each naming watches, price history and settings; a real captcha; checks resuming after a solve; error-report server limits; the report address in no build log, and in no file except the app's own main bundle; a green repo-settings run on main; the release-day package audit",
-    "if the rc.1 hand install over v0.1.5 has no row per OS naming surviving data, a price check and a notification, 'release gate' fails",
-    "if a row lacks a Result, Date or Computer cell, or has a result without a date, 'fillable' fails; blank cells pass",
-    "if the rc rows, the kept v0.1.5 data or the rollback rehearsal come after \"tag v0.2.5\", 'order' fails",
-    "if the failed-update step does not say to turn the release into a draft at once and ship v0.2.6, 'bad update' fails",
-    "if an address step prints a match instead of counting matches, 'never shows the address' fails",
-    "if the page names a host other than github.com, 'no private details' fails",
-  ]
+  test_contract = ["if any of these is missing, 'every check has a row' fails, naming it: self-update from an installed v0.1.5 on macOS, Windows and Linux, each naming watches, price history and settings; a real captcha; checks resuming after a solve; error-report server limits; the report address in no build log, and in no file except the app's own main bundle; a green repo-settings run on main; the release-day package audit; the package audit row must give the commands to run locally (pnpm audit --json on both trees, then scripts/audit-shipped.ts), because the manual workflow run only works once it is on main", "if the rc.1 hand install over v0.1.5 has no row per OS naming surviving data, a price check and a notification, 'release gate' fails", "if a row lacks a Result, Date or Computer cell, or has a result without a date, 'fillable' fails; blank cells pass", "if the rc rows, the kept v0.1.5 data or the rollback rehearsal come after \"tag v0.2.5\", 'order' fails", "if the failed-update step does not say to turn the release into a draft at once and ship v0.2.6, 'bad update' fails", "if an address step prints a match instead of counting matches, 'never shows the address' fails", "if the page names a host other than github.com, 'no private details' fails"]
   status = "pending"
 
 [[task]]
@@ -225,15 +210,9 @@
   title = "Tighten jobs that read secrets"
   files = ["scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts"]
   depends_on = ["t-11"]
-  description = "Any job that reads a secret: no container:, services: or working-directory:, inherited workflow defaults included. In signing jobs' runs, and in any other step given a secret, only $NAME, ${NAME}, $1 and $# expand. In signing jobs, tar -x must name -C dist-packaged. Constants hold the allowed places."
+  description = "Any job that reads a secret: no container:, services: or working-directory:, inherited workflow defaults included. In signing jobs' runs, and in any other step given a secret, only $NAME, ${NAME}, $1 and $# expand. In signing jobs, tar -x must name -C dist-packaged. Constants hold the allowed places. \"Given a secret\" means the step's own env, with or run, or its job's or workflow's env, uses secrets.*. GitHub's built-in token, read as github.token, is a deliberate exemption: release.yml's publish step uses it with an array expansion."
   covers = ["c-7"]
-  test_contract = [
-    "${X:-y}, ${X:=y}, ${X@P}, ${!X}, ${X/a/b}, ${X[0]}, ${#X}, $((1)) and $[1], one row each, quoted and unquoted: if any passes in a signing run, or in another job's step that is given a secret, 'reading a variable only' fails; $NAME, \"${NAME}\", \"$1\" and \"$#\" must pass",
-    "container: and services:, in block, flow and quoted-key form, in a signing job, a build job and repo-settings: if any passes, 'no container or services' fails",
-    "working-directory on a step, in job defaults.run and in workflow defaults.run: if any passes, 'working directory' fails",
-    "tar -xf with no -C, or with -C ., scripts, signing, .., dist-packaged/../scripts or $RUNNER_TEMP: if any passes, 'unpack target' fails; -C dist-packaged must pass",
-    "if the same lines in a job with no secret are refused, 'secret jobs only' fails; if a shipped workflow gets a violation, 'exits 0 on .github/workflows' fails",
-  ]
+  test_contract = ["${X:-y}, ${X:=y}, ${X@P}, ${!X}, ${X/a/b}, ${X[0]}, ${#X}, $((1)), $[1], $(cmd) and `cmd`, one row each, quoted and unquoted: if any passes in a signing run, or in another job's step that is given a secret, 'reading a variable only' fails; $NAME, \"${NAME}\", \"$1\" and \"$#\" must pass", "container: and services:, in block, flow and quoted-key form, in a signing job, a build job and repo-settings: if any passes, 'no container or services' fails", "working-directory on a step, in job defaults.run and in workflow defaults.run: if any passes, 'working directory' fails", "tar -xf with no -C, or with -C ., scripts, signing, .., dist-packaged/../scripts or $RUNNER_TEMP: if any passes, 'unpack target' fails; -C dist-packaged must pass", "if the same lines in a job with no secret are refused, 'secret jobs only' fails; if a shipped workflow gets a violation, 'exits 0 on .github/workflows' fails", "a step given only github.token that uses ${flags[@]+\"${flags[@]}\"}: if it is refused, 'the built-in token is exempt' fails; the same step given any secrets.* value must be refused"]
   status = "pending"
 
 [[task]]
@@ -242,23 +221,9 @@
   title = "Answer every add within the limit"
   files = ["src/lib/server/check-record.ts", "src/lib/server/checks.ts", "src/lib/server/watches.ts", "src/lib/server/watches.spec.ts"]
   depends_on = ["t-3", "t-4"]
-  description = "addWatch goes through the registry, keyed by product, or by the link when it is short. At the limit:\n- full link, still queued: saved unchecked, its queued turn dropped; the scheduler checks it.\n- full link, already running: saved claimed (last_checked_at and check_started_at set), and the late result is recorded on it.\n- short link: refused with \"try again\"; a late result keeps no watch.\nAddResult says why a saved watch is unchecked ('captcha' or 'queue'). recordCheck moves unchanged to check-record.ts, so watches.ts can use it without a circular import."
+  description = "addWatch goes through the registry, keyed by product, or by the link when it is short. At the limit:\n- full link, still queued: saved unchecked, its queued turn dropped; the scheduler checks it.\n- full link, already running: saved claimed (last_checked_at and check_started_at set), and the late result is recorded on it.\n- short link: refused with \"try again\"; a late result keeps no watch.\nAddResult says why a saved watch is unchecked ('captcha' or 'queue'). recordCheck moves unchanged to check-record.ts, so watches.ts can use it without a circular import. checks.ts re-exports recordCheck, so its callers and checks.spec.ts stay as they are. A late result is reported through reportCheckSettled, as a settled add is today."
   covers = ["c-3", "c-11"]
-  test_contract = [
-    "the lane held by a check that never ends, a full link added: if there is no answer at 60 s of fake time, or no single watch with a null last check, 'saved at the limit' fails; also with 20 adds queued, and outside the desktop app",
-    "the same with a short link: if it is saved, or the message does not ask to try again, 'short link at the limit' fails",
-    "lane released afterwards, then a scheduler pass: if the product is checked other than exactly once, 'one first check' fails",
-    "limit reached while the check runs: if dueWatches lists the row or Check now makes a request, 'saved while running' fails",
-    "that check then ends with a price, with not_found and with blocked: if the result is not on the watch exactly once, or a price skips the alert hook, 'late result' fails, one row each; blocked must also start the captcha wait",
-    "the result lands while the limit's save is still being written: if there are two rows or a lost result, 'result during the save' fails",
-    "a short link's check ending after the limit: if it creates a watch, 'the refusal stands' fails",
-    "the same product added twice at once (two URL forms), and again after it was saved unchecked: if there are two rows or two checks, or the second is not \"already on your watchlist\" with the first one's id, 'same product twice' fails",
-    "if a short link stored the product first and the queued full link still requests it, 'already kept' fails",
-    "two adds, the first check refused as not_found: if the second gets another answer or makes a request, 'joined refusal' fails",
-    "the watch stored but the alert hook never ending: if the add is unanswered at 60 s or reads as queued, 'a slow alert' fails",
-    "the watch deleted, or the database closed, before the late result: if a rejection is unhandled or the lane stays locked, 'deleted meanwhile' fails",
-    "the existing addWatch tests stay unchanged and green",
-  ]
+  test_contract = ["the lane held by a check that never ends, a full link added: if there is no answer at 60 s of fake time, or no single watch with a null last check, 'saved at the limit' fails; also with 20 adds queued, and outside the desktop app", "the same with a short link: if it is saved, or the message does not ask to try again, 'short link at the limit' fails", "lane released afterwards, then a scheduler pass: if the product is checked other than exactly once, 'one first check' fails", "limit reached while the check runs: if dueWatches lists the row or Check now makes a request, 'saved while running' fails", "that check then ends with a price, with not_found and with blocked: if the result is not on the watch exactly once, or a price skips the alert hook, 'late result' fails, one row each; blocked must also start the captcha wait; and each failed late check the app reports today must send exactly one error report, under the saved watch's id", "the result lands while the limit's save is still being written: if there are two rows or a lost result, 'result during the save' fails", "a short link's check ending after the limit: if it creates a watch, 'the refusal stands' fails; if it failed, it is still reported once, with no watch id, as a refused add is today", "the same product added twice at once (two URL forms), and again after it was saved unchecked: if there are two rows or two checks, or the second is not \"already on your watchlist\" with the first one's id, 'same product twice' fails", "if a short link stored the product first and the queued full link still requests it, 'already kept' fails", "two adds, the first check refused as not_found: if the second gets another answer or makes a request, 'joined refusal' fails", "the watch stored but the alert hook never ending: if the add is unanswered at 60 s or reads as queued, 'a slow alert' fails", "the watch deleted, or the database closed, before the late result: if a rejection is unhandled or the lane stays locked, 'deleted meanwhile' fails", "the existing addWatch tests stay unchanged and green"]
   status = "pending"
 
 [[task]]
@@ -328,5 +293,15 @@
     "if any audit output is tracked, repo-hygiene.spec 'nothing under .dross/security/ is tracked' fails",
     "if the recorded line carries any finding detail, the review of this diff refuses it",
   ]
-  preconditions = [{ run = "git status --porcelain | wc -l", max = 0 }, { run = "gh pr checks --json bucket --jq '[.[] | select(.bucket != \"pass\")] | length'", max = 0 }]
   status = "pending"
+
+  [[task.preconditions]]
+    run = "git status --porcelain -- . ':!.dross' | wc -l"
+    max = 0.0
+
+  [[task.preconditions]]
+    run = "test \"$(gh pr view --json headRefOid --jq .headRefOid)\" = \"$(git rev-parse HEAD)\""
+
+  [[task.preconditions]]
+    run = "gh pr checks --json bucket --jq '[.[] | select(.bucket != \"pass\")] | length' "
+    max = 0.0

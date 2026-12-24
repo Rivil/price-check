@@ -37,7 +37,7 @@ new = ["check-record.ts"]
 
 [[criteria]]
   id = "c-7"
-  text = "The workflow checker (pnpm ci:policy) refuses, with a test for each: a job-level defaults.run written any way but the plain form; unusual line breaks in any workflow; and, in jobs that read secrets, shell expansions beyond reading a variable, container: or services:, and a working directory or unpack target outside the allowed ones."
+  text = "The workflow checker (pnpm ci:policy) refuses, with a test for each: a job-level defaults.run written any way but the plain form; unusual line breaks in any workflow; in any job that reads a secret, container: or services:, and a working directory outside the allowed ones; in signing jobs, and in any other step that is given a secret, shell expansions beyond reading a variable; and, in signing jobs, an unpack target outside the allowed ones."
   deferred = ["ce55e59d5603ceaf", "92f88ef22c4a76ea", "e26de6fc5e2a0c31"]
 
 [[criteria]]
