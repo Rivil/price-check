@@ -47,7 +47,9 @@ describe('recorded captcha images', () => {
 		expect(solveCaptcha(await decode('notsolved.jpg'))).toBeNull();
 	});
 
-	it('a changed pixel never gives another answer', async () => {
+	// Its own time limit: it solves about 480 images, in half a second on a free machine but
+	// in more than the default 5 s on a busy one.
+	it('a changed pixel never gives another answer', { timeout: 30_000 }, async () => {
 		const image = await decode('notcorrupted.jpg');
 		const answers = new Set<string | null>();
 		// Every 29th pixel, about 480 of them: 29 and 200 share no factor, so the walk goes

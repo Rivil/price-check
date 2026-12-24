@@ -1,17 +1,33 @@
 import { page } from 'vitest/browser';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import CaptchaNotice from './CaptchaNotice.svelte';
 
-// Kit's app is not started in a component spec, so its reload is replaced.
+// Kit's app is not started in a component spec, so its reload is replaced. The form's
+// enhance is the real one: only fetch, underneath it, is.
 const { refreshAll } = vi.hoisted(() => ({ refreshAll: vi.fn<() => Promise<void>>() }));
 vi.mock('$app/navigation', () => ({
 	refreshAll,
 	// Kit's own root component imports it. Nothing here calls it.
 	afterNavigate: vi.fn()
 }));
+
+/**
+ * Whether the page had handled each submit itself. One it did not would load a new page over
+ * the test runner, so it is recorded and then stopped here.
+ */
+function watchSubmits() {
+	const handled: boolean[] = [];
+	const watch = (event: SubmitEvent) => {
+		handled.push(event.defaultPrevented);
+		event.preventDefault();
+	};
+	window.addEventListener('submit', watch);
+	onTestFinished(() => window.removeEventListener('submit', watch));
+	return handled;
+}
 
 const focusWindow = () => window.dispatchEvent(new Event('focus'));
 
@@ -22,6 +38,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.useRealTimers();
+	vi.unstubAllGlobals();
 	document.body.replaceChildren();
 });
 
@@ -36,6 +53,28 @@ describe('CaptchaNotice', () => {
 		expect(form.getAttribute('action')).toBe('?/solve');
 		expect(form.querySelector('input')).toBeNull();
 		expect(document.querySelector('[role="alert"]')).toBeNull();
+	});
+
+	it('posts Solve captcha inside the page, which keeps what was typed', async () => {
+		// Never answered: what enhance does with a reply needs Kit's app.
+		const fetchMock = vi.fn<typeof fetch>(() => new Promise(() => {}));
+		vi.stubGlobal('fetch', fetchMock);
+		const typed = document.createElement('input');
+		typed.setAttribute('aria-label', 'Product link');
+		document.body.append(typed);
+		const handled = watchSubmits();
+		render(CaptchaNotice);
+		await page.getByRole('textbox', { name: 'Product link' }).fill('half a link');
+
+		await page.getByRole('button', { name: 'Solve captcha' }).click();
+
+		await expect.poll(() => handled).toStrictEqual([true]);
+		await expect.poll(() => fetchMock.mock.calls.length).toBe(1);
+		const [url, init] = fetchMock.mock.calls[0];
+		expect(new URL(String(url)).search).toBe('?/solve');
+		expect(init?.method).toBe('POST');
+		expect(typed.isConnected).toBe(true);
+		expect(typed.value).toBe('half a link');
 	});
 
 	it('says why no window opened', async () => {
