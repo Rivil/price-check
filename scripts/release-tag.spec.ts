@@ -88,6 +88,34 @@ describe('checkReleaseTag', () => {
 	});
 });
 
+// The tags this checkout would be released with. v0.2's release is v0.2.5 (spec
+// 10-release-v0-2, decision release_version), so its version never goes below that.
+describe("this repo's package.json version", () => {
+	const { version } = JSON.parse(
+		readFileSync(new URL('../package.json', import.meta.url), 'utf8')
+	) as { version: string };
+
+	it('is 0.2.5 or later', () => {
+		expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+		const [major, minor, patch] = version.split('.').map(Number);
+		const atLeast = major > 0 || minor > 2 || (minor === 2 && patch >= 5);
+		expect(atLeast, version).toBe(true);
+	});
+
+	it.each([
+		['', false],
+		['-rc.1', true]
+	])('may be released as v<version>%s', (suffix, prerelease) => {
+		expect(
+			checkReleaseTag({
+				ref: `refs/tags/v${version}${suffix}`,
+				packageVersion: version,
+				onMain: true
+			})
+		).toEqual({ ok: true, version: `${version}${suffix}`, prerelease });
+	});
+});
+
 // A throwaway repo: main = A <- B, side = A <- C, origin/main -> B.
 type Fixture = { dir: string; a: string; b: string; c: string };
 
