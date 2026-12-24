@@ -1,18 +1,21 @@
-// Re-checking watches: applying a check's result, choosing which watches are due,
-// claiming one before its fetch, "Check now", settling the checks a crash or hang
-// left unfinished, and the price and failure history those checks build. In the
-// desktop app every one goes through the captcha gate, so none reaches a shop whose
-// captcha waits for the user, except the 24-hour try (tryWaiting). Shop access is
-// injected (check), so nothing here can reach the network on its own (r-01).
+// Re-checking watches: choosing which watches are due, claiming one before its fetch,
+// "Check now", settling the checks a crash or hang left unfinished, and the price and
+// failure history those checks build. In the desktop app every one goes through the
+// captcha gate, so none reaches a shop whose captcha waits for the user, except the
+// 24-hour try (tryWaiting). Shop access is injected (check), so nothing here can reach
+// the network on its own (r-01).
 import { and, asc, desc, eq, gt, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { union } from 'drizzle-orm/sqlite-core';
 import { readBrowserBridge } from './browser-bridge.ts';
 import { captchaGate, isHeld } from './captcha/wait.ts';
+import { recordCheck } from './check-record.ts';
 import type { Db } from './db/client.ts';
 import { captchaWait, checkFailure, pricePoint, watch } from './db/schema.ts';
 import { reportCheckSettled, type SettledCheck } from './report-bridge.ts';
 import type { CheckFailure, CheckResult } from './shops/types.ts';
 import { getWatch, runAfterSuccess } from './watches.ts';
+
+export { recordCheck };
 
 export const DEFAULT_INTERVAL_HOURS = 6;
 const HOUR_MS = 60 * 60 * 1000;
@@ -48,67 +51,6 @@ export function checkIntervalFromEnv(env: Record<string, string | undefined>): n
 		);
 	}
 	return hours * HOUR_MS;
-}
-
-/**
- * Applies one check's result to a watch. A success updates what the check saw,
- * clears the watch's current failure and appends a history point; a failure
- * records the reason, message and time on the watch and appends a failure row,
- * which also keeps the stage the check failed in, leaving the last known price
- * (failure_keeps_price). Either way the watch's claim (check_started_at) is
- * cleared in the same batch, so a check is never both recorded and still
- * unfinished. Rows are never cleared: a later success leaves the failures before
- * it in the history.
- *
- * Each write is one db.batch, never an interactive transaction: libsql 0.17
- * hands a transaction its own native connection and never closes it, so every
- * transaction would leave a connection open that closing the client cannot
- * reach. A batch runs all or nothing on the client's shared connection.
- */
-export async function recordCheck(
-	db: Db,
-	watchId: string,
-	result: CheckResult,
-	checkedAt: Date,
-	newId: () => string = () => crypto.randomUUID()
-): Promise<void> {
-	if (!result.ok) {
-		await db.batch([
-			db
-				.update(watch)
-				.set({
-					lastCheckedAt: checkedAt,
-					lastCheckReason: result.reason,
-					lastCheckMessage: result.message,
-					checkStartedAt: null
-				})
-				.where(eq(watch.id, watchId)),
-			db.insert(checkFailure).values({
-				id: newId(),
-				watchId,
-				reason: result.reason,
-				message: result.message,
-				checkedAt,
-				stage: result.stage
-			})
-		]);
-		return;
-	}
-	await db.batch([
-		db
-			.update(watch)
-			.set({
-				title: result.title,
-				imageUrl: result.imageUrl,
-				pricePence: result.pricePence,
-				lastCheckedAt: checkedAt,
-				lastCheckReason: null,
-				lastCheckMessage: null,
-				checkStartedAt: null
-			})
-			.where(eq(watch.id, watchId)),
-		db.insert(pricePoint).values({ id: newId(), watchId, pricePence: result.pricePence, checkedAt })
-	]);
 }
 
 /** A watch to check. Shop and product id are there for its error report. */
