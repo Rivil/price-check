@@ -35,6 +35,12 @@ export type SmtpConfig = {
 export const IMPLICIT_TLS_PORT = 465;
 
 /**
+ * The name every mail server is greeted with (EHLO). Without one, nodemailer sends the
+ * computer's own host name, which servers often copy into the mail's Received header.
+ */
+export const SMTP_CLIENT_NAME = '[127.0.0.1]';
+
+/**
  * A DNS name: dot-separated labels of letters, digits and inner hyphens. No scheme,
  * port, path, whitespace or CR/LF can get through. IP addresses are checked apart.
  * Any name is allowed, LAN ones included (decision host_policy).
@@ -269,6 +275,7 @@ export const smtpDriver: ChannelDriver<SmtpConfig> = {
 			const live = new SMTPConnection({
 				host: config.host,
 				port: connectPort ?? config.port,
+				name: SMTP_CLIENT_NAME,
 				secure: implicit,
 				requireTLS: !implicit,
 				tls: { rejectUnauthorized: true, ...(tlsCa === undefined ? {} : { ca: tlsCa }) },
