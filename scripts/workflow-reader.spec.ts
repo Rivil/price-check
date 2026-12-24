@@ -336,7 +336,9 @@ describe('triggers', () => {
 					'pnpm-workspace.yaml',
 					'signing/**',
 					'scripts/audit-shipped.ts',
-					'scripts/accepted-advisories.json'
+					'scripts/accepted-advisories.json',
+					'scripts/release-age.ts',
+					'.github/workflows/audit.yml'
 				]
 			},
 			schedule: { cron: ['17 6 * * 1'] },
