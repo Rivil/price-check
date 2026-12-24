@@ -2,5 +2,39 @@
   "phase": "10-release-v0-2",
   "base": "milestone/v0.2",
   "base_commit": "1e2828298491a2d4efac7f731e90b8027bf98158",
-  "tasks": {}
+  "tasks": {
+    "t-1": {
+      "files": [
+        ".gitleaks.toml",
+        "package.json",
+        "scripts/release-tag.spec.ts"
+      ],
+      "commit": "6dfda3c",
+      "completed_at": "2026-12-24T15:19:39.791541Z",
+      "landmarks": [
+        {
+          "feature": "Release publishing",
+          "symbol": "package.json version check",
+          "loc": "scripts/release-tag.spec.ts:93",
+          "what": "pins package.json at 0.2.5 or later and accepts its v and -rc.1 tags"
+        }
+      ]
+    }
+  },
+  "reviews": {
+    "t-1": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-10",
+          "text": "The draft PR into milestone/v0.2 cannot be evidenced by this diff. ci.yml runs on pull_request for main and milestone/**, so confirm after pushing that `gh pr checks` lists the ci.yml jobs before marking the task done.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    }
+  }
 }

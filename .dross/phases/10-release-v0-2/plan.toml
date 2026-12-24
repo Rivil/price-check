@@ -13,7 +13,7 @@
     "if package.json's version is below 0.2.5, or checkReleaseTag refuses that version's own v and -rc.1 tags, the new release-tag.spec case fails",
     "if the PR has the wrong base, `gh pr checks` lists no ci.yml job and the task is not done",
   ]
-  status = "pending"
+  status = "in_progress"
 
 [[task]]
   id = "t-2"
