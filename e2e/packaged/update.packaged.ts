@@ -41,7 +41,10 @@
 //
 // The Linux run launches a copy of A at an unversioned file name: electron-updater
 // replaces an AppImage in place only when its name carries no version, and writes
-// B beside a versioned one (price-check-0.1.5-… becomes price-check-0.1.6-…).
+// B beside a versioned one (price-check-0.1.5-… becomes price-check-0.1.6-…). For
+// what that does to start at login, 'login entry follows the update' writes an autostart
+// entry naming a versioned A that is not there (in the run's temp XDG_CONFIG_HOME) before
+// it launches B, which must point the entry at itself.
 //
 // The tests share one run and run in order: each picks up where the previous left.
 //
@@ -73,8 +76,8 @@
 // is the one its processes hold that A never did (servingPort over A's recorded ports).
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { expect, test } from '@playwright/test';
 import {
 	expectedArtefacts,
@@ -101,6 +104,7 @@ import {
 } from '../../scripts/process-probe.ts';
 import { startUpdateFeed, type UpdateFeed } from '../../scripts/update-feed.ts';
 import { E2E_CONTROL_ENV } from '../../src/desktop/e2e-control.ts';
+import { AUTOSTART_FILE_NAME, autostartDir, autostartEntry } from '../../src/desktop/login-item.ts';
 import { insertWatches, makeTempDir, rawRequest, REPO_ROOT } from '../desktop/launch.ts';
 import {
 	appInstances,
@@ -698,6 +702,25 @@ test.describe.serial('packaged update', () => {
 			WATCH.title
 		);
 		await quitCleanly();
+	});
+
+	test('login entry follows the update', async () => {
+		test.skip(platform !== 'linux', 'the autostart entry is Linux only');
+		// run.exe is B since the test before; the entry still names A by its versioned name.
+		const oldAppImage = join(dirname(run.exe), expectedArtefacts('linux', versionA)[0]);
+		expect(existsSync(oldAppImage), `${oldAppImage} must be gone`).toBe(false);
+		const dir = autostartDir(run.env, run.home);
+		const entry = join(dir, AUTOSTART_FILE_NAME);
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(entry, autostartEntry({ APPIMAGE: oldAppImage }, oldAppImage), 'utf8');
+		try {
+			const app = await launch();
+			expect((await app.control.info()).version).toBe(versionB);
+			expect(readFileSync(entry, 'utf8')).toBe(autostartEntry({ APPIMAGE: run.exe }, run.exe));
+			await quitCleanly();
+		} finally {
+			rmSync(entry, { force: true });
+		}
 	});
 
 	test('restart through the predecessor wait', async () => {

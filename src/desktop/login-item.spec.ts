@@ -1,8 +1,20 @@
 import type { App } from 'electron';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	chmodSync,
+	existsSync,
+	lstatSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	readdirSync,
+	rmSync,
+	statSync,
+	symlinkSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { basename, dirname, join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { removeTempDir } from '#lib/server/testing/temp-dir.ts';
 import {
 	AUTOSTART_FILE_NAME,
@@ -15,6 +27,30 @@ import {
 	type LoginItemApp,
 	type LoginItemDeps
 } from './login-item.ts';
+
+// Lets a test fail one of login-item.ts's own file calls, or see which paths it used.
+// `before` runs ahead of the real call and may throw in its place.
+const fsHook = vi.hoisted(() => ({
+	before: undefined as undefined | ((call: string, path: string) => void)
+}));
+
+vi.mock('node:fs', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('node:fs')>();
+	const hooked = <A extends unknown[], R>(call: string, real: (...args: A) => R) =>
+		((...args: A): R => {
+			fsHook.before?.(call, String(args[0]));
+			return real(...args);
+		}) as unknown;
+	return {
+		...actual,
+		existsSync: hooked('existsSync', actual.existsSync),
+		readFileSync: hooked('readFileSync', actual.readFileSync as (...a: unknown[]) => unknown),
+		realpathSync: hooked('realpathSync', actual.realpathSync),
+		renameSync: hooked('renameSync', actual.renameSync),
+		statSync: hooked('statSync', actual.statSync as (...a: unknown[]) => unknown),
+		writeFileSync: hooked('writeFileSync', actual.writeFileSync)
+	};
+});
 
 // Compile-time only (pnpm check): the real Electron app must satisfy the slice
 // main.ts passes in.
@@ -30,6 +66,7 @@ type SetCall = { openAtLogin: boolean; args?: string[] };
  */
 class FakeApp implements LoginItemApp {
 	setCalls: SetCall[] = [];
+	getCalls = 0;
 	registered = false;
 	registeredArgs: string[] = [];
 	wasOpenedAtLogin = false;
@@ -58,6 +95,7 @@ class FakeApp implements LoginItemApp {
 	}
 
 	getLoginItemSettings(options?: { args?: string[] }) {
+		this.getCalls++;
 		if (this.throwOnGet) throw new Error('SMAppService unavailable');
 		return {
 			openAtLogin: this.registered && this.argsMatch(options?.args),
@@ -78,6 +116,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	fsHook.before = undefined;
 	removeTempDir(root);
 });
 
@@ -496,5 +535,287 @@ describe('registration failures', () => {
 
 		expect(outcome.status).toBe('failed');
 		expect(existsSync(markerFile())).toBe(false);
+	});
+});
+
+describe('a later launch of a Linux AppImage', () => {
+	const OLD = '/home/u/Apps/price-check-0.1.5-linux-x86_64.AppImage';
+	const NEW = '/home/u/Apps/price-check-0.2.5-linux-x86_64.AppImage';
+	const posixOnly = it.skipIf(process.platform === 'win32');
+	// Root ignores directory permissions, so a read-only folder cannot be set up.
+	const canLock = process.platform !== 'win32' && process.getuid?.() !== 0;
+
+	/** The marker of an earlier launch, and `entry` as the autostart file when given. */
+	function seed(entry?: string | Buffer) {
+		mkdirSync(userData, { recursive: true });
+		writeFileSync(markerFile(), 'earlier launch\n');
+		if (entry === undefined) return;
+		mkdirSync(dirname(linuxEntry()), { recursive: true });
+		writeFileSync(linuxEntry(), entry);
+	}
+
+	const entryFor = (path: string) => autostartEntry({ APPIMAGE: path }, EXEC_PATH);
+	const launch = (appImage = NEW) =>
+		setup('linux', { env: { APPIMAGE: appImage } }).item.ensureRegisteredOnce();
+	const readEntry = () => readFileSync(linuxEntry(), 'utf8');
+
+	/** The entry is byte for byte `entry`, with no temp file left beside it. */
+	function expectUntouched(entry: string | Buffer) {
+		expect(readFileSync(linuxEntry()).equals(Buffer.from(entry))).toBe(true);
+		expect(readdirSync(dirname(linuxEntry()))).toEqual([AUTOSTART_FILE_NAME]);
+	}
+
+	describe('renamed by an update', () => {
+		it.each([
+			['plain', OLD, NEW],
+			['a space', '/home/u/My Apps/pc 0.1.5.AppImage', '/home/u/My Apps/pc 0.2.5.AppImage'],
+			['%', '/home/u/100%/pc-0.1.5.AppImage', '/home/u/100%/pc-0.2.5.AppImage'],
+			['"', '/home/u/a"b/pc-0.1.5.AppImage', '/home/u/a"b/pc-0.2.5.AppImage'],
+			['$', '/home/u/$HOME/pc-0.1.5.AppImage', '/home/u/$HOME/pc-0.2.5.AppImage'],
+			['$& and a backslash', '/home/u/$&\\/pc-0.1.5.AppImage', '/home/u/$&\\/pc-0.2.5.AppImage']
+		])('points the entry at the new file, paths with %s', (_, oldPath, newPath) => {
+			seed(entryFor(oldPath));
+
+			expect(launch(newPath)).toEqual({ status: 'already-registered' });
+
+			expect(parseExec(readEntry())).toEqual([newPath, LOGIN_LAUNCH_ARG]);
+			expect(readEntry()).toBe(entryFor(newPath));
+			expect(readdirSync(dirname(linuxEntry()))).toEqual([AUTOSTART_FILE_NAME]);
+		});
+
+		it('reads an unquoted Exec too, and adds a missing --login-launch', () => {
+			seed('[Desktop Entry]\nExec=/home/u/pc-100%%.AppImage\n');
+
+			launch();
+
+			expect(parseExec(readEntry())).toEqual([NEW, LOGIN_LAUNCH_ARG]);
+		});
+
+		it('a trimmed APPIMAGE is what the entry names', () => {
+			seed(entryFor(OLD));
+
+			launch(` ${NEW}\n`);
+
+			expect(readEntry()).toBe(entryFor(NEW));
+		});
+	});
+
+	describe('off stays off', () => {
+		it('the entry is missing: none is created', () => {
+			seed();
+
+			expect(launch()).toEqual({ status: 'already-registered' });
+
+			expect(existsSync(dirname(linuxEntry()))).toBe(false);
+		});
+
+		it.each([
+			['Hidden=true', `${entryFor(OLD)}Hidden=true\n`],
+			[
+				'X-GNOME-Autostart-enabled=false',
+				entryFor(OLD).replace('X-GNOME-Autostart-enabled=true', 'X-GNOME-Autostart-enabled=false')
+			]
+		])('%s: no byte changes', (line, entry) => {
+			expect(entry).toContain(line);
+			seed(entry);
+
+			expect(launch()).toEqual({ status: 'already-registered' });
+
+			expectUntouched(entry);
+			expect(setup('linux', { env: { APPIMAGE: NEW } }).item.isEnabled()).toBe(false);
+		});
+	});
+
+	describe('only Exec changes', () => {
+		it("keeps the user's own keys, comments, other groups and line endings", () => {
+			const around = (exec: string) =>
+				[
+					'# mine\r',
+					'[Desktop Entry]',
+					'Name=Price Check ü',
+					'X-GNOME-Autostart-Delay=30',
+					'TryExec=/home/u/mine',
+					`Exec = ${exec}  \r`,
+					'',
+					'[Desktop Action other]',
+					'Exec="/home/u/gone" --other',
+					'no newline at the end'
+				].join('\n');
+			seed(around(`${quoteExecArg(OLD)} ${LOGIN_LAUNCH_ARG}`));
+
+			launch();
+
+			expect(readEntry()).toBe(around(`${quoteExecArg(NEW)} ${LOGIN_LAUNCH_ARG}`));
+		});
+
+		it('keeps arguments the user added to Exec', () => {
+			seed(`[Desktop Entry]\nExec=${quoteExecArg(OLD)} --ozone-platform=x11 ${LOGIN_LAUNCH_ARG}\n`);
+
+			launch();
+
+			expect(parseExec(readEntry())).toEqual([NEW, '--ozone-platform=x11', LOGIN_LAUNCH_ARG]);
+		});
+
+		posixOnly('keeps the file mode, and a symlink to the entry stays a symlink', () => {
+			seed(entryFor(OLD));
+			const real = join(root, 'dotfiles.desktop');
+			writeFileSync(real, entryFor(OLD));
+			chmodSync(real, 0o600);
+			rmSync(linuxEntry());
+			symlinkSync(real, linuxEntry());
+
+			launch();
+
+			expect(lstatSync(linuxEntry()).isSymbolicLink()).toBe(true);
+			expect(readFileSync(real, 'utf8')).toBe(entryFor(NEW));
+			expect(statSync(real).mode & 0o777).toBe(0o600);
+		});
+	});
+
+	it('a second copy does not take over: the old file still exists', () => {
+		const existing = join(root, 'first copy.AppImage');
+		writeFileSync(existing, '');
+		seed(entryFor(existing));
+
+		expect(launch()).toEqual({ status: 'already-registered' });
+
+		expectUntouched(entryFor(existing));
+	});
+
+	describe('repoint never stops startup', () => {
+		it.each([
+			['no Exec', '[Desktop Entry]\nName=Price Check\n'],
+			['an empty Exec', '[Desktop Entry]\nExec=\n'],
+			['an empty quoted program', '[Desktop Entry]\nExec="" --login-launch\n'],
+			['two Exec lines', `${entryFor(OLD)}Exec=/home/u/gone\n`],
+			['an Exec outside [Desktop Entry]', `[Other]\nExec=${quoteExecArg(OLD)}\n`],
+			['an unterminated quote', '[Desktop Entry]\nExec="/home/u/gone --login-launch\n'],
+			['text after the closing quote', '[Desktop Entry]\nExec="/home/u/gone"x\n'],
+			['a bad string escape', '[Desktop Entry]\nExec="/home/u/\\gone"\n'],
+			['a trailing backslash', '[Desktop Entry]\nExec=/home/u/gone\\\n'],
+			['a bad quote escape', '[Desktop Entry]\nExec="/home/u/\\\\gone"\n'],
+			['an unescaped $ in quotes', '[Desktop Entry]\nExec="/home/u/$gone"\n'],
+			['a reserved character', "[Desktop Entry]\nExec='/home/u/gone'\n"],
+			['a reserved character mid-path', '[Desktop Entry]\nExec=/home/u/gone;x\n'],
+			['a field code', '[Desktop Entry]\nExec=/home/u/gone%f\n'],
+			['a field code in quotes', '[Desktop Entry]\nExec="/home/u/gone%f"\n'],
+			['a program looked up in PATH', '[Desktop Entry]\nExec=price-check-gone --login-launch\n'],
+			['an empty file', ''],
+			['bytes that are not UTF-8', Buffer.concat([Buffer.from(entryFor(OLD)), Buffer.from([0xff])])]
+		])('%s: the entry is left alone', (_, entry) => {
+			seed(entry);
+
+			expect(launch()).toEqual({ status: 'already-registered' });
+
+			expectUntouched(entry);
+		});
+
+		it('the entry is a folder', () => {
+			seed();
+			mkdirSync(linuxEntry(), { recursive: true });
+
+			expect(launch()).toEqual({ status: 'already-registered' });
+
+			expect(statSync(linuxEntry()).isDirectory()).toBe(true);
+		});
+
+		/** Launches with the first `call` whose path passes `on` failing; true if it was reached. */
+		function launchFailing(call: string, on: (path: string) => boolean, before?: () => void) {
+			let failed = false;
+			fsHook.before = (name, path) => {
+				if (failed || name !== call || !on(path)) return;
+				failed = true;
+				before?.();
+				throw Object.assign(new Error(`EACCES: ${call}`), { code: 'EACCES' });
+			};
+			const outcome = launch();
+			fsHook.before = undefined;
+			expect(outcome).toEqual({ status: 'already-registered' });
+			return failed;
+		}
+		const isTemp = (path: string) => path.endsWith('.tmp');
+
+		it('an unreadable entry', () => {
+			seed(entryFor(OLD));
+
+			expect(launchFailing('readFileSync', (p) => basename(p) === AUTOSTART_FILE_NAME)).toBe(true);
+
+			expectUntouched(entryFor(OLD));
+		});
+
+		it('a program whose folder cannot be read may still exist', () => {
+			seed(entryFor(OLD));
+
+			expect(launchFailing('statSync', (p) => p === OLD)).toBe(true);
+
+			expectUntouched(entryFor(OLD));
+		});
+
+		it('a write cut off half-way leaves the whole old entry and no temp file', () => {
+			seed(entryFor(OLD));
+			const temps: string[] = [];
+
+			const failed = launchFailing(
+				'writeFileSync',
+				(p) => {
+					if (isTemp(p)) temps.push(p);
+					return isTemp(p);
+				},
+				() => {
+					writeFileSync(temps[0], '[Desktop En');
+					expect(existsSync(temps[0])).toBe(true);
+				}
+			);
+
+			expect(failed).toBe(true);
+			expectUntouched(entryFor(OLD));
+		});
+
+		it('a failed rename leaves the whole old entry and no temp file', () => {
+			seed(entryFor(OLD));
+
+			expect(launchFailing('renameSync', isTemp)).toBe(true);
+
+			expectUntouched(entryFor(OLD));
+		});
+
+		it.skipIf(!canLock)('a read-only folder', () => {
+			seed(entryFor(OLD));
+			const dir = dirname(linuxEntry());
+			chmodSync(dir, 0o555);
+			try {
+				expect(launch()).toEqual({ status: 'already-registered' });
+				expectUntouched(entryFor(OLD));
+			} finally {
+				chmodSync(dir, 0o755);
+			}
+		});
+	});
+
+	describe('Linux AppImage only', () => {
+		const withAppImage = { APPIMAGE: NEW };
+		it.each([
+			['macOS', 'darwin', true, withAppImage, 'already-registered'],
+			['Windows', 'win32', true, withAppImage, 'already-registered'],
+			['an unpackaged run', 'linux', false, withAppImage, 'unpackaged'],
+			['no APPIMAGE', 'linux', true, {}, 'already-registered'],
+			['a blank APPIMAGE', 'linux', true, { APPIMAGE: ' ' }, 'already-registered']
+		] as const)('%s: no file or Electron call', (_, platform, packaged, env, status) => {
+			seed(entryFor(OLD));
+			const { app, item } = setup(platform, { packaged, env });
+			const calls: string[] = [];
+			fsHook.before = (call, path) => {
+				if (path !== markerFile()) calls.push(`${call} ${path}`);
+			};
+
+			const outcome = item.ensureRegisteredOnce();
+			fsHook.before = undefined;
+
+			expect(outcome).toEqual({ status });
+			expect(calls).toEqual([]);
+			expect(app.setCalls).toEqual([]);
+			expect(app.getCalls).toBe(0);
+			expectUntouched(entryFor(OLD));
+		});
 	});
 });
