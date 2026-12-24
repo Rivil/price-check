@@ -9,7 +9,9 @@ import {
 	P8_TRAP,
 	REPORT_ADDRESS_JOBS,
 	runPolicyCli,
+	SECRET_JOB_DIRECTORIES,
 	SIGNING_SECRETS,
+	UNPACK_DIRECTORIES,
 	WRITE_SCOPE_ALLOWLIST
 } from './workflow-policy.ts';
 
@@ -984,7 +986,7 @@ describe('secret-bearing jobs', () => {
 				'pnpm install --ignore-workspace --ignore-scripts --frozen-lockfile --dir signing'
 			],
 			['node scripts/sign-mac.ts with its arguments', 'node scripts/sign-mac.ts --version 1.0.0'],
-			['tar with no -C', 'tar -xf mac.tar'],
+			['tar -xf into dist-packaged', 'tar -xf mac.tar -C dist-packaged'],
 			['tar -cf with members', 'tar -cf out.tar -C dist-packaged a b'],
 			['a comment', 'echo hi # pnpm build'],
 			['a quoted separator', "echo 'a; pnpm build'"],
@@ -1533,8 +1535,11 @@ describe('report address confinement', () => {
 		ci = shipped('ci.yml');
 	});
 
+	/** Without the rules for every job that reads a secret ('jobs that read a secret'). */
 	const report = (file: string, text: string) =>
-		checkWorkflow(`.github/workflows/${file}`, text).map((v) => [v.line, v.message]);
+		checkWorkflow(`.github/workflows/${file}`, text)
+			.filter((v) => !/^job '[^']*' reads a secret: /.test(v.message))
+			.map((v) => [v.line, v.message]);
 
 	/** `text` with the first `from` in the job (anywhere when null) replaced by `to`. */
 	function edit(text: string, job: string | null, from: string, to: string) {
@@ -1934,6 +1939,353 @@ describe.each([
 		['a key after it', '    defaults:\n      run:\n        shell: bash\n    timeout-minutes: 5\n']
 	])('accepts the plain form: %s', (_name, defaults) => {
 		expect(messages('ci.yml', withDefaults(defaults))).toEqual([]);
+	});
+});
+
+// 10-release-v0-2 c-7: what a job that reads any secret may not do, signing or not.
+describe('jobs that read a secret', () => {
+	const TOP = 'permissions:\n  contents: read\n';
+	const OTHER_ENV = '        env:\n          K: ${{ secrets.OTHER }}\n';
+	const SIGNING_ENV = '        env:\n          K: ${{ secrets.CSC_LINK }}\n';
+	const TOKEN_ENV = '        env:\n          K: ${{ github.token }}\n';
+	const NO_CONTAINER = 'it may not have container: or services:';
+	const NO_DIRECTORY = 'it may not set working-directory:';
+	const MAY_HIDE = 'an alias, an escape or a ? key may hide what it does';
+	const NO_RUN = 'a run the policy cannot classify';
+	const EXPANDS = (text: string) =>
+		`'${text}' expands more than a variable; only $NAME, \${NAME}, $1 and $# may expand`;
+	const READS = (message: string, id = 'a') => `job '${id}' reads a secret: ${message}`;
+
+	const file = ({ top = '', extra = '', steps = '      - run: true\n' } = {}) =>
+		`on: push\n${TOP}${top}jobs:\n  a:\n    runs-on: x\n${extra}    steps:\n${steps}`;
+	/** One step that runs `line` in a block, `env` after it. */
+	const step = (line: string, env = '') => `      - run: |\n          ${line}\n${env}`;
+	const report = (text: string, name = 'x.yml') =>
+		checkWorkflow(name, text).map((v) => [v.line, v.message]);
+	const lineOf = (text: string, needle: string) => {
+		const at = text.split('\n').findIndex((l) => l.includes(needle)) + 1;
+		expect(at, needle).toBeGreaterThan(0);
+		return at;
+	};
+
+	const shipped = (name: string) =>
+		readFileSync(new URL(`../.github/workflows/${name}`, import.meta.url), 'utf8');
+	/** Shipped jobs that read a secret: the signing job, a build job and repo-settings. */
+	const READERS: [job: string, workflow: string][] = [
+		['sign-macos', 'release.yml'],
+		['build-macos', 'release.yml'],
+		['repo-settings', 'repo-settings.yml']
+	];
+	/** A shipped workflow with `added` as the first lines of the job. */
+	const inJob = (workflow: string, id: string, added: string) => {
+		const text = shipped(workflow);
+		const header = `\n  ${id}:\n`;
+		expect(text.split(header)).toHaveLength(2);
+		return text.replace(header, () => header + added);
+	};
+
+	describe('reading a variable only', () => {
+		const EXPANSIONS = [
+			'${X:-y}',
+			'${X:=y}',
+			'${X@P}',
+			'${!X}',
+			'${X/a/b}',
+			'${X[0]}',
+			'${#X}',
+			'$((1))',
+			'$[1]',
+			'$(cmd)',
+			'`cmd`',
+			'$@',
+			'$2',
+			'${1}',
+			'${{ github.ref_name }}'
+		];
+		const ROWS = EXPANSIONS.flatMap((x) => [`echo ${x}`, `echo "${x}"`]);
+
+		it.each(ROWS)('a signing run may not hold: %s', (line) => {
+			const text = file({ steps: step(line) + step('true', SIGNING_ENV) });
+			const out = report(text);
+			expect(out).toHaveLength(1);
+			expect(out[0]).toEqual([
+				lineOf(text, line),
+				expect.stringMatching(/^secret-bearing job 'a': (cannot classify '|'.* expands more than)/)
+			]);
+		});
+
+		it.each([...ROWS, 'cat <(cmd)', 'tee >(cmd)', '# $(cmd)'])(
+			"another job's step given a secret may not hold: %s",
+			(line) => {
+				const text = file({ steps: step(line, OTHER_ENV) });
+				expect(report(text)).toEqual([[lineOf(text, line), READS(EXPANDS(line))]]);
+			}
+		);
+
+		it.each(['echo "$NAME"', 'echo "${NAME}"', 'echo "$1"', 'test "$#" -eq 1', 'echo $NAME'])(
+			'allows %s',
+			(line) => {
+				expect(report(file({ steps: step(line, SIGNING_ENV) }))).toEqual([]);
+				expect(report(file({ steps: step(line, OTHER_ENV) }))).toEqual([]);
+			}
+		);
+
+		const LINE = 'echo "$(cmd)"';
+		const VALUE = '${{ secrets.OTHER }}';
+
+		it.each([
+			['its env', { steps: step(LINE, OTHER_ENV) }],
+			[
+				'its env, before the run',
+				{ steps: `      - env:\n          K: ${VALUE}\n        run: ${LINE}\n` }
+			],
+			['its with', { steps: step(LINE, `        with:\n          k: ${VALUE}\n`) }],
+			['its run', { steps: `${step(LINE)}          echo ${VALUE}\n` }],
+			['the job env', { extra: `    env:\n      K: ${VALUE}\n`, steps: step(LINE) }],
+			['a job env after the steps', { steps: `${step(LINE)}    env:\n      K: ${VALUE}\n` }],
+			['the workflow env', { top: `env:\n  K: ${VALUE}\n`, steps: step(LINE) }],
+			['another case', { steps: step(LINE, OTHER_ENV.replace('secrets', 'SECRETS')) }],
+			[
+				'the built-in token as a secret',
+				{ steps: step(LINE, OTHER_ENV.replace('OTHER', 'GITHUB_TOKEN')) }
+			],
+			[
+				'an expression over two lines',
+				{
+					steps: step(
+						LINE,
+						'        env:\n          K: >-\n            ${{ secrets\n            .OTHER }}\n'
+					)
+				}
+			],
+			[
+				'an escaped name',
+				{ steps: step(LINE, '        env:\n          K: "${{ s\\x65crets.OTHER }}"\n') }
+			],
+			[
+				'a \\u escape',
+				{ steps: step(LINE, '        env:\n          K: "${{ s\\u0065crets.OTHER }}"\n') }
+			],
+			[
+				'a \\U escape',
+				{ steps: step(LINE, '        env:\n          K: "${{ s\\U00000065crets.OTHER }}"\n') }
+			],
+			[
+				'a name split over two lines',
+				{ steps: step(LINE, '        env:\n          K: "${{ sec\\\n            rets.OTHER }}"\n') }
+			]
+		])('counts a step as given a secret by %s', (_name, parts) => {
+			const text = file(parts);
+			expect(report(text)).toContainEqual([
+				lineOf(text, LINE),
+				READS(EXPANDS(text.split('\n')[lineOf(text, LINE) - 1].trim()))
+			]);
+		});
+
+		it('reads steps with no indent under steps:', () => {
+			const steps = `    - run: ${LINE}\n    - run: true\n      env:\n        K: ${VALUE}\n`;
+			expect(report(file({ steps }))).toEqual([]);
+			const given = steps.replace('run: true', 'run: echo `x`');
+			const text = file({ steps: given });
+			expect(report(text)).toEqual([[lineOf(text, '`x`'), READS(EXPANDS('- run: echo `x`'))]]);
+		});
+
+		it.each([
+			[
+				'a multi-line plain run',
+				'      - run: echo\n          $(cmd)\n',
+				'$(cmd)',
+				'a multi-line plain run cannot be classified'
+			],
+			[
+				'a run on the next line',
+				'      - run:\n          $(cmd)\n',
+				'$(cmd)',
+				'a multi-line plain run cannot be classified'
+			],
+			['an escaped run', '      - run: "echo \\x24(cmd)"\n', 'x24', NO_RUN],
+			['a run whose quote stays open', "      - run: 'echo\n          #$(cmd)'\n", "'echo", NO_RUN],
+			['a tagged run', '      - run: !!str echo\n', '!!str', NO_RUN],
+			['a quoted run key', '      - "run": echo $(cmd)\n', '"run"', NO_RUN],
+			['a flow step', '      - { run: echo $(cmd) }\n', '{ run', NO_RUN]
+		])('cannot classify %s', (_name, steps, needle, message) => {
+			const text = file({ extra: `    env:\n      K: ${VALUE}\n`, steps });
+			expect(report(text)).toContainEqual([lineOf(text, needle), READS(message)]);
+			expect(report(file({ steps }))).toEqual([]);
+		});
+
+		it('reads past a # inside a quoted run', () => {
+			const steps = `      - run: 'echo "a #$(cmd)"'\n${OTHER_ENV}`;
+			expect(report(file({ steps }))).not.toEqual([]);
+		});
+	});
+
+	describe('no container or services', () => {
+		const FORMS = ['container', 'services'].flatMap((key): [string, string, string][] => [
+			[`${key}, a block`, `    ${key}:\n      image: x\n`, `    ${key}:`],
+			[`${key}, a scalar`, `    ${key}: x\n`, `    ${key}: x`],
+			[`${key}, a flow map`, `    ${key}: { image: x }\n`, `    ${key}: {`],
+			[`${key}, double-quoted`, `    "${key}":\n      image: x\n`, `    "${key}"`],
+			[`${key}, single-quoted`, `    '${key}': { image: x }\n`, `    '${key}'`]
+		]);
+
+		describe.each(READERS)('in %s', (id, workflow) => {
+			it.each(FORMS)('refuses %s', (_name, added, needle) => {
+				const text = inJob(workflow, id, added);
+				expect(report(text, workflow)).toContainEqual([
+					lineOf(text, needle),
+					READS(NO_CONTAINER, id)
+				]);
+			});
+		});
+
+		it('refuses them in a flow job', () => {
+			const text = `on: push\n${TOP}jobs:\n  a: { container: x, env: { K: "\${{ secrets.OTHER }}" } }\n`;
+			expect(report(text)).toContainEqual([lineOf(text, '  a:'), READS(NO_CONTAINER)]);
+		});
+	});
+
+	describe('working directory', () => {
+		it('allows none', () => {
+			expect(SECRET_JOB_DIRECTORIES).toEqual([]);
+		});
+
+		describe.each(READERS)('in %s', (id, workflow) => {
+			it('is refused in the job defaults.run', () => {
+				const added = '    defaults:\n      run:\n        working-directory: signing\n';
+				const text = inJob(workflow, id, added);
+				expect(report(text, workflow)).toEqual([
+					[lineOf(text, 'working-directory'), READS(NO_DIRECTORY, id)]
+				]);
+			});
+
+			it.each(['working-directory: signing', '"working-directory": .', "'working-directory': ."])(
+				'is refused on a step: %s',
+				(key) => {
+					const steps = `    steps:\n      - run: echo hi\n        ${key}\n`;
+					const whole = shipped(workflow);
+					const at = whole.indexOf('    steps:\n', whole.indexOf(`\n  ${id}:\n`));
+					const text = whole.slice(0, at) + steps + whole.slice(at + '    steps:\n'.length);
+					expect(report(text, workflow)).toEqual([[lineOf(text, key), READS(NO_DIRECTORY, id)]]);
+				}
+			);
+		});
+
+		it.each(['release.yml', 'repo-settings.yml'])(
+			'is refused in the workflow defaults.run of %s',
+			(workflow) => {
+				const text = shipped(workflow).replace(
+					'\ndefaults:\n  run:\n',
+					(found) => `${found}    working-directory: signing\n`
+				);
+				expect(report(text, workflow)).toEqual([
+					[
+						lineOf(text, 'working-directory'),
+						`a workflow with a job that reads a secret: ${NO_DIRECTORY}`
+					]
+				]);
+			}
+		);
+	});
+
+	describe('unpack target', () => {
+		it('is dist-packaged only', () => {
+			expect(UNPACK_DIRECTORIES).toEqual(['dist-packaged']);
+		});
+
+		it.each([
+			'tar -xf a.tar',
+			'tar -xf a.tar b',
+			...['.', 'scripts', 'signing', '..', 'dist-packaged/../scripts', '$RUNNER_TEMP'].map(
+				(dir) => `tar -xf a.tar -C ${dir}`
+			),
+			'tar -xf a.tar -C "$RUNNER_TEMP"',
+			'tar -xf a.tar -C dist-packaged -C scripts',
+			'tar -xf a.tar -C dist-packaged $X'
+		])('refuses %s', (line) => {
+			const text = file({ steps: step(line, SIGNING_ENV) });
+			expect(report(text)).toEqual([
+				[lineOf(text, line), `secret-bearing job 'a' may not run '${line.replaceAll('"', '')}'`]
+			]);
+		});
+
+		it.each(['tar -xf a.tar -C dist-packaged', 'tar -xf "$X/a.tar" -C "dist-packaged"'])(
+			'allows %s',
+			(line) => {
+				expect(report(file({ steps: step(line, SIGNING_ENV) }))).toEqual([]);
+			}
+		);
+	});
+
+	describe('secret jobs only', () => {
+		const LINES = {
+			top: 'defaults:\n  run:\n    working-directory: signing\n',
+			extra:
+				'    container: x\n    services:\n      db:\n        image: x\n    defaults:\n      run:\n        working-directory: signing\n',
+			steps: `${step('tar -xf a.tar; echo "${X:-y}" $(cmd) `cmd`')}        working-directory: scripts\n`
+		};
+
+		it('leaves the same lines alone in a job with no secret', () => {
+			expect(report(file(LINES))).toEqual([]);
+			expect(report(file({ ...LINES, steps: LINES.steps + TOKEN_ENV }))).toEqual([]);
+			expect(report(file({ ...LINES, steps: LINES.steps + OTHER_ENV }))).toHaveLength(6);
+		});
+
+		it('leaves them alone in a job beside one that reads a secret', () => {
+			const other = `  b:\n    runs-on: x\n    steps:\n${step('true', OTHER_ENV)}`;
+			expect(report(file({ ...LINES, top: '' }) + other)).toEqual([]);
+		});
+
+		it('leaves expansions alone in a step beside one given a secret', () => {
+			const lines = step('echo "$(cmd)"');
+			expect(report(file({ steps: lines + step('true', OTHER_ENV) + lines }))).toEqual([]);
+		});
+
+		it('takes no comment or prose for a secret', () => {
+			const extra = '    # secrets.OTHER is read elsewhere\n    name: secrets scan\n';
+			expect(report(file({ extra, steps: step('echo "$(cmd)"') }))).toEqual([]);
+		});
+	});
+
+	describe('what an alias, an escape or a ? key may hide', () => {
+		it.each([
+			['an aliased env', '      - run: true\n        env: *e\n', '*e'],
+			['an aliased step', '      - *s\n', '*s'],
+			['a merge key', '      - run: true\n        <<: *s\n', '<<:'],
+			['an escaped key', '      - run: true\n        "working\\x2ddirectory": x\n', 'x2d'],
+			['a ? key', '      - run: true\n        ? env\n        : x\n', '? env']
+		])('refuses %s where the workflow uses a secret', (_name, steps, needle) => {
+			const other = `  b:\n    runs-on: x\n    steps:\n${step('true', OTHER_ENV)}`;
+			const text = file({ steps }) + other;
+			expect(report(text)).toEqual([[lineOf(text, needle), READS(MAY_HIDE)]]);
+		});
+
+		it('leaves an alias alone where the workflow uses no secret', () => {
+			expect(report(file({ steps: '      - run: true\n        env: *e\n' }))).toEqual([]);
+		});
+
+		it('refuses an alias on the workflow defaults', () => {
+			const text = file({ top: 'defaults: *d\n', steps: step('true', OTHER_ENV) });
+			expect(report(text)).toContainEqual([
+				lineOf(text, '*d'),
+				`a workflow with a job that reads a secret: ${MAY_HIDE}`
+			]);
+		});
+	});
+
+	describe('the built-in token is exempt', () => {
+		const LINE = 'gh release create "$TAG" ${flags[@]+"${flags[@]}"}';
+
+		it('lets a step given only github.token expand an array', () => {
+			expect(report(file({ steps: step(LINE, TOKEN_ENV) }))).toEqual([]);
+			expect(shipped('release.yml')).toContain('${flags[@]+"${flags[@]}"}');
+		});
+
+		it.each(['OTHER', 'GITHUB_TOKEN'])('refuses it once given secrets.%s too', (name) => {
+			const env = `${TOKEN_ENV}          S: \${{ secrets.${name} }}\n`;
+			const text = file({ steps: step(LINE, env) });
+			expect(report(text)).toEqual([[lineOf(text, LINE), READS(EXPANDS(LINE))]]);
+		});
 	});
 });
 

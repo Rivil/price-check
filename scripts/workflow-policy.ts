@@ -13,10 +13,11 @@
 //   decision signing_job_split): actions from SECRET_JOB_ACTIONS, bash, and run
 //   commands that are plain shell (set, umask, export, echo, printf, base64, mkdir, rm,
 //   test, true, false, exit), `shopt -s nullglob|dotglob`, `shasum -a 256 -c …`,
-//   `tar -xf|-cf <file> [-C <dir>] [members]`, the p8 trap, `pnpm install --dir signing
-//   --frozen-lockfile --ignore-scripts [--ignore-workspace]` and
-//   `node scripts/sign-mac.ts …`. Anything else, including a command substitution, a
-//   heredoc, a folded run or a command it cannot split, is a violation. So is a line bash
+//   `tar -cf <file> [-C <dir>] [members]`, `tar -xf <file> -C <dir>` into one of
+//   UNPACK_DIRECTORIES, the p8 trap, `pnpm install --dir signing --frozen-lockfile
+//   --ignore-scripts [--ignore-workspace]` and `node scripts/sign-mac.ts …`. Anything
+//   else, including a command substitution, a heredoc, a folded run or a command it
+//   cannot split, is a violation. So is a line bash
 //   may read differently from this checker, refused rather than interpreted: a backslash
 //   that ends a comment, precedes trailing whitespace or splits a word across lines, a
 //   character outside printable ASCII, an unquoted { (a brace expansion, a {NAME}
@@ -42,6 +43,17 @@
 // - A job's `defaults:` and its `run:` are bare block keys over plain `key: value` lines:
 //   no flow map, quoted key, anchor, alias, merge key, tag or `? key`. So that none can
 //   hide, `jobs:`, each job id and each job-level key are bare too, and a job is a block.
+// - A job that reads any secret, secret-bearing or not, has no `container:` or
+//   `services:`, and no `working-directory:` outside SECRET_JOB_DIRECTORIES, its own
+//   defaults and the workflow's included. In a secret-bearing job's runs, and in any
+//   other step given a secret, the shell expands only $NAME, ${NAME}, $1 and $#: every
+//   other $ or backtick, <( and >( is a violation, in quotes and comments too, because
+//   this checker does not track them. A step is given a secret when its own lines, its
+//   job's lines outside the steps or the workflow's lines outside the jobs use the
+//   secrets context. A YAML alias, escape or `? key` there could hide any of this, so it
+//   is a violation too. GitHub's built-in token read as github.token is exempt on
+//   purpose: release.yml's publish step uses it beside an array expansion.
+//   secrets.GITHUB_TOKEN is a secret like any other.
 //
 // No YAML library (no new supply-chain dependency): a line-based reader that fails
 // closed. Any `permissions` or `uses` it cannot classify is a violation.
@@ -215,6 +227,12 @@ export const SECRET_JOB_ACTIONS: readonly string[] = [
 	'actions/upload-artifact'
 ];
 
+/** The only dirs a secret-bearing job may unpack a tar into, spelled exactly so. */
+export const UNPACK_DIRECTORIES: readonly string[] = ['dist-packaged'];
+
+/** The working directories a job that reads a secret may set: none, it needs none. */
+export const SECRET_JOB_DIRECTORIES: readonly string[] = [];
+
 /** The cleanup every step that handles a .p8 key sets before touching it (c-15). */
 export const P8_TRAP = `trap 'rm -f "$RUNNER_TEMP/AuthKey.p8"' EXIT`;
 const P8_FILE = '$RUNNER_TEMP/AuthKey.p8';
@@ -284,6 +302,15 @@ const PLAIN_SHELL = new Set([
 	'false',
 	'exit'
 ]);
+
+/**
+ * Any shell expansion but $NAME, ${NAME}, $1 and $#: another $, a backtick or a process
+ * substitution (its ( may sit past a line continuation). A ${{ }} expression counts:
+ * GitHub pastes its value into the script.
+ */
+const OTHER_EXPANSION = /`|[<>](?:\(|\\$)|\$(?![A-Za-z_1#]|\{[A-Za-z_][A-Za-z0-9_]*\})/;
+const expandsMore = (text: string) =>
+	`'${text}' expands more than a variable; only $NAME, \${NAME}, $1 and $# may expand`;
 
 type Pathed = { entry: Entry; path: string[]; key: string | null };
 type ScriptLine = { line: number; text: string };
@@ -481,13 +508,18 @@ function allowedInSecretJob(words: string[]): boolean {
 	// No other option: tar's --to-command and --use-compress-program run programs.
 	if (program === 'tar') {
 		const [mode, archive, ...rest] = args;
+		// No members: an unquoted $X there could expand to a second -C.
+		if (mode === '-xf')
+			return (
+				notFlag(archive) &&
+				rest.length === 2 &&
+				rest[0] === '-C' &&
+				UNPACK_DIRECTORIES.includes(rest[1])
+			);
 		const withDir = rest[0] === '-C';
 		const members = withDir ? rest.slice(2) : rest;
 		return (
-			(mode === '-xf' || mode === '-cf') &&
-			notFlag(archive) &&
-			(!withDir || notFlag(rest[1])) &&
-			members.every(notFlag)
+			mode === '-cf' && notFlag(archive) && (!withDir || notFlag(rest[1])) && members.every(notFlag)
 		);
 	}
 	if (program === 'pnpm') {
@@ -542,12 +574,11 @@ function stepWithPaths(items: Pathed[], at: number): Pathed[] {
 	return out;
 }
 
+type JobRange = { id: string; items: Pathed[]; first: number; last: number };
+
 /** Job id → its entries (header included) and the raw line range it spans. */
-function jobRanges(
-	pathed: Pathed[],
-	rawLength: number
-): { id: string; items: Pathed[]; first: number; last: number }[] {
-	const out: { id: string; items: Pathed[]; first: number; last: number }[] = [];
+function jobRanges(pathed: Pathed[], rawLength: number): JobRange[] {
+	const out: JobRange[] = [];
 	pathed.forEach((p, i) => {
 		if (p.key === null || p.path.length !== 1 || p.path[0] !== 'jobs') return;
 		let end = i + 1;
@@ -562,6 +593,13 @@ function jobRanges(
 	return out;
 }
 
+/** Whether the job names a signing secret, reads secrets dynamically or takes an environment. */
+const isSecretBearing = (raw: string[], job: JobRange) =>
+	raw
+		.slice(job.first - 1, job.last)
+		.some((t) => !isComment(t) && (SECRET_NAME.test(t) || DYNAMIC_SECRETS.test(t))) ||
+	job.items.some((p) => ENVIRONMENT_KEY.test(p.entry.text));
+
 /** Violations of the secret-bearing job allowlist (c-26). */
 function checkSecretJobs(file: string, raw: string[], pathed: Pathed[]): Violation[] {
 	const out: Violation[] = [];
@@ -575,13 +613,7 @@ function checkSecretJobs(file: string, raw: string[], pathed: Pathed[]): Violati
 			out.push(at(i + 1, 'a signing secret outside a job cannot be confined to one job'));
 	});
 
-	const secretJobs = jobs.filter(
-		(j) =>
-			raw
-				.slice(j.first - 1, j.last)
-				.some((t) => !isComment(t) && (SECRET_NAME.test(t) || DYNAMIC_SECRETS.test(t))) ||
-			j.items.some((p) => ENVIRONMENT_KEY.test(p.entry.text))
-	);
+	const secretJobs = jobs.filter((j) => isSecretBearing(raw, j));
 
 	for (const job of secretJobs) {
 		const where = `secret-bearing job '${job.id}'`;
@@ -693,6 +725,7 @@ function checkSecretRun(file: string, where: string, runLine: number, script: Sc
 			out.push(at(line, `${where}: cannot classify '${text}'`));
 			continue;
 		}
+		if (OTHER_EXPANSION.test(text)) out.push(at(line, `${where}: ${expandsMore(text)}`));
 		for (const words of commands) {
 			const names = assignedNames(words);
 			if (names === null) out.push(at(line, `${where}: cannot classify '${words.join(' ')}'`));
@@ -896,6 +929,137 @@ function checkJobDefaults(file: string, pathed: Pathed[]): Violation[] {
 	return out;
 }
 
+// ---------------------------------------------------------------- jobs that read a secret
+
+/**
+ * The secrets context in use, in any case: a property, an index, an argument or an
+ * operand, or the last word of a line its expression goes on past. Not the word in
+ * prose, nor a reusable workflow's `secrets:` key (DYNAMIC_SECRETS has `inherit`).
+ */
+const SECRETS_USE = /\bsecrets\s*(?:[.[),]|\|\||&&|\}\}|$)/i;
+/** A key a job that reads a secret may not have, bare, quoted or in a flow map. */
+const CONTAINER_KEY = keyAnywhere('(?:container|services)');
+const DIRECTORY_KEY = keyAnywhere('working-directory');
+/** A YAML alias where a key or value starts. */
+const ALIAS = /(?:^|[:?-]\s+|[[{,]\s*)\*[^\s,\]}]+\s*(?:$|[,\]}:])/;
+const EXPLICIT_KEY = /^(?:-\s+)?\?(?:\s|$)/;
+/** An escape that can spell a letter, or join two lines, in a double-quoted YAML string. */
+const LETTER_ESCAPE = /\\(?:[xuU][0-9A-Fa-f]{2}|$)/;
+const QUOTED_ESCAPE = /(?:^|[:?-]\s+|[[{,]\s*)"(?:[^"\\]|\\.)*?\\(?:[xuU][0-9A-Fa-f]{2}|$)/;
+
+/** Whether an escape may spell a key or `secrets` here. No key: a string's later line. */
+const hasEscape = ({ entry, key }: Pathed) =>
+	QUOTED_ESCAPE.test(entry.text) || (key === null && LETTER_ESCAPE.test(entry.text));
+
+/** Whether an escaped line uses the secrets context once read, or may in a word it splits. */
+const escapesSecret = (p: Pathed) =>
+	hasEscape(p) &&
+	(p.entry.text.endsWith('\\') ||
+		SECRETS_USE.test(
+			p.entry.text.replace(/\\(?:x(\w{2})|u(\w{4})|U0000(\w{4}))/g, (_, x, u, long) =>
+				String.fromCharCode(parseInt(x ?? u ?? long, 16))
+			)
+		));
+
+/** The raw line range of each of a job's steps, with or without an indent under `steps:`. */
+function stepRanges(job: JobRange): { first: number; last: number }[] {
+	const starts = ({ entry, path }: Pathed) =>
+		/^-(\s|$)/.test(entry.text) &&
+		((path.length === 4 && path[2] === 'steps') || (path.length === 3 && path[2] === '-'));
+	return job.items.flatMap((p, i) => {
+		if (!starts(p)) return [];
+		const next = job.items.slice(i + 1).find((n) => starts(n) || n.path.length === 2);
+		return [{ first: p.entry.line, last: next ? next.entry.line - 1 : job.last }];
+	});
+}
+
+/** Violations in one `run:` of a step given a secret, outside the secret-bearing jobs. */
+function checkGivenRun(raw: string[], { entry, path, key }: Pathed): [number, string][] {
+	if (key !== 'run' || path[path.length - 1] !== '-')
+		return [[entry.line, 'a run the policy cannot classify']];
+	const value = valueOf(entry);
+	const block = /^[|>]/.test(value) && BLOCK_SCALAR.test(entry.text);
+	// An escape, a tag, or a quote left open: the script is not what this line says.
+	if (!block && !PLAIN_VALUE.test(value)) return [[entry.line, 'a run the policy cannot classify']];
+	// The whole line for an inline run: a # inside its quotes starts no YAML comment.
+	const lines = block
+		? runScript(raw, entry).lines
+		: [{ line: entry.line, text: raw[entry.line - 1].trim() }];
+	return lines
+		.filter((l) => OTHER_EXPANSION.test(l.text))
+		.map((l) => [l.line, expandsMore(l.text)]);
+}
+
+/** Violations of the rules for every job that reads a secret (10-release-v0-2 c-7). */
+function checkSecretReaders(file: string, raw: string[], pathed: Pathed[]): Violation[] {
+	const out: Violation[] = [];
+	const jobs = jobRanges(pathed, raw.length);
+	const uses = new Set(pathed.filter(escapesSecret).map((p) => p.entry.line));
+	raw.forEach((text, i) => {
+		if (!isInert(text) && SECRETS_USE.test(text)) uses.add(i + 1);
+	});
+	const hides = (p: Pathed) =>
+		ALIAS.test(p.entry.text) || EXPLICIT_KEY.test(p.entry.text) || hasEscape(p);
+	// An alias can bring in a secret only where the workflow uses one.
+	if (uses.size > 0) for (const p of pathed.filter(hides)) uses.add(p.entry.line);
+
+	const inJob = (line: number) => jobs.some((j) => line >= j.first && line <= j.last);
+	const usedIn = (first: number, last: number) =>
+		[...uses].some((line) => line >= first && line <= last);
+	const workflowUses = [...uses].some((line) => !inJob(line));
+	const readers = jobs.filter(
+		(j) => workflowUses || usedIn(j.first, j.last) || isSecretBearing(raw, j)
+	);
+	const oddDirectory = ({ entry, key }: Pathed) =>
+		DIRECTORY_KEY.test(entry.text) &&
+		!(key === 'working-directory' && SECRET_JOB_DIRECTORIES.includes(unquote(valueOf(entry))));
+
+	for (const job of readers) {
+		const add = (line: number, message: string) =>
+			out.push({ file, line, message: `job '${job.id}' reads a secret: ${message}` });
+		const signing = isSecretBearing(raw, job);
+		const steps = stepRanges(job);
+		const stepAt = (line: number) => steps.find((s) => line >= s.first && line <= s.last);
+		const jobUses =
+			workflowUses ||
+			[...uses].some((line) => line >= job.first && line <= job.last && !stepAt(line));
+
+		job.items.forEach((p, index) => {
+			const { entry, path, key } = p;
+			if ((index === 0 || path.length === 2) && CONTAINER_KEY.test(entry.text))
+				add(entry.line, 'it may not have container: or services:');
+			if (oddDirectory(p)) add(entry.line, 'it may not set working-directory:');
+			if (hides(p)) add(entry.line, 'an alias, an escape or a ? key may hide what it does');
+
+			// checkSecretRun reads every run of a secret-bearing job.
+			if (signing) return;
+			const step = stepAt(entry.line);
+			if (!jobUses && !(step && usedIn(step.first, step.last))) return;
+			// Job-level defaults.run holds no script; checkJobDefaults pins its form.
+			if (!step && (key === 'defaults' || path[2] === 'defaults')) return;
+			if (path[path.length - 1] === 'run')
+				add(entry.line, 'a multi-line plain run cannot be classified');
+			else if (RUN_KEY.test(entry.text))
+				for (const [line, message] of checkGivenRun(raw, p)) add(line, message);
+		});
+	}
+
+	// The workflow's defaults.run reaches every job, those that read a secret too.
+	if (readers.length > 0)
+		for (const p of pathed) {
+			if (p.path[0] === 'jobs' || inJob(p.entry.line)) continue;
+			const add = (message: string) =>
+				out.push({
+					file,
+					line: p.entry.line,
+					message: `a workflow with a job that reads a secret: ${message}`
+				});
+			if (oddDirectory(p)) add('it may not set working-directory:');
+			if (hides(p)) add('an alias, an escape or a ? key may hide what it does');
+		}
+	return out;
+}
+
 /** Every policy violation in one workflow file. */
 export function checkWorkflow(
 	file: string,
@@ -953,7 +1117,8 @@ export function checkWorkflow(
 		...checkP8Cleanup(file, raw, pathed),
 		...checkReportAddress(file, raw, pathed),
 		...checkLineBreaks(file, raw),
-		...checkJobDefaults(file, pathed)
+		...checkJobDefaults(file, pathed),
+		...checkSecretReaders(file, raw, pathed)
 	);
 	return out.sort((a, b) => a.line - b.line);
 }
