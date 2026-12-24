@@ -2,6 +2,16 @@ onlyBuiltDependencies:
   - electron
   - esbuild
 
+# No version published less than 7 days (10080 minutes) ago: a hijacked release is
+# usually pulled within days. signing/.npmrc holds the same wait and its own list, since
+# --ignore-workspace skips this file; scripts/release-age.spec.ts runs pnpm on both.
+minimumReleaseAge: 10080
+# Exceptions, one per line, each with its reason on the same line:
+#   - name@1.2.3 # why it can't wait
+#   - '@scope/name@1.2.3' # why it can't wait
+# Always name the version, and drop the line once that version is a week old.
+minimumReleaseAgeExclude: []
+
 # Security pins for transitive dependencies. signing/package.json carries the same
 # ones for the release signing tree; scripts/lockfile.spec.ts holds both to the floors.
 overrides:
