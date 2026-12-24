@@ -67,6 +67,13 @@ function jpeg(width: number, height: number): Buffer<ArrayBuffer> {
 	]);
 }
 
+/** A JPEG that starts with this segment: its marker, its length, then the content. */
+const afterSegment = (marker: number, content: Buffer, rest: Buffer): Buffer =>
+	Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, marker, 0, 2 + content.length]), content, rest]);
+
+/** What a frame header holds after its marker and length: here, a size far too large. */
+const HUGE_SIZE = frame(60_000, 60_000).subarray(4);
+
 type BeforeRequest = (
 	details: { url: string; resourceType: string },
 	callback: (response: RequestCallbackResponse) => void
@@ -295,9 +302,15 @@ describe('captcha reader', () => {
 			['a PNG cut off in its header', png(200, 70).subarray(0, 20)],
 			['a PNG with another chunk first', Buffer.from(png(200, 70)).fill('tEXt', 12, 16)],
 			['a JPEG with no frame header', jpeg(200, 70).subarray(0, 19)],
+			['a JPEG whose image data comes first', afterSegment(0xda, Buffer.alloc(0), frame(200, 70))],
+			['a JPEG that ends first', afterSegment(0xd9, Buffer.alloc(0), frame(200, 70))],
 			[
-				'a JPEG whose image data comes first',
-				Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xda, 0, 2]), frame(200, 70)])
+				'a JPEG with no marker where a segment should start',
+				afterSegment(0xe1, Buffer.alloc(0), Buffer.from(frame(200, 70)).fill(0, 0, 1))
+			],
+			[
+				'neither format, with a JPEG frame header where a JPEG has one',
+				Buffer.concat([Buffer.from('GI'), frame(200, 70)])
 			]
 		])('%s', async (_name, bytes) => {
 			await expectUnseen(setup({ respond: () => new Response(new Uint8Array(bytes)) }));
@@ -333,6 +346,34 @@ describe('captcha reader', () => {
 				expect(bytes.equals(h.createFromBuffer.mock.calls[0][0])).toBe(true);
 			}
 		);
+
+		it.each([
+			['C4, a table', 0xc4],
+			['C8, reserved', 0xc8],
+			['CC, a table', 0xcc],
+			['BF, below every frame header', 0xbf]
+		])('measures a JPEG by its frame header, not by a segment %s', async (_name, marker) => {
+			const reading = (size: Buffer, header: Buffer) => {
+				const bytes = new Uint8Array(afterSegment(marker, size, header));
+				return setup({ respond: () => new Response(bytes) }).readImage();
+			};
+			await expect(reading(HUGE_SIZE, frame(200, 70))).resolves.toEqual({ answer: ANSWER });
+			const small = frame(200, 70).subarray(4);
+			await expect(reading(small, frame(60_000, 60_000))).resolves.toEqual(UNREADABLE);
+		});
+
+		it('measures a JPEG by CF, the last frame header there is', async () => {
+			const header = Buffer.from(frame(200, 70)).fill(0xcf, 1, 2);
+			const bytes = new Uint8Array(Buffer.concat([Buffer.from([0xff, 0xd8]), header]));
+			const h = setup({ respond: () => new Response(bytes) });
+			await expect(h.readImage()).resolves.toEqual({ answer: ANSWER });
+		});
+
+		it('measures a JPEG whose bytes end with the size', async () => {
+			const bytes = new Uint8Array(jpeg(200, 70).subarray(0, -4));
+			const h = setup({ respond: () => new Response(bytes) });
+			await expect(h.readImage()).resolves.toEqual({ answer: ANSWER });
+		});
 
 		it.each([
 			['PNG', png],

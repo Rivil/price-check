@@ -53,22 +53,30 @@ type Canvas = CaptchaBitmap & { set(x: number, y: number, bgr: number[]): void }
 function canvas(width = 200, height = HEIGHT, colour = WHITE): Canvas {
 	const bgra = new Uint8Array(width * height * 4);
 	const set = (x: number, y: number, bgr: number[]) => bgra.set([...bgr, 255], (y * width + x) * 4);
-	for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) set(x, y, colour);
+	// Only whole pixels are filled, so a size with a fraction still gives a drawable image.
+	const [columns, rows] = [Math.floor(width), Math.floor(height)];
+	for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) set(x, y, colour);
 	return { width, height, bgra, set };
 }
 
-/** Draws a letter with its left edge at x; what runs over the right edge wraps round. */
-function draw(image: Canvas, letter: string, x: number, y: number, ink = BLACK): void {
-	glyph(letter).forEach((row, dy) =>
+/** Draws a shape with its left edge at x; what runs over the right edge wraps round. */
+function drawShape(image: Canvas, shape: string[], x: number, y: number, ink = BLACK): void {
+	shape.forEach((row, dy) =>
 		[...row].forEach((square, dx) => {
 			if (square === '#') image.set((x + dx) % image.width, y + dy, ink);
 		})
 	);
 }
 
+const draw = (image: Canvas, letter: string, x: number, y: number, ink = BLACK): void =>
+	drawShape(image, glyph(letter), x, y, ink);
+
+/** A solid block, for a letter of any size. */
+const block = (width: number, height: number): string[] =>
+	Array.from({ length: height }, () => '#'.repeat(width));
+
 /** The word, one letter every 30 pixels, each at its own height. */
-function word(text: string, { left = 10, ink = BLACK } = {}): Canvas {
-	const image = canvas();
+function word(text: string, { left = 10, ink = BLACK, image = canvas() } = {}): Canvas {
 	[...text].forEach((letter, i) => draw(image, letter, left + i * 30, 5 + i * 7, ink));
 	return image;
 }
@@ -92,6 +100,22 @@ describe('solveCaptcha', () => {
 	it('all six or nothing: a narrow first letter has a part missing', () => {
 		expect(solve(word('ABCDEI'))).toBe('ABCDEI');
 		expect(solve(word('IABCDE'))).toBeNull();
+	});
+
+	it('all six or nothing: a first letter of the least width, and one column less', () => {
+		// Both widths are on file, so only the width of the first letter can refuse one.
+		const known = createSolver({ ...letters, ...pack({ G: [block(14, 12)], H: [block(13, 12)] }) });
+		const firstIs = (width: number): Canvas => {
+			const image = canvas();
+			drawShape(image, block(width, 12), 10, 5);
+			[...'ABCDE'].forEach((letter, i) => draw(image, letter, 40 + i * 30, 5));
+			return image;
+		};
+		expect(known(firstIs(14))).toBe('GABCDE');
+		expect(known(firstIs(13))).toBeNull();
+		const last = word('ABCDE');
+		drawShape(last, block(13, 12), 160, 5);
+		expect(known(last)).toBe('ABCDEH');
 	});
 
 	it('all six or nothing: one flipped pixel in any letter', () => {
@@ -121,6 +145,34 @@ describe('solveCaptcha', () => {
 		expect(solve(word('ABCDEF', { ink: [0, 0, 10] }))).toBeNull();
 		expect(solve(word('ABCDEF', { ink: [0, 2, 0] }))).toBe('ABCDEF');
 		expect(solve(word('ABCDEF', { ink: [0, 3, 0] }))).toBeNull();
+		// Blue 13 is 1.48 and blue 14 is 1.60, which rounds up to grey 2.
+		expect(solve(word('ABCDEF', { ink: [13, 0, 0] }))).toBe('ABCDEF');
+		expect(solve(word('ABCDEF', { ink: [14, 0, 0] }))).toBeNull();
+		expect(solve(word('ABCDEF', { ink: [255, 0, 0] }))).toBeNull();
+	});
+
+	it.each([
+		['the greatest width', 400, 70, 'ABCDEF'],
+		['one column more', 401, 70, null],
+		['the greatest height', 200, 160, 'ABCDEF'],
+		['one row more', 200, 161, null],
+		['a fraction of a column', 200.5, 70, null],
+		['a fraction of a row', 200, 70.5, null]
+	])('size: %s', (_name, width, height, answer) => {
+		// The same readable word each time, in as many bytes as the size asks for.
+		const image = word('ABCDEF', { image: canvas(width, height) });
+		expect(image.bgra).toHaveLength(width * height * 4);
+		expect(solve(image)).toBe(answer);
+	});
+
+	it('size: an image one row high is read', () => {
+		const widths = { A: 14, B: 15, C: 16, D: 17, E: 18, F: 19 };
+		const shapes = Object.entries(widths).map(([letter, width]) => [letter, [block(width, 1)]]);
+		const image = canvas(200, 1);
+		Object.values(widths).forEach((width, i) => {
+			drawShape(image, block(width, 1), 10 + i * 30, 0);
+		});
+		expect(createSolver(pack(Object.fromEntries(shapes)))(image)).toBe('ABCDEF');
 	});
 
 	it('wrapped: a last letter that runs over the edge', () => {
@@ -173,6 +225,8 @@ describe('solveCaptcha', () => {
 			{ ...good, bgra: new Uint8Array(0) },
 			{ ...good, width: 100 },
 			{ ...good, width: 0, height: 0, bgra: new Uint8Array(0) },
+			{ ...good, width: 0, bgra: new Uint8Array(0) },
+			{ ...good, height: 0, bgra: new Uint8Array(0) },
 			{ ...good, width: -200, height: -HEIGHT },
 			{ ...good, width: 0.5, height: 28_000 },
 			{ ...good, width: Number.NaN }

@@ -39,7 +39,7 @@ class FakeEvents {
 }
 
 class FakeContents extends FakeEvents {
-	readonly loads: { url: string; resolve(): void; reject(error: Error): void }[] = [];
+	readonly loads: { url: string; resolve(): void; reject(error: unknown): void }[] = [];
 	readonly worlds: number[] = [];
 	url = '';
 	html = CAPTCHA_HTML;
@@ -469,6 +469,47 @@ describe('load failed', () => {
 		expect(window.destroyed).toBe(false);
 		vi.advanceTimersByTime(FAILED_CLOSE_MS);
 		expect(window.destroyed).toBe(true);
+	});
+
+	it('late failures of the page before it do not take the text away', async () => {
+		vi.useFakeTimers();
+		const h = setup();
+		const window = await h.open();
+		window.webContents.emit('render-process-gone', {}, { reason: 'crashed' });
+		expect(window.urls).toEqual([PAGE, LOAD_FAILED_PAGE]);
+		window.webContents.emit('did-fail-load', {}, -105, 'ERR_NAME', PAGE, true);
+		expect(window.destroyed).toBe(false);
+		window.webContents.loads[0].reject(Object.assign(new Error('late'), { errno: -105 }));
+		await tick();
+		expect(window.destroyed).toBe(false);
+		expect(window.urls).toEqual([PAGE, LOAD_FAILED_PAGE]);
+		vi.advanceTimersByTime(FAILED_CLOSE_MS);
+		expect(window.destroyed).toBe(true);
+	});
+
+	it('a load that fails after the user closed the window does nothing', async () => {
+		vi.useFakeTimers();
+		const h = setup();
+		const window = await h.open();
+		window.destroy();
+		await window.loadFails();
+		expect(window.urls).toEqual([PAGE]);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
+	it.each([
+		['an error code', Object.assign(new Error('refused'), { errno: -2 })],
+		['no error at all', undefined]
+	])('a reload rejected with %s, and no event, shows the text', async (_name, error) => {
+		const h = setup();
+		h.says('reload');
+		const window = await h.open();
+		window.submits(HOME);
+		await window.lands(HOME);
+		expect(window.urls).toEqual([PAGE, PAGE]);
+		window.webContents.loads[1].reject(error);
+		await tick();
+		expect(window.urls).toEqual([PAGE, PAGE, LOAD_FAILED_PAGE]);
 	});
 
 	it('a crash of the text itself closes the window at once', async () => {
