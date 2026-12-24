@@ -3,6 +3,7 @@ import { CHECK_INTERVAL_HOURS } from '$app/env/private';
 import type { Actions, PageServerLoad } from './$types';
 import { formatPence } from '#lib/money.ts';
 import { liveAfterSuccess } from '#lib/server/alerts/live.ts';
+import { captchaState, solveCaptcha } from '#lib/server/captcha/page-state.ts';
 import { checkIntervalFromEnv } from '#lib/server/checks.ts';
 import { db } from '#lib/server/db/index.ts';
 import { checkUrl, defaultRegistry } from '#lib/server/shops/index.ts';
@@ -30,13 +31,18 @@ function sparklineLabel(points: SparklinePoint[]): string {
 export const load: PageServerLoad = async () => {
 	const now = new Date();
 	const intervalMs = checkIntervalFromEnv({ CHECK_INTERVAL_HOURS });
-	const [watches, recent] = await Promise.all([listWatches(db), recentPrices(db, now)]);
+	const [watches, recent, captcha] = await Promise.all([
+		listWatches(db),
+		recentPrices(db, now),
+		captchaState(db)
+	]);
 	return {
+		captchaWaiting: captcha.captchaWaiting,
 		watches: watches.map((row) => {
 			const points = recent.get(row.id) ?? [];
 			return {
-				...toWatchView(row),
-				status: checkStatus(row, now, intervalMs),
+				...toWatchView(row, captcha),
+				status: checkStatus(row, now, intervalMs, captcha),
 				sparkline: sparkline(points, now),
 				sparklineLabel: points.length === 0 ? null : sparklineLabel(points)
 			};
@@ -54,6 +60,18 @@ export const actions: Actions = {
 		if (!result.ok) {
 			return fail(400, { field: result.field, message: result.message, url, target });
 		}
-		return { added: result.watch.title ?? result.watch.canonicalUrl };
+		const label = result.watch.title ?? result.watch.canonicalUrl;
+		// Only an add held by a waiting captcha is stored without a first check (c-6).
+		if (result.watch.lastCheckedAt === null) {
+			return { saved: `Saved ${label}. It will be checked once the captcha is solved.` };
+		}
+		return { added: label };
+	},
+
+	/** 'Solve captcha': the page it opens is the server's own; nothing posted is read. */
+	solve: async () => {
+		const message = await solveCaptcha(db);
+		if (message !== null) return fail(503, { solveMessage: message });
+		return { asked: true };
 	}
 };

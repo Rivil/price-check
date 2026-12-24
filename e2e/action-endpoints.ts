@@ -8,6 +8,7 @@ export type ActionEndpoint = readonly [route: string, action: string];
 
 export const ACTION_ENDPOINTS: readonly ActionEndpoint[] = [
 	['/', 'add'],
+	['/', 'solve'],
 	['/account/alerts', 'save'],
 	['/account/alerts', 'enable'],
 	['/account/alerts', 'disable'],
@@ -16,6 +17,7 @@ export const ACTION_ENDPOINTS: readonly ActionEndpoint[] = [
 	['/settings', 'reports'],
 	['/watches/[id]', 'target'],
 	['/watches/[id]', 'check'],
+	['/watches/[id]', 'solve'],
 	['/watches/[id]', 'delete']
 ];
 
