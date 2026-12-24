@@ -330,9 +330,17 @@ describe('triggers', () => {
 		expect(readWorkflow(read('audit.yml')).triggers()).toEqual({
 			pull_request: {
 				branches: ['main', 'milestone/**'],
-				paths: ['pnpm-lock.yaml', 'package.json']
+				paths: [
+					'pnpm-lock.yaml',
+					'package.json',
+					'pnpm-workspace.yaml',
+					'signing/**',
+					'scripts/audit-shipped.ts',
+					'scripts/accepted-advisories.json'
+				]
 			},
-			schedule: { cron: ['17 6 * * 1'] }
+			schedule: { cron: ['17 6 * * 1'] },
+			workflow_dispatch: {}
 		});
 		expect(readWorkflow(read('ci.yml')).jobKey('test', 'needs')).toEqual(['static', 'gitleaks']);
 	});

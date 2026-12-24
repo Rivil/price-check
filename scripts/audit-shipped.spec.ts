@@ -5,15 +5,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { removeTempDir } from '#lib/server/testing/temp-dir.ts';
-import { SHIPPED_DEV, runAudit } from './audit-shipped.ts';
+import { runAudit } from './audit-shipped.ts';
 
 const SCRIPT = fileURLToPath(new URL('./audit-shipped.ts', import.meta.url));
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const packageJson = JSON.parse(read('package.json')) as {
-	dependencies: Record<string, string>;
-	devDependencies: Record<string, string>;
-};
 
 /**
  * One advisory as `pnpm audit --json` (pnpm 10) prints it, cut from a real run on
@@ -45,7 +41,7 @@ const REAL_METADATA = {
 	totalDependencies: 1201
 };
 
-function advisory(module: string, severity: string, paths: string[], id = 900001) {
+function advisory(module: string, severity: string, paths: string[] = [], id = 900001) {
 	return {
 		...REAL_ADVISORY,
 		id,
@@ -55,7 +51,9 @@ function advisory(module: string, severity: string, paths: string[], id = 900001
 	};
 }
 
-type Fixture = Omit<ReturnType<typeof advisory>, 'findings'> & {
+type Fixture = Omit<ReturnType<typeof advisory>, 'findings' | 'severity' | 'github_advisory_id'> & {
+	severity?: string;
+	github_advisory_id?: string;
 	findings?: { version: string; paths?: string[] }[];
 };
 
@@ -68,87 +66,164 @@ function report(...advisories: Fixture[]): string {
 	});
 }
 
-const CLEAN = report(advisory('esbuild', 'moderate', REAL_ADVISORY.findings[0].paths));
+const CLEAN = report();
+const ESBUILD = report(REAL_ADVISORY);
 
-function run(root: string, signing = CLEAN) {
+const RECORD = {
+	tree: 'root',
+	package: 'esbuild',
+	id: 'GHSA-67mh-4wv8-2f99',
+	reason: 'only its dev server is affected and nothing starts it',
+	date: '2026-12-24'
+};
+
+function run(root: string, signing = CLEAN, records: unknown = []) {
 	const lines: string[] = [];
 	const code = runAudit(
 		[
 			{ tree: 'root', text: root },
 			{ tree: 'signing', text: signing }
 		],
-		packageJson,
+		typeof records === 'string' ? records : JSON.stringify(records),
 		(line) => lines.push(line)
 	);
 	return { code, lines };
 }
 
+const PASSED = 'audit-shipped: no high or critical advisory, and every moderate one has a record';
+
 describe('runAudit', () => {
-	it('passes the real tree as captured (moderates only, all reported)', () => {
-		const { code, lines } = run(CLEAN);
-		expect(code).toBe(0);
-		expect(lines.some((l) => l.startsWith('audit-shipped: note root: moderate esbuild'))).toBe(
-			true
-		);
+	it('passes two trees without advisories', () => {
+		expect(run(CLEAN)).toEqual({ code: 0, lines: [PASSED] });
 	});
 
-	it.each([
-		['kit > devalue', advisory('devalue', 'high', ['.>@sveltejs/kit>devalue'])],
-		['electron', advisory('electron', 'critical', ['.>electron'])],
-		[
-			'electron transitive',
-			advisory('extract-zip', 'high', ['.>electron>@electron/get>extract-zip'])
-		],
-		['nodemailer (production)', advisory('nodemailer', 'high', ['.>nodemailer'])],
-		['only through svelte', advisory('acorn', 'high', ['.>svelte>acorn'])],
-		['adapter-node', advisory('rollup', 'high', ['.>@sveltejs/adapter-node>rollup'])],
-		[
-			'shipped and dev paths together',
-			advisory('esbuild', 'high', ['.>drizzle-kit>esbuild', '.>@sveltejs/kit>vite>esbuild'])
-		],
-		['an unknown severity', advisory('devalue', 'severe', ['.>@sveltejs/kit>devalue'])],
-		['no paths at all', advisory('mystery', 'high', [])],
-		[
-			'a finding without a paths key',
-			{ ...advisory('mystery', 'high', []), findings: [{ version: '1.0.0' }] }
-		],
-		['no findings key', { ...advisory('mystery', 'high', []), findings: undefined }]
-	])('fails on a shipped high advisory: %s', (_what, shipped) => {
-		const { code, lines } = run(report(shipped));
+	describe.each(['high', 'critical', 'severe'])('dev tools count: %s', (severity) => {
+		it.each([
+			['drizzle-kit', advisory('esbuild', severity, ['.>drizzle-kit>esbuild'])],
+			['vitest', advisory('vite', severity, ['.>vitest>vite'])],
+			['Stryker', advisory('qs', severity, ['.>@stryker-mutator/core>typed-rest-client>qs'])],
+			['a shipped package', advisory('devalue', severity, ['.>@sveltejs/kit>devalue'])],
+			['no paths at all', advisory('mystery', severity)],
+			[
+				'a finding without a paths key',
+				{ ...advisory('mystery', severity), findings: [{ version: '1.0.0' }] }
+			],
+			['no findings key', { ...advisory('mystery', severity), findings: undefined }]
+		])('fails in either tree: %s', (_what, found) => {
+			const root = run(report(found));
+			expect(root.code, 'root').toBe(1);
+			expect(root.lines).toContainEqual(
+				expect.stringContaining(`audit-shipped: FAIL root: ${severity} ${found.module_name} `)
+			);
+			const signing = run(CLEAN, report(found));
+			expect(signing.code, 'signing').toBe(1);
+			expect(signing.lines).toContainEqual(
+				expect.stringContaining(`audit-shipped: FAIL signing: ${severity} ${found.module_name} `)
+			);
+		});
+	});
+
+	it('dev tools count: an advisory with no severity fails', () => {
+		const { code, lines } = run(report({ ...REAL_ADVISORY, severity: undefined }));
 		expect(code).toBe(1);
-		expect(
-			lines.some(
-				(l) => l.startsWith(`audit-shipped: FAIL root:`) && l.includes(shipped.module_name)
-			)
-		).toBe(true);
+		expect(lines).toContainEqual(expect.stringMatching(/^audit-shipped: FAIL root: unknown /));
 	});
 
-	it('fails on any high advisory in the signing tree', () => {
-		const signing = report(
-			advisory('minimatch', 'high', ['.>electron-builder>app-builder-lib>minimatch'])
+	it.each(['low', 'info'])('reports a %s advisory but passes', (severity) => {
+		const { code, lines } = run(report(advisory('got', severity, ['.>electron>got'])));
+		expect(code).toBe(0);
+		expect(lines).toContainEqual(
+			expect.stringContaining(`audit-shipped: note root: ${severity} got `)
 		);
-		const { code, lines } = run(CLEAN, signing);
+	});
+
+	describe('open mediums need a reason', () => {
+		it('passes one with a record, printing the reason', () => {
+			const { code, lines } = run(ESBUILD, CLEAN, [RECORD]);
+			expect(code).toBe(0);
+			expect(lines).toEqual([
+				expect.stringMatching(
+					/^audit-shipped: note root: moderate esbuild .*: accepted 2026-12-24, only its dev server/
+				),
+				PASSED
+			]);
+		});
+
+		it.each([
+			['no record', []],
+			['a record for the other tree', [{ ...RECORD, tree: 'signing' }]],
+			['a record for another package', [{ ...RECORD, package: 'vite' }]],
+			['a record for another advisory', [{ ...RECORD, id: 'GHSA-aaaa-bbbb-cccc' }]],
+			['an empty reason', [{ ...RECORD, reason: '' }]],
+			['a blank reason', [{ ...RECORD, reason: '  ' }]]
+		])('fails on %s', (_what, records) => {
+			const { code, lines } = run(ESBUILD, CLEAN, records);
+			expect(code).toBe(1);
+			expect(lines).toContainEqual(
+				expect.stringMatching(/^audit-shipped: FAIL root: moderate esbuild .*: no record$/)
+			);
+		});
+
+		it('needs a record per tree', () => {
+			expect(run(ESBUILD, ESBUILD, [RECORD]).code).toBe(1);
+			expect(run(ESBUILD, ESBUILD, [RECORD, { ...RECORD, tree: 'signing' }]).code).toBe(0);
+		});
+
+		it('never matches an advisory that has no GHSA id', () => {
+			const found = { ...REAL_ADVISORY, github_advisory_id: undefined };
+			expect(run(report(found), CLEAN, [RECORD]).code).toBe(1);
+		});
+	});
+
+	it.each(['high', 'critical', 'severe'])('a record never covers a high: %s', (severity) => {
+		const { code, lines } = run(report({ ...REAL_ADVISORY, severity }), CLEAN, [RECORD]);
 		expect(code).toBe(1);
 		expect(lines).toContainEqual(
-			expect.stringMatching(/^audit-shipped: FAIL signing: high minimatch/)
+			expect.stringContaining(`audit-shipped: FAIL root: ${severity} esbuild `)
 		);
 	});
 
+	describe('stale record', () => {
+		const STALE = 'audit-shipped: note root: stale record esbuild GHSA-67mh-4wv8-2f99, remove it';
+
+		it('is printed, but passes, once its advisory is gone', () => {
+			expect(run(CLEAN, CLEAN, [RECORD])).toEqual({ code: 0, lines: [STALE, PASSED] });
+		});
+
+		it('is not claimed for a tree whose audit cannot be read', () => {
+			const { code, lines } = run('', CLEAN, [RECORD]);
+			expect(code).toBe(1);
+			expect(lines).not.toContain(STALE);
+		});
+	});
+
 	it.each([
-		['drizzle-kit > esbuild', advisory('esbuild', 'high', ['.>drizzle-kit>esbuild'])],
-		['vitest', advisory('vite', 'critical', ['.>vitest>vite'])],
-		['Stryker', advisory('qs', 'high', ['.>@stryker-mutator/core>typed-rest-client>qs'])],
-		['a moderate on kit', advisory('cookie', 'moderate', ['.>@sveltejs/kit>cookie'])],
-		['a low on electron', advisory('got', 'low', ['.>electron>@electron/get>got'])],
-		['an info on svelte', advisory('acorn', 'info', ['.>svelte>acorn'])]
-	])('reports but passes: %s', (_what, devOnly) => {
-		const { code, lines } = run(report(devOnly));
-		expect(code).toBe(0);
-		expect(
-			lines.some(
-				(l) => l.startsWith('audit-shipped: note root:') && l.includes(devOnly.module_name)
-			)
-		).toBe(true);
+		['missing or empty', '', 'record file is missing or empty'],
+		['not JSON', '[', 'record file is not JSON'],
+		['an object', {}, 'record file is not an array'],
+		['a null record', [null], 'record 1: not an object'],
+		['a nested array', [[]], 'record 1: not an object'],
+		['a bad second record', [RECORD, { ...RECORD, package: 7 }], 'record 2: no package'],
+		['no reason', [{ ...RECORD, reason: undefined }], 'record 1: no reason'],
+		['a misspelt field', [{ ...RECORD, resaon: 'x' }], 'record 1: unknown field resaon'],
+		['an unknown tree', [{ ...RECORD, tree: 'app' }], 'record 1: unknown tree app'],
+		['a CVE id', [{ ...RECORD, id: 'CVE-2026-1' }], 'record 1: CVE-2026-1 is not a GHSA id'],
+		['no date', [{ ...RECORD, date: '' }], 'record 1: no date'],
+		['a date in words', [{ ...RECORD, date: 'today' }], 'record 1: today is not a YYYY-MM-DD date'],
+		[
+			'an impossible month',
+			[{ ...RECORD, date: '2026-13-01' }],
+			'record 1: 2026-13-01 is not a YYYY-MM-DD date'
+		],
+		[
+			'an impossible day',
+			[{ ...RECORD, date: '2026-02-30' }],
+			'record 1: 2026-02-30 is not a YYYY-MM-DD date'
+		]
+	])('fails closed on a record file that is %s', (_what, records, message) => {
+		const { code, lines } = run(CLEAN, CLEAN, records);
+		expect(lines).toEqual([`audit-shipped: FAIL ${message}`, 'audit-shipped: failed']);
+		expect(code).toBe(1);
 	});
 
 	const ERROR = { code: 'ERR_PNPM_AUDIT_BAD_RESPONSE' };
@@ -162,7 +237,7 @@ describe('runAudit', () => {
 			'ERR_PNPM_AUDIT_BAD_RESPONSE The audit endpoint responded with 503',
 			'audit output is not JSON'
 		],
-		['truncated', CLEAN.slice(0, CLEAN.length / 2), 'audit output is not JSON'],
+		['truncated', ESBUILD.slice(0, ESBUILD.length / 2), 'audit output is not JSON'],
 		['an error object', JSON.stringify({ error: ERROR }), ERRORED],
 		['an error beside valid data', JSON.stringify({ ...JSON.parse(CLEAN), error: ERROR }), ERRORED],
 		['an array', '[]', 'audit output is not a report object'],
@@ -185,18 +260,15 @@ describe('runAudit', () => {
 
 describe('as a process', () => {
 	let dir: string;
-	let clean: string;
-	let signingHigh: string;
+	const file = (name: string) => join(dir, name);
 
 	beforeAll(() => {
 		dir = mkdtempSync(join(tmpdir(), 'audit-shipped-'));
-		clean = join(dir, 'clean.json');
-		writeFileSync(clean, CLEAN);
-		signingHigh = join(dir, 'signing-high.json');
-		writeFileSync(
-			signingHigh,
-			report(advisory('minimatch', 'high', ['.>electron-builder>app-builder-lib>minimatch']))
-		);
+		writeFileSync(file('clean.json'), CLEAN);
+		writeFileSync(file('esbuild.json'), ESBUILD);
+		writeFileSync(file('high.json'), report(advisory('minimatch', 'high')));
+		writeFileSync(file('none.json'), '[]');
+		writeFileSync(file('records.json'), JSON.stringify([RECORD]));
 	});
 
 	afterAll(() => removeTempDir(dir));
@@ -208,30 +280,42 @@ describe('as a process', () => {
 	}
 
 	it('exits 1 without its two files, or when they do not exist', () => {
-		const refused = {
+		const refused = [
+			'audit-shipped: FAIL root: empty audit output',
+			'audit-shipped: FAIL signing: empty audit output',
+			'audit-shipped: failed'
+		];
+		expect(spawnAudit()).toEqual({ status: 1, lines: refused });
+		expect(spawnAudit(file('missing-a.json'), file('missing-b.json'))).toEqual({
 			status: 1,
-			lines: [
-				'audit-shipped: FAIL root: empty audit output',
-				'audit-shipped: FAIL signing: empty audit output',
-				'audit-shipped: failed'
-			]
-		};
-		expect(spawnAudit()).toEqual(refused);
-		expect(spawnAudit(join(dir, 'missing-a.json'), join(dir, 'missing-b.json'))).toEqual(refused);
+			lines: refused
+		});
 	});
 
-	it('exits 0 on two clean reports, each read as its own tree', () => {
-		const { status, lines } = spawnAudit(clean, clean);
-		expect(lines).toEqual([
-			expect.stringMatching(/^audit-shipped: note root: moderate esbuild /),
-			expect.stringMatching(/^audit-shipped: note signing: moderate esbuild /),
-			'audit-shipped: nothing shipped has a high or critical advisory'
-		]);
+	it('fails closed: exits 1 when the record file does not exist', () => {
+		expect(spawnAudit(file('clean.json'), file('clean.json'), file('missing.json'))).toEqual({
+			status: 1,
+			lines: ['audit-shipped: FAIL record file is missing or empty', 'audit-shipped: failed']
+		});
+	});
+
+	it('reads the committed records when no record file is named', () => {
+		const { status, lines } = spawnAudit(file('clean.json'), file('clean.json'));
+		const committed = JSON.parse(read('scripts/accepted-advisories.json')) as unknown[];
+		// Neither tree has an advisory here, so every committed record prints as stale.
+		expect(lines.filter((line) => line.includes(' stale record '))).toHaveLength(committed.length);
+		expect(lines.at(-1)).toBe(PASSED);
 		expect(status).toBe(0);
 	});
 
+	it('exits 0 on a recorded moderate, each file read as its own tree', () => {
+		const records = file('records.json');
+		expect(spawnAudit(file('esbuild.json'), file('clean.json'), records).status).toBe(0);
+		expect(spawnAudit(file('clean.json'), file('esbuild.json'), records).status).toBe(1);
+	});
+
 	it('exits 1 on a high advisory in the second file, the signing tree', () => {
-		const { status, lines } = spawnAudit(clean, signingHigh);
+		const { status, lines } = spawnAudit(file('clean.json'), file('high.json'), file('none.json'));
 		expect(lines).toContainEqual(
 			expect.stringMatching(/^audit-shipped: FAIL signing: high minimatch /)
 		);
@@ -247,12 +331,6 @@ describe('as a process', () => {
 		} finally {
 			log.mockRestore();
 		}
-	});
-});
-
-describe('shipped devDependencies', () => {
-	it('every SHIPPED_DEV name is a devDependency', () => {
-		for (const name of SHIPPED_DEV) expect(packageJson.devDependencies, name).toHaveProperty(name);
 	});
 });
 

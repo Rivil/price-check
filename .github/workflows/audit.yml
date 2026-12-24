@@ -1,21 +1,29 @@
 # Dependency advisory scan (supply-chain checklist N3). Advisory only: not a
 # required check, because a new upstream advisory must not block unrelated PRs.
-# Runs when dependencies change, and weekly to catch new advisories.
+# Runs when a pull request changes either tree's packages, pnpm's settings or the
+# audit's own rules, weekly to catch new advisories, and by hand on release day.
 #
-# Audits what ships (c-11): the full tree, not --prod, since electron, SvelteKit,
-# svelte and adapter-node are devDependencies whose code is in the release, and the
-# signing/ tree the release signing job installs. scripts/audit-shipped.ts fails on a
-# high or critical advisory that ships and only reports dev-only ones. pnpm audit
-# reads the lockfiles: no install runs. Its own exit code is ignored (it is non-zero
-# on any advisory); audit-shipped.ts fails closed on output it cannot read.
+# Audits both trees in full (c-4), build and test tools included: the app's, and the
+# signing/ one the release signing job installs. scripts/audit-shipped.ts fails on a
+# high or critical advisory, and on a moderate one without a record in
+# scripts/accepted-advisories.json. pnpm audit reads the lockfiles: no install runs.
+# Its own exit code is ignored (it is non-zero on any advisory); audit-shipped.ts
+# fails closed on output it cannot read.
 name: audit
 
 on:
   pull_request:
     branches: [main, 'milestone/**']
-    paths: [pnpm-lock.yaml, package.json]
+    paths:
+      - pnpm-lock.yaml
+      - package.json
+      - pnpm-workspace.yaml
+      - 'signing/**'
+      - scripts/audit-shipped.ts
+      - scripts/accepted-advisories.json
   schedule:
     - cron: '17 6 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,7 +45,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
-      - name: audit the shipped dependency trees
+      - name: audit both dependency trees
         run: |
           pnpm audit --json > "$RUNNER_TEMP/audit-root.json" || true
           pnpm --dir signing audit --ignore-workspace --json > "$RUNNER_TEMP/audit-signing.json" || true
