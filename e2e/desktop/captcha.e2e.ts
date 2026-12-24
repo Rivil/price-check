@@ -46,6 +46,8 @@ import {
 const BRIDGE_KEY = 'price-check.browser';
 /** main's request record under the seam (src/desktop/main.ts). */
 const REQUESTS_KEY = 'price-check.e2e-browser-requests';
+/** This spec's record of where the solve window's page tried to go (watchNavigations). */
+const NAVIGATIONS_KEY = 'price-check.e2e-solve-navigations';
 
 const SAMPLE = 'notcorrupted.jpg';
 const ANSWER = CAPTCHA_SAMPLES[SAMPLE];
@@ -175,6 +177,35 @@ async function answerWith(solve: Page, answer: string): Promise<void> {
 	await answerField(solve).fill(answer);
 	await solve.getByRole('button', { name: 'Continue shopping' }).click();
 }
+
+type Navigation = { url: string; refused: boolean };
+
+/**
+ * Records in main every navigation the open solve window's page asks for from here on, and
+ * whether the app refused it: this listener is added last, so the app's own have run.
+ * On 'will-frame-navigate', which comes before 'will-navigate': the app refuses there, and
+ * a refused navigation gets no further event.
+ */
+const watchNavigations = (): Promise<void> =>
+	running().app.evaluate(
+		({ BrowserWindow }, { title, key }) => {
+			const solve = BrowserWindow.getAllWindows().find((window) => window.getTitle() === title);
+			if (solve === undefined) throw new Error('no solve window is open');
+			const navigations: Navigation[] = [];
+			(globalThis as Record<symbol, unknown>)[Symbol.for(key)] = navigations;
+			solve.webContents.on('will-frame-navigate', (event) => {
+				navigations.push({ url: event.url, refused: event.defaultPrevented });
+			});
+		},
+		{ title: SOLVE_WINDOW_TITLE, key: NAVIGATIONS_KEY }
+	);
+
+const navigations = (): Promise<Navigation[]> =>
+	running().app.evaluate((_electron, key) => {
+		const seen = (globalThis as Record<symbol, Navigation[] | undefined>)[Symbol.for(key)];
+		if (seen === undefined) throw new Error('watchNavigations was not called');
+		return seen.map(({ url, refused }) => ({ url, refused }));
+	}, NAVIGATIONS_KEY);
 
 /** Closes the solve window as its close button does. */
 async function closeSolveWindow(solve: Page): Promise<void> {
@@ -340,7 +371,13 @@ test('each opening loads a fresh page, also after a relaunch (c-4)', async () =>
 test('the captcha page reaches no other site (r-01)', async () => {
 	const solve = await opened(() => solveButton().click());
 	const token = await tokenIn(solve);
-	await solve.locator(`#${ELSEWHERE_LINK_ID}`).click();
+	await watchNavigations();
+	// A real click, but not waited on: the app cancels the navigation it starts, and
+	// Playwright would wait for that one to finish until the test timed out.
+	await solve.locator(`#${ELSEWHERE_LINK_ID}`).click({ noWaitAfter: true });
+	await expect
+		.poll(navigations)
+		.toEqual([{ url: `${shop.elsewhereOrigin}/linked`, refused: true }]);
 	await pause(LATE_MS);
 
 	// Its script was asked for and cancelled, and its link led nowhere.
