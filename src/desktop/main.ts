@@ -125,12 +125,25 @@
 // the app's own pages. The policy cannot refuse those itself: it does not know the app's
 // origin. A startup that fails for any reason shuts the fetcher, so a load still waiting
 // gets 'stopped'.
+//
+// The captcha parts (09-captcha-solving c-1, c-3, c-4): one shop session is shared by the
+// fetcher, which also reads captcha images and matches them with captcha/solve.ts, and the
+// solve window, where the user answers the ones the app could not. The browser bridge
+// carries both. Neither makes anything here: the partition and each window are made on the
+// first load, image read or openSolveWindow call. stopBrowser and a failed startup shut
+// both.
+// Under the seam, reading an image and opening the solve window wait behind the same gate
+// as a load. The stored captcha page is always www.amazon.co.uk's, which the seam's policy
+// refuses, so openSolveWindow opens the same path on the test origin, and the judge is
+// given that origin's pages as www.amazon.co.uk's. load and readCaptcha are never mapped:
+// under the seam an Amazon URL given to them is refused.
 import {
 	app,
 	autoUpdater,
 	BrowserWindow,
 	dialog,
 	Menu,
+	nativeImage,
 	Notification,
 	powerMonitor,
 	safeStorage,
@@ -153,6 +166,7 @@ import { desktopPaths, resolveUserDataDir, serverCwdFor } from './app-paths.ts';
 import { createBrowserFetcher } from './browser-fetcher.ts';
 import { createBrowserPolicy } from './browser-policy.ts';
 import { takeBrowserTestOrigin } from './browser-seam.ts';
+import { solveCaptcha } from './captcha/solve.ts';
 import {
 	E2E_CONTROL_ENV,
 	startE2eControl,
@@ -180,6 +194,8 @@ import { createReporter } from './reporter.ts';
 import { serverEnv } from './server-env.ts';
 import { loadAdapterHandler, startDesktopServer } from './server.ts';
 import { cookieDetails, createSessionSecret, SESSION_COOKIE } from './session-gate.ts';
+import { createShopSession, type ShopSessionDeps } from './shop-session.ts';
+import { createSolveWindow } from './solve-window.ts';
 import { DIAGNOSTICS_FILE_NAME, showStartupError } from './startup-error.ts';
 import { createTray, type TrayHandle } from './tray.ts';
 import {
@@ -413,9 +429,8 @@ function publishBrowserRequests(): (url: string, resourceType: string, allowed: 
 	return (url, resourceType, allowed) => void requests.push({ url, resourceType, allowed });
 }
 
-/** The fallback browser: nothing of it exists until its first load (see the header). */
-const browserFetcher = createBrowserFetcher({
-	BrowserWindow,
+/** What the shop partition is made from; the policy is the one both windows are held to. */
+const shopDeps: ShopSessionDeps = {
 	fromPartition: (partition) => session.fromPartition(partition),
 	policy: createBrowserPolicy(
 		browserTestOrigin.origin === null
@@ -423,19 +438,37 @@ const browserFetcher = createBrowserFetcher({
 			: { testOrigin: browserTestOrigin.origin, onDecision: publishBrowserRequests() }
 	),
 	app
+};
+const shopSession = createShopSession(shopDeps);
+
+/** The fallback browser: nothing of it exists until its first load (see the header). */
+const browserFetcher = createBrowserFetcher({
+	...shopDeps,
+	BrowserWindow,
+	shopSession,
+	captcha: { nativeImage, solve: solveCaptcha }
 });
 
-/** Releases the loads the gate holds; set before startServer can run. */
+/** Where the user answers a captcha: no window exists until the user asks for it. */
+const solveWindow = createSolveWindow({ BrowserWindow, shopSession, policy: shopDeps.policy });
+
+/** Shuts both shop windows: neither loads or opens anything from then on. */
+function stopShopWindows(): void {
+	browserFetcher.shutdown();
+	solveWindow.shutdown();
+}
+
+/** Releases the calls the gate holds; set before startServer can run. */
 let releaseBrowser!: () => void;
 const browserReleased = new Promise<void>((resolve) => (releaseBrowser = resolve));
 
 /**
- * Ends the gate once startServer is done: with the app's origin, loads go ahead; with
- * null (startup failed, the test origin among the reasons), the fetcher is shut first,
- * so every load, held or later, gets 'stopped'. Only the first call counts.
+ * Ends the gate once startServer is done: with the app's origin, calls go ahead; with
+ * null (startup failed, the test origin among the reasons), both windows are shut first,
+ * so every call, held or later, is refused. Only the first call counts.
  */
 function openBrowser(appOrigin: string | null): void {
-	if (appOrigin === null) browserFetcher.shutdown();
+	if (appOrigin === null) stopShopWindows();
 	releaseBrowser();
 }
 
@@ -447,16 +480,51 @@ function browserGate(signal: AbortSignal): Promise<void> {
 	});
 }
 
-/** What the server is given: the fetcher itself, or under the seam the fetcher behind the gate. */
+/** The browser bridge of a real launch: the fetcher's calls and the solve window's. */
+const shopBrowser: BrowserBridge = {
+	load: browserFetcher.load,
+	readCaptcha: browserFetcher.readCaptcha,
+	openSolveWindow: solveWindow.openSolveWindow,
+	solveWindowOpenedAt: solveWindow.solveWindowOpenedAt
+};
+
+/** The origin of every captcha page the server stores. */
+const AMAZON_ORIGIN = 'https://www.amazon.co.uk';
+
+/** `url` on origin `to` when it is on `from`, else as it is. */
+function movedOrigin(url: string, from: string, to: string): string {
+	const parsed = URL.parse(url);
+	if (parsed === null || parsed.origin !== from) return url;
+	return `${to}${parsed.pathname}${parsed.search}${parsed.hash}`;
+}
+
+/** The same calls behind the gate, the solve window's on `testOrigin` (see the header). */
+function underSeam(testOrigin: string): BrowserBridge {
+	const { readCaptcha } = browserFetcher;
+	return {
+		...shopBrowser,
+		async load(url, options) {
+			await browserGate(options.signal);
+			return browserFetcher.load(url, options);
+		},
+		readCaptcha:
+			readCaptcha &&
+			(async (url, options) => {
+				await browserGate(options.signal);
+				return readCaptcha(url, options);
+			}),
+		async openSolveWindow(url, judge) {
+			await browserReleased;
+			return solveWindow.openSolveWindow(movedOrigin(url, AMAZON_ORIGIN, testOrigin), (page) =>
+				judge({ ...page, url: movedOrigin(page.url, testOrigin, AMAZON_ORIGIN) })
+			);
+		}
+	};
+}
+
+/** What the server is given: the calls themselves, or under the seam behind the gate. */
 const serverBrowser: BrowserBridge =
-	browserTestOrigin.origin === null
-		? browserFetcher
-		: {
-				async load(url, options) {
-					await browserGate(options.signal);
-					return browserFetcher.load(url, options);
-				}
-			};
+	browserTestOrigin.origin === null ? shopBrowser : underSeam(browserTestOrigin.origin);
 
 let windowState: WindowState | null = null;
 let tray: TrayHandle<Menu> | null = null;
@@ -782,7 +850,7 @@ runDesktop({
 	}),
 	notifications,
 	loginItem,
-	stopBrowser: () => browserFetcher.shutdown(),
+	stopBrowser: stopShopWindows,
 	platform: process.platform,
 	...(updater ? { updates: withCaptureHandOver(updater, outputCapture, process.env) } : {}),
 	nativeUpdater: autoUpdater,
