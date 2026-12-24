@@ -1,9 +1,10 @@
 // Pins spec 05's packaging config (c-1..c-5): one universal mac app, per-user NSIS,
-// an x64 AppImage with the sandbox kept, libsql unpacked and never rebuilt, appId
+// an x64 AppImage with the sandbox kept, libsql's binaries unpacked and never rebuilt, appId
 // read from APP_ID, artefact names GitHub keeps as-is, and a CLI that only ever
 // packages the host OS, never publishes, and refuses a --sign run that is missing a
 // credential while naming only the missing variables. 06-remediate-security c-8 adds
 // the Electron fuses and the allow-jit-only macOS entitlements, signed or not.
+// 10-release-v0-2 c-6: only the native binaries are unpacked.
 //
 // File patterns are matched the way electron-builder 26 does (app-builder-lib's
 // util/filter.js and fileMatcher.js): minimatch with dot:true, patterns applied in
@@ -235,33 +236,52 @@ describe('builderConfig: identity and targets', () => {
 });
 
 describe('builderConfig: what goes into the app', () => {
-	const drizzle = [
-		...readdirSync(join(ROOT, 'drizzle'))
-			.filter((f) => f.endsWith('.sql'))
-			.map((f) => `drizzle/${f}`),
-		'drizzle/meta/_journal.json'
-	];
+	const drizzle = readdirSync(join(ROOT, 'drizzle'), { recursive: true, encoding: 'utf8' })
+		.map((f) => `drizzle/${f.replaceAll('\\', '/')}`)
+		.filter((f) => /\.(sql|json)$/.test(f));
 
-	it('packs into asar, unpacks libsql and drizzle, and never rebuilds', () => {
+	it('packs into asar and never rebuilds', () => {
 		const config = unsigned();
-		expect(config.asar).toBe(true);
+		expect(config.asar).toBeTruthy();
 		expect(config.npmRebuild).toBe(false);
-		const patterns = asArray(config.asarUnpack as string[]);
-		for (const path of [
-			'node_modules/libsql/index.js',
-			'node_modules/@libsql/linux-x64-gnu/index.node',
-			'node_modules/@libsql/win32-x64-msvc/index.node',
-			'node_modules/@libsql/darwin-x64/index.node',
-			'node_modules/@libsql/darwin-arm64/index.node',
-			'drizzle/0000_little_dreaming_celestial.sql',
-			'drizzle/0011_drop_auth.sql',
-			'drizzle/meta/_journal.json'
-		]) {
-			expect(matchesAll(path, patterns), path).toBe(true);
-		}
+	});
+
+	it('native binaries only: nothing else is unpacked', () => {
+		const config = unsigned();
+		// With smartUnpack left on, the builder unpacks every file of a package holding a binary.
+		expect(config.asar).toEqual({ smartUnpack: false });
+
+		const natives: Record<PlatformKey, string[]> = {
+			mac: ['darwin-x64', 'darwin-arm64'],
+			win: ['win32-x64-msvc'],
+			linux: ['linux-x64-gnu']
+		};
 		expect(drizzle).toContain('drizzle/0011_drop_auth.sql');
-		for (const path of drizzle) expect(matchesAll(path, patterns), path).toBe(true);
-		expect(matchesAll('dist-desktop/main.js', patterns)).toBe(false);
+		expect(drizzle).toContain('drizzle/meta/_journal.json');
+		for (const platform of ['mac', 'win', 'linux'] as const) {
+			// A platform's own asar options would replace the shared ones.
+			expect(config[platform] && 'asar' in config[platform], platform).toBe(false);
+			for (const name of natives[platform]) {
+				const dir = `node_modules/@libsql/${name}`;
+				expect(unpacked(config, platform, `${dir}/index.node`), `${platform} ${name}`).toBe(true);
+				for (const file of ['package.json', 'README.md', 'index.js']) {
+					expect(packed(config, platform, `${dir}/${file}`), `${dir}/${file}`).toBe(true);
+					expect(unpacked(config, platform, `${dir}/${file}`), `${dir}/${file}`).toBe(false);
+				}
+			}
+			for (const path of [
+				...drizzle,
+				'node_modules/libsql/index.js',
+				'node_modules/libsql/package.json',
+				'node_modules/@libsql/client/package.json',
+				'dist-desktop/main.js',
+				'build/handler.js',
+				'package.json'
+			]) {
+				expect(packed(config, platform, path), `${platform} packs ${path}`).toBe(true);
+				expect(unpacked(config, platform, path), `${platform} unpacks ${path}`).toBe(false);
+			}
+		}
 	});
 
 	it('keeps buildResources off build/, which holds the adapter-node server', () => {

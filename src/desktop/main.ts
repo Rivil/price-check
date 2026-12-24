@@ -15,8 +15,9 @@
 // now, before loadAdapterHandler swaps process.env for the server's.
 //
 // The server runs in serverCwdFor(APP_ROOT): the repo root unpackaged, the
-// app.asar.unpacked sibling packaged, where drizzle/ ships (chdir into app.asar would
-// throw ENOTDIR). The handler and the tray icons are still read from APP_ROOT.
+// app.asar.unpacked sibling packaged (chdir into app.asar would throw ENOTDIR). That
+// folder holds only libsql's native binaries: migrate.ts reads drizzle/ back inside
+// app.asar, and the handler and the tray icons are read from APP_ROOT.
 //
 // Updates (05-release c-5, c-6; decision update_flow) run only when app.isPackaged:
 // the updater is built with the same notifier, its onReady shows the tray's 'Restart
@@ -208,7 +209,7 @@ import { createWindowState, showWindow, type WindowState } from './window.ts';
 
 /** dist-desktop/main.js -> the repo (or packaged app) root. */
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** Where the server runs: drizzle/ is resolved against it (app.asar.unpacked packaged). */
+/** Where the server runs (app.asar.unpacked packaged); migrate.ts finds drizzle/ from it. */
 const SERVER_CWD = serverCwdFor(APP_ROOT);
 const HANDLER_URL = new URL('../build/handler.js', import.meta.url).href;
 const ICON_DIR = join(APP_ROOT, 'src', 'desktop', 'assets');
