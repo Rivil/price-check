@@ -137,6 +137,18 @@ describe('README', () => {
 		for (const bypass of SANDBOX_BYPASSES) expect(readme, bypass).not.toContain(bypass);
 	});
 
+	it('captchas: says what the app solves and what the user does, and credits the letter shapes', () => {
+		const robot = [...installParts].find(([heading]) => /robot/i.test(heading))?.[1] ?? '';
+		// Up to the end of the sentence, so "never signs in. It solves" would pass.
+		expect(readme).not.toMatch(/never[^.]*(?:solves?|types?)\b/i);
+		expect(robot).toMatch(/reads the letters itself, on your computer/i);
+		expect(robot).toMatch(/sent to no other service/i);
+		expect(robot).toContain('**Solve captcha**');
+		expect(robot).toMatch(/price checks are paused/i);
+		expect(robot).toContain('https://github.com/a-maliarov/amazoncaptcha');
+		expect(robot).toMatch(/\bMIT\b/);
+	});
+
 	it('install scan fixtures', () => {
 		const parts = subsections('intro\n### macOS\nmac text\n### Linux\nlinux text\n');
 		expect([...parts.keys()]).toEqual(['macOS', 'Linux']);

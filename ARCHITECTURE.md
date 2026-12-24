@@ -132,7 +132,7 @@ _introduced 05-release · 4a43cac · extended 05-release · 89db383_
 
 ### Browser fallback
 
-In the desktop app, a check whose plain fetch ends at Amazon's bot wall (a button-only one is pressed once first) retries once in a hidden built-in browser, and a product page it gets there is recorded as a normal check. Main publishes that browser to the server as the browser bridge before it imports the server handler; outside Electron there is no bridge, and a wall is recorded as blocked at the 'wall' stage. A plain fetch's wall also sends every check straight to the browser for the next 24 h, on a monotonic clock and in memory only, so a restart starts with the plain fetch again; a wall the browser itself meets never starts or extends the 24 h. Short links are always resolved by a plain request. Checks take turns on one lane, each holding the browser for its whole load, press and reload. Every load is also a turn (a slot) in the shop client's queue, so it shares the plain fetch's gap between Amazon requests, one page loads at a time, and a load that passes 60 s is stopped and fails as fetch_failed. A button-only "continue shopping" wall is pressed once, by loading the address its form would submit; a real captcha, or a wall after the press, is recorded as blocked at the 'browser' stage, with nothing typed or submitted. The window is never shown or focused, and is muted. It has its own on-disk partition, persist:shop-browser, so a cleared wall stays cleared after a restart and a page never sees the app's session cookie; nothing is signed in. Neither the partition nor the window exists until the first load. The policy is an allow-list: pages from amazon.co.uk over https, and only scripts, stylesheets and script requests from there and from Amazon's asset hosts. Every other request, sub-frames, images, media and the app's own server included, is refused, as are pop-ups, downloads and permission requests. A page over 5 MB is refused before its HTML leaves the page's process. Quit and restart to update begin by stopping the browser: the load in flight is refused, so its check can end as a failed one, with no price saved, before the database closes.
+In the desktop app, a check whose plain fetch ends at Amazon's bot wall (a button-only one is pressed once first) retries once in a hidden built-in browser, and a product page it gets there is recorded as a normal check. Main publishes that browser to the server as the browser bridge before it imports the server handler; outside Electron there is no bridge, and a wall is recorded as blocked at the 'wall' stage. A plain fetch's wall also sends every check straight to the browser for the next 24 h, on a monotonic clock and in memory only, so a restart starts with the plain fetch again; a wall the browser itself meets never starts or extends the 24 h. Short links are always resolved by a plain request. Checks take turns on one lane, each holding the browser for its whole load, press and reload. Every load is also a turn (a slot) in the shop client's queue, so it shares the plain fetch's gap between Amazon requests, one page loads at a time, and a load that passes 60 s is stopped and fails as fetch_failed. A button-only "continue shopping" wall is pressed once, by loading the address its form would submit; the type-the-characters captcha is answered by the app itself, and whatever it cannot get past goes to the user (see Captcha solving). The window is never shown or focused, and is muted. It has its own on-disk partition, persist:shop-browser, so a cleared wall stays cleared after a restart and a page never sees the app's session cookie; nothing is signed in. Neither the partition nor the window exists until the first load. The policy is an allow-list: pages from amazon.co.uk over https, and only scripts, stylesheets and script requests from there and from Amazon's asset hosts. Every other request, sub-frames, images (but one captcha image at a time), media and the app's own server included, is refused, as are pop-ups, downloads and permission requests. A page over 5 MB is refused before its HTML leaves the page's process. Quit and restart to update begin by stopping the browser: the load in flight is refused, so its check can end as a failed one, with no price saved, before the database closes.
 
 - publishBrowserBridge — src/lib/server/browser-bridge.ts:33
 - withBrowser — src/lib/server/browser-bridge.ts:52
@@ -153,6 +153,31 @@ In the desktop app, a check whose plain fetch ends at Amazon's bot wall (a butto
 - no fallback at launch — e2e/packaged/smoke.packaged.ts:493
 
 _introduced 08-browser-fallback · 232d2a3 · extended 08-browser-fallback · d259704_
+
+### Captcha solving
+
+In the desktop app, a type-the-characters captcha met by the hidden browser is solved on the device: main fetches its one image, the matcher looks each letter up exactly among shapes from the MIT-licensed amazoncaptcha project, and only six letters, "unreadable" or a refusal cross the browser bridge; the answer is submitted by loading the form's URL, and a product page after it is recorded as a normal check. A check reads at most two images, an unreadable one submits nothing, and only that form and the button-only wall are ever submitted, each recognised by its exact shape. Anything else is handed over: the check is recorded as blocked at the 'captcha' stage and a captcha_wait row starts a wait that survives a restart. Every whole check, scheduled, Check now or an add, takes its turn on one lane per shop, the captcha gate, and while a wait stands none makes a request: Check now says so, an add with a full link is saved unchecked and one with a short link is refused. The one exception is one try in the hidden browser every 24 hours, which reads no image and ends the wait only if the page proves that no captcha is asked for; it holds off for an hour after the solve window was opened. The user is told once per wait by a desktop notification, sent whenever the Desktop channel is on, and the desktop channel's own failed-check alert is left out for it. Clicking it, or Solve captcha on the watchlist or a watch page, opens the page stored with the wait (the product's, or the home page when a short link never led to one) in a window on the hidden browser's partition; nothing else opens it. The server judges each page the window reaches: one that proves no captcha is asked for deletes the wait, asks for a pass that checks every blocked, unchecked or due watch, and closes the window. A watch reads as blocked only while a wait stands. The image, its URL, the form's token, the answer and the page's text are never logged, stored, reported or shown; the diagnostics say only that a captcha was met or solved. Outside Electron there is no gate and no wait.
+
+- robotCheck — src/lib/server/shops/amazon/wall.ts:179
+- reachProduct — src/lib/server/shops/amazon/adapter.ts:349
+- MAX_CAPTCHA_IMAGES — src/lib/server/shops/amazon/adapter.ts:45
+- provesNoCaptcha — src/lib/server/shops/amazon/classify.ts:113
+- createCaptchaReader — src/desktop/shop-session.ts:289
+- solveCaptcha — src/desktop/captcha/solve.ts:173
+- letter shapes' licence — src/desktop/assets/captcha-letters.LICENSE.txt:1
+- captchaWait — src/lib/server/db/captcha-wait.schema.ts:7
+- captchaGate — src/lib/server/captcha/wait.ts:62
+- tryWaiting — src/lib/server/checks.ts:239
+- SOLVE_WINDOW_MS — src/lib/server/scheduler.ts:29
+- sendCaptchaNotice — src/lib/server/alerts/captcha-notice.ts:74
+- openSolveWindow — src/lib/server/captcha/solve-window.ts:90
+- createSolveJudge — src/lib/server/captcha/solve-window.ts:37
+- createSolveWindow — src/desktop/solve-window.ts:140
+- captchaState — src/lib/server/captcha/page-state.ts:15
+- setUpCaptcha — src/hooks.server.ts:53
+- the flow end to end — src/desktop/captcha-flow.spec.ts:1
+
+_introduced 09-captcha-solving · e39518b · extended 09-captcha-solving · bd0c1f6_
 
 ### Check failure history
 
