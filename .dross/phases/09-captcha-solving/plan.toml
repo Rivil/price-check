@@ -20,7 +20,7 @@ test_contract = [
   "if the PR targets anything but milestone/v0.2, `gh pr checks` lists nothing and the task is not done",
   "observed: every ci.yml job green on this commit, as the baseline for t-21",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-2"
@@ -38,7 +38,7 @@ test_contract = [
   "if the licence file lacks the MIT text, upstream's copyright line or its URL, 'licence kept' fails",
   "if the blobs trip gitleaks, the PR's gitleaks job fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-3"
@@ -58,7 +58,7 @@ test_contract = [
   "if answerUrl accepts anything but six letters A-Z, drops amzn or amzn-r, or throws a message containing the answer, 'answer URL' fails",
   "if provesNoCaptcha is false for another product's page (Amazon redirected it) or a 404 on the requested product's URL, or true for the home page, a help page, a 503, a 404 elsewhere, a sign-in page or any robot check, classify.spec 'proof that the captcha is gone' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-4"
@@ -73,7 +73,7 @@ test_contract = [
   "if upgrading a filled 0013 database changes any existing row, or starts with a wait, migrate.spec 'upgrade 0013->0014' fails",
   "if the snapshot does not match the schema, 'schema matches snapshot' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-5"
@@ -91,7 +91,7 @@ test_contract = [
   "if it reaches client.send with consent given, uses up a daily report or marks a failure streak, 'solved is never sent' fails",
   "if a result marked 'gone' adds a captcha_solved entry, 'gone is not solved' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-6"
@@ -108,7 +108,7 @@ test_contract = [
   "if a second copy of browser-bridge.ts can't read what the first published, or the file gains any import, browser-bridge.spec fails",
   "if readCaptcha's result type can carry an image, pixels or a free-text reason, browser-bridge.spec 'only an answer crosses' fails (a type-level assertion)",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-7"
@@ -129,7 +129,7 @@ test_contract = [
   "with a test origin set, if any other host is allowed for any resource type in either window (Amazon, or any https site in the solve window), or grantImage accepts a URL off that origin or refuses one on it, 'a test origin replaces everything' fails (r-01)",
   "if any data: URL but the one constant page is allowed as a main frame, or the hidden window may load that one, 'one fixed page' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-8"
@@ -147,7 +147,7 @@ test_contract = [
   "if the non-desktop text changes, the existing specs fail",
   "if a desktop chart failure label contains 'Blocked', watch-history.spec 'chart labels too' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-9"
@@ -168,7 +168,7 @@ test_contract = [
   "if importing the module inflates the data, 'lazy' fails",
   "if package.json gains a dependency, 'no new package' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-10"
@@ -191,7 +191,7 @@ test_contract = [
   "if a PNG and a JPEG of the same size are not both passed to the decoder, or an oversized header is refused for only one of them, 'both formats' fails",
   "if t-3's CAPTCHA_IMAGE_HOSTS and the policy's STATIC_HOSTS differ in any entry, shop-session.spec 'one list of image hosts' fails (otherwise every captcha would silently go to the user)",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-11"
@@ -215,7 +215,7 @@ test_contract = [
   "if a blocked short-link add stores the short link or no page_url, 'the page to open' fails",
   "if gate.probe calls fn with no wait, before 24 h, or while another check holds the lane, 'the try waits its turn' fails; if a blocked try creates or changes a row beyond last_try_at, 'the try opens nothing' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-12"
@@ -241,7 +241,7 @@ test_contract = [
   "if a submit that lands on the home page and is judged 'reload' loads anything but the opening URL, or the product page that follows does not close the window, 'reload means the product page' fails",
   "if solveWindowOpenedAt() is not null before opening and after closing, or changes when an open window is focused, 'opened at' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-13"
@@ -267,14 +267,14 @@ test_contract = [
   "if a probe that meets the button-only wall does not press it, or is not marked 'gone' when the press leads to a product page, 'the try presses the button' fails",
   "if a real captcha handed over by the browser phase is recorded or reported at any stage but 'captcha', browser-fallback.spec 'c-2: a real captcha in the browser' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-14"
 wave          = 4
 depends_on    = ["t-5", "t-11"]
 title         = "Run every re-check through the gate"
-files         = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts", "src/lib/server/scheduler.ts", "src/lib/server/scheduler.spec.ts"]
+files         = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts", "src/lib/server/scheduler.ts", "src/lib/server/scheduler.spec.ts", "src/lib/server/browser-fallback.spec.ts", "src/routes/watches/[id]/+page.server.ts", "src/routes/watches/[id]/page.server.spec.ts"]
 description   = "checkDue and checkNow claim, check and record inside gate.run. Check now while held returns kind 'captcha' and claims nothing. In the desktop app a watch whose last result is blocked is due as soon as no wait exists, unless its check is running; no marker is needed and a crash loses nothing. While waiting, a pass checks nothing, or makes the one 24-hour try through gate.probe, in mode 'probe', on the wait's own watch, else the oldest-checked one, due or not. A try whose result carries captcha: 'gone' is recorded as a normal check, clears the wait and asks for a follow-up pass; any other ending keeps the wait and records nothing. The scheduler takes injected hooks: solveWindowOpenedAt (skip the try during the window's first hour only, so a forgotten window can't stop price alerts; Michal, 2026-12-23) and retryNotice (called each pass while a wait exists). The solved flag is passed to the report bridge. Before committing: pnpm lint and pnpm check observed green (r-04)."
 covers        = ["c-4", "c-5", "c-6", "c-7"]
 test_contract = [
@@ -292,28 +292,18 @@ test_contract = [
   "if a try marked 'gone' does not clear the wait because its own product failed (redirected, unavailable, not found), 'any product page is proof' fails",
   "if a try that clears the wait while a forgotten window is still open throws, or a later solve in that window asks for anything but a harmless extra pass, 'cleared behind the window' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-15"
 wave          = 4
 depends_on    = ["t-5", "t-11"]
 title         = "Save a watch added while waiting"
-files         = ["src/lib/server/watches.ts", "src/lib/server/watches.spec.ts", "src/lib/server/shops/registry.ts", "src/lib/server/shops/registry.spec.ts"]
+files         = ["src/lib/server/watches.ts", "src/lib/server/watches.spec.ts", "src/lib/server/shops/registry.ts", "src/lib/server/shops/registry.spec.ts", "src/lib/server/shops/amazon/adapter.spec.ts"]
 description   = "addWatch runs its check through gate.run, with the pageUrlOf t-11 describes. The gate's shop comes from the registry without a request: needs_check gains the claiming adapter's id. Held with a named product: insert with its target, no last check and no history row. Held with a short link: refuse with FULL_LINK_WHILE_WAITING, because naming the product needs a request to Amazon, so c-6 excepts it. Before committing: pnpm lint and pnpm check observed green (r-04)."
 covers        = ["c-6"]
-test_contract = [
-  "if an add while waiting calls check(), or is not stored with its target, 'saved unchecked' fails",
-  "if the stored row has a last check, a failure reason or a history row, 'saved unchecked' fails",
-  "if dueWatches does not list it first once the wait clears, 'first in the next pass' fails",
-  "if a full-link add whose own check meets the captcha is refused, or opens no wait, 'the add meets it first' fails",
-  "if a full-link add that queued behind the check that met the captcha is lost, 'held part-way' fails",
-  "if a short link is resolved while held, or refused without that message, 'short link' fails (counting client at zero)",
-  "if a duplicate added while waiting is stored twice, the existing duplicate spec, run while held, fails",
-  "if an add that solved its captcha is not reported as solved, 'add records solved' fails",
-  "if identifying a short link does not name amazon-uk's own adapter id, or makes a request, registry.spec 'needs_check names its shop' fails",
-]
-status        = "pending"
+test_contract = ["if an add while waiting calls check(), or is not stored with its target, 'saved unchecked' fails", "if the stored row has a last check, a failure reason or a history row, 'saved unchecked' fails", "if dueWatches does not list it first once the wait clears, 'first in the next pass' fails", "if a full-link add whose own check meets the captcha is refused, or opens no wait, 'the add meets it first' fails", "if a full-link add that queued behind the check that met the captcha is lost, 'held part-way' fails", "if a short link is resolved while held, or refused without that message, 'short link' fails (counting client at zero)", "if a duplicate added while waiting is stored twice, the existing duplicate spec, run while held, fails", "if an add that solved its captcha is not reported as solved, 'add records solved' fails", "if identifying a short link does not name amazon-uk's own adapter id, or makes a request, registry.spec 'needs_check names its shop' fails", "if a blocked short-link add whose failure names no product makes pageUrlOf throw, so that no wait is kept, 'a page to open in any case' fails (the wait then opens the shop's own home page, never the short link)"]
+status        = "done"
 
 [[task]]
 id            = "t-16"
@@ -332,7 +322,7 @@ test_contract = [
   "if opening with no wait constructs a window, 'stale notification' fails",
   "if a page that times out the parse guard throws out of judge, 'unreadable page' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-17"
@@ -353,7 +343,7 @@ test_contract = [
   "if the text does not say Amazon needs the user to solve a captcha, or holds a product, URL or page content, 'fixed text' fails",
   "if a blocked result with no wait row yet still sends the Desktop check-failed notice, 'no row needed' fails; if one outside the desktop app stops sending it, 'dev server unchanged' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-18"
@@ -372,14 +362,14 @@ test_contract = [
   "if any of this runs without a bridge, 'desktop only' fails",
   "if a failure while sending the owed notice stops startup, or logs more than the error type, fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-19"
 wave          = 5
 depends_on    = ["t-8", "t-14", "t-15", "t-16"]
 title         = "Put Solve captcha on both pages"
-files         = ["src/lib/components/CaptchaNotice.svelte", "src/lib/components/CaptchaNotice.svelte.spec.ts", "src/routes/+page.server.ts", "src/routes/+page.svelte", "src/routes/page.server.spec.ts", "src/routes/watches/[id]/+page.server.ts", "src/routes/watches/[id]/+page.svelte", "src/routes/watches/[id]/page.server.spec.ts", "e2e/action-endpoints.ts"]
+files         = ["src/lib/components/CaptchaNotice.svelte", "src/lib/components/CaptchaNotice.svelte.spec.ts", "src/lib/server/captcha/page-state.ts", "src/routes/+page.server.ts", "src/routes/+page.svelte", "src/routes/page.server.spec.ts", "src/routes/page.svelte.spec.ts", "src/routes/watches/[id]/+page.server.ts", "src/routes/watches/[id]/+page.svelte", "src/routes/watches/[id]/page.server.spec.ts", "src/routes/watches/[id]/page.svelte.spec.ts", "e2e/action-endpoints.ts"]
 description   = "Both loads pass the wait state to the view and show the notice only in the desktop app while a captcha waits. Its button posts ?/solve. Check now, when held, says Amazon is waiting for a captcha. While shown, the notice reloads page data on window focus and every 15 s, so it goes away once solved. Size exception: one component on two thin pages; splitting leaves an untested half. Before committing: pnpm lint and pnpm check observed green (r-04)."
 covers        = ["c-3", "c-5", "c-6"]
 test_contract = [
@@ -393,7 +383,7 @@ test_contract = [
   "if a held add does not say the product is saved and will be checked later, 'held add' fails",
   "if the watch page's load does not pass the desktop option to chartInput and timeline alike, so a past captcha reads 'Blocked' in the chart tooltip or the list, page.server.spec 'no blocked in the history' fails",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-20"
@@ -415,7 +405,7 @@ test_contract = [
   "'no marker leaves': markers in the image URL, form token, answer and page text, through solved, failed, timed-out and thrown runs; if one appears in console output, sent report bytes, the diagnostics text, a notice or any database column, it fails. The test first checks that its scan finds a planted marker",
   "if README still says the app never solves a captcha, or does not name amazoncaptcha and MIT, readme.spec fails (assertions added here)",
 ]
-status        = "pending"
+status        = "done"
 
 [[task]]
 id            = "t-21"
@@ -425,31 +415,16 @@ title         = "Prove the windows in PR CI"
 files         = ["src/desktop/testing/shop-server.ts", "e2e/desktop/seed-child.ts", "e2e/desktop/launch.ts", "e2e/desktop/captcha.e2e.ts"]
 description   = "The loopback shop serves a captcha page, t-9's sample images and an answer check. Seed a waiting captcha and a blocked watch. Scheduler off and no server check runs, because its plain fetch would go to the live shop; the re-checks are proven in t-20. Opens windows: PR CI only, on all three systems, never on the developer's Mac. Before committing: pnpm lint and pnpm check observed green (r-04)."
 covers        = ["c-1", "c-2", "c-3", "c-4", "c-5"]
-test_contract = [
-  "if readCaptcha does not return each solvable sample's known answer in real Electron on macOS, Windows or Linux, 'nativeImage matches' fails (also proves the grant works with session.fetch, and toBitmap's byte order)",
-  "if a launch with a seeded wait opens a second window, 'never by itself' fails",
-  "if clicking Solve captcha, or the recorded notification, does not show one window with a loaded image (naturalWidth > 0), 'the user can see it' fails",
-  "if typing the answer and submitting does not close the window, and remove the wait, the button and 'blocked' from the page without a manual reload, 'the user can solve it' fails",
-  "if a wrong answer closes the window, 'a wrong answer keeps it open' fails",
-  "if closing and reopening, or relaunching, shows the earlier page rather than a new request in the shop's log, 'fresh page' fails",
-  "if a hidden load after the solve still meets the captcha, 'solved for the checks too' fails",
-  "if a link or script in the captcha page reaches the second origin, or main's request record holds an allowed request off the test origin, the record check fails (r-01)",
-]
-status        = "pending"
+test_contract = ["if readCaptcha does not return each solvable sample's known answer in real Electron on macOS, Windows or Linux, 'nativeImage matches' fails (also proves the grant works with session.fetch, and toBitmap's byte order)", "if a launch with a seeded wait opens a second window, 'never by itself' fails", "if clicking Solve captcha, or the recorded notification, does not show one window with a loaded image (naturalWidth > 0), 'the user can see it' fails", "if typing the answer and submitting does not close the window, and remove the wait, the button and 'blocked' from the page without a manual reload, 'the user can solve it' fails", "if a wrong answer closes the window, 'a wrong answer keeps it open' fails", "if closing and reopening, or relaunching, shows the earlier page rather than a new request in the shop's log, 'fresh page' fails", "if a hidden load after the solve still meets the captcha, 'solved for the checks too' fails", "if a link or script in the captcha page reaches the second origin, or main's request record holds an allowed request off the test origin, the record check fails (r-01)", "the shop serves the captcha image from a second loopback origin where the policy allows it: if main's image request does not carry the page's origin alone as Referer, 'nativeImage matches' fails; if the policy cannot allow a second origin, the image stays on the shop's origin and the report says so", "if the text the solve window shows when its page could not load is gone before 10 seconds, or the window stays open after it, 'could not load' fails"]
+status        = "done"
 
 [[task]]
 id            = "t-22"
 wave          = 5
 depends_on    = ["t-9", "t-10", "t-12"]
 title         = "Wire the captcha parts into main"
-files         = ["src/desktop/main.ts", "src/desktop/main.spec.ts"]
+files         = ["src/desktop/main.ts", "src/desktop/main.spec.ts", "src/desktop/boundary.spec.ts"]
 description   = "main.ts builds one shop session, the fetcher with t-9's solve function, and this window, publishes all bridge calls, and quit stops both windows. Under the unpackaged test origin only, openSolveWindow maps www.amazon.co.uk to that origin and back for judge; load and readCaptcha are not mapped. Before committing: pnpm lint and pnpm check observed green (r-04)."
 covers        = ["c-1", "c-3", "c-4"]
-test_contract = [
-  "if launch creates the partition or either window, main.spec 'made only when needed' fails",
-  "if quit leaves the solve window alive, or an open after quit starts makes one, 'stops the browser' fails",
-  "if a packaged launch, or one without the seam, maps any URL, 'no mapping in a real launch' fails",
-  "if readCaptcha or openSolveWindow passes the seam's gate before the app's origin is known, the existing gate spec, extended to both, fails",
-  "if main passes the fetcher no solve function, or one other than t-9's, main.spec 'the real matcher is wired' fails",
-]
-status        = "pending"
+test_contract = ["if launch creates the partition or either window, main.spec 'made only when needed' fails", "if quit leaves the solve window alive, or an open after quit starts makes one, 'stops the browser' fails", "if a packaged launch, or one without the seam, maps any URL, 'no mapping in a real launch' fails", "if readCaptcha or openSolveWindow passes the seam's gate before the app's origin is known, the existing gate spec, extended to both, fails", "if main passes the fetcher no solve function, or one other than t-9's, main.spec 'the real matcher is wired' fails", "if shop-session.ts, solve-window.ts or captcha/solve.ts is missing from BROWSER_MODULES in boundary.spec, or breaks a rule that list is held to, boundary.spec fails"]
+status        = "done"
