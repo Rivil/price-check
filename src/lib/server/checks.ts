@@ -329,8 +329,10 @@ export type CheckNowResult =
  * cooldown and the scheduler does not see the watch as due while its fetch is in
  * flight. The claim stands whatever the fetch does: a failure is recorded at the
  * same time, and a check that throws still holds the cooldown. A last check in the
- * future is no cooldown (see checkedInFuture). While a captcha waits for the user the
- * answer is 'captcha', cooldown or not, and nothing is claimed.
+ * future counts as cooldown: after a clock set back, the scheduler does the catch-up
+ * (see dueAt). The e2e seed relies on it to keep Check now off live shops (r-01). While
+ * a captcha waits for the user the answer is 'captcha', cooldown or not, and nothing is
+ * claimed.
  */
 export async function checkNow(db: Db, watchId: string, deps: CheckDeps): Promise<CheckNowResult> {
 	const target = await getWatch(db, watchId);
@@ -343,8 +345,7 @@ export async function checkNow(db: Db, watchId: string, deps: CheckDeps): Promis
 			const now = (deps.now ?? (() => new Date()))();
 			const claimable = or(
 				isNull(watch.lastCheckedAt),
-				lte(watch.lastCheckedAt, new Date(now.getTime() - CHECK_COOLDOWN_MS)),
-				checkedInFuture(now)
+				lte(watch.lastCheckedAt, new Date(now.getTime() - CHECK_COOLDOWN_MS))
 			);
 			const [claimed] = await db
 				.update(watch)

@@ -660,18 +660,19 @@ describe('checkNow', () => {
 		const check = vi.fn<CheckDeps['check']>(async () => ok(1234));
 		const deps: CheckDeps = { check, now: () => NOW, newId };
 
-		expect(await checkNow(h.db, 'recent', deps)).toEqual({
-			kind: 'cooldown',
-			message: COOLDOWN_MESSAGE
-		});
+		for (const id of ['recent', 'future']) {
+			expect(await checkNow(h.db, id, deps), id).toEqual({
+				kind: 'cooldown',
+				message: COOLDOWN_MESSAGE
+			});
+		}
 		expect(check).not.toHaveBeenCalled();
 
 		// An unknown id is not found, without a check.
 		expect(await checkNow(h.db, 'missing', deps)).toEqual({ kind: 'not_found' });
 		expect(check).not.toHaveBeenCalled();
 
-		// 'future' was left by a clock set back: no check was made in the last 15 minutes.
-		for (const id of ['stale', 'never', 'future']) {
+		for (const id of ['stale', 'never']) {
 			expect(await checkNow(h.db, id, deps), id).toEqual({
 				kind: 'checked',
 				result: ok(1234)
@@ -679,12 +680,24 @@ describe('checkNow', () => {
 			expect(await stored(id), id).toMatchObject({ pricePence: 1234, lastCheckedAt: NOW });
 			expect(await points(id), id).toHaveLength(1);
 		}
-		expect(check).toHaveBeenCalledTimes(3);
+		expect(check).toHaveBeenCalledTimes(2);
 
 		// A manual check counts for the cooldown too.
-		for (const id of ['stale', 'future']) {
-			expect(await checkNow(h.db, id, deps), id).toMatchObject({ kind: 'cooldown' });
-		}
+		expect(await checkNow(h.db, 'stale', deps)).toMatchObject({ kind: 'cooldown' });
+	});
+
+	it('a future last check is still in cooldown', async () => {
+		// A day ahead, as the e2e seed dates the watches Check now must never fetch (r-01).
+		await addWatchRow('w1', { lastCheckedAt: new Date(NOW.getTime() + 24 * HOUR) });
+		const before = await stored('w1');
+		const check = vi.fn<CheckDeps['check']>(async () => ok());
+
+		expect(await checkNow(h.db, 'w1', { check, now: () => NOW, newId })).toEqual({
+			kind: 'cooldown',
+			message: COOLDOWN_MESSAGE
+		});
+		expect(check).not.toHaveBeenCalled();
+		expect(await stored('w1')).toEqual(before);
 	});
 
 	it('check now failure', async () => {
