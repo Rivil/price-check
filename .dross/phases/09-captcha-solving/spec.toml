@@ -80,6 +80,7 @@
   criteria = ["c-8"]
 
 [[deferred]]
+  id = "01fcc520bf9089f9"
   text = "Hands-on release checklist: when a real Amazon captcha appears, note whether the app solved it and whether the solve window worked"
   why = "The repo has no recorded real captcha and tests never touch live Amazon, so phase 09 proves only the flow and accuracy on sample images"
   target = "10-release-v0-2"

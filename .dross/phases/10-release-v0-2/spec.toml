@@ -1,0 +1,103 @@
+[phase]
+  id = "10-release-v0-2"
+  title = "Release v0.2 and prove v0.1.5 updates itself"
+  milestone = "v0.2"
+
+[[criteria]]
+  id = "c-1"
+  text = "On Linux, when start at login is on and an update has renamed the AppImage, the next launch points the login entry at the new file. If start at login is off, launching never turns it on."
+  deferred = ["3c436e3367ccc39d"]
+
+[[criteria]]
+  id = "c-2"
+  text = "If the computer's clock is set back, a watch whose last check now lies in the future is checked on the next round, not held up until the clock catches up."
+  deferred = ["4539fdc8b7fedfa2"]
+
+[[criteria]]
+  id = "c-3"
+  text = "Adding a watch always gets an answer within 60 seconds, however many checks are queued. If its first check isn't done by then, a watch with a full product link is saved and checked when its turn comes, and the form says so. A short link gets a message asking the user to try again."
+  deferred = ["43a2050d70eb9d55"]
+
+[[criteria]]
+  id = "c-4"
+  text = "At release, pnpm audit reports no high or critical advisory in the app's packages or the signing tool's packages, build and test tools included. Every medium one still open is recorded with a reason."
+  deferred = ["8d4a0c75a7ed85d8"]
+
+[[criteria]]
+  id = "c-5"
+  text = "Neither the app's nor the signing tool's packages can move to a version published less than 7 days ago, unless that package is on a written exception list. The dependency audit runs on every pull request that changes signing/ or pnpm-workspace.yaml."
+  deferred = ["521608a31d1f59c5"]
+
+[[criteria]]
+  id = "c-6"
+  text = "Five small fixes, each with a test that fails on the old behaviour: (a) alert emails give mail servers a fixed name, not the computer's; (b) TLS and body-size environment variables never reach the app's server; (c) only native binaries are unpacked outside the app archive; (d) on macOS and Linux only the user can open the app's data folder; (e) the tray still appears when the login entry can't be read."
+  deferred = ["2a2a7edfac5ed464"]
+
+[[criteria]]
+  id = "c-7"
+  text = "The workflow checker (pnpm ci:policy) refuses, with a test for each: a job-level defaults.run written any way but the plain form; unusual line breaks in any workflow; and, in jobs that read secrets, shell expansions beyond reading a variable, container: or services:, and a working directory or unpack target outside the allowed ones."
+  deferred = ["ce55e59d5603ceaf", "92f88ef22c4a76ea", "e26de6fc5e2a0c31"]
+
+[[criteria]]
+  id = "c-8"
+  text = "The README's Ubuntu 24.04+ steps lead with a fix that affects only this app or lasts only until restart, warn before any system-wide command, and say how to undo it. The README also explains start at login, and no longer says packaging is in progress."
+  deferred = ["e8d8c2339f05cb59"]
+
+[[criteria]]
+  id = "c-9"
+  text = "A fresh /dross-secure audit, run once this phase's code is finished, reports no new medium or higher finding. The risks Michal already accepted don't count as new."
+
+[[criteria]]
+  id = "c-10"
+  text = "The repo has a v0.2.5 release checklist with a result and date to fill in for: per OS, an installed v0.1.5 updating itself with watches, price history and settings intact; a real Amazon captcha, including checks resuming after a solve; error-report server limits; the report address absent from every build log and file; and a green repo-settings run on main."
+  deferred = ["072ed8f8b2acbb94", "c2188f13b8b28d0f", "0ccd921953f544e3", "01fcc520bf9089f9"]
+
+[[criteria]]
+  id = "c-11"
+  text = "Adding the same product again while its first check is still queued never creates a second watch, and never queues a second first check."
+
+[[criteria]]
+  id = "c-12"
+  text = "After the clock is set back, each watch gets one catch-up check and then returns to its normal interval. The minimum gap between requests to Amazon still holds."
+
+[[decisions]]
+  key = "release_gate"
+  choice = "Before v0.2.5 is tagged, Michal installs v0.2.5-rc.1 by hand over a v0.1.5 that has watches, on macOS, Windows and Linux. Data survives, a price check works and a notification shows. Then v0.2.5 is tagged, and Michal checks the self-update from v0.1.5 on each OS before the milestone closes."
+  why = "Michal, 2026-12-24: v0.1.5 ignores test releases, so its self-update can only be seen once v0.2.5 is public, and every install then takes it by itself."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "bad_update"
+  choice = "If the self-update from v0.1.5 fails on any OS, Claude turns the v0.2.5 release back into a draft at once, and the fix ships as v0.2.6."
+  why = "Michal, 2026-12-24: apps check every 6 hours, so a faulty release must stop being offered before more friends get it."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "test_devices"
+  choice = "A real computer or a virtual machine with a normal desktop counts as a hands-on check. The checklist records which was used."
+  why = "Michal, 2026-12-24: one person can then do every check without waiting for hardware or a friend."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "release_version"
+  choice = "The test release is v0.2.5-rc.1 and the release is v0.2.5, not v0.2.0."
+  why = "The patch number is the phase's place in the milestone (fifth), and release.yml refuses a tag that doesn't match package.json."
+  reversibility = "reversible"
+
+[[edges]]
+  class = "concurrency"
+  outcome = "covered"
+  criteria = ["c-11"]
+
+[[edges]]
+  class = "boundary"
+  outcome = "covered"
+  criteria = ["c-12"]
+
+[[edges]]
+  class = "empty"
+  outcome = "covered"
+  criteria = ["c-1", "c-6"]
