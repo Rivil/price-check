@@ -1,6 +1,6 @@
 {
   "phase": "09-captcha-solving",
-  "generated_at": "2026-12-24T09:33:54.977105Z",
+  "generated_at": "2026-12-24T10:35:13.569114Z",
   "languages": [
     {
       "name": "typescript",
@@ -51,409 +51,154 @@
       ],
       "mutation": {
         "Tool": "stryker",
-        "Killed": 2501,
-        "Survived": 269,
-        "Timeout": 34,
-        "Errors": 3,
-        "Score": 0.8919400855920114,
+        "Killed": 2584,
+        "Survived": 186,
+        "Timeout": 33,
+        "Errors": 4,
+        "Score": 0.9218694256154121,
         "Surviving": [
           {
-            "File": "src/lib/server/scheduler.ts",
-            "Line": 128,
-            "Column": 8,
+            "File": "src/desktop/solve-window.ts",
+            "Line": 108,
+            "Column": 20,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "96b71440e819e7f0",
+            "Lifecycle": "accepted",
+            "Note": "Looks only: the window's colour before its first page is painted."
+          },
+          {
+            "File": "src/desktop/solve-window.ts",
+            "Line": 109,
+            "Column": 20,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "ee0bf755ca7b1439",
+            "Lifecycle": "accepted",
+            "Note": "Looks only: on Windows and Linux the same menu bar is shown at once instead of on Alt; macOS has none in the window."
+          },
+          {
+            "File": "src/desktop/solve-window.ts",
+            "Line": 151,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "b79101a2cb526fba",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: clearTimeout(null) does nothing."
+          },
+          {
+            "File": "src/desktop/solve-window.ts",
+            "Line": 152,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "51de2f191dfce549",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: Electron emits closed inside destroy() or as the user closes the window, so a newer window is never current when an older one's closed event comes."
+          },
+          {
+            "File": "src/desktop/solve-window.ts",
+            "Line": 156,
+            "Column": 7,
             "Op": "ConditionalExpression",
             "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "68ab1882916c3b67",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: tick() returns at once while stopped, so a followUp set or kept after stop() can never start a pass."
-          },
-          {
-            "File": "src/lib/server/scheduler.ts",
-            "Line": 173,
-            "Column": 9,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
             "Origin": "in-hunk",
-            "Key": "c5d15aaeb912884a",
+            "Key": "1e098b2098e36636",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: only the null arm survives, and null counts as 0, an opening long past the hour."
+            "Note": "Equivalent: every caller has already made sure that its window is the current one, and forget() clears the timer of one that is not."
           },
           {
-            "File": "src/lib/server/scheduler.ts",
-            "Line": 138,
-            "Column": 15,
-            "Op": "BooleanLiteral",
-            "Snippet": "true",
-            "Origin": "inherited",
-            "Key": "b28f3c24ef003a03",
+            "File": "src/desktop/solve-window.ts",
+            "Line": 184,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "bead0d0e4d84c20b",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: tick() returns at once while stopped, so a followUp set or kept after stop() can never start a pass."
+            "Note": "Unreachable difference: a destroyed webContents emits no did-finish-load, and did-navigate, which sets the status, always comes before it."
           },
           {
-            "File": "src/lib/server/scheduler.ts",
-            "Line": 139,
+            "File": "src/desktop/solve-window.ts",
+            "Line": 192,
+            "Column": 11,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "8871802b39632ef5",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: without the return the verdict is undefined, which matches neither cleared nor reload, so nothing is done either way."
+          },
+          {
+            "File": "src/desktop/solve-window.ts",
+            "Line": 184,
+            "Column": 55,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "bead0d0e4d84c20b",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: a destroyed webContents emits no did-finish-load, and did-navigate, which sets the status, always comes before it."
+          },
+          {
+            "File": "src/desktop/solve-window.ts",
+            "Line": 233,
             "Column": 8,
             "Op": "ConditionalExpression",
             "Snippet": "true",
-            "Origin": "inherited",
-            "Key": "cb9cce29bafc1dff",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: with the guard forced true, stop() calls clearInterval(null) when start() never ran; Node's clearInterval(null) and @sinonjs fake-timers' clearInterval(null) are both no-ops (checked: node -e 'clearInterval(null)' runs clean), and interval is set to null on the next line either way."
-          },
-          {
-            "File": "src/lib/server/scheduler.ts",
-            "Line": 200,
-            "Column": 10,
-            "Op": "OptionalChaining",
-            "Snippet": "retryNotice()",
             "Origin": "in-hunk",
-            "Key": "b2686aad53068dd2",
+            "Key": "bd98c7d953279c8b",
             "Lifecycle": "accepted",
-            "Note": "Unreachable difference: notify() runs only while a captcha waits, and hooks.server.ts passes retryNotice wherever one can."
+            "Note": "Equivalent: Electron emits will-navigate for the main frame only."
           },
           {
-            "File": "src/lib/server/scheduler.ts",
-            "Line": 186,
-            "Column": 24,
-            "Op": "ArrowFunction",
-            "Snippet": "() =\u003e undefined",
+            "File": "src/desktop/solve-window.ts",
+            "Line": 237,
+            "Column": 4,
+            "Op": "AssignmentOperator",
+            "Snippet": "opened.page -= 1",
             "Origin": "in-hunk",
-            "Key": "a7cbf378ab17dd2c",
+            "Key": "450670fd4865b539",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: undefined \u003c= now is false, so no window is being used, as with null."
+            "Note": "Equivalent: the counter is only compared for equality, and counting down gives every page its own number too."
           },
           {
-            "File": "src/lib/server/scheduler.ts",
-            "Line": 211,
+            "File": "src/desktop/solve-window.ts",
+            "Line": 35,
+            "Column": 35,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "f80bb8dd2b60fc2a",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/lib/watch-view.ts",
+            "Line": 24,
             "Column": 40,
-            "Op": "LogicalOperator",
-            "Snippet": "(await tryWaiting(db, shop, deps)) \u0026\u0026 cleared",
-            "Origin": "in-hunk",
-            "Key": "fcb4e0c785be6f42",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the ended wait is then not reported, so the same pass goes on to the due watches, which now include every one the captcha had held, instead of leaving them to the pass that follows at once."
-          },
-          {
-            "File": "src/lib/server/scheduler.ts",
-            "Line": 208,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "9e631f684b47732b",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: with no waiting shop the loop does nothing and the second look finds none, so the answer is false either way."
-          },
-          {
-            "File": "src/lib/server/shops/registry.ts",
-            "Line": 97,
-            "Column": 15,
-            "Op": "OptionalChaining",
-            "Snippet": "adapter.identify(url)",
-            "Origin": "inherited",
-            "Key": "f27f42d56191b11b",
-            "Lifecycle": "accepted",
-            "Note": "equivalent: an adapter without identify makes adapter.identify(url) throw a TypeError, which the surrounding catch turns into identity = null, the same as ?.() ?? null; inherited"
-          },
-          {
-            "File": "src/hooks.server.ts",
-            "Line": 57,
-            "Column": 37,
             "Op": "ObjectLiteral",
             "Snippet": "{}",
-            "NotCovered": true,
             "Origin": "in-hunk",
-            "Key": "de9ab7adf52bc5d5",
+            "Key": "ffaef0fe8104ea37",
             "Lifecycle": "accepted",
-            "Note": "Unreachable: server.ts always publishes the notifier before the browser bridge, so no bridge is ever found without a notifier."
+            "Note": "Equivalent: captchaWaiting is only read together with desktop, which is falsy in both."
           },
           {
-            "File": "src/hooks.server.ts",
-            "Line": 55,
-            "Column": 36,
-            "Op": "OptionalChaining",
-            "Snippet": "readBrowserBridge().solveWindowOpenedAt",
-            "Origin": "in-hunk",
-            "Key": "92d9d99c43d9adbf",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable difference: this is made only after a bridge was found, and a published bridge is never withdrawn."
-          },
-          {
-            "File": "src/hooks.server.ts",
-            "Line": 57,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "2829cec7d4c550be",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable: server.ts always publishes the notifier before the browser bridge, so no bridge is ever found without a notifier."
-          },
-          {
-            "File": "src/lib/server/captcha/solve-window.ts",
-            "Line": 33,
-            "Column": 68,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "f8604474866e16a7",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: only 'product' and 'captcha' are ever compared with, and anything else is another page."
-          },
-          {
-            "File": "src/lib/server/captcha/solve-window.ts",
-            "Line": 40,
-            "Column": 57,
-            "Op": "StringLiteral",
-            "Snippet": "\"Stryker was here!\"",
-            "Origin": "in-hunk",
-            "Key": "2ef83586503113ab",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: without a product there is no asin, and a 404 counts only on a product URL, whose asin equals neither undefined, '' nor the dummy."
-          },
-          {
-            "File": "src/lib/server/captcha/solve-window.ts",
-            "Line": 51,
-            "Column": 18,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "Origin": "in-hunk",
-            "Key": "a171cb75ed6fa0ed",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/captcha/solve-window.ts",
-            "Line": 57,
-            "Column": 19,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "44eaccec0a365498",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/captcha/solve-window.ts",
-            "Line": 40,
-            "Column": 15,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "37af080f488b4f51",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: without a product there is no asin, and a 404 counts only on a product URL, whose asin equals neither undefined, '' nor the dummy."
-          },
-          {
-            "File": "src/lib/server/captcha/solve-window.ts",
-            "Line": 59,
-            "Column": 18,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "Origin": "in-hunk",
-            "Key": "22cd80bcf30dbe2b",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/captcha/solve-window.ts",
-            "Line": 98,
-            "Column": 17,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "Origin": "in-hunk",
-            "Key": "828e63345f9a9ddd",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/captcha/solve-window.ts",
-            "Line": 93,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "de2cd00e54648888",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/captcha/solve-window.ts",
-            "Line": 95,
-            "Column": 24,
-            "Op": "OptionalChaining",
-            "Snippet": "readBrowserBridge()?.openSolveWindow(wait.pageUrl, judge)",
-            "Origin": "in-hunk",
-            "Key": "1ef95130b590b88c",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable difference: main always publishes a bridge with openSolveWindow, and there is a wait only where there is a bridge."
-          },
-          {
-            "File": "src/lib/server/captcha/solve-window.ts",
-            "Line": 95,
-            "Column": 24,
-            "Op": "OptionalChaining",
-            "Snippet": "readBrowserBridge().openSolveWindow",
-            "Origin": "in-hunk",
-            "Key": "1ef95130b590b88c",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable difference: main always publishes a bridge with openSolveWindow, and there is a wait only where there is a bridge."
-          },
-          {
-            "File": "src/lib/server/watches.ts",
-            "Line": 88,
-            "Column": 30,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "d436ab61f4a75008",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the gate finds no wait for a null shop, so the check runs once and its result, an unsupported or crashed one and never blocked, is returned the same."
-          },
-          {
-            "File": "src/lib/server/watches.ts",
-            "Line": 88,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "34170bbaeee729d0",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the gate finds no wait for a null shop, so the check runs once and its result, an unsupported or crashed one and never blocked, is returned the same."
-          },
-          {
-            "File": "src/lib/server/watches.ts",
-            "Line": 158,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "1f82c4bfc23b1929",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable difference: an add that is not kept always names the existing watch, so watchId is never undefined."
-          },
-          {
-            "File": "src/lib/server/watches.ts",
-            "Line": 327,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "9c54032ecc58cfe3",
-            "Lifecycle": "accepted",
-            "Note": "Both paths throw: with the guard skipped, already(null) throws a TypeError instead of rethrowing the unique-constraint error. Reachable only if the race winner's row is deleted between the failed batch and the lookup; the add fails either way"
-          },
-          {
-            "File": "src/routes/watches/[id]/+page.server.ts",
-            "Line": 54,
-            "Column": 60,
+            "File": "src/lib/watch-view.ts",
+            "Line": 24,
+            "Column": 74,
             "Op": "BooleanLiteral",
             "Snippet": "true",
             "Origin": "in-hunk",
-            "Key": "ee699dc4899233a4",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 276,
-            "Column": 44,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "inherited",
-            "Key": "5efc0a983d274874",
+            "Key": "db61b2f128f84b72",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 172,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "f293bce55bfe8456",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent for the false arm, the only one that survives: discard() destroys the target on the next line, so a kept reference is a destroyed window, which liveWindow() replaces and shutdown() skips. The true arm is killed by 'a late crash neither ends the next load nor drops its window'."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 181,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "473d52dd130e5b22",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: this line is reached with a window only when it, or the webContents Electron closes it with, is already destroyed, so discard() has nothing to destroy and window is overwritten just below."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 241,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "423751faff157c0e",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: settle() removes this abort listener in the same step that clears turn, so onAbort never runs for a turn that has ended."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 264,
-            "Column": 32,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "c2723ad186acb159",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: a listener left on the signal returns at once at onAbort's turn !== current guard; it only stays until the load's own signal is collected."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 272,
-            "Column": 45,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "inherited",
-            "Key": "0b4e2a6b045821c9",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: an AbortSignal fires abort once, and settle() removes the listener."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 272,
-            "Column": 53,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "d54537286a52d68a",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: an AbortSignal fires abort once, and settle() removes the listener."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 281,
-            "Column": 10,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "ddd254c88ec417c4",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
-          },
-          {
-            "File": "src/desktop/browser-fetcher.ts",
-            "Line": 281,
-            "Column": 42,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "86634eecd0efeadd",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
+            "Note": "Equivalent: captchaWaiting is only read together with desktop, which is falsy in both."
           },
           {
             "File": "src/desktop/main.ts",
@@ -561,6 +306,17 @@
           },
           {
             "File": "src/desktop/main.ts",
+            "Line": 861,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "928fc74e03381ec0",
+            "Lifecycle": "accepted",
+            "Note": "harmless: on 'failed' and 'second-instance' restartToUpdate is still null (createTray never ran), so only the app menu is installed in a process that is already exiting"
+          },
+          {
+            "File": "src/desktop/main.ts",
             "Line": 865,
             "Column": 25,
             "Op": "ObjectLiteral",
@@ -583,28 +339,6 @@
           },
           {
             "File": "src/desktop/main.ts",
-            "Line": 868,
-            "Column": 15,
-            "Op": "ArrowFunction",
-            "Snippet": "() =\u003e undefined",
-            "Origin": "inherited",
-            "Key": "24d98b467f3607b4",
-            "Lifecycle": "accepted",
-            "Note": "harmless: as for line 675, for checkNow"
-          },
-          {
-            "File": "src/desktop/main.ts",
-            "Line": 861,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "928fc74e03381ec0",
-            "Lifecycle": "accepted",
-            "Note": "harmless: on 'failed' and 'second-instance' restartToUpdate is still null (createTray never ran), so only the app menu is installed in a process that is already exiting"
-          },
-          {
-            "File": "src/desktop/main.ts",
             "Line": 863,
             "Column": 7,
             "Op": "LogicalOperator",
@@ -613,6 +347,17 @@
             "Key": "1e55f70f4864b9f8",
             "Lifecycle": "accepted",
             "Note": "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 868,
+            "Column": 15,
+            "Op": "ArrowFunction",
+            "Snippet": "() =\u003e undefined",
+            "Origin": "inherited",
+            "Key": "24d98b467f3607b4",
+            "Lifecycle": "accepted",
+            "Note": "harmless: as for line 675, for checkNow"
           },
           {
             "File": "src/desktop/main.ts",
@@ -646,1721 +391,6 @@
             "Key": "2632d79d82780b5f",
             "Lifecycle": "accepted",
             "Note": "main.spec mocks runDesktop, so loadKey never runs there. Both mutants hand-spliced and run against the desktop e2e: 'first launch on an empty userData' and 'v0.1.5 key migrates' fail."
-          },
-          {
-            "File": "src/lib/server/captcha/wait.ts",
-            "Line": 157,
-            "Column": 31,
-            "Op": "ArrowFunction",
-            "Snippet": "() =\u003e undefined",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "d01652ed6080ca73",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable: the one caller, tryWaiting, always passes its own now."
-          },
-          {
-            "File": "src/lib/server/captcha/wait.ts",
-            "Line": 100,
-            "Column": 18,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "Origin": "in-hunk",
-            "Key": "74373f70424991cc",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/captcha/wait.ts",
-            "Line": 123,
-            "Column": 18,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "Origin": "in-hunk",
-            "Key": "cc57221af4640777",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/captcha/wait.ts",
-            "Line": 121,
-            "Column": 10,
-            "Op": "OptionalChaining",
-            "Snippet": "listener(wait)",
-            "Origin": "in-hunk",
-            "Key": "95b6c7722e3b7dee",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable difference: where a wait can start there is a browser bridge, and hooks.server.ts sets the listener then, before the first check."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 65,
-            "Column": 70,
-            "Op": "StringLiteral",
-            "Snippet": "\"Stryker was here!\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "36e68d62069aabdf",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable: the element was selected by that same attribute, so it always has it."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 104,
-            "Column": 57,
-            "Op": "StringLiteral",
-            "Snippet": "\"Stryker was here!\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "f79d51b67abbcd02",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: a missing action resolves to an address that is not in SUBMIT_URLS either way."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 135,
-            "Column": 70,
-            "Op": "StringLiteral",
-            "Snippet": "\"Stryker was here!\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "b8ff138c9a507cb0",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the default stands in for a missing src, and neither text contains captcha."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 85,
-            "Column": 10,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "596b2237d0961aaf",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 142,
-            "Column": 30,
-            "Op": "StringLiteral",
-            "Snippet": "\"Stryker was here!\"",
-            "Origin": "in-hunk",
-            "Key": "ded1becc51aee77f",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: a missing src resolves to an address on www.amazon.co.uk, which is not an image host, either way."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 143,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "820bada0f953eab0",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 152,
-            "Column": 3,
-            "Op": "MethodExpression",
-            "Snippet": "inputs.filter(input =\u003e typeOf(input) === type).map(input =\u003e input.getAttribute('name'))",
-            "Origin": "in-hunk",
-            "Key": "b3e79701ca7f5dde",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 158,
-            "Column": 29,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "fa334431cc462462",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: only the text.length arm survives. With three inputs, of which two must be the hidden tokens, there is never more than one text field."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 166,
-            "Column": 17,
-            "Op": "MethodExpression",
-            "Snippet": "inputs",
-            "Origin": "in-hunk",
-            "Key": "3508e74c5ff113a0",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the text field's own value is then set first and replaced by the answer on the next line, so the same fields are sent."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 166,
-            "Column": 42,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "5e25eaf76b88693d",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the text field's own value is then set first and replaced by the answer on the next line, so the same fields are sent."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 105,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "2a7887da5f3bbebd",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: only the undefined arm survives, and SUBMIT_URLS.has(undefined) is false, so the form is refused either way."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 133,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "c91f755bd55c3d8e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/shops/amazon/wall.ts",
-            "Line": 133,
-            "Column": 25,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "99b310859e39e1c4",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 46,
-            "Column": 10,
-            "Op": "ArithmeticOperator",
-            "Snippet": "red * 19595 + green * 38470 - blue * 7471",
-            "Origin": "in-hunk",
-            "Key": "c66e57722f7ded47",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 46,
-            "Column": 40,
-            "Op": "ArithmeticOperator",
-            "Snippet": "blue / 7471",
-            "Origin": "in-hunk",
-            "Key": "c66e57722f7ded47",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 50,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "8f711db612756d39",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable difference: the one caller passes nativeImage's getSize(), whose width and height are integers. NaN is still refused by the length test two lines down."
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 50,
-            "Column": 6,
-            "Op": "LogicalOperator",
-            "Snippet": "!Number.isInteger(width) \u0026\u0026 !Number.isInteger(height)",
-            "Origin": "in-hunk",
-            "Key": "e3eb032adfae1457",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable difference: the one caller passes nativeImage's getSize(), whose width and height are integers. NaN is still refused by the length test two lines down."
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 6,
-            "Op": "LogicalOperator",
-            "Snippet": "(width \u003c 1 || height \u003c 1 || width \u003e MAX_WIDTH) \u0026\u0026 height \u003e MAX_HEIGHT",
-            "Origin": "in-hunk",
-            "Key": "bc1ee206dd4bbd40",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "dfd5f1421bfcac2e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 6,
-            "Op": "LogicalOperator",
-            "Snippet": "(width \u003c 1 || height \u003c 1) \u0026\u0026 width \u003e MAX_WIDTH",
-            "Origin": "in-hunk",
-            "Key": "bc1ee206dd4bbd40",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "dfd5f1421bfcac2e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 6,
-            "Op": "LogicalOperator",
-            "Snippet": "width \u003c 1 \u0026\u0026 height \u003c 1",
-            "Origin": "in-hunk",
-            "Key": "bc1ee206dd4bbd40",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "dfd5f1421bfcac2e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 6,
-            "Op": "EqualityOperator",
-            "Snippet": "width \u003c= 1",
-            "Origin": "in-hunk",
-            "Key": "6d8aa814538eec44",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 19,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "dfd5f1421bfcac2e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 19,
-            "Op": "EqualityOperator",
-            "Snippet": "height \u003c= 1",
-            "Origin": "in-hunk",
-            "Key": "6d8aa814538eec44",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 33,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "dfd5f1421bfcac2e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 33,
-            "Op": "EqualityOperator",
-            "Snippet": "width \u003e= MAX_WIDTH",
-            "Origin": "in-hunk",
-            "Key": "6d8aa814538eec44",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 54,
-            "Op": "EqualityOperator",
-            "Snippet": "height \u003e= MAX_HEIGHT",
-            "Origin": "in-hunk",
-            "Key": "6d8aa814538eec44",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 51,
-            "Column": 54,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "dfd5f1421bfcac2e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 98,
-            "Column": 34,
-            "Op": "EqualityOperator",
-            "Snippet": "parts[0].length \u003c= MIN_FIRST_WIDTH",
-            "Origin": "in-hunk",
-            "Key": "100c8e8ba9023380",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 104,
-            "Column": 16,
-            "Op": "MethodExpression",
-            "Snippet": "letter",
-            "Origin": "in-hunk",
-            "Key": "4f6aa6d237a9832e",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: splitLetters cuts only runs in which every column has ink, so no letter ever holds a column to filter out."
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 104,
-            "Column": 42,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "6fc62e256593bf24",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: splitLetters cuts only runs in which every column has ink, so no letter ever holds a column to filter out."
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 104,
-            "Column": 42,
-            "Op": "EqualityOperator",
-            "Snippet": "inkIn(column) \u003e= 0",
-            "Origin": "in-hunk",
-            "Key": "a87fe50912f8766a",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: splitLetters cuts only runs in which every column has ink, so no letter ever holds a column to filter out."
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 109,
-            "Column": 16,
-            "Op": "ArithmeticOperator",
-            "Snippet": "last + first",
-            "Origin": "in-hunk",
-            "Key": "01f3d53c084866cb",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: every column of a letter has ink, so first is always 0."
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 126,
-            "Column": 48,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "daa78dd4c77eccdd",
-            "Lifecycle": "accepted",
-            "Note": "Unread text: createSolver's catch drops the error."
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 114,
-            "Column": 20,
-            "Op": "EqualityOperator",
-            "Snippet": "bit \u003c= bits",
-            "Origin": "in-hunk",
-            "Key": "f81dc62a339dfe6c",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the one extra bit is in the row below bottom, which by definition of bottom has no ink."
-          },
-          {
-            "File": "src/desktop/captcha/solve.ts",
-            "Line": 130,
-            "Column": 43,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "50b93b64098b064b",
-            "Lifecycle": "accepted",
-            "Note": "Unread text: createSolver's catch drops the error."
-          },
-          {
-            "File": "src/desktop/reporter.ts",
-            "Line": 126,
-            "Column": 11,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "Origin": "inherited",
-            "Key": "2ca974290318d41d",
-            "Lifecycle": "accepted",
-            "Note": "equivalent: returns undefined instead of null, and report-frames only tests pageOrigin for truthiness"
-          },
-          {
-            "File": "src/desktop/reporter.ts",
-            "Line": 173,
-            "Column": 12,
-            "Op": "BooleanLiteral",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "e092054dd0ec17ab",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: checkEvent reads only reason, stage, shop and productId of what it is given, never ok."
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 108,
-            "Column": 20,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "96b71440e819e7f0",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 109,
-            "Column": 20,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "ee0bf755ca7b1439",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 151,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "b79101a2cb526fba",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: clearTimeout(null) does nothing."
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 152,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "51de2f191dfce549",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: Electron emits closed inside destroy() or as the user closes the window, so a newer window is never current when an older one's closed event comes."
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 163,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "2922a3d4d3079bd6",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 156,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "1e098b2098e36636",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: every caller has already made sure that its window is the current one, and forget() clears the timer of one that is not."
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 177,
-            "Column": 20,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "41661ff48789f68f",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 177,
-            "Column": 20,
-            "Op": "OptionalChaining",
-            "Snippet": "(error as {\n  errno?: unknown;\n} | null).errno",
-            "Origin": "in-hunk",
-            "Key": "b4289169e5fb578e",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: Electron's loadURL only ever rejects with an Error object."
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 192,
-            "Column": 11,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "8871802b39632ef5",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: without the return the verdict is undefined, which matches neither cleared nor reload, so nothing is done either way."
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 184,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "bead0d0e4d84c20b",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable difference: a destroyed webContents emits no did-finish-load, and did-navigate, which sets the status, always comes before it."
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 184,
-            "Column": 55,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "bead0d0e4d84c20b",
-            "Lifecycle": "accepted",
-            "Note": "Unreachable difference: a destroyed webContents emits no did-finish-load, and did-navigate, which sets the status, always comes before it."
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 233,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "bd98c7d953279c8b",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: Electron emits will-navigate for the main frame only."
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 242,
-            "Column": 52,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "860ca5becb56c7e6",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 237,
-            "Column": 4,
-            "Op": "AssignmentOperator",
-            "Snippet": "opened.page -= 1",
-            "Origin": "in-hunk",
-            "Key": "450670fd4865b539",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the counter is only compared for equality, and counting down gives every page its own number too."
-          },
-          {
-            "File": "src/desktop/solve-window.ts",
-            "Line": 35,
-            "Column": 35,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "f80bb8dd2b60fc2a",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/alerts/captcha-notice.ts",
-            "Line": 36,
-            "Column": 17,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "Origin": "in-hunk",
-            "Key": "72ed9d7ba005ef09",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/alerts/captcha-notice.ts",
-            "Line": 50,
-            "Column": 9,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "e1c9b535b22ad5c4",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/alerts/captcha-notice.ts",
-            "Line": 82,
-            "Column": 35,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "Origin": "in-hunk",
-            "Key": "b0b1515da0fb3ff8",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/alerts/captcha-notice.ts",
-            "Line": 59,
-            "Column": 7,
-            "Op": "OptionalChaining",
-            "Snippet": "current.startedAt",
-            "Origin": "in-hunk",
-            "Key": "8d810b7b5534024b",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/alerts/captcha-notice.ts",
-            "Line": 18,
-            "Column": 2,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "2fde7928c6f6b57d",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 81,
-            "Column": 49,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "ff2764e3b1286a30",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 83,
-            "Column": 45,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "3b53482eb83ecc77",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 95,
-            "Column": 20,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "77e8ad31fe4a2f30",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 96,
-            "Column": 21,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "36d64dc8051c010a",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 96,
-            "Column": 83,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "2a2c9f6dcb0e1f11",
-            "Lifecycle": "accepted",
-            "Note": "Unread: runCli prints only the message, never the cause."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 121,
-            "Column": 64,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "2bf99197f5ba77fe",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 122,
-            "Column": 16,
-            "Op": "MethodExpression",
-            "Snippet": "readdirSync(folder).filter(name =\u003e name.endsWith('.json'))",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "120924f7e1b14d19",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 122,
-            "Column": 16,
-            "Op": "MethodExpression",
-            "Snippet": "readdirSync(folder)",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "120924f7e1b14d19",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 123,
-            "Column": 11,
-            "Op": "ArrowFunction",
-            "Snippet": "() =\u003e undefined",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "bca618e4230f7d21",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 123,
-            "Column": 21,
-            "Op": "MethodExpression",
-            "Snippet": "name.startsWith('.json')",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "855c2cb355e9e6cb",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 123,
-            "Column": 35,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "da2ddd989015082c",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 125,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "bf69c764a54f1a16",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 125,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "bf69c764a54f1a16",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 125,
-            "Column": 6,
-            "Op": "EqualityOperator",
-            "Snippet": "files.length !== 0",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "0d74ba50eef5abe9",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 125,
-            "Column": 42,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "6a626e56f67ae50b",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 127,
-            "Column": 23,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "e198429488505e3d",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 128,
-            "Column": 8,
-            "Op": "BooleanLiteral",
-            "Snippet": "/^[A-Z]\\.json$/.test(name)",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "9ee4cc16474a3b95",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 128,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "256f01418398d9e6",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 128,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "256f01418398d9e6",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 128,
-            "Column": 9,
-            "Op": "Regex",
-            "Snippet": "/[A-Z]\\.json$/",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "1f296f7684d677bb",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 128,
-            "Column": 9,
-            "Op": "Regex",
-            "Snippet": "/^[A-Z]\\.json/",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "1f296f7684d677bb",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 128,
-            "Column": 9,
-            "Op": "Regex",
-            "Snippet": "/^[^A-Z]\\.json$/",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "1f296f7684d677bb",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 128,
-            "Column": 53,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "817276d531a53b9e",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 129,
-            "Column": 70,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "8e88dbc4bc261b7a",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: without an encoding readFileSync gives a Buffer, which JSON.parse reads as the same UTF-8 text."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 130,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "db8dce0775988b70",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 130,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "db8dce0775988b70",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 130,
-            "Column": 8,
-            "Op": "LogicalOperator",
-            "Snippet": "!Array.isArray(list) \u0026\u0026 list.length === 0",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "196ac1b702bee877",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 130,
-            "Column": 8,
-            "Op": "BooleanLiteral",
-            "Snippet": "Array.isArray(list)",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "d903f88a88ea3cfa",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 130,
-            "Column": 32,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "db8dce0775988b70",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 130,
-            "Column": 32,
-            "Op": "EqualityOperator",
-            "Snippet": "list.length !== 0",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "99542c43c43b0846",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 130,
-            "Column": 67,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "4000d12c56715f4d",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 131,
-            "Column": 11,
-            "Op": "ArrayDeclaration",
-            "Snippet": "[]",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "9af949654099e5f2",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 137,
-            "Column": 48,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "e598fde3d2ee2739",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 139,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "a45cabb080c60986",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 139,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "a45cabb080c60986",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 139,
-            "Column": 6,
-            "Op": "LogicalOperator",
-            "Snippet": "!folder \u0026\u0026 rest.length \u003e 0",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "7d9027a1aaecc52a",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 139,
-            "Column": 6,
-            "Op": "BooleanLiteral",
-            "Snippet": "folder",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "689839d0fd5668be",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 139,
-            "Column": 17,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "a45cabb080c60986",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 139,
-            "Column": 17,
-            "Op": "EqualityOperator",
-            "Snippet": "rest.length \u003e= 0",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "e57fb3c03df3abac",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 139,
-            "Column": 17,
-            "Op": "EqualityOperator",
-            "Snippet": "rest.length \u003c= 0",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "e57fb3c03df3abac",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 139,
-            "Column": 34,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "036a6c82b38ec890",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 143,
-            "Column": 6,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "6e913b0af8d5813b",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 146,
-            "Column": 4,
-            "Op": "ArrayDeclaration",
-            "Snippet": "[]",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "d91974b76d6bd5ca",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 146,
-            "Column": 20,
-            "Op": "ArrowFunction",
-            "Snippet": "() =\u003e undefined",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "1c69be4b3e64fa2a",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 146,
-            "Column": 40,
-            "Op": "ArrayDeclaration",
-            "Snippet": "[]",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "d91974b76d6bd5ca",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 148,
-            "Column": 26,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "87068aa039e9cea1",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 148,
-            "Column": 58,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "87068aa039e9cea1",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 149,
-            "Column": 17,
-            "Op": "ArrayDeclaration",
-            "Snippet": "[]",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "a52d7070a12e6fa7",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 149,
-            "Column": 45,
-            "Op": "ArrowFunction",
-            "Snippet": "() =\u003e undefined",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "5eb1f5f6e27bcfb1",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 149,
-            "Column": 60,
-            "Op": "ArithmeticOperator",
-            "Snippet": "sum - list.length",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "1041c35eca055b24",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 150,
-            "Column": 15,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "08df42a110225cda",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 152,
-            "Column": 18,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "a93d936274f76144",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 153,
-            "Column": 17,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "ded5df529193fbcc",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 160,
-            "Column": 3,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "2a7794dac2b2ad90",
-            "Lifecycle": "accepted",
-            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 160,
-            "Column": 3,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "2a7794dac2b2ad90",
-            "Lifecycle": "accepted",
-            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 160,
-            "Column": 3,
-            "Op": "LogicalOperator",
-            "Snippet": "process.argv[1] !== undefined || resolve(process.argv[1]) === fileURLToPath(import.meta.url)",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "4609f32a2de573cf",
-            "Lifecycle": "accepted",
-            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 160,
-            "Column": 3,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "2a7794dac2b2ad90",
-            "Lifecycle": "accepted",
-            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 160,
-            "Column": 3,
-            "Op": "EqualityOperator",
-            "Snippet": "process.argv[1] === undefined",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "ae5943e66981dcf1",
-            "Lifecycle": "accepted",
-            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 160,
-            "Column": 36,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "2a7794dac2b2ad90",
-            "Lifecycle": "accepted",
-            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 160,
-            "Column": 36,
-            "Op": "EqualityOperator",
-            "Snippet": "resolve(process.argv[1]) !== fileURLToPath(import.meta.url)",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "ae5943e66981dcf1",
-            "Lifecycle": "accepted",
-            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 161,
-            "Column": 40,
-            "Op": "MethodExpression",
-            "Snippet": "process.argv",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "f66062819e73e8eb",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 46,
-            "Column": 4,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "38559ded13a3d72c",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 49,
-            "Column": 19,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "7d9c23e4f15ad4cb",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 55,
-            "Column": 39,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "10917968253be38d",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 58,
-            "Column": 8,
-            "Op": "EqualityOperator",
-            "Snippet": "code \u003c= 0x20",
-            "Origin": "in-hunk",
-            "Key": "e33e704364722bf6",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 58,
-            "Column": 23,
-            "Op": "EqualityOperator",
-            "Snippet": "code \u003e= 0x7e",
-            "Origin": "in-hunk",
-            "Key": "e33e704364722bf6",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 58,
-            "Column": 52,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "5cf8c4c99ac1e012",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 63,
-            "Column": 35,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "02ae0ac0940682c4",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 67,
-            "Column": 9,
-            "Op": "Regex",
-            "Snippet": "/[0-9a-f]{2}$/i",
-            "Origin": "in-hunk",
-            "Key": "c780659d39392ecf",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: hex is never longer than two characters, so an unanchored pair is the whole of it."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 67,
-            "Column": 9,
-            "Op": "Regex",
-            "Snippet": "/^[0-9a-f]{2}/i",
-            "Origin": "in-hunk",
-            "Key": "c780659d39392ecf",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: hex is never longer than two characters, so an unanchored pair is the whole of it."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 67,
-            "Column": 53,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "19dad1a1f433f720",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 73,
-            "Column": 20,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "b6980edbac308fc3",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 81,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "6bab995cca78cef5",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 82,
-            "Column": 50,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "62b91f6e148aa2b3",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 83,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "a71987ed252ef507",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 83,
-            "Column": 7,
-            "Op": "Regex",
-            "Snippet": "/[01]+$/",
-            "Origin": "in-hunk",
-            "Key": "65225a38e43b774c",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 83,
-            "Column": 7,
-            "Op": "Regex",
-            "Snippet": "/^[01]+/",
-            "Origin": "in-hunk",
-            "Key": "65225a38e43b774c",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 113,
-            "Column": 19,
-            "Op": "EqualityOperator",
-            "Snippet": "i \u003c= bits.length",
-            "Origin": "in-hunk",
-            "Key": "7cd066de54d8ba4f",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: past the end bits[i] is undefined, which is not '1'."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 114,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "fda5d73c9f140054",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 114,
-            "Column": 32,
-            "Op": "ArithmeticOperator",
-            "Snippet": "2 - (i \u003e\u003e 3)",
-            "Origin": "in-hunk",
-            "Key": "f88e1a51e3f69f7e",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 118,
-            "Column": 45,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "59d56177427830c8",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the level changes only how small the blob is; it inflates to the same records."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 26,
-            "Column": 22,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "fd5dded8bbf3cb59",
-            "Lifecycle": "accepted",
-            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 24,
-            "Column": 10,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "f0863705c64990ab",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 159,
-            "Column": 2,
-            "Op": "LogicalOperator",
-            "Snippet": "import.meta.main \u0026\u0026 process.argv[1] !== undefined \u0026\u0026 resolve(process.argv[1]) === fileURLToPath(import.meta.url)",
-            "Origin": "in-hunk",
-            "Key": "5ace158702102ffd",
-            "Lifecycle": "accepted",
-            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 161,
-            "Column": 5,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "276c692048c93db1",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "scripts/pack-captcha-letters.ts",
-            "Line": 161,
-            "Column": 5,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "276c692048c93db1",
-            "Lifecycle": "in-diff",
-            "Note": ""
           },
           {
             "File": "src/desktop/shop-session.ts",
@@ -2464,6 +494,17 @@
           },
           {
             "File": "src/desktop/shop-session.ts",
+            "Line": 139,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "8ebd0dfc120be15b",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: for a result that is not an object the next line's in operator throws, and both callers of readPage treat any rejection alike."
+          },
+          {
+            "File": "src/desktop/shop-session.ts",
             "Line": 140,
             "Column": 31,
             "Op": "ConditionalExpression",
@@ -2476,7 +517,7 @@
           {
             "File": "src/desktop/shop-session.ts",
             "Line": 139,
-            "Column": 6,
+            "Column": 36,
             "Op": "ConditionalExpression",
             "Snippet": "true",
             "Origin": "in-hunk",
@@ -2497,17 +538,6 @@
           },
           {
             "File": "src/desktop/shop-session.ts",
-            "Line": 139,
-            "Column": 36,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "8ebd0dfc120be15b",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: for a result that is not an object the next line's in operator throws, and both callers of readPage treat any rejection alike."
-          },
-          {
-            "File": "src/desktop/shop-session.ts",
             "Line": 140,
             "Column": 7,
             "Op": "LogicalOperator",
@@ -2516,17 +546,6 @@
             "Key": "d8d5a1897250727a",
             "Lifecycle": "accepted",
             "Note": "Unreachable difference: READ_PAGE_SCRIPT, run in an isolated world, returns either { tooLarge: true } or { html }, for which all variants agree."
-          },
-          {
-            "File": "src/desktop/shop-session.ts",
-            "Line": 143,
-            "Column": 84,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "b2aa2ec4c518d8f9",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: both callers of readPage test only 'tooLarge' in the result, never its value."
           },
           {
             "File": "src/desktop/shop-session.ts",
@@ -2564,6 +583,17 @@
           {
             "File": "src/desktop/shop-session.ts",
             "Line": 143,
+            "Column": 84,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "b2aa2ec4c518d8f9",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: both callers of readPage test only 'tooLarge' in the result, never its value."
+          },
+          {
+            "File": "src/desktop/shop-session.ts",
+            "Line": 143,
             "Column": 39,
             "Op": "StringLiteral",
             "Snippet": "\"\"",
@@ -2585,80 +615,14 @@
           },
           {
             "File": "src/desktop/shop-session.ts",
-            "Line": 186,
-            "Column": 2,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "21030a623d290253",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/shop-session.ts",
-            "Line": 186,
-            "Column": 20,
-            "Op": "EqualityOperator",
-            "Snippet": "marker \u003c 0xcf",
-            "Origin": "in-hunk",
-            "Key": "c04e8990a2d2e075",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: 0xCF is differential lossless JPEG, which Chromium's decoder does not support, so the image is unreadable whether its size was taken or not."
-          },
-          {
-            "File": "src/desktop/shop-session.ts",
-            "Line": 186,
-            "Column": 39,
-            "Op": "ArrayDeclaration",
-            "Snippet": "[]",
-            "Origin": "in-hunk",
-            "Key": "b558a290820b54ba",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/shop-session.ts",
-            "Line": 195,
-            "Column": 9,
-            "Op": "LogicalOperator",
-            "Snippet": "at + 9 \u003c= bytes.length || bytes[at] === 0xff",
-            "Origin": "in-hunk",
-            "Key": "dfe1a6bda5eae15a",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/shop-session.ts",
             "Line": 195,
             "Column": 9,
             "Op": "ConditionalExpression",
             "Snippet": "true",
             "Origin": "in-hunk",
             "Key": "cbed348f85d4160d",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/shop-session.ts",
-            "Line": 195,
-            "Column": 9,
-            "Op": "EqualityOperator",
-            "Snippet": "at + 9 \u003c bytes.length",
-            "Origin": "in-hunk",
-            "Key": "8af3eb0ee7f73aad",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: they differ only for a file that ends with its frame header. It holds no image data, so it is unreadable either way."
-          },
-          {
-            "File": "src/desktop/shop-session.ts",
-            "Line": 195,
-            "Column": 35,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "cbed348f85d4160d",
-            "Lifecycle": "in-diff",
-            "Note": ""
+            "Note": "Equivalent: only dropping the length bound survives. Past the end bytes[at] is undefined and the walk stops; nearer the end a read out of range throws, and createCaptchaReader's catch answers unreadable, as it does for null."
           },
           {
             "File": "src/desktop/shop-session.ts",
@@ -2670,28 +634,6 @@
             "Key": "017c1ec82e5426bd",
             "Lifecycle": "accepted",
             "Note": "Equivalent: past the end bytes[at] is undefined and ends the loop, and a header cut off by the end makes readUInt16BE throw, which the reader's catch turns into the same unreadable."
-          },
-          {
-            "File": "src/desktop/shop-session.ts",
-            "Line": 201,
-            "Column": 26,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "deb8c0340c9f7484",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: only the 0xD9 arm survives. An end-of-image marker before any frame header means the file holds no image, so it is unreadable whatever follows it."
-          },
-          {
-            "File": "src/desktop/shop-session.ts",
-            "Line": 210,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "0e0261a64d0a7558",
-            "Lifecycle": "in-diff",
-            "Note": ""
           },
           {
             "File": "src/desktop/shop-session.ts",
@@ -2804,70 +746,49 @@
             "Note": "Equivalent: decode(null) throws at its first subarray, and the reader's catch gives the same unreadable."
           },
           {
-            "File": "src/desktop/shop-session.ts",
-            "Line": 173,
-            "Column": 32,
-            "Op": "ArrayDeclaration",
-            "Snippet": "[]",
+            "File": "src/lib/server/captcha/wait.ts",
+            "Line": 157,
+            "Column": 31,
+            "Op": "ArrowFunction",
+            "Snippet": "() =\u003e undefined",
+            "NotCovered": true,
             "Origin": "in-hunk",
-            "Key": "7bf8587796de1916",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-policy.ts",
-            "Line": 216,
-            "Column": 29,
-            "Op": "MethodExpression",
-            "Snippet": "name.endsWith('[')",
-            "Origin": "in-hunk",
-            "Key": "54b6819f6a1d077f",
+            "Key": "d01652ed6080ca73",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: only a bracketed IPv6 host starts with '[', and the URL parser writes it without dots, so the test for a dot before this one has already refused it."
+            "Note": "Unreachable: the one caller, tryWaiting, always passes its own now."
           },
           {
-            "File": "src/desktop/browser-policy.ts",
-            "Line": 217,
-            "Column": 42,
-            "Op": "Regex",
-            "Snippet": "/\\d+\\.\\d+\\.\\d+\\.\\d+$/",
+            "File": "src/lib/server/captcha/wait.ts",
+            "Line": 100,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "``",
             "Origin": "in-hunk",
-            "Key": "bbc6cef148061f3d",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-policy.ts",
-            "Line": 217,
-            "Column": 42,
-            "Op": "Regex",
-            "Snippet": "/^\\d+\\.\\d+\\.\\d+\\.\\d$/",
-            "Origin": "in-hunk",
-            "Key": "bbc6cef148061f3d",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/desktop/browser-policy.ts",
-            "Line": 264,
-            "Column": 3,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "274263ae233277f7",
+            "Key": "74373f70424991cc",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: trusted holds only numbers, so has(undefined) is false."
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
           },
           {
-            "File": "src/desktop/browser-policy.ts",
-            "Line": 287,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "425240ee0ac6debf",
+            "File": "src/lib/server/captcha/wait.ts",
+            "Line": 123,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "cc57221af4640777",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: with no hook the call throws a TypeError inside the try right below, whose catch ignores it; the request has already been answered."
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/lib/server/captcha/wait.ts",
+            "Line": 121,
+            "Column": 10,
+            "Op": "OptionalChaining",
+            "Snippet": "listener(wait)",
+            "Origin": "in-hunk",
+            "Key": "95b6c7722e3b7dee",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: where a wait can start there is a browser bridge, and hooks.server.ts sets the listener then, before the first check."
           },
           {
             "File": "src/desktop/notifier.ts",
@@ -2980,6 +901,296 @@
             "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
           },
           {
+            "File": "src/lib/server/shops/registry.ts",
+            "Line": 97,
+            "Column": 15,
+            "Op": "OptionalChaining",
+            "Snippet": "adapter.identify(url)",
+            "Origin": "inherited",
+            "Key": "f27f42d56191b11b",
+            "Lifecycle": "accepted",
+            "Note": "equivalent: an adapter without identify makes adapter.identify(url) throw a TypeError, which the surrounding catch turns into identity = null, the same as ?.() ?? null; inherited"
+          },
+          {
+            "File": "src/lib/server/watches.ts",
+            "Line": 88,
+            "Column": 30,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "d436ab61f4a75008",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the gate finds no wait for a null shop, so the check runs once and its result, an unsupported or crashed one and never blocked, is returned the same."
+          },
+          {
+            "File": "src/lib/server/watches.ts",
+            "Line": 88,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "34170bbaeee729d0",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the gate finds no wait for a null shop, so the check runs once and its result, an unsupported or crashed one and never blocked, is returned the same."
+          },
+          {
+            "File": "src/lib/server/watches.ts",
+            "Line": 158,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "1f82c4bfc23b1929",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: an add that is not kept always names the existing watch, so watchId is never undefined."
+          },
+          {
+            "File": "src/lib/server/watches.ts",
+            "Line": 327,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "9c54032ecc58cfe3",
+            "Lifecycle": "accepted",
+            "Note": "Both paths throw: with the guard skipped, already(null) throws a TypeError instead of rethrowing the unique-constraint error. Reachable only if the race winner's row is deleted between the failed batch and the lookup; the add fails either way"
+          },
+          {
+            "File": "src/hooks.server.ts",
+            "Line": 57,
+            "Column": 37,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "de9ab7adf52bc5d5",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable: server.ts always publishes the notifier before the browser bridge, so no bridge is ever found without a notifier."
+          },
+          {
+            "File": "src/hooks.server.ts",
+            "Line": 55,
+            "Column": 36,
+            "Op": "OptionalChaining",
+            "Snippet": "readBrowserBridge().solveWindowOpenedAt",
+            "Origin": "in-hunk",
+            "Key": "92d9d99c43d9adbf",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: this is made only after a bridge was found, and a published bridge is never withdrawn."
+          },
+          {
+            "File": "src/hooks.server.ts",
+            "Line": 57,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "2829cec7d4c550be",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable: server.ts always publishes the notifier before the browser bridge, so no bridge is ever found without a notifier."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 65,
+            "Column": 70,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "36e68d62069aabdf",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable: the element was selected by that same attribute, so it always has it."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 104,
+            "Column": 57,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "f79d51b67abbcd02",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: a missing action resolves to an address that is not in SUBMIT_URLS either way."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 135,
+            "Column": 70,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "b8ff138c9a507cb0",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the default stands in for a missing src, and neither text contains captcha."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 142,
+            "Column": 30,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "Origin": "in-hunk",
+            "Key": "ded1becc51aee77f",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: a missing src resolves to an address on www.amazon.co.uk, which is not an image host, either way."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 158,
+            "Column": 29,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "fa334431cc462462",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the text.length arm survives. With three inputs, of which two must be the hidden tokens, there is never more than one text field."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 166,
+            "Column": 17,
+            "Op": "MethodExpression",
+            "Snippet": "inputs",
+            "Origin": "in-hunk",
+            "Key": "3508e74c5ff113a0",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the text field's own value is then set first and replaced by the answer on the next line, so the same fields are sent."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 166,
+            "Column": 42,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "5e25eaf76b88693d",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the text field's own value is then set first and replaced by the answer on the next line, so the same fields are sent."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/wall.ts",
+            "Line": 105,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "2a7887da5f3bbebd",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the undefined arm survives, and SUBMIT_URLS.has(undefined) is false, so the form is refused either way."
+          },
+          {
+            "File": "src/desktop/reporter.ts",
+            "Line": 126,
+            "Column": 11,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "2ca974290318d41d",
+            "Lifecycle": "accepted",
+            "Note": "equivalent: returns undefined instead of null, and report-frames only tests pageOrigin for truthiness"
+          },
+          {
+            "File": "src/desktop/reporter.ts",
+            "Line": 173,
+            "Column": 12,
+            "Op": "BooleanLiteral",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "e092054dd0ec17ab",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: checkEvent reads only reason, stage, shop and productId of what it is given, never ok."
+          },
+          {
+            "File": "src/lib/server/scheduler.ts",
+            "Line": 128,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "68ab1882916c3b67",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: tick() returns at once while stopped, so a followUp set or kept after stop() can never start a pass."
+          },
+          {
+            "File": "src/lib/server/scheduler.ts",
+            "Line": 139,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "cb9cce29bafc1dff",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: with the guard forced true, stop() calls clearInterval(null) when start() never ran; Node's clearInterval(null) and @sinonjs fake-timers' clearInterval(null) are both no-ops (checked: node -e 'clearInterval(null)' runs clean), and interval is set to null on the next line either way."
+          },
+          {
+            "File": "src/lib/server/scheduler.ts",
+            "Line": 138,
+            "Column": 15,
+            "Op": "BooleanLiteral",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "b28f3c24ef003a03",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: tick() returns at once while stopped, so a followUp set or kept after stop() can never start a pass."
+          },
+          {
+            "File": "src/lib/server/scheduler.ts",
+            "Line": 173,
+            "Column": 9,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "c5d15aaeb912884a",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the null arm survives, and null counts as 0, an opening long past the hour."
+          },
+          {
+            "File": "src/lib/server/scheduler.ts",
+            "Line": 200,
+            "Column": 10,
+            "Op": "OptionalChaining",
+            "Snippet": "retryNotice()",
+            "Origin": "in-hunk",
+            "Key": "b2686aad53068dd2",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: notify() runs only while a captcha waits, and hooks.server.ts passes retryNotice wherever one can."
+          },
+          {
+            "File": "src/lib/server/scheduler.ts",
+            "Line": 186,
+            "Column": 24,
+            "Op": "ArrowFunction",
+            "Snippet": "() =\u003e undefined",
+            "Origin": "in-hunk",
+            "Key": "a7cbf378ab17dd2c",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: undefined \u003c= now is false, so no window is being used, as with null."
+          },
+          {
+            "File": "src/lib/server/scheduler.ts",
+            "Line": 211,
+            "Column": 40,
+            "Op": "LogicalOperator",
+            "Snippet": "(await tryWaiting(db, shop, deps)) \u0026\u0026 cleared",
+            "Origin": "in-hunk",
+            "Key": "fcb4e0c785be6f42",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the ended wait is then not reported, so the same pass goes on to the due watches, which now include every one the captcha had held, instead of leaving them to the pass that follows at once."
+          },
+          {
+            "File": "src/lib/server/scheduler.ts",
+            "Line": 208,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "9e631f684b47732b",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: with no waiting shop the loop does nothing and the second look finds none, so the answer is false either way."
+          },
+          {
             "File": "src/lib/server/shops/amazon/adapter.ts",
             "Line": 272,
             "Column": 6,
@@ -2993,17 +1204,6 @@
           {
             "File": "src/lib/server/shops/amazon/adapter.ts",
             "Line": 493,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "d4cc4ffb38be7699",
-            "Lifecycle": "accepted",
-            "Note": "equivalent: an unsupported target then falls through to resolveShortLink(target.url), whose own guard (short-link.ts:23) normalises the missing url to unsupported and returns the identical failure('unsupported', 'unsupported URL', 'url')"
-          },
-          {
-            "File": "src/lib/server/shops/amazon/adapter.ts",
-            "Line": 493,
             "Column": 24,
             "Op": "StringLiteral",
             "Snippet": "\"\"",
@@ -3013,95 +1213,927 @@
             "Note": "equivalent: an unsupported target then falls through to resolveShortLink(target.url), whose own guard (short-link.ts:23) normalises the missing url to unsupported and returns the identical failure('unsupported', 'unsupported URL', 'url')"
           },
           {
-            "File": "src/lib/watch-view.ts",
-            "Line": 24,
-            "Column": 40,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "ffaef0fe8104ea37",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: captchaWaiting is only read together with desktop, which is falsy in both."
-          },
-          {
-            "File": "src/lib/watch-view.ts",
-            "Line": 24,
-            "Column": 74,
-            "Op": "BooleanLiteral",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "db61b2f128f84b72",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: captchaWaiting is only read together with desktop, which is falsy in both."
-          },
-          {
-            "File": "src/lib/server/checks.ts",
-            "Line": 242,
-            "Column": 28,
-            "Op": "BooleanLiteral",
-            "Snippet": "true",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "827ea78c1535080f",
-            "Lifecycle": "in-diff",
-            "Note": ""
-          },
-          {
-            "File": "src/lib/server/checks.ts",
-            "Line": 349,
-            "Column": 54,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "NotCovered": true,
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 493,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
             "Origin": "inherited",
-            "Key": "2282706d758a4b77",
-            "Lifecycle": "in-diff",
-            "Note": ""
+            "Key": "d4cc4ffb38be7699",
+            "Lifecycle": "accepted",
+            "Note": "equivalent: an unsupported target then falls through to resolveShortLink(target.url), whose own guard (short-link.ts:23) normalises the missing url to unsupported and returns the identical failure('unsupported', 'unsupported URL', 'url')"
           },
           {
-            "File": "src/lib/server/checks.ts",
-            "Line": 349,
-            "Column": 62,
+            "File": "src/lib/server/db/captcha-wait.schema.ts",
+            "Line": 9,
+            "Column": 13,
             "Op": "StringLiteral",
             "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "inherited",
-            "Key": "db80ed63575f6398",
-            "Lifecycle": "in-diff",
-            "Note": ""
+            "Origin": "in-hunk",
+            "Key": "9b1a1b811a42d2b9",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: drizzle falls back to the property key for an empty column name, and that key is 'shop' too. The table itself comes from the committed migration 0014."
           },
           {
-            "File": "src/lib/server/checks.ts",
-            "Line": 242,
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 51,
+            "Column": 6,
+            "Op": "LogicalOperator",
+            "Snippet": "width \u003c 1 \u0026\u0026 height \u003c 1",
+            "Origin": "in-hunk",
+            "Key": "bc1ee206dd4bbd40",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the lower limits survive. An image with no columns or no rows, or one column wide, holds no ink or one part at most, and six are needed, so it is unreadable either way. Dropping either upper limit fails solve.spec 'size: one column more' or 'size: one row more'."
+          },
+          {
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 51,
             "Column": 6,
             "Op": "ConditionalExpression",
             "Snippet": "false",
             "Origin": "in-hunk",
-            "Key": "acf74dffbfe2e1f3",
-            "Lifecycle": "in-diff",
-            "Note": ""
+            "Key": "dfd5f1421bfcac2e",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the lower limits survive. An image with no columns or no rows, or one column wide, holds no ink or one part at most, and six are needed, so it is unreadable either way. Dropping either upper limit fails solve.spec 'size: one column more' or 'size: one row more'."
           },
           {
-            "File": "src/lib/server/checks.ts",
-            "Line": 349,
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 51,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "dfd5f1421bfcac2e",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the lower limits survive. An image with no columns or no rows, or one column wide, holds no ink or one part at most, and six are needed, so it is unreadable either way. Dropping either upper limit fails solve.spec 'size: one column more' or 'size: one row more'."
+          },
+          {
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 51,
+            "Column": 6,
+            "Op": "EqualityOperator",
+            "Snippet": "width \u003c= 1",
+            "Origin": "in-hunk",
+            "Key": "6d8aa814538eec44",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the lower limits survive. An image with no columns or no rows, or one column wide, holds no ink or one part at most, and six are needed, so it is unreadable either way. Dropping either upper limit fails solve.spec 'size: one column more' or 'size: one row more'."
+          },
+          {
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 51,
+            "Column": 19,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "dfd5f1421bfcac2e",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only the lower limits survive. An image with no columns or no rows, or one column wide, holds no ink or one part at most, and six are needed, so it is unreadable either way. Dropping either upper limit fails solve.spec 'size: one column more' or 'size: one row more'."
+          },
+          {
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 104,
+            "Column": 16,
+            "Op": "MethodExpression",
+            "Snippet": "letter",
+            "Origin": "in-hunk",
+            "Key": "4f6aa6d237a9832e",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: splitLetters cuts only runs in which every column has ink, so no letter ever holds a column to filter out."
+          },
+          {
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 104,
+            "Column": 42,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "6fc62e256593bf24",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: splitLetters cuts only runs in which every column has ink, so no letter ever holds a column to filter out."
+          },
+          {
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 104,
+            "Column": 42,
+            "Op": "EqualityOperator",
+            "Snippet": "inkIn(column) \u003e= 0",
+            "Origin": "in-hunk",
+            "Key": "a87fe50912f8766a",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: splitLetters cuts only runs in which every column has ink, so no letter ever holds a column to filter out."
+          },
+          {
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 109,
+            "Column": 16,
+            "Op": "ArithmeticOperator",
+            "Snippet": "last + first",
+            "Origin": "in-hunk",
+            "Key": "01f3d53c084866cb",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: every column of a letter has ink, so first is always 0."
+          },
+          {
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 126,
+            "Column": 48,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "daa78dd4c77eccdd",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: createSolver's catch drops the error."
+          },
+          {
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 114,
+            "Column": 20,
+            "Op": "EqualityOperator",
+            "Snippet": "bit \u003c= bits",
+            "Origin": "in-hunk",
+            "Key": "f81dc62a339dfe6c",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the one extra bit is in the row below bottom, which by definition of bottom has no ink."
+          },
+          {
+            "File": "src/desktop/captcha/solve.ts",
+            "Line": 130,
+            "Column": 43,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "50b93b64098b064b",
+            "Lifecycle": "accepted",
+            "Note": "Unread text: createSolver's catch drops the error."
+          },
+          {
+            "File": "src/lib/server/alerts/captcha-notice.ts",
+            "Line": 36,
+            "Column": 17,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "72ed9d7ba005ef09",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/lib/server/alerts/captcha-notice.ts",
+            "Line": 50,
+            "Column": 9,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "e1c9b535b22ad5c4",
+            "Lifecycle": "accepted",
+            "Note": "Log line only: only the arm that drops the null test survives. With no wait the next test throws before anything is shown, and sendCaptchaNotice's catch logs it and resolves as before."
+          },
+          {
+            "File": "src/lib/server/alerts/captcha-notice.ts",
+            "Line": 59,
+            "Column": 7,
+            "Op": "OptionalChaining",
+            "Snippet": "current.startedAt",
+            "Origin": "in-hunk",
+            "Key": "8d810b7b5534024b",
+            "Lifecycle": "accepted",
+            "Note": "Log line only: when the wait is gone after the notice was shown, the read throws instead of ending the loop; nothing is marked or shown again either way, and sendCaptchaNotice's catch logs it."
+          },
+          {
+            "File": "src/lib/server/alerts/captcha-notice.ts",
+            "Line": 82,
+            "Column": 35,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "b0b1515da0fb3ff8",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/lib/server/alerts/captcha-notice.ts",
+            "Line": 18,
+            "Column": 2,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "2fde7928c6f6b57d",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/lib/server/captcha/solve-window.ts",
+            "Line": 33,
+            "Column": 68,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "f8604474866e16a7",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only 'product' and 'captcha' are ever compared with, and anything else is another page."
+          },
+          {
+            "File": "src/lib/server/captcha/solve-window.ts",
+            "Line": 40,
+            "Column": 57,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "Origin": "in-hunk",
+            "Key": "2ef83586503113ab",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: without a product there is no asin, and a 404 counts only on a product URL, whose asin equals neither undefined, '' nor the dummy."
+          },
+          {
+            "File": "src/lib/server/captcha/solve-window.ts",
+            "Line": 40,
+            "Column": 15,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "37af080f488b4f51",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: without a product there is no asin, and a 404 counts only on a product URL, whose asin equals neither undefined, '' nor the dummy."
+          },
+          {
+            "File": "src/lib/server/captcha/solve-window.ts",
+            "Line": 51,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "a171cb75ed6fa0ed",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/lib/server/captcha/solve-window.ts",
+            "Line": 57,
+            "Column": 19,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "44eaccec0a365498",
+            "Lifecycle": "accepted",
+            "Note": "Log line only: the catch still swallows the failed pass request and 'cleared' is still returned; the next scheduled pass checks the watches either way."
+          },
+          {
+            "File": "src/lib/server/captcha/solve-window.ts",
+            "Line": 59,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "22cd80bcf30dbe2b",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/lib/server/captcha/solve-window.ts",
+            "Line": 98,
+            "Column": 17,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "828e63345f9a9ddd",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/lib/server/captcha/solve-window.ts",
+            "Line": 93,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "de2cd00e54648888",
+            "Lifecycle": "accepted",
+            "Note": "Log line only: only the false arm survives. With no wait, reading its page address throws inside the same try, whose catch returns the same watchlist path and opens nothing."
+          },
+          {
+            "File": "src/lib/server/captcha/solve-window.ts",
+            "Line": 95,
+            "Column": 24,
+            "Op": "OptionalChaining",
+            "Snippet": "readBrowserBridge()?.openSolveWindow(wait.pageUrl, judge)",
+            "Origin": "in-hunk",
+            "Key": "1ef95130b590b88c",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: main always publishes a bridge with openSolveWindow, and there is a wait only where there is a bridge."
+          },
+          {
+            "File": "src/lib/server/captcha/solve-window.ts",
+            "Line": 95,
+            "Column": 24,
+            "Op": "OptionalChaining",
+            "Snippet": "readBrowserBridge().openSolveWindow",
+            "Origin": "in-hunk",
+            "Key": "1ef95130b590b88c",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: main always publishes a bridge with openSolveWindow, and there is a wait only where there is a bridge."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 83,
+            "Column": 45,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "3b53482eb83ecc77",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 160,
+            "Column": 3,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "2a7794dac2b2ad90",
+            "Lifecycle": "accepted",
+            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 160,
+            "Column": 3,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "2a7794dac2b2ad90",
+            "Lifecycle": "accepted",
+            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 160,
+            "Column": 3,
+            "Op": "LogicalOperator",
+            "Snippet": "process.argv[1] !== undefined || resolve(process.argv[1]) === fileURLToPath(import.meta.url)",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "4609f32a2de573cf",
+            "Lifecycle": "accepted",
+            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 160,
+            "Column": 3,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "2a7794dac2b2ad90",
+            "Lifecycle": "accepted",
+            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 160,
+            "Column": 3,
+            "Op": "EqualityOperator",
+            "Snippet": "process.argv[1] === undefined",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "ae5943e66981dcf1",
+            "Lifecycle": "accepted",
+            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 160,
+            "Column": 36,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "2a7794dac2b2ad90",
+            "Lifecycle": "accepted",
+            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 160,
+            "Column": 36,
+            "Op": "EqualityOperator",
+            "Snippet": "resolve(process.argv[1]) !== fileURLToPath(import.meta.url)",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "ae5943e66981dcf1",
+            "Lifecycle": "accepted",
+            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 161,
+            "Column": 40,
+            "Op": "MethodExpression",
+            "Snippet": "process.argv",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "f66062819e73e8eb",
+            "Lifecycle": "accepted",
+            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 49,
+            "Column": 19,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "7d9c23e4f15ad4cb",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 55,
+            "Column": 39,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "10917968253be38d",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 58,
+            "Column": 52,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "5cf8c4c99ac1e012",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 63,
+            "Column": 35,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "02ae0ac0940682c4",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 67,
+            "Column": 9,
+            "Op": "Regex",
+            "Snippet": "/[0-9a-f]{2}$/i",
+            "Origin": "in-hunk",
+            "Key": "c780659d39392ecf",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: hex is never longer than two characters, so an unanchored pair is the whole of it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 67,
+            "Column": 9,
+            "Op": "Regex",
+            "Snippet": "/^[0-9a-f]{2}/i",
+            "Origin": "in-hunk",
+            "Key": "c780659d39392ecf",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: hex is never longer than two characters, so an unanchored pair is the whole of it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 67,
+            "Column": 53,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "19dad1a1f433f720",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 73,
+            "Column": 20,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "b6980edbac308fc3",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 81,
+            "Column": 49,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "ff2764e3b1286a30",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 82,
+            "Column": 50,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "62b91f6e148aa2b3",
+            "Lifecycle": "accepted",
+            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 83,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "a71987ed252ef507",
+            "Lifecycle": "accepted",
+            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 83,
+            "Column": 7,
+            "Op": "Regex",
+            "Snippet": "/[01]+$/",
+            "Origin": "in-hunk",
+            "Key": "65225a38e43b774c",
+            "Lifecycle": "accepted",
+            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 83,
+            "Column": 7,
+            "Op": "Regex",
+            "Snippet": "/^[01]+/",
+            "Origin": "in-hunk",
+            "Key": "65225a38e43b774c",
+            "Lifecycle": "accepted",
+            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 96,
+            "Column": 21,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "36d64dc8051c010a",
+            "Lifecycle": "accepted",
+            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 96,
+            "Column": 83,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "2a2c9f6dcb0e1f11",
+            "Lifecycle": "accepted",
+            "Note": "Unread: runCli prints only the message, never the cause."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 113,
+            "Column": 19,
+            "Op": "EqualityOperator",
+            "Snippet": "i \u003c= bits.length",
+            "Origin": "in-hunk",
+            "Key": "7cd066de54d8ba4f",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: past the end bits[i] is undefined, which is not '1'."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 114,
+            "Column": 32,
+            "Op": "ArithmeticOperator",
+            "Snippet": "2 - (i \u003e\u003e 3)",
+            "Origin": "in-hunk",
+            "Key": "f88e1a51e3f69f7e",
+            "Lifecycle": "accepted",
+            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 125,
+            "Column": 42,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "6a626e56f67ae50b",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 128,
+            "Column": 53,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "817276d531a53b9e",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 129,
+            "Column": 70,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "8e88dbc4bc261b7a",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: without an encoding readFileSync gives a Buffer, which JSON.parse reads as the same UTF-8 text."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 130,
+            "Column": 67,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "4000d12c56715f4d",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 149,
+            "Column": 17,
+            "Op": "ArrayDeclaration",
+            "Snippet": "[]",
+            "Origin": "in-hunk",
+            "Key": "a52d7070a12e6fa7",
+            "Lifecycle": "accepted",
+            "Note": "Log line only: the count is printed after the file is written and used nowhere else. Mutated it reads 0, undefined or a negative number, in a one-off developer script that no build or test parses; the packed file and the exit code are pinned."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 149,
+            "Column": 45,
+            "Op": "ArrowFunction",
+            "Snippet": "() =\u003e undefined",
+            "Origin": "in-hunk",
+            "Key": "5eb1f5f6e27bcfb1",
+            "Lifecycle": "accepted",
+            "Note": "Log line only: the count is printed after the file is written and used nowhere else. Mutated it reads 0, undefined or a negative number, in a one-off developer script that no build or test parses; the packed file and the exit code are pinned."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 149,
+            "Column": 60,
+            "Op": "ArithmeticOperator",
+            "Snippet": "sum - list.length",
+            "Origin": "in-hunk",
+            "Key": "1041c35eca055b24",
+            "Lifecycle": "accepted",
+            "Note": "Log line only: the count is printed after the file is written and used nowhere else. Mutated it reads 0, undefined or a negative number, in a one-off developer script that no build or test parses; the packed file and the exit code are pinned."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 150,
+            "Column": 15,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "08df42a110225cda",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 153,
+            "Column": 17,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "ded5df529193fbcc",
+            "Lifecycle": "accepted",
+            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 24,
+            "Column": 10,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "f0863705c64990ab",
+            "Lifecycle": "accepted",
+            "Note": "Runs only in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a git-archive copy of cbd5e63: pack-captcha-letters.spec fails 'writes to src/desktop/captcha/letters.json beside its own folder by default'."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 26,
+            "Column": 22,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "fd5dded8bbf3cb59",
+            "Lifecycle": "accepted",
+            "Note": "Runs in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 2e9028c one at a time: pack-captcha-letters.spec 'the script' fails for each."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 159,
+            "Column": 2,
+            "Op": "LogicalOperator",
+            "Snippet": "import.meta.main \u0026\u0026 process.argv[1] !== undefined \u0026\u0026 resolve(process.argv[1]) === fileURLToPath(import.meta.url)",
+            "Origin": "in-hunk",
+            "Key": "5ace158702102ffd",
+            "Lifecycle": "accepted",
+            "Note": "Entry-guard fallback for Node \u003c 24.2. .node-version pins 24.14.0, where import.meta.main is always a boolean, so the argv comparison never decides, and ?? versus \u0026\u0026 gives the same value."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 161,
+            "Column": 5,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "276c692048c93db1",
+            "Lifecycle": "accepted",
+            "Note": "Runs only in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a git-archive copy of cbd5e63: pack-captcha-letters.spec fails 11 tests of 'the script' for false, and 'does nothing when it is only imported' for true."
+          },
+          {
+            "File": "scripts/pack-captcha-letters.ts",
+            "Line": 161,
+            "Column": 5,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "276c692048c93db1",
+            "Lifecycle": "accepted",
+            "Note": "Runs only in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a git-archive copy of cbd5e63: pack-captcha-letters.spec fails 11 tests of 'the script' for false, and 'does nothing when it is only imported' for true."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 276,
+            "Column": 44,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "NotCovered": true,
+            "Origin": "inherited",
+            "Key": "5efc0a983d274874",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 172,
             "Column": 7,
             "Op": "ConditionalExpression",
             "Snippet": "false",
             "Origin": "inherited",
-            "Key": "472e32560480b770",
-            "Lifecycle": "in-diff",
-            "Note": ""
+            "Key": "f293bce55bfe8456",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent for the false arm, the only one that survives: discard() destroys the target on the next line, so a kept reference is a destroyed window, which liveWindow() replaces and shutdown() skips. The true arm is killed by 'a late crash neither ends the next load nor drops its window'."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 181,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "473d52dd130e5b22",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: this line is reached with a window only when it, or the webContents Electron closes it with, is already destroyed, so discard() has nothing to destroy and window is overwritten just below."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 241,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "423751faff157c0e",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: settle() removes this abort listener in the same step that clears turn, so onAbort never runs for a turn that has ended."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 264,
+            "Column": 32,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "c2723ad186acb159",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: a listener left on the signal returns at once at onAbort's turn !== current guard; it only stays until the load's own signal is collected."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 272,
+            "Column": 45,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "0b4e2a6b045821c9",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: an AbortSignal fires abort once, and settle() removes the listener."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 272,
+            "Column": 53,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "d54537286a52d68a",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: an AbortSignal fires abort once, and settle() removes the listener."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 281,
+            "Column": 10,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "ddd254c88ec417c4",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
+          },
+          {
+            "File": "src/desktop/browser-fetcher.ts",
+            "Line": 281,
+            "Column": 42,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "86634eecd0efeadd",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the next step returns refusal('stopped') itself whenever the turn was aborted, whatever this one gave."
+          },
+          {
+            "File": "src/desktop/browser-policy.ts",
+            "Line": 216,
+            "Column": 29,
+            "Op": "MethodExpression",
+            "Snippet": "name.endsWith('[')",
+            "Origin": "in-hunk",
+            "Key": "54b6819f6a1d077f",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: only a bracketed IPv6 host starts with '[', and the URL parser writes it without dots, so the test for a dot before this one has already refused it."
+          },
+          {
+            "File": "src/desktop/browser-policy.ts",
+            "Line": 217,
+            "Column": 42,
+            "Op": "Regex",
+            "Snippet": "/\\d+\\.\\d+\\.\\d+\\.\\d+$/",
+            "Origin": "in-hunk",
+            "Key": "bbc6cef148061f3d",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: only the pattern without its ^ survives. The URL parser rejects every host whose last label is a number unless it is a plain IPv4 address, which both patterns refuse. Only a name ending in two dots, such as a.1.2.3.4.., gets past it; the mutant refuses that one, and its empty label can never be looked up."
+          },
+          {
+            "File": "src/desktop/browser-policy.ts",
+            "Line": 264,
+            "Column": 3,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "274263ae233277f7",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: trusted holds only numbers, so has(undefined) is false."
+          },
+          {
+            "File": "src/desktop/browser-policy.ts",
+            "Line": 287,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "425240ee0ac6debf",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: with no hook the call throws a TypeError inside the try right below, whose catch ignores it; the request has already been answered."
           }
         ],
-        "NotCovered": 76
+        "NotCovered": 21
       },
       "file_results": {
         "scripts/pack-captcha-letters.ts": {
-          "killed": 104,
-          "survived": 86,
+          "killed": 150,
+          "survived": 40,
           "timeout": 2,
           "errors": 0,
-          "not_covered": 61
+          "not_covered": 9
         },
         "src/desktop/browser-fetcher.ts": {
           "killed": 147,
@@ -3111,17 +2143,17 @@
           "not_covered": 1
         },
         "src/desktop/browser-policy.ts": {
-          "killed": 191,
-          "survived": 5,
+          "killed": 192,
+          "survived": 4,
           "timeout": 0,
           "errors": 0,
           "not_covered": 0
         },
         "src/desktop/captcha/solve.ts": {
-          "killed": 149,
-          "survived": 25,
-          "timeout": 11,
-          "errors": 0,
+          "killed": 163,
+          "survived": 12,
+          "timeout": 9,
+          "errors": 1,
           "not_covered": 0
         },
         "src/desktop/main.ts": {
@@ -3146,15 +2178,15 @@
           "not_covered": 0
         },
         "src/desktop/shop-session.ts": {
-          "killed": 182,
-          "survived": 41,
-          "timeout": 3,
+          "killed": 190,
+          "survived": 32,
+          "timeout": 4,
           "errors": 0,
           "not_covered": 1
         },
         "src/desktop/solve-window.ts": {
-          "killed": 141,
-          "survived": 15,
+          "killed": 145,
+          "survived": 11,
           "timeout": 0,
           "errors": 0,
           "not_covered": 0
@@ -3202,23 +2234,23 @@
           "not_covered": 1
         },
         "src/lib/server/checks.ts": {
-          "killed": 102,
-          "survived": 5,
+          "killed": 107,
+          "survived": 0,
           "timeout": 0,
           "errors": 0,
-          "not_covered": 3
+          "not_covered": 0
         },
         "src/lib/server/db/captcha-wait.schema.ts": {
           "killed": 12,
-          "survived": 0,
-          "timeout": 1,
+          "survived": 1,
+          "timeout": 0,
           "errors": 0,
           "not_covered": 0
         },
         "src/lib/server/scheduler.ts": {
-          "killed": 115,
+          "killed": 114,
           "survived": 8,
-          "timeout": 6,
+          "timeout": 7,
           "errors": 0,
           "not_covered": 0
         },
@@ -3237,8 +2269,8 @@
           "not_covered": 0
         },
         "src/lib/server/shops/amazon/wall.ts": {
-          "killed": 205,
-          "survived": 13,
+          "killed": 210,
+          "survived": 8,
           "timeout": 0,
           "errors": 0,
           "not_covered": 3
@@ -3286,8 +2318,8 @@
           "not_covered": 0
         },
         "src/routes/watches/[id]/+page.server.ts": {
-          "killed": 60,
-          "survived": 1,
+          "killed": 61,
+          "survived": 0,
           "timeout": 0,
           "errors": 0,
           "not_covered": 0
@@ -7103,7 +6135,11 @@
       ".dross/phases/09-captcha-solving/panel/verification.md",
       ".dross/phases/09-captcha-solving/plan.toml",
       ".dross/phases/09-captcha-solving/spec.toml",
+      ".dross/phases/09-captcha-solving/tests.json",
+      ".dross/phases/09-captcha-solving/verify.toml",
       ".dross/project.toml",
+      ".dross/rules.toml",
+      ".dross/survivors.toml",
       ".gitleaks.toml",
       "ARCHITECTURE.md",
       "README.md",
@@ -7220,7 +6256,7 @@
       ".dross/phases/09-captcha-solving/changes.json": [
         {
           "start": 1,
-          "end": 1238
+          "end": 1365
         }
       ],
       ".dross/phases/09-captcha-solving/panel/mvp.md": [
@@ -7250,7 +6286,7 @@
       ".dross/phases/09-captcha-solving/plan.toml": [
         {
           "start": 1,
-          "end": 430
+          "end": 475
         }
       ],
       ".dross/phases/09-captcha-solving/spec.toml": [
@@ -7259,10 +6295,38 @@
           "end": 85
         }
       ],
+      ".dross/phases/09-captcha-solving/tests.json": [
+        {
+          "start": 1,
+          "end": 9123
+        }
+      ],
+      ".dross/phases/09-captcha-solving/verify.toml": [
+        {
+          "start": 1,
+          "end": 767
+        }
+      ],
       ".dross/project.toml": [
         {
           "start": 3,
           "end": 3
+        }
+      ],
+      ".dross/rules.toml": [
+        {
+          "start": 27,
+          "end": 27
+        },
+        {
+          "start": 29,
+          "end": 29
+        }
+      ],
+      ".dross/survivors.toml": [
+        {
+          "start": 10347,
+          "end": 11435
         }
       ],
       ".gitleaks.toml": [
@@ -7370,7 +6434,7 @@
       "scripts/pack-captcha-letters.spec.ts": [
         {
           "start": 1,
-          "end": 168
+          "end": 267
         }
       ],
       "scripts/pack-captcha-letters.ts": [
@@ -7568,7 +6632,7 @@
         },
         {
           "start": 573,
-          "end": 859
+          "end": 860
         }
       ],
       "src/desktop/browser-policy.ts": [
@@ -7700,7 +6764,7 @@
       "src/desktop/captcha/solve.spec.ts": [
         {
           "start": 1,
-          "end": 244
+          "end": 298
         }
       ],
       "src/desktop/captcha/solve.ts": [
@@ -7908,7 +6972,7 @@
       "src/desktop/shop-session.spec.ts": [
         {
           "start": 1,
-          "end": 441
+          "end": 482
         }
       ],
       "src/desktop/shop-session.ts": [
@@ -7920,7 +6984,7 @@
       "src/desktop/solve-window.spec.ts": [
         {
           "start": 1,
-          "end": 505
+          "end": 546
         }
       ],
       "src/desktop/solve-window.ts": [
@@ -8189,12 +7253,16 @@
           "end": 26
         },
         {
-          "start": 655,
-          "end": 964
+          "start": 105,
+          "end": 129
         },
         {
-          "start": 1495,
-          "end": 1527
+          "start": 680,
+          "end": 1070
+        },
+        {
+          "start": 1576,
+          "end": 1608
         }
       ],
       "src/lib/server/checks.ts": [
@@ -8598,7 +7666,7 @@
         },
         {
           "start": 102,
-          "end": 272
+          "end": 286
         }
       ],
       "src/lib/server/shops/amazon/wall.ts": [
@@ -8752,11 +7820,11 @@
         },
         {
           "start": 647,
-          "end": 816
+          "end": 858
         },
         {
-          "start": 996,
-          "end": 1040
+          "start": 1038,
+          "end": 1082
         }
       ],
       "src/lib/server/watches.ts": [
@@ -9103,8 +8171,12 @@
           "end": 162
         },
         {
-          "start": 382,
-          "end": 431
+          "start": 334,
+          "end": 335
+        },
+        {
+          "start": 383,
+          "end": 432
         }
       ],
       "src/routes/watches/[id]/page.svelte.spec.ts": [
@@ -9118,6 +8190,6 @@
     "source": "git+changes"
   },
   "measured_on": "local",
-  "measured_commit": "2e9028cc0125dcc5728c7bf514f11003f9448523",
-  "measured_tree": "30742f709003b94894668e2d5f6ef69073316f86"
+  "measured_commit": "cbd5e637908b72f34d45bb64e719cefc652f50f1",
+  "measured_tree": "7b089003e933783c0542190ebcc83f584bc6c23d"
 }
