@@ -1,8 +1,8 @@
-// Test-only: a loopback shop for the fallback browser's desktop e2e (08-browser-fallback
-// c-1..c-4, c-6, c-8, rule r-01). The e2e suite launches the app with this server's
+// Test-only: a loopback shop for the desktop e2e of the two windows that show Amazon pages
+// (08-browser-fallback c-1..c-4, c-6, c-8; 09-captcha-solving c-1..c-5; rule r-01). The e2e suite launches the app with this server's
 // origin as PRICE_CHECK_E2E_BROWSER_ORIGIN, so the fallback browser loads only from here
 // and every Amazon host is refused. Plain Node with erasable syntax, importing nothing of
-// the app's: e2e/desktop/browser-fallback.e2e.ts is its only user.
+// the app's: only e2e/desktop/browser-fallback.e2e.ts and captcha.e2e.ts use it.
 //
 // What it serves, every response no-store so the browser's cache never answers for it:
 // - The scrubbed recorded fixtures under /dp/<ASIN>, each under a made-up ASIN
@@ -18,6 +18,15 @@
 //   response that never ends; a fetch() to the app's own origin from a page that sets
 //   FIXTURE_COOKIE. A hostile page reports what its script saw to HOSTILE.report, so a
 //   test can wait for the attempt instead of sleeping.
+// - The sample captcha images (CAPTCHA_SAMPLES), under captchaImagePath(). They are on this
+//   origin and not on a second one, as Amazon's are, because the policy's test origin is
+//   the only one it allows.
+// - Started with { captcha }, the type-the-characters captcha in place of every product
+//   page, until its form is sent the sample's letters. The answer is a 302 back to the
+//   product page: with FIXTURE_COOKIE when it is right, which ends the captcha for whoever
+//   sends that cookie, and without it when it is wrong. Each captcha page has a token of
+//   its own, so a test can tell a new one from one shown before. It also holds a script and
+//   a link (ELSEWHERE_LINK_ID) to the second origin.
 //
 // The second origin (elsewhereOrigin) is its own server and logs every request it gets:
 // it must never get one. Both servers log a request when its headers arrive, before any
@@ -62,7 +71,10 @@ export const FIXTURE_ASINS: Readonly<Record<RecordedFixture, string>> = Object.f
 /** Where the button-only wall's form submits (its action, resolved on this origin). */
 export const CLICK_THROUGH_PATH = '/errors_page/validateCaptcha';
 
-/** The cookie the click-through's 302 and the app-fetch page set: the fixture's own. */
+/** Where the type-the-characters captcha's form submits. */
+const ANSWER_PATH = '/errors/validateCaptcha';
+
+/** The cookie the click-through's 302, a right answer and the app-fetch page set. */
 export const FIXTURE_COOKIE = 'e2e_shop_clearance';
 
 /** Over the 5 MB page cap (MAX_PAGE_BYTES); the e2e spec checks it is. */
@@ -100,6 +112,31 @@ export const HOSTILE = Object.freeze({
 	report: '/hostile/report'
 });
 
+/** The files in ../captcha/samples, each with its letters; null where they cannot be read. */
+export const CAPTCHA_SAMPLES = Object.freeze({
+	'notcorrupted.jpg': 'KRJNBY',
+	'corrupted.png': 'UGXGMM',
+	'corrupted_1.png': 'BPXHGH',
+	'corrupted_2.png': 'KMGMXE',
+	'notsolved.jpg': null
+});
+
+export type CaptchaSample = keyof typeof CAPTCHA_SAMPLES;
+
+/** A sample the shop can ask about: its letters are known. */
+export type SolvableSample = Exclude<CaptchaSample, 'notsolved.jpg'>;
+
+const CAPTCHA_IMAGE_DIR = '/captcha/';
+
+/** Where the shop serves the sample's image. */
+export function captchaImagePath(sample: CaptchaSample): string {
+	return `${CAPTCHA_IMAGE_DIR}${sample}`;
+}
+
+/** The id of the captcha page's link to the second origin. */
+export const ELSEWHERE_LINK_ID = 'e2e-elsewhere';
+
+const SAMPLE_DIR = new URL('../captcha/samples/', import.meta.url);
 const FIXTURE_DIR = new URL('../../lib/server/shops/amazon/fixtures/', import.meta.url);
 
 /** The fixture's file, as on disk. */
@@ -281,7 +318,37 @@ function largePage(): string {
 	return open + 'x'.repeat(LARGE_PAGE_BYTES - open.length - close.length) + close;
 }
 
-const COOKIE = `${FIXTURE_COOKIE}=cleared; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax`;
+/** `html` with its one `from` replaced; throws when the fixture no longer holds it once. */
+function swapOnce(html: string, from: string, to: string): string {
+	const parts = html.split(from);
+	if (parts.length !== 2) throw new Error(`shop-server: the captcha fixture changed at ${from}`);
+	return parts.join(to);
+}
+
+/** The captcha page that product page `path` answers with. */
+function captchaPage(
+	fixture: string,
+	{ path, sample, token, elsewhere }: Record<'path' | 'sample' | 'token' | 'elsewhere', string>
+): string {
+	const swaps = [
+		[
+			'https://images-na.ssl-images-amazon.com/captcha/synthetic/Captcha_synthetic.jpg',
+			`${CAPTCHA_IMAGE_DIR}${sample}`
+		],
+		['SyntheticToken000', token],
+		['&#047;dp&#047;B0TESTPLN1', path],
+		[
+			'</body>',
+			`<p><a id="${ELSEWHERE_LINK_ID}" href="${elsewhere}/linked">Another site</a></p>
+<script src="${elsewhere}/captcha.js"></script>
+</body>`
+		]
+	];
+	return swaps.reduce((html, [from, to]) => swapOnce(html, from, to), fixture);
+}
+
+const CLEARED = `${FIXTURE_COOKIE}=cleared`;
+const COOKIE = `${CLEARED}; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax`;
 
 async function listen(server: Server): Promise<number> {
 	await new Promise<void>((resolve, reject) => {
@@ -306,8 +373,13 @@ function stop(server: Server): Promise<void> {
 	});
 }
 
+export type ShopOptions = {
+	/** Asks for this captcha before it shows any product (see the header). */
+	captcha?: SolvableSample;
+};
+
 /** Starts the shop and its second origin on ephemeral loopback ports. Always close() it. */
-export async function startShopServer(): Promise<ShopServer> {
+export async function startShopServer({ captcha }: ShopOptions = {}): Promise<ShopServer> {
 	const requests: ShopRequest[] = [];
 	const elsewhereRequests: ShopRequest[] = [];
 	const fixtures = new Map<string, string>();
@@ -333,6 +405,8 @@ export async function startShopServer(): Promise<ShopServer> {
 	const pages = hostilePages(elsewhereOrigin);
 	const wav = silentWav();
 	let large: string | undefined;
+	const captchaFixture = readFileSync(new URL('synthetic-captcha.html', FIXTURE_DIR), 'utf8');
+	let captchasServed = 0;
 
 	const send = (
 		res: ServerResponse,
@@ -346,12 +420,26 @@ export async function startShopServer(): Promise<ShopServer> {
 
 	const shop = createServer((req, res) => {
 		requests.push({ method: req.method!, path: req.url!, headers: req.headers });
-		const { pathname } = new URL(req.url!, `http://${HOST}`);
+		const { pathname, searchParams } = new URL(req.url!, `http://${HOST}`);
 		const product = /^\/dp\/([A-Z0-9]{10})$/.exec(pathname);
 		if (product !== null) {
 			const fixture = byAsin.get(product[1]);
 			if (fixture === undefined) return send(res, 404, { 'content-type': HTML }, 'no such fixture');
+			if (captcha !== undefined && !(req.headers.cookie ?? '').includes(CLEARED)) {
+				captchasServed += 1;
+				const token = `E2EToken${captchasServed}`;
+				const asked = { path: pathname, sample: captcha, token, elsewhere: elsewhereOrigin };
+				return send(res, 200, { 'content-type': HTML }, captchaPage(captchaFixture, asked));
+			}
 			return send(res, 200, { 'content-type': HTML }, served(fixture));
+		}
+		const sample = pathname.startsWith(CAPTCHA_IMAGE_DIR)
+			? pathname.slice(CAPTCHA_IMAGE_DIR.length)
+			: '';
+		if (Object.hasOwn(CAPTCHA_SAMPLES, sample)) {
+			const type = sample.endsWith('.png') ? 'image/png' : 'image/jpeg';
+			res.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' });
+			return res.end(readFileSync(new URL(sample, SAMPLE_DIR)));
 		}
 		const hostile = pages.get(pathname);
 		if (hostile !== undefined) {
@@ -365,6 +453,14 @@ export async function startShopServer(): Promise<ShopServer> {
 					location: `/dp/${FIXTURE_ASINS['recorded-plain']}?psc=1`,
 					'set-cookie': COOKIE
 				});
+			case ANSWER_PATH: {
+				const asked = searchParams.get('amzn-r') ?? '';
+				if (captcha === undefined || !/^\/dp\/[A-Z0-9]{10}$/.test(asked)) {
+					return send(res, 400, { 'content-type': HTML }, 'no such captcha');
+				}
+				const right = searchParams.get('field-keywords') === CAPTCHA_SAMPLES[captcha];
+				return send(res, 302, { location: asked, ...(right ? { 'set-cookie': COOKIE } : {}) });
+			}
 			case HOSTILE.redirect:
 				return send(res, 302, { location: `${elsewhereOrigin}/landed` });
 			case HOSTILE.redirectChain:
