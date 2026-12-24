@@ -1,12 +1,26 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deflateSync, inflateSync } from 'node:zlib';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { removeTempDir } from '#lib/server/testing/temp-dir.ts';
-import { packShapes, parseBytesRepr, readShapes } from './pack-captcha-letters.ts';
+import { packShapes, parseBytesRepr, readShapes, runCli, USAGE } from './pack-captcha-letters.ts';
+
+// The real readdirSync, except where a test sets the order a folder is listed in.
+vi.mock('node:fs', async (importOriginal) => {
+	const actual = await importOriginal<typeof import('node:fs')>();
+	return { ...actual, readdirSync: vi.fn(actual.readdirSync) };
+});
 
 const SCRIPT = fileURLToPath(new URL('./pack-captcha-letters.ts', import.meta.url));
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -43,6 +57,7 @@ describe('bytes repr', () => {
 		['\\"', String.raw`b"a\"b"`, [0x61, 0x22, 0x62]],
 		['\\xNN', String.raw`b'\x00\xff\x9c1'`, [0x00, 0xff, 0x9c, 0x31]],
 		['double quotes as delimiter', String.raw`b"it's\x01"`, [0x69, 0x74, 0x27, 0x73, 0x01]],
+		['the first and last printable characters', `b' ~'`, [0x20, 0x7e]],
 		['an empty one', `b''`, []]
 	])('decodes %s', (_name, text, bytes) => {
 		expect([...parseBytesRepr(text)]).toEqual(bytes);
@@ -52,6 +67,7 @@ describe('bytes repr', () => {
 		['no b', `'a'`],
 		['another prefix', `r'a'`],
 		['no quotes', 'bab'],
+		['a letter as its quotes', 'ba1a'],
 		['mismatched quotes', `b'a"`],
 		['only an opening quote', `b'`],
 		['a quote in the middle', `b'a'b'`],
@@ -61,6 +77,8 @@ describe('bytes repr', () => {
 		['a short \\x', String.raw`b'\x9'`],
 		['a \\x that is not hex', String.raw`b'\xzz'`],
 		['a raw newline', `b'a\nb'`],
+		['the last character before the printable ones', `b'\x1f'`],
+		['the first character after the printable ones', `b'\x7f'`],
 		['a non-ASCII character', `b'é'`]
 	])('refuses %s', (_name, text) => {
 		expect(() => parseBytesRepr(text)).toThrow();
@@ -76,15 +94,36 @@ describe('the script', () => {
 	});
 	afterAll(() => removeTempDir(dir));
 
-	function pack(files: Record<string, unknown>) {
+	function folderOf(files: Record<string, unknown>) {
 		const folder = join(dir, `run-${run++}`);
 		mkdirSync(folder);
 		for (const [name, content] of Object.entries(files)) {
 			writeFileSync(join(folder, name), JSON.stringify(content));
 		}
-		const outfile = join(folder, 'out.packed');
+		return { folder, outfile: join(folder, 'out.packed') };
+	}
+
+	function pack(files: Record<string, unknown>) {
+		const { folder, outfile } = folderOf(files);
 		const result = spawnSync(process.execPath, [SCRIPT, folder, outfile], { encoding: 'utf8' });
 		return { ...result, outfile };
+	}
+
+	/** runCli in this process, where a mutation run can see it. */
+	function cli(argv: string[]) {
+		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			return { status: runCli(argv), errors: error.mock.calls.flat() };
+		} finally {
+			log.mockRestore();
+			error.mockRestore();
+		}
+	}
+
+	function packHere(files: Record<string, unknown>) {
+		const { folder, outfile } = folderOf(files);
+		return { ...cli([folder, outfile]), outfile };
 	}
 
 	it('packs every shape so that it reads back bit for bit', () => {
@@ -118,11 +157,13 @@ describe('the script', () => {
 
 	it.each([
 		['no letter files', {}],
-		['a file that is no letter', { 'AB.json': [entry('1')] }],
+		['a file named after two letters', { 'AB.json': [entry('1')] }],
+		['a file named after a digit', { '1.json': [entry('1')] }],
+		['a letter file with a second ending', { 'A.json.json': [entry('1')] }],
 		['a file that is no list', { 'A.json': { a: 1 } }],
 		['an empty list', { 'A.json': [] }]
 	])('refuses bad data: %s', (_name, files) => {
-		const { status, outfile } = pack(files);
+		const { status, outfile } = packHere(files);
 		expect(status).toBe(1);
 		expect(existsSync(outfile)).toBe(false);
 	});
@@ -132,6 +173,64 @@ describe('the script', () => {
 		expect(status).toBe(1);
 		expect(stderr).toContain('usage:');
 	});
+
+	it('writes one line per letter, in letter order however the folder is listed', () => {
+		vi.mocked(readdirSync).mockReturnValueOnce(['Z.json', 'A.json', 'M.json'] as never);
+		const { status, outfile } = packHere({
+			'A.json': [entry('1')],
+			'M.json': [entry('01')],
+			'Z.json': [entry('001')]
+		});
+		expect(status).toBe(0);
+		const [a, m, z] = ['1', '01', '001'].map((bits) => packShapes([bits]));
+		expect(readFileSync(outfile, 'utf8')).toBe(
+			`{\n\t"A": "${a}",\n\t"M": "${m}",\n\t"Z": "${z}"\n}\n`
+		);
+	});
+
+	it('passes over files that are not .json', () => {
+		const { status, outfile } = packHere({ 'A.json': [entry('1')], 'README.txt': 'notes' });
+		expect(status).toBe(0);
+		expect(Object.keys(JSON.parse(readFileSync(outfile, 'utf8')))).toEqual(['A']);
+	});
+
+	it('answers a missing folder or a third argument with its usage, and packs nothing', () => {
+		expect(cli([])).toEqual({ status: 1, errors: [USAGE] });
+		const { folder, outfile } = folderOf({ 'A.json': [entry('1')] });
+		expect(cli([folder, outfile, 'extra'])).toEqual({ status: 1, errors: [USAGE] });
+		expect(existsSync(outfile)).toBe(false);
+		expect(cli([folder, outfile])).toEqual({ status: 0, errors: [] });
+		expect(existsSync(outfile)).toBe(true);
+	});
+
+	it('writes to src/desktop/captcha/letters.json beside its own folder by default', () => {
+		// A copy, so that the default is inside the temp directory and not the repo's file.
+		const root = join(dir, 'copy');
+		const script = join(root, 'scripts/pack-captcha-letters.ts');
+		const letters = join(root, 'src/desktop/captcha/letters.json');
+		mkdirSync(dirname(script), { recursive: true });
+		mkdirSync(dirname(letters), { recursive: true });
+		copyFileSync(SCRIPT, script);
+		const { folder } = folderOf({ 'A.json': [entry('101')] });
+		const { status } = spawnSync(process.execPath, [script, folder], { encoding: 'utf8' });
+		expect(status).toBe(0);
+		expect(JSON.parse(readFileSync(letters, 'utf8'))).toEqual({ A: packShapes(['101']) });
+	});
+
+	it('does nothing when it is only imported', () => {
+		const code = `await import(${JSON.stringify(pathToFileURL(SCRIPT).href)})`;
+		const { status, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', code], {
+			encoding: 'utf8'
+		});
+		expect(status).toBe(0);
+		expect(stderr).not.toContain('usage:');
+	});
+});
+
+it('takes only a plain string as an entry', () => {
+	// JSON cannot hold a boxed string, so only a caller of readShapes can pass one.
+	expect(() => readShapes({ A: [Object(entry('101'))] })).toThrow();
+	expect(readShapes({ A: [entry('101')] }).get('A')).toEqual(['101']);
 });
 
 it('ambiguous shapes are dropped', () => {
