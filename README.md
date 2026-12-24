@@ -24,19 +24,38 @@ The AppImage runs on 64-bit Intel and AMD PCs (x86_64).
 
 1. Install FUSE 2, which AppImages need to start. On Ubuntu 22.04 that's `sudo apt install libfuse2`. On Ubuntu 24.04 and later the package is called `libfuse2t64`: `sudo apt install libfuse2t64`.
 2. Make the file executable with `chmod +x price-check-*.AppImage`, then run it.
-3. On Ubuntu 24.04 and later, AppArmor blocks the user namespaces that the app's security sandbox needs, so the app closes straight away. Allow them, then run the app again:
+3. On Ubuntu 24.04 and later, the app closes straight away. A part of Ubuntu called AppArmor blocks something the app's security sandbox needs. Open a terminal and use the commands below to allow it.
+
+   **Warning:** this command changes a security setting for your whole computer, not just for this app. Ubuntu uses the setting to limit what every program can do. The change lasts until you restart.
 
    ```sh
    sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
    ```
 
-   That lasts until you restart. To keep the setting:
+   Then run the app again. It keeps its own sandbox switched on.
+
+   After a restart, Ubuntu blocks the app again, so [start at login](#start-at-login) fails too. Run the command again, then open the app yourself.
+
+   To undo the change without restarting:
+
+   ```sh
+   sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
+   ```
+
+   If you want the app to work after every restart, you can keep the setting.
+
+   **Warning:** this command also changes the setting for your whole computer, and the change stays until you undo it. It takes effect the next time you restart.
 
    ```sh
    echo 'kernel.apparmor_restrict_unprivileged_userns=0' | sudo tee /etc/sysctl.d/60-apparmor-userns.conf
    ```
 
-   This relaxes an Ubuntu-wide restriction, and the app keeps its own sandbox switched on.
+   To undo it, delete the file and switch the limit back on. The app then stops working again.
+
+   ```sh
+   sudo rm /etc/sysctl.d/60-apparmor-userns.conf
+   sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
+   ```
 
 ### Add your first watch
 
@@ -58,6 +77,16 @@ If that doesn't work, or Amazon shows any other kind of check, the app needs you
 
 The letter shapes the app compares the picture with come from the [amazoncaptcha](https://github.com/a-maliarov/amazoncaptcha) project by Anatolii Maliarov, used under the [MIT licence](src/desktop/assets/captcha-letters.LICENSE.txt).
 
+### Start at login
+
+Price Check starts by itself when you log in to your computer, so your prices keep getting checked. This is on by default: the app switches it on the first time you open it.
+
+At login the app starts in the background, without opening its window. Look for its icon in the tray, or in the menu bar on a Mac. On some Macs the window may open too. To open the window yourself, choose **Open** from the icon's menu.
+
+To turn it off, open the icon's menu and untick **Start at login**. The app won't switch it back on by itself. Tick it again if you change your mind.
+
+On Ubuntu 24.04 and later, this only works after a restart if you keep the setting from step 3 of the [Linux steps](#linux).
+
 ### Updates
 
 The app downloads new releases in the background and tells you when one is ready. Choose **Restart to update** from its tray or menu bar icon, or let it install the next time you quit. Closing the window keeps it running in the tray or menu bar, so your prices keep getting checked.
@@ -74,7 +103,7 @@ To pass on the same details yourself instead, choose **Save diagnostics to a fil
 
 ## Development
 
-Built with SvelteKit (Svelte 5, adapter-node), Drizzle ORM on SQLite (libsql), TypeScript and pnpm. Electron packaging is in progress. Everything runs with the native Node toolchain.
+Built with Electron, SvelteKit (Svelte 5, adapter-node), Drizzle ORM on SQLite (libsql), TypeScript and pnpm. Everything runs with the native Node toolchain.
 
 ```sh
 pnpm install

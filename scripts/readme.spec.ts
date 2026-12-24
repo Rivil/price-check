@@ -1,6 +1,8 @@
 // Pins README.md's shape (spec c-6): end users first, developers after, and no
 // leftover instructions for the dropped container/server deployment. Also pins the
-// single-user docs and package.json: no auth secret, admin CLI or auth library.
+// single-user docs and package.json: no auth secret, admin CLI or auth library. And
+// the Ubuntu 24.04+ step (10-release-v0-2 c-8): the until-restart command comes first,
+// each whole-computer change is warned about beforehand, and each can be undone.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -85,6 +87,40 @@ const SANDBOX_BYPASSES = ['--no-sandbox', 'APPIMAGE_EXTRACT_AND_RUN'];
 /** Ubuntu 24.04+'s AppArmor step: the sysctl that lifts the userns restriction, or a profile. */
 const APPARMOR_STEP = /apparmor_restrict_unprivileged_userns|AppArmor profile/;
 
+/** The numbered step of an install part that `pattern` matches ('' when none does). */
+const stepMatching = (part: string, pattern: RegExp) =>
+	part.split(/^(?=\d+\. )/m).find((step) => /^\d/.test(step) && pattern.test(step)) ?? '';
+
+/**
+ * The commands of a step in order, one per line of a code block plus any inline `sudo …`,
+ * each with the prose between it and the block or inline command before it.
+ */
+const stepCommands = (step: string) => {
+	const commands: { command: string; before: string }[] = [];
+	let from = 0;
+	for (const match of step.matchAll(/```\w*\n([\s\S]*?)```|`(sudo [^`]+)`/g)) {
+		const before = step.slice(from, match.index);
+		for (const line of (match[1] ?? match[2]).split('\n')) {
+			if (line.trim() !== '') commands.push({ command: line.trim(), before });
+		}
+		from = match.index + match[0].length;
+	}
+	return commands;
+};
+
+const USERNS = 'kernel.apparmor_restrict_unprivileged_userns';
+const ALLOW_UNTIL_RESTART = `sudo sysctl -w ${USERNS}=0`;
+const RESTRICT_AGAIN = `sudo sysctl -w ${USERNS}=1`;
+/** The command that keeps the setting, capturing the file it writes. */
+const KEEP_SETTING = /=0' \| sudo tee (\/etc\/sysctl\.d\/\S+)$/;
+/** One paragraph that is marked as a warning and says how far the change reaches. */
+const WHOLE_COMPUTER_WARNING = /\*\*Warning:\*\*.*\bwhole computer\b/;
+
+const ubuntuStep = stepMatching(osPart('Linux'), APPARMOR_STEP);
+const ubuntuCommands = stepCommands(ubuntuStep);
+const commandList = ubuntuCommands.map(({ command }) => command);
+const keepAt = commandList.findIndex((command) => KEEP_SETTING.test(command));
+
 describe('README', () => {
 	it('end user first: the first section is install and use, development comes after', () => {
 		expect(sections.length).toBeGreaterThan(1);
@@ -135,6 +171,52 @@ describe('README', () => {
 
 	it('keeps the sandbox: never tells users to run without it', () => {
 		for (const bypass of SANDBOX_BYPASSES) expect(readme, bypass).not.toContain(bypass);
+	});
+
+	it('temporary fix first: the 24.04 step leads with the until-restart command', () => {
+		expect(ubuntuStep).toMatch(/24\.04/);
+		expect(commandList[0]).toBe(ALLOW_UNTIL_RESTART);
+		expect(keepAt).toBeGreaterThan(0);
+	});
+
+	it('warned before: each command that lifts the limit follows a whole-computer warning', () => {
+		const lifting = ubuntuCommands.filter(({ command }) => command.includes(`${USERNS}=0`));
+		expect(lifting).toHaveLength(2);
+		for (const { command, before } of lifting) {
+			expect(before, command).toMatch(WHOLE_COMPUTER_WARNING);
+		}
+	});
+
+	it('how to undo: each change is followed by its undo, the kept file by name', () => {
+		expect(keepAt).toBeGreaterThan(0);
+		const file = KEEP_SETTING.exec(commandList[keepAt])?.[1];
+		expect(commandList.slice(1, keepAt)).toEqual([RESTRICT_AGAIN]);
+		expect(commandList.slice(keepAt + 1)).toEqual([`sudo rm ${file}`, RESTRICT_AGAIN]);
+	});
+
+	it('start at login: on by default, how to turn it off, and what a restart does on Ubuntu', () => {
+		const login = installParts.get('Start at login') ?? '';
+		expect(login).toMatch(/on by default/i);
+		expect(login).toMatch(/turn it off.*untick \*\*Start at login\*\*/i);
+		// The note belongs to the temporary command, so it comes before the kept setting.
+		const temporary = ubuntuStep.slice(0, ubuntuStep.indexOf('/etc/sysctl.d/'));
+		expect(temporary).toMatch(/after a restart.*start at login.*fails.*run the command again/i);
+	});
+
+	it('no stale packaging note', () => {
+		expect(readme).not.toMatch(/packaging is in progress/i);
+	});
+
+	it('step scan fixtures', () => {
+		const part =
+			'intro 24.04\n1. one\n2. on 24.04\n\n   ```sh\n   a\n   b\n   ```\n\n   or `sudo c`\n';
+		const step = stepMatching(part, /24\.04/);
+		expect(step).toMatch(/^2\. /);
+		expect(stepMatching(part, /22\.04/)).toBe('');
+		const commands = stepCommands(step);
+		expect(commands.map(({ command }) => command)).toEqual(['a', 'b', 'sudo c']);
+		expect(commands[1].before).toContain('on 24.04');
+		expect(commands[2].before).not.toContain('24.04');
 	});
 
 	it('captchas: says what the app solves and what the user does, and credits the letter shapes', () => {
