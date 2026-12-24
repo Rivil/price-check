@@ -37,6 +37,11 @@
 //   that reads exactly REPORT_ADDRESS_STEP: install, package and test steps run
 //   dependency code and never see it. Those jobs read no other secret. It is not one of
 //   SIGNING_SECRETS: a job that names one of those may not run the project install.
+// - No line, comments included, holds a lone CR, NEL, U+2028, U+2029, vertical tab or
+//   form feed: a YAML reader or bash may break the line there, and this checker does not.
+// - A job's `defaults:` and its `run:` are bare block keys over plain `key: value` lines:
+//   no flow map, quoted key, anchor, alias, merge key, tag or `? key`. So that none can
+//   hide, `jobs:`, each job id and each job-level key are bare too, and a job is a block.
 //
 // No YAML library (no new supply-chain dependency): a line-based reader that fails
 // closed. Any `permissions` or `uses` it cannot classify is a violation.
@@ -806,6 +811,91 @@ function checkReportAddress(file: string, raw: string[], pathed: Pathed[]): Viol
 	return out;
 }
 
+// ---------------------------------------------------------------- every workflow
+
+/** Characters some reader takes for a line break and this checker does not. */
+const ODD_BREAKS: Readonly<Record<string, string>> = {
+	'\r': 'a lone CR',
+	'\v': 'a vertical tab',
+	'\f': 'a form feed',
+	'\u0085': 'a NEL (U+0085)',
+	'\u2028': 'a line separator (U+2028)',
+	'\u2029': 'a paragraph separator (U+2029)'
+};
+
+/** Violations of the line-break rule. `raw` is split at LF and CRLF, so any CR left is lone. */
+function checkLineBreaks(file: string, raw: string[]): Violation[] {
+	return raw.flatMap((text, i) =>
+		Object.entries(ODD_BREAKS)
+			.filter(([char]) => text.includes(char))
+			.map(([, name]) => ({
+				file,
+				line: i + 1,
+				message: `${name} is an unusual line break; use LF or CRLF`
+			}))
+	);
+}
+
+/** A one-line value with no anchor, alias, tag, flow or block indicator, or escape. */
+const PLAIN_VALUE = /^("[^"\\]*"|'[^']*'|[A-Za-z0-9_./$].*)$/;
+
+/**
+ * The first line that takes a job's `defaults:` (items[at]) out of the plain form:
+ * `defaults:` over `run:` over `key: value` lines. Null when it is plain.
+ */
+function oddDefaultsLine(items: Pathed[], at: number): number | null {
+	const { entry, path } = items[at];
+	const depth = path.length;
+	if (valueOf(entry) !== '') return entry.line;
+	let run: number | null = null; // a `run:` still waiting for its first key
+	let runs = 0;
+	for (let i = at + 1; i < items.length && items[i].path.length > depth; i++) {
+		const { entry: e, path: p, key } = items[i];
+		if (p.length === depth + 1 && key === 'run' && valueOf(e) === '') {
+			run = e.line;
+			runs++;
+		} else if (
+			p.length === depth + 2 &&
+			p[depth + 1] === 'run' &&
+			key !== null &&
+			PLAIN_VALUE.test(valueOf(e))
+		) {
+			run = null;
+		} else return e.line;
+	}
+	return runs === 1 ? run : entry.line;
+}
+
+/** Violations of the plain defaults.run form, in every job. */
+function checkJobDefaults(file: string, pathed: Pathed[]): Violation[] {
+	const out: Violation[] = [];
+	const at = (line: number, message: string): Violation => ({ file, line, message });
+	const blocks = pathed.filter(
+		(p) => p.path.length === 0 && p.key === 'jobs' && valueOf(p.entry) === ''
+	);
+	if (blocks.length !== 1)
+		out.push(at(1, 'a workflow needs exactly one bare jobs: block, or its jobs cannot be read'));
+	pathed.forEach(({ entry, path, key }, i) => {
+		if (path[0] !== 'jobs') return;
+		if (path.length === 1) {
+			if (key === null || valueOf(entry) !== '')
+				out.push(at(entry.line, `job '${key ?? entry.text}' must be a bare key over a block`));
+		} else if (path.length === 2) {
+			// A lone ] or } closes a flow value opened on an earlier line.
+			if (key === null && !/^[\]}]+$/.test(entry.text))
+				out.push(
+					at(entry.line, `job-level '${entry.text}' is not a bare key; it may hide defaults`)
+				);
+			const odd = key === 'defaults' ? oddDefaultsLine(pathed, i) : null;
+			if (odd !== null)
+				out.push(
+					at(odd, 'job-level defaults must be plain: defaults:, run:, then key: value lines')
+				);
+		}
+	});
+	return out;
+}
+
 /** Every policy violation in one workflow file. */
 export function checkWorkflow(
 	file: string,
@@ -861,7 +951,9 @@ export function checkWorkflow(
 	out.push(
 		...checkSecretJobs(file, raw, pathed),
 		...checkP8Cleanup(file, raw, pathed),
-		...checkReportAddress(file, raw, pathed)
+		...checkReportAddress(file, raw, pathed),
+		...checkLineBreaks(file, raw),
+		...checkJobDefaults(file, pathed)
 	);
 	return out.sort((a, b) => a.line - b.line);
 }
