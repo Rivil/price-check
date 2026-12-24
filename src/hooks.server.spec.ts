@@ -3,9 +3,17 @@ import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { channelKinds } from '#lib/server/alerts/channels.ts';
 import type { DesktopDeps } from '#lib/server/alerts/desktop.ts';
-import { checkFailure, notifyChannel, watch } from '#lib/server/db/schema.ts';
-import { publishNotifier, type DesktopNotifier } from '#lib/server/notify-bridge.ts';
+import { publishBrowserBridge } from '#lib/server/browser-bridge.ts';
+import { captchaGate } from '#lib/server/captcha/wait.ts';
+import { captchaWait, checkFailure, notifyChannel, watch } from '#lib/server/db/schema.ts';
+import {
+	publishNotifier,
+	type DesktopNotice,
+	type DesktopNotifier
+} from '#lib/server/notify-bridge.ts';
 import { publishReportBridge, type ReportBridge } from '#lib/server/report-bridge.ts';
+import type { StartOptions } from '#lib/server/scheduler.ts';
+import { failure } from '#lib/server/shops/types.ts';
 import { createTestDb, type TestDb } from '#lib/server/testing/test-db.ts';
 import hooksSource from './hooks.server.ts?raw';
 
@@ -17,6 +25,7 @@ const VALID_KEY = Buffer.alloc(32, 7).toString('base64');
 
 const RUNTIME_KEY = Symbol.for('price-check.runtime');
 const NOTIFIER_KEY = Symbol.for('price-check.notifier');
+const BROWSER_KEY = Symbol.for('price-check.browser');
 const REPORTS_KEY = Symbol.for('price-check.reports');
 
 const mocks = vi.hoisted(() => ({
@@ -129,6 +138,7 @@ beforeEach(() => {
 	mocks.db.$client.close.mockReset();
 	delete (globalThis as { [RUNTIME_KEY]?: unknown })[RUNTIME_KEY];
 	delete (globalThis as { [NOTIFIER_KEY]?: unknown })[NOTIFIER_KEY];
+	delete (globalThis as { [BROWSER_KEY]?: unknown })[BROWSER_KEY];
 });
 afterEach(() => {
 	for (const undo of mocks.installed.splice(0).reverse()) undo();
@@ -393,6 +403,131 @@ describe('hooks.server desktop alerts', () => {
 		];
 		expect(await deps.watchExists('w1')).toBe(true);
 		expect(await deps.watchExists('no-such-watch')).toBe(false);
+	});
+
+	describe('captcha', () => {
+		const PAGE = 'https://www.amazon.co.uk/dp/B0TESTAAAA';
+		const TITLE = 'Amazon needs you to solve a captcha';
+		const load = vi.fn(() => Promise.reject(new Error('no page is loaded here')));
+		const openSolveWindow = vi.fn(async () => true);
+		const solveWindowOpenedAt = vi.fn((): number | null => 1234);
+		const show = vi.fn<DesktopNotifier['show']>();
+
+		beforeEach(() => {
+			for (const mock of [load, openSolveWindow, solveWindowOpenedAt]) mock.mockClear();
+			show.mockReset().mockResolvedValue({ ok: true });
+			publishNotifier({ show });
+			publishBrowserBridge({ load, openSolveWindow, solveWindowOpenedAt });
+		});
+
+		const seedWait = (notifiedAt: Date | null = null) =>
+			h.db
+				.insert(captchaWait)
+				.values({ shop: 'amazon-uk', pageUrl: PAGE, startedAt: new Date(), notifiedAt });
+		const notifiedAt = async () => (await h.db.select().from(captchaWait))[0]?.notifiedAt;
+		const start = async (): Promise<StartOptions> => {
+			const hooks = await import('./hooks.server.ts');
+			await hooks.init();
+			return mocks.startScheduler.mock.calls[0][0] as StartOptions;
+		};
+		/** A check that meets a captcha, through the app's own gate. */
+		const meetCaptcha = () =>
+			captchaGate(h.db).run(
+				'amazon-uk',
+				() => PAGE,
+				async () => failure('blocked', 'Amazon showed a robot check', 'captcha')
+			);
+
+		it('no repeat: an already notified wait shows nothing', async () => {
+			await seedWait(new Date());
+			const { retryNotice } = await start();
+			await retryNotice?.();
+			expect(retryNotice).toBeTypeOf('function');
+			expect(show).not.toHaveBeenCalled();
+		});
+
+		// The default startScheduler mock starts none, as with the scheduler off.
+		it('a lost notice is sent, once, and never by itself opens the window', async () => {
+			await seedWait();
+			const { retryNotice } = await start();
+			await vi.waitFor(async () => expect(await notifiedAt()).toBeInstanceOf(Date));
+			await retryNotice?.();
+			expect(show).toHaveBeenCalledTimes(1);
+			const [notice] = show.mock.calls[0] as [DesktopNotice];
+			expect(notice.title).toBe(TITLE);
+			expect(openSolveWindow).not.toHaveBeenCalled();
+			expect(load).not.toHaveBeenCalled();
+			expect(mocks.checkUrl).not.toHaveBeenCalled();
+
+			expect(await notice.clickPath()).toBeNull();
+			expect(openSolveWindow).toHaveBeenCalledExactlyOnceWith(PAGE, expect.any(Function));
+		});
+
+		it('startup does not wait for the OS to show it', async () => {
+			await seedWait();
+			show.mockReturnValue(new Promise(() => {}));
+			await start();
+			expect(mocks.order).toContain('published');
+		});
+
+		it("listener first: a captcha met by the scheduler's first pass is told", async () => {
+			const onWait = vi.spyOn(captchaGate(h.db), 'onWait');
+			let pass: Promise<unknown> | undefined;
+			mocks.startScheduler.mockImplementation(() => {
+				// Now, not merely before this pass gets as far as its captcha.
+				expect(onWait).toHaveBeenCalledTimes(1);
+				pass = meetCaptcha();
+				return null;
+			});
+			await start();
+			await pass;
+			await vi.waitFor(() => expect(show).toHaveBeenCalledTimes(1));
+		});
+
+		it('mode reaches checkUrl', async () => {
+			const { check } = await start();
+			await check(PAGE, { mode: 'probe' });
+			expect(mocks.checkUrl).toHaveBeenCalledExactlyOnceWith(PAGE, { mode: 'probe' });
+		});
+
+		it('the scheduler can ask when the solve window was opened', async () => {
+			const options = await start();
+			expect(options.solveWindowOpenedAt?.()).toBe(1234);
+			solveWindowOpenedAt.mockReturnValueOnce(null);
+			expect(options.solveWindowOpenedAt?.()).toBeNull();
+			// A bridge without a solve window has none open.
+			publishBrowserBridge({ load });
+			expect(options.solveWindowOpenedAt?.()).toBeNull();
+		});
+
+		it('desktop only: without a browser bridge nothing is set up', async () => {
+			delete (globalThis as { [BROWSER_KEY]?: unknown })[BROWSER_KEY];
+			await seedWait();
+			const options = await start();
+			expect(options).not.toHaveProperty('retryNotice');
+			expect(options).not.toHaveProperty('solveWindowOpenedAt');
+			publishBrowserBridge({ load });
+			await h.db.delete(captchaWait);
+			await meetCaptcha();
+			await new Promise((resolve) => setTimeout(resolve, 30));
+			expect(show).not.toHaveBeenCalled();
+		});
+
+		it('a notice that fails neither stops startup nor logs what it said', async () => {
+			await seedWait();
+			const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+			try {
+				show.mockRejectedValue(new TypeError(`private text ${PAGE}`));
+				await start();
+				await vi.waitFor(() => expect(logged).toHaveBeenCalledTimes(1));
+				expect(mocks.order).toContain('published');
+				expect(String(logged.mock.calls[0])).toContain('TypeError');
+				expect(String(logged.mock.calls[0])).not.toMatch(/private text|amazon\.co\.uk/);
+				expect(await notifiedAt()).toBeNull();
+			} finally {
+				logged.mockRestore();
+			}
+		});
 	});
 
 	it('a failed desktop seed is logged and startup goes on', async () => {
