@@ -121,6 +121,33 @@ const ubuntuCommands = stepCommands(ubuntuStep);
 const commandList = ubuntuCommands.map(({ command }) => command);
 const keepAt = commandList.findIndex((command) => KEEP_SETTING.test(command));
 
+/** What a packaging note is about. */
+const PACKAGING = String.raw`\b(?:packag(?:e[sd]?|ing)|installers?|builds?|downloads?)\b`;
+/** Ways to say it isn't finished. A bare "not available" is left out: the README uses it. */
+const UNFINISHED = [
+	String.raw`\bin[- ]progress\b`,
+	String.raw`\b(?:WIP|TODO|TBD|unfinished|incomplete|under ?way|under construction)\b`,
+	String.raw`\b(?:com(?:e|es|ing)|follow(?:s|ing)?|arriv(?:e|es|ing)|available|added) (?:soon|later)\b`,
+	String.raw`\bstill (?:being|to come|working on)\b`,
+	String.raw`\bbeing worked on\b`,
+	String.raw`(?:\bnot|n['’]t)(?: \w+)? (?:ready|finished|complete|completed|done)\b`,
+	String.raw`(?:\bnot?|n['’]t)\b[^.!?]{0,60}\byet\b`
+].join('|');
+/** Both at once: "not packaged", "no builds for Windows yet". */
+const NOT_PACKAGED = [
+	String.raw`(?:\bnot|n['’]t)(?: \w+)? packaged\b`,
+	String.raw`(?:\bnot?|n['’]t)\b[^.!?]{0,60}${PACKAGING}[^.!?]{0,60}\byet\b`
+].join('|');
+/** The two within 60 characters of each other, in either order. */
+const STALE_PACKAGING = new RegExp(
+	`${NOT_PACKAGED}|${PACKAGING}.{0,60}?(?:${UNFINISHED})|(?:${UNFINISHED}).{0,60}?${PACKAGING}`,
+	'gi'
+);
+
+/** Notes that packaging is unfinished, across line breaks and Markdown emphasis. */
+const stalePackaging = (text: string) =>
+	text.replace(/[*_]+/g, '').replace(/\s+/g, ' ').match(STALE_PACKAGING) ?? [];
+
 describe('README', () => {
 	it('end user first: the first section is install and use, development comes after', () => {
 		expect(sections.length).toBeGreaterThan(1);
@@ -204,7 +231,37 @@ describe('README', () => {
 	});
 
 	it('no stale packaging note', () => {
-		expect(readme).not.toMatch(/packaging is in progress/i);
+		expect(stalePackaging(readme)).toEqual([]);
+	});
+
+	it.each([
+		'Packaging is in progress.',
+		'Packaging is a **work in progress**.',
+		'Packaging: WIP',
+		'### Packaging\n\nComing soon.',
+		'Installers are coming soon.',
+		'An installer will follow later.',
+		'The installer is not ready.',
+		"The installer isn't quite finished.",
+		'The installer isn’t done.',
+		'The app is not packaged yet.',
+		'The app is not packaged.',
+		'There are no builds for Windows yet.',
+		"Downloads aren't available yet.",
+		'We are still working on the installers.',
+		'The packaged app is still\nbeing built.',
+		'Work in progress: the packages for Linux.'
+	])('no stale packaging note, in other words: %j', (note) => {
+		expect(stalePackaging(`${readme}\n${note}\n`)).toHaveLength(1);
+	});
+
+	it.each([
+		'The installer is ready.',
+		"The app isn't signed for Windows. Run the installer.",
+		"Reports aren't available in this build.",
+		'It downloads new releases and tells you when one is ready.'
+	])('a finished-packaging sentence is no stale note: %j', (note) => {
+		expect(stalePackaging(note)).toEqual([]);
 	});
 
 	it('step scan fixtures', () => {

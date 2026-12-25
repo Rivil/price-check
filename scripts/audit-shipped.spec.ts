@@ -137,6 +137,19 @@ describe('runAudit', () => {
 		);
 	});
 
+	it('names the first three paths to an advisory, and none when it has none', () => {
+		const url = REAL_ADVISORY.url;
+		const paths = ['.>a>got', '.>b>got', '.>c>got', '.>d>got'];
+		expect(run(report(advisory('got', 'low', paths))).lines).toEqual([
+			`audit-shipped: note root: low got (${url}) via .>a>got, .>b>got, .>c>got`,
+			PASSED
+		]);
+		expect(run(report(advisory('got', 'low'))).lines).toEqual([
+			`audit-shipped: note root: low got (${url})`,
+			PASSED
+		]);
+	});
+
 	describe('open mediums need a reason', () => {
 		it('passes one with a record, printing the reason', () => {
 			const { code, lines } = run(ESBUILD, CLEAN, [RECORD]);
@@ -208,7 +221,23 @@ describe('runAudit', () => {
 		['a misspelt field', [{ ...RECORD, resaon: 'x' }], 'record 1: unknown field resaon'],
 		['an unknown tree', [{ ...RECORD, tree: 'app' }], 'record 1: unknown tree app'],
 		['a CVE id', [{ ...RECORD, id: 'CVE-2026-1' }], 'record 1: CVE-2026-1 is not a GHSA id'],
+		[
+			'text before the GHSA id',
+			[{ ...RECORD, id: `x${RECORD.id}` }],
+			`record 1: x${RECORD.id} is not a GHSA id`
+		],
+		[
+			'text after the GHSA id',
+			[{ ...RECORD, id: `${RECORD.id}x` }],
+			`record 1: ${RECORD.id}x is not a GHSA id`
+		],
 		['no date', [{ ...RECORD, date: '' }], 'record 1: no date'],
+		[
+			'a month without a day',
+			[{ ...RECORD, date: '2026-12' }],
+			'record 1: 2026-12 is not a YYYY-MM-DD date'
+		],
+		['a year alone', [{ ...RECORD, date: '2026' }], 'record 1: 2026 is not a YYYY-MM-DD date'],
 		['a date in words', [{ ...RECORD, date: 'today' }], 'record 1: today is not a YYYY-MM-DD date'],
 		[
 			'an impossible month',

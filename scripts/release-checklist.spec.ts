@@ -110,6 +110,68 @@ function auditProblems(text: string): string[] {
 	);
 }
 
+/** The four limits the server-limits row stands for (c-10), each as its own numbered step. */
+const SERVER_LIMITS: [string, RegExp][] = [
+	['rate limit', /client key settings, set a rate limit/],
+	['no stored IP addresses', /turn on \*\*Prevent Storing of IP Addresses\*\*/],
+	['no location database', /check that no location database is set up/],
+	['days of web server logs', /how many days the logs keep IP addresses/]
+];
+
+function limitProblems(text: string): string[] {
+	const row = rowsOf(text).rows[at(text, /error-report server limits/i)];
+	const steps = row ? stepsUnder(text, new RegExp(`^### ${row.id} `)) : '';
+	const numbered = steps.split('\n').filter((line) => /^\d+\. /.test(line));
+	return SERVER_LIMITS.filter(([, limit]) => !numbered.some((line) => limit.test(line))).map(
+		([name]) => name
+	);
+}
+
+const CLEANUP = /^Delete the copied app data$/;
+/** The folders the page has people make, per system, as its delete commands name them. */
+const COPIES: Record<string, string[]> = {
+	macOS: [
+		'rm -r ~/price-check-v0.1.5-data',
+		'rm -r ~/Library/"Application Support"/price-check-rc-data'
+	],
+	Windows: [
+		'Remove-Item -Recurse "$HOME\\price-check-v0.1.5-data"',
+		'Remove-Item -Recurse "$env:APPDATA\\price-check-rc-data"'
+	],
+	Linux: ['rm -r ~/price-check-v0.1.5-data', 'rm -r ~/.config/price-check-rc-data']
+};
+
+/** The copies hold the key to the saved alert settings, so they go once nothing needs them. */
+function cleanupProblems(text: string): string[] {
+	const { rows } = rowsOf(text);
+	const index = at(text, CLEANUP);
+	if (index === -1) return ['no row'];
+	const problems: string[] = [];
+	if (index !== rows.length - 1) problems.push('not the last row');
+	if (rows[index].cells[2] !== 'Michal') problems.push('not done by Michal');
+	const steps = stepsUnder(text, new RegExp(`^### ${rows[index].id} `));
+	for (const system of SYSTEMS) {
+		const line = steps.split('\n').find((candidate) => candidate.startsWith(`| ${system}`)) ?? '';
+		for (const command of COPIES[system]) {
+			if (!line.includes(`\`${command}\``)) problems.push(`${system}: ${command}`);
+		}
+	}
+	// A copy the page makes under a new name must be deleted here too.
+	for (const [folder] of text.matchAll(/\bprice-check-[\w.-]*data\b/g)) {
+		if (!steps.includes(folder)) problems.push(`never deleted: ${folder}`);
+	}
+	if (!/delete the snapshot/.test(steps)) problems.push('snapshots');
+	if (
+		!/\*\*Check the name first\.\*\*.*`price-check` is the app's own, and it must stay/.test(steps)
+	)
+		problems.push('no warning about the own folder');
+	const commands = [...steps.matchAll(/`((?:rm|Remove-Item) [^`]+)`/g)].map((match) => match[1]);
+	for (const command of commands) {
+		if (!/-data"?$/.test(command)) problems.push(`deletes too much: ${command}`);
+	}
+	return problems;
+}
+
 const gateProblems = (text: string) =>
 	SYSTEMS.filter(
 		(system) =>
@@ -305,6 +367,52 @@ describe('v0.2.5 release checklist', () => {
 		expect(missingRows(without(/server limits/))).toEqual(['error-report server limits']);
 		expect(missingRows(without(/repo-settings run/))).toEqual(['green repo-settings run on main']);
 		expect(auditProblems(broken(/pnpm --dir signing audit/g, 'pnpm audit'))).toHaveLength(1);
+	});
+
+	it('server limits: all four are steps of their row, and a missing one is named', () => {
+		expect(limitProblems(page)).toEqual([]);
+		for (const [name, limit] of SERVER_LIMITS) {
+			const line = page.split('\n').find((text) => limit.test(text))!;
+			expect(limitProblems(broken(`${line}\n`, '')), name).toEqual([name]);
+		}
+		const all = SERVER_LIMITS.map(([name]) => name);
+		expect(limitProblems(without(/server limits/))).toEqual(all);
+	});
+
+	it('copied app data: the last row deletes every copy, and never the own folder', () => {
+		expect(cleanupProblems(page)).toEqual([]);
+		expect(cleanupProblems(without(CLEANUP))).toEqual(['no row']);
+		const { id } = rowsOf(page).rows[at(page, CLEANUP)];
+		const row = `| ${id} | Delete the copied app data | Michal |`;
+		expect(cleanupProblems(broken(row, row.replace('Michal', 'Claude')))).toEqual([
+			'not done by Michal'
+		]);
+		const first = page.split('\n').find((text) => text.startsWith('| 3.1 |'))!;
+		const line = page.split('\n').find((text) => text.startsWith(row))!;
+		const moved = page.replace(`${line}\n`, '').replace(first, `${line}\n${first}`);
+		expect(cleanupProblems(moved)).toEqual(['not the last row']);
+		for (const system of SYSTEMS) {
+			for (const command of COPIES[system]) {
+				// Only this system's line: macOS and Linux share a command.
+				const own = page
+					.split('\n')
+					.find((text) => text.startsWith(`| ${system}`) && text.includes(command))!;
+				const text = broken(own, own.replace(command, 'by hand'));
+				expect(cleanupProblems(text), command).toEqual([`${system}: ${command}`]);
+			}
+		}
+		expect(cleanupProblems(`${page}\nCopy it to \`price-check-spare-data\`.`)).toEqual([
+			'never deleted: price-check-spare-data'
+		]);
+		expect(cleanupProblems(broken('delete the snapshot', 'keep the snapshot'))).toEqual([
+			'snapshots'
+		]);
+		expect(cleanupProblems(broken('and it must stay', 'and it can go'))).toEqual([
+			'no warning about the own folder'
+		]);
+		expect(
+			cleanupProblems(broken('**Check the', 'Run `rm -r ~/.config/price-check`. **Check the'))
+		).toEqual(['deletes too much: rm -r ~/.config/price-check']);
 	});
 
 	it('release gate: one hand install per OS, with data, a price check and a notification', () => {

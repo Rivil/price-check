@@ -75,11 +75,15 @@ async function closedPort() {
 /**
  * A raw 127.0.0.1 TCP listener (not SMTP-server), each connection handed to `onSocket`.
  * Records whether each client connection has closed; close() destroys whatever is left.
+ * With `allowHalfOpen`, a client that only ends its side leaves the connection open.
  */
-async function rawListener(onSocket: (socket: net.Socket) => void) {
+async function rawListener(
+	onSocket: (socket: net.Socket) => void,
+	options: { allowHalfOpen?: boolean } = {}
+) {
 	const sockets: net.Socket[] = [];
 	const closed: boolean[] = [];
-	const listener = net.createServer((socket) => {
+	const listener = net.createServer(options, (socket) => {
 		const index = sockets.push(socket) - 1;
 		closed[index] = false;
 		socket.on('error', () => {});
@@ -360,6 +364,29 @@ describe('smtp send', () => {
 		expect(Date.now() - started).toBeLessThan(2000);
 		expect(trickle.closed).toHaveLength(1);
 		await vi.waitFor(() => expect(trickle.closed[0]).toBe(true), { timeout: 1000 });
+	});
+
+	it('timeout closes a connection the server never closes itself', async () => {
+		// Greets, keeps sending, and leaves its own side open when the client ends: only
+		// destroying the socket closes this connection.
+		const stubborn = await rawListener(
+			(socket) => {
+				socket.write('220 stubborn ESMTP\r\n');
+				socket.on('data', () => {});
+				const tick = setInterval(() => {
+					if (socket.writable) socket.write('250-still thinking\r\n');
+				}, 25);
+				socket.on('close', () => clearInterval(tick));
+			},
+			{ allowHalfOpen: true }
+		);
+
+		expect(await send(stubborn.port, {}, DROP, { timeoutMs: 300 })).toEqual({
+			ok: false,
+			reason: 'timeout'
+		});
+		expect(stubborn.closed).toHaveLength(1);
+		await vi.waitFor(() => expect(stubborn.closed[0]).toBe(true), { timeout: 1000 });
 	});
 
 	it('closed before greeting', async () => {

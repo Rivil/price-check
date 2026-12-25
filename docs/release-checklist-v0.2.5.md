@@ -317,6 +317,7 @@ Passed: both steps printed that. If GitHub refuses the draft, the row has failed
 | 3.5 | Linux: an installed v0.1.5 updates itself to v0.2.5. Watches, price history and settings are intact | Michal | | | |
 | 3.6 | v0.2.5 files: the report address is only in the app's main bundle | Michal | n/a | | |
 | 3.7 | v0.2.5 build logs: the report address is in none | Michal | n/a | | |
+| 3.8 | Delete the copied app data | Michal | | | |
 
 <!-- prettier-ignore-end -->
 
@@ -382,6 +383,22 @@ Passed: the app is v0.2.5, and everything in your notes is still there. If not, 
 ### 3.6 and 3.7 Search v0.2.5 for the report address
 
 Do rows 2.2 and 2.3 again, with `V=0.2.5` and the run id of the `v0.2.5` run. The same numbers count as passed.
+
+### 3.8 Delete the copied app data
+
+Do this on each computer from rows 1.4 to 1.6, but only when rows 3.3, 3.4 and 3.5 have all passed. After a failure, keep the copies: the next release is tested with them. They have to go in the end, because a copy can unlock your saved alert settings.
+
+On a virtual machine, delete the snapshot from table 1, or the whole machine. On a real computer there are two folders to delete. Run the commands, or use the file manager and then empty the Bin.
+
+| System               | The copy from table 1                                  | The test release's data, renamed in row 3.3, 3.4 or 3.5                                      |
+| -------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| macOS                | `rm -r ~/price-check-v0.1.5-data`                      | `rm -r ~/Library/"Application Support"/price-check-rc-data`                                  |
+| Windows (PowerShell) | `Remove-Item -Recurse "$HOME\price-check-v0.1.5-data"` | `Remove-Item -Recurse "$env:APPDATA\price-check-rc-data"`                                    |
+| Linux                | `rm -r ~/price-check-v0.1.5-data`                      | `rm -r ~/.config/price-check-rc-data`, or the same name in `$XDG_CONFIG_HOME` if that is set |
+
+**Check the name first.** Each folder you delete ends in `-data`. The folder called just `price-check` is the app's own, and it must stay.
+
+Passed: the copies and snapshots are gone from every computer, and the app still opens with its watches. Under Computer, name each one you did, for example `real, macOS 27 and Windows 11`.
 
 ## If a self-update fails
 

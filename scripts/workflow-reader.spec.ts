@@ -334,6 +334,7 @@ describe('triggers', () => {
 					'pnpm-lock.yaml',
 					'package.json',
 					'pnpm-workspace.yaml',
+					'.npmrc',
 					'signing/**',
 					'scripts/audit-shipped.ts',
 					'scripts/accepted-advisories.json',

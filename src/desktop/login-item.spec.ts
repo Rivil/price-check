@@ -591,6 +591,26 @@ describe('a later launch of a Linux AppImage', () => {
 			expect(parseExec(readEntry())).toEqual([NEW, LOGIN_LAUNCH_ARG]);
 		});
 
+		it.each([
+			['unquoted, with arguments', '/home/u/gone --mine', [NEW, LOGIN_LAUNCH_ARG, '--mine']],
+			['quoted, without arguments', '"/home/u/gone"', [NEW, LOGIN_LAUNCH_ARG]]
+		])('reads an Exec that is %s', (_, exec, args) => {
+			seed(`[Desktop Entry]\nExec=${exec}\n`);
+
+			launch();
+
+			expect(parseExec(readEntry())).toEqual(args);
+		});
+
+		it('reads an entry with Windows line endings, and keeps them', () => {
+			const crlf = (entry: string) => entry.replaceAll('\n', '\r\n');
+			seed(crlf(entryFor(OLD)));
+
+			launch();
+
+			expect(readEntry()).toBe(crlf(entryFor(NEW)));
+		});
+
 		it('a trimmed APPIMAGE is what the entry names', () => {
 			seed(entryFor(OLD));
 
@@ -682,6 +702,36 @@ describe('a later launch of a Linux AppImage', () => {
 		expectUntouched(entryFor(existing));
 	});
 
+	// Windows allows none of the last three characters in a file name.
+	posixOnly.each([
+		['\\s', ' '],
+		['\\n', '\n'],
+		['\\t', '\t'],
+		['\\r', '\r']
+	])('a program that still exists is left alone, its path written with %s', (escape, char) => {
+		const existing = join(root, `first${char}copy.AppImage`);
+		writeFileSync(existing, '');
+		const exec = quoteExecArg(existing).replace(' ', '\\s');
+		expect(exec).toContain(`first${escape}copy`);
+		const entry = `[Desktop Entry]\nExec=${exec} ${LOGIN_LAUNCH_ARG}\n`;
+		seed(entry);
+
+		launch();
+
+		expectUntouched(entry);
+	});
+
+	posixOnly('a program that still exists is left alone, unquoted and without arguments', () => {
+		const existing = join(root, 'first-copy.AppImage');
+		writeFileSync(existing, '');
+		const entry = `[Desktop Entry]\nExec=${existing}`;
+		seed(entry);
+
+		launch();
+
+		expectUntouched(entry);
+	});
+
 	describe('repoint never stops startup', () => {
 		it.each([
 			['no Exec', '[Desktop Entry]\nName=Price Check\n'],
@@ -689,6 +739,8 @@ describe('a later launch of a Linux AppImage', () => {
 			['an empty quoted program', '[Desktop Entry]\nExec="" --login-launch\n'],
 			['two Exec lines', `${entryFor(OLD)}Exec=/home/u/gone\n`],
 			['an Exec outside [Desktop Entry]', `[Other]\nExec=${quoteExecArg(OLD)}\n`],
+			['an Exec with no group at all', 'Exec=/home/u/gone\n'],
+			['an Exec above [Desktop Entry]', 'Exec=/home/u/gone\n[Desktop Entry]\nName=Price Check\n'],
 			['an unterminated quote', '[Desktop Entry]\nExec="/home/u/gone --login-launch\n'],
 			['text after the closing quote', '[Desktop Entry]\nExec="/home/u/gone"x\n'],
 			['a bad string escape', '[Desktop Entry]\nExec="/home/u/\\gone"\n'],

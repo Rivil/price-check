@@ -1391,6 +1391,8 @@ describe('verifyAppFiles', () => {
 			'node_modules/@libsql/linux-x64-gnu/package.json',
 			'node_modules/@libsql/linux-x64-gnu/README.md',
 			'node_modules/@libsql/linux-x64-gnu/lib/index.node',
+			'node_modules/@libsql/linux-x64-gnu/index.node.txt',
+			'node_modules/@libsql/linux-x64-gnu/x.node/evil.js',
 			'node_modules/libsql/index.node',
 			'drizzle/0000_init.sql',
 			'drizzle/meta/_journal.json'
