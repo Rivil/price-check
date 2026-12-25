@@ -28,6 +28,7 @@ import { amazonAdapter, createAmazonAdapter } from './shops/amazon/adapter.ts';
 import recordedPlain from './shops/amazon/fixtures/recorded-plain.html?raw';
 import recordedWall from './shops/amazon/fixtures/recorded-captcha-continue.html?raw';
 import { clickThroughUrl } from './shops/amazon/wall.ts';
+import { createRateLimitedClient } from './shops/http-client.ts';
 import { createShopRegistry } from './shops/registry.ts';
 import {
 	failure,
@@ -327,6 +328,132 @@ describe('dueWatches', () => {
 	});
 });
 
+describe('after the clock is set back', () => {
+	const INTERVAL = 6 * HOUR;
+	const MINUTE = 60_000;
+	/** Watches were last checked at NOW, 12:00; the clock now says 09:00. */
+	const SET_BACK = ago(3 * HOUR);
+	const later = (ms: number) => new Date(SET_BACK.getTime() + ms);
+
+	it('clock set back', async () => {
+		await addWatchRow('w1', { lastCheckedAt: NOW });
+
+		expect(await dueWatches(h.db, SET_BACK, INTERVAL)).toEqual([dueOf('w1')]);
+		const deps: CheckDeps = { check: async () => ok(1500), now: () => SET_BACK, newId };
+		expect(await checkDue(h.db, dueOf('w1'), INTERVAL, deps)).toEqual(ok(1500));
+
+		expect(await stored('w1')).toMatchObject({ lastCheckedAt: SET_BACK, checkStartedAt: null });
+		expect(await points('w1')).toMatchObject([{ pricePence: 1500, checkedAt: SET_BACK }]);
+	});
+
+	it('boundary', async () => {
+		await addWatchRow('past', { lastCheckedAt: ago(1) });
+		await addWatchRow('present', { lastCheckedAt: NOW });
+		await addWatchRow('future', { lastCheckedAt: new Date(NOW.getTime() + 1) });
+		const check = vi.fn<CheckDeps['check']>(async () => ok());
+		const deps: CheckDeps = { check, now: () => NOW, newId };
+
+		expect(await dueWatches(h.db, NOW, INTERVAL)).toEqual([dueOf('future')]);
+		for (const id of ['past', 'present', 'future']) {
+			await checkDue(h.db, dueOf(id), INTERVAL, deps);
+		}
+		expect(check.mock.calls).toEqual([[dueOf('future').canonicalUrl]]);
+	});
+
+	it.each<[string, CheckResult]>([
+		['the catch-up succeeds', ok()],
+		['the catch-up fails', failure('fetch_failed', 'offline', 'request')]
+	])('one catch-up, then the interval: %s', async (_, result) => {
+		await addWatchRow('w1', { lastCheckedAt: later(1) });
+		await addWatchRow('w2', { lastCheckedAt: NOW });
+		await addWatchRow('w3', { lastCheckedAt: later(30 * 24 * HOUR) });
+		const checkedAt: Record<string, Date[]> = { w1: [], w2: [], w3: [] };
+
+		// Past the moment the clock catches up with w2's old check, and past the interval.
+		for (let ms = 0; ms <= INTERVAL + 10 * MINUTE; ms += 5 * MINUTE) {
+			const now = later(ms);
+			for (const due of await dueWatches(h.db, now, INTERVAL)) {
+				await checkDue(h.db, due, INTERVAL, {
+					check: async () => {
+						checkedAt[due.id].push(now);
+						return result;
+					},
+					now: () => now,
+					newId
+				});
+			}
+		}
+
+		const times = [SET_BACK, later(INTERVAL)];
+		expect(checkedAt).toEqual({ w1: times, w2: times, w3: times });
+	});
+
+	it.each<[string, (deps: CheckDeps) => Promise<unknown>]>([
+		['scheduled', (deps) => checkDue(h.db, dueOf('w1'), INTERVAL, deps)],
+		['Check now', (deps) => checkNow(h.db, 'w1', deps)]
+	])('no second check beside a running one: %s', async (_, run) => {
+		await addWatchRow('w1', { lastCheckedAt: ago(7 * HOUR) });
+		let release!: (result: CheckResult) => void;
+		const check = vi.fn<CheckDeps['check']>(
+			() => new Promise<CheckResult>((resolve) => (release = resolve))
+		);
+		const running = run({ check, now: () => NOW, newId });
+		await vi.waitFor(() => expect(check).toHaveBeenCalledOnce());
+
+		// The clock is set back while its request is out.
+		const deps: CheckDeps = { check, now: () => SET_BACK, newId };
+		expect(await dueWatches(h.db, SET_BACK, INTERVAL)).toEqual([]);
+		expect(await checkDue(h.db, dueOf('w1'), INTERVAL, deps)).toBeNull();
+		expect(await checkNow(h.db, 'w1', deps)).toMatchObject({ kind: 'cooldown' });
+		expect(check).toHaveBeenCalledOnce();
+
+		// Recorded at its claim, which is in the future now: the next pass catches up.
+		release(ok());
+		await running;
+		expect(await dueWatches(h.db, SET_BACK, INTERVAL)).toEqual([dueOf('w1')]);
+	});
+
+	it('the catch-up keeps the gap', async () => {
+		const minGapMs = 5000;
+		// The client's own clock only goes forward, whatever the computer's does.
+		let monotonic = 0;
+		const starts: number[] = [];
+		const client = createRateLimitedClient({
+			minGapMs,
+			jitterMs: 0,
+			now: () => monotonic,
+			sleep: async (ms) => void (monotonic += ms),
+			fetch: async () => {
+				starts.push(monotonic);
+				monotonic += 100;
+				return new Response('page');
+			}
+		});
+		const deps = (now: Date): CheckDeps => ({
+			check: async (url) => {
+				await client.request(url);
+				return ok();
+			},
+			now: () => now,
+			newId
+		});
+		// One check just before the change: the first catch-up owes it the gap too.
+		await addWatchRow('w1');
+		await checkDue(h.db, dueOf('w1'), INTERVAL, deps(NOW));
+		await addWatchRow('w2', { lastCheckedAt: NOW });
+		await addWatchRow('w3', { lastCheckedAt: NOW });
+
+		const due = await dueWatches(h.db, SET_BACK, INTERVAL);
+		expect(due).toHaveLength(3);
+		await Promise.all(due.map((one) => checkDue(h.db, one, INTERVAL, deps(SET_BACK))));
+
+		expect(starts).toHaveLength(4);
+		for (let i = 1; i < starts.length; i++) {
+			expect(starts[i] - starts[i - 1]).toBeGreaterThanOrEqual(minGapMs);
+		}
+	});
+});
+
 describe('checkWatch', () => {
 	it('checks the canonical URL and records the result', async () => {
 		await addWatchRow('w1');
@@ -559,6 +686,20 @@ describe('checkNow', () => {
 		expect(await checkNow(h.db, 'stale', deps)).toMatchObject({ kind: 'cooldown' });
 	});
 
+	it('a future last check is still in cooldown', async () => {
+		// A day ahead, as the e2e seed dates the watches Check now must never fetch (r-01).
+		await addWatchRow('w1', { lastCheckedAt: new Date(NOW.getTime() + 24 * HOUR) });
+		const before = await stored('w1');
+		const check = vi.fn<CheckDeps['check']>(async () => ok());
+
+		expect(await checkNow(h.db, 'w1', { check, now: () => NOW, newId })).toEqual({
+			kind: 'cooldown',
+			message: COOLDOWN_MESSAGE
+		});
+		expect(check).not.toHaveBeenCalled();
+		expect(await stored('w1')).toEqual(before);
+	});
+
 	it('check now failure', async () => {
 		await addWatchRow('w1');
 		const check = vi.fn<CheckDeps['check']>(async () => failure('blocked', 'captcha', 'wall'));
@@ -725,6 +866,26 @@ describe('while a captcha waits', () => {
 
 		expect(check).not.toHaveBeenCalled();
 		expect(await h.db.select().from(watch)).toEqual(before);
+	});
+
+	it('held after a clock change', async () => {
+		await addWatchRow('future', { lastCheckedAt: new Date(NOW.getTime() + 3 * HOUR) });
+		await seedWait('future');
+		const before = await stored('future');
+		const check = vi.fn<CheckDeps['check']>(async () => ok());
+		const deps: CheckDeps = { check, now: () => NOW, newId };
+
+		const [due] = await dueWatches(h.db, NOW, INTERVAL);
+		expect(due).toEqual(dueOf('future'));
+		expect(await checkDue(h.db, due, INTERVAL, deps)).toBeNull();
+		expect(await checkNow(h.db, 'future', deps)).toMatchObject({ kind: 'captcha' });
+		expect(check).not.toHaveBeenCalled();
+		expect(await stored('future')).toEqual(before);
+
+		// Still due once the captcha is gone.
+		await captchaGate(h.db).clearWait(SHOP);
+		expect(await checkDue(h.db, due, INTERVAL, deps)).toEqual(ok());
+		expect(check).toHaveBeenCalledOnce();
 	});
 
 	it('the check that meets a captcha starts the wait, on its own product page', async () => {

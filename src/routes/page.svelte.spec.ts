@@ -43,6 +43,19 @@ describe('watchlist', () => {
 		await expect.element(solve()).not.toBeInTheDocument();
 	});
 
+	it('says that checks are limited only with the sandbox off, with a link to the steps', async () => {
+		const data = (sandboxOff: boolean) => ({ captchaWaiting: false, sandboxOff, watches: [] });
+		const notice = page.getByRole('region', { name: 'Some checks are limited on this computer' });
+		const screen = render(Page, { ...props(false), data: data(true) } as unknown as Props);
+		await expect.element(notice).toBeVisible();
+		await expect
+			.element(notice.getByRole('link', { name: 'How to fix this' }))
+			.toHaveAttribute('href', 'https://github.com/Rivil/price-check#linux');
+		await expect.element(solve()).not.toBeInTheDocument();
+		await screen.rerender({ data: data(false) } as unknown as Props);
+		await expect.element(notice).not.toBeInTheDocument();
+	});
+
 	it('says why the captcha window did not open', async () => {
 		render(Page, props(true, { solveMessage: 'It did not open.' }));
 		await expect.element(page.getByRole('alert')).toHaveTextContent('It did not open.');
@@ -77,9 +90,12 @@ describe('watchlist', () => {
 		expect(update).toHaveBeenCalledTimes(1);
 	});
 
-	it('held add: says the product is saved and checked later', async () => {
-		const saved = 'Saved a kettle. It will be checked once the captcha is solved.';
-		render(Page, props(true, { saved }));
+	it.each([
+		['held add', 'It will be checked once the captcha is solved.'],
+		['queued add', 'It will be checked when its turn comes.']
+	])('%s: says the product is saved and checked later', async (_, later) => {
+		const saved = `Saved a kettle. ${later}`;
+		render(Page, props(false, { saved }));
 		await expect.element(page.getByRole('status')).toHaveTextContent(saved);
 	});
 });

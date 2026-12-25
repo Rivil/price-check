@@ -1,22 +1,26 @@
 // The desktop app's lifecycle (spec c-5..c-9, decisions window_close and login_start).
 //
 // Startup, in order: point userData at the app's dir, take the single-instance lock
-// (keyed by userData, so the path is set first), set the Windows AppUserModelId, wait
-// for Electron, load the alerts key, start the server, read the runtime it published,
-// create the tray, register start-at-login, and open the window unless this is a
-// login launch (tray only).
+// (keyed by userData, so the path is set first), make that dir private to the user
+// (private-dir.ts), set the Windows AppUserModelId, wait for Electron, load the alerts
+// key, start the server, read the runtime it published, create the tray, register
+// start-at-login, and open the window unless this is a login launch (tray only).
 //
 // The AppUserModelId is set before the server starts, so before any notification can
 // be shown (spec c-6): Windows routes toasts by it. A throw there is logged and
 // skipped; a lost toast is better than no app.
+//
+// The data folder is made private before the key is loaded, so a new key is never
+// written to a folder other accounts can open (10-release-v0-2 c-6). A failure there is
+// logged and skipped too: a folder that refuses the change must not lock its user out.
 //
 // A notification click shows the window on its in-app path (spec c-2), reopening a
 // closed window and restoring a minimised one, on a tray-only login launch too. A
 // click before startup ends is held, the latest one winning, and shown once ready; a
 // click after Quit started opens nothing.
 //
-// A launch that loses the lock touches nothing (no key, DB or server) and quits: the
-// running instance gets 'second-instance' and shows its window instead. A launch that
+// A launch that loses the lock touches nothing (no folder, key, DB or server) and quits:
+// the running instance gets 'second-instance' and shows its window instead. A launch that
 // an update started (predecessorPid set) first waits, up to PREDECESSOR_WAIT_MS, for
 // that old process to exit, then takes the lock once more: the updater may start it
 // while the old process still holds the lock (spec c-6). Closing the
@@ -72,6 +76,7 @@
 // types below; main.ts wires the real Electron objects and the window, tray,
 // login-item, server and key modules.
 import type { ServerRuntime } from '#lib/server/runtime-bridge.ts';
+import { makeDirPrivate } from './private-dir.ts';
 import type { ExitMode } from './updater.ts';
 
 /** How long quit lets the scheduler finish the pass in flight. */
@@ -180,7 +185,10 @@ export type LifecycleDeps = {
 	appUserModelId: string | null;
 	notifications: LifecycleNotifications;
 	loginItem: LifecycleLoginItem;
-	/** process.platform: on darwin, quit waits for Squirrel to stage a handed-over update. */
+	/**
+	 * process.platform: on win32 the data folder's mode is left alone; on darwin, quit
+	 * waits for Squirrel to stage a handed-over update.
+	 */
 	platform: NodeJS.Platform;
 	/** The updater, packaged builds only; absent, nothing installs on quit. */
 	updates?: LifecycleUpdates;
@@ -232,6 +240,19 @@ export function redactKey(text: string, key: Buffer | null): string {
 		redacted = redacted.split(encoded).join('[redacted]');
 	}
 	return redacted;
+}
+
+/**
+ * Makes the data folder private to the user. Never throws: a failure is logged by its
+ * code alone, since an fs error's message holds the path.
+ */
+function protectUserData({ paths, platform }: LifecycleDeps): void {
+	try {
+		makeDirPrivate(paths.userData, platform);
+	} catch (error) {
+		const code = (error as NodeJS.ErrnoException | undefined)?.code ?? 'unknown error';
+		console.error(`desktop startup: making the data folder private failed (${code})`);
+	}
 }
 
 /** Runs one shutdown step; a throw or rejection is logged, never propagated. */
@@ -397,6 +418,8 @@ export async function runDesktop(deps: LifecycleDeps): Promise<DesktopOutcome> {
 		app.quit();
 		return 'second-instance';
 	}
+
+	protectUserData(deps);
 
 	if (deps.appUserModelId !== null) {
 		try {

@@ -39,6 +39,10 @@
 // gate holds both calls too, and the solve window alone has www.amazon.co.uk mapped to the
 // test origin and back. The solve window is the real one.
 //
+// And a launch with Chromium's sandbox off (10-release-v0-2 c-9): with the no-sandbox
+// switch the app starts, but builds neither the fetcher nor the solve window and gives the
+// server the reason instead of a browser, whatever the platform and the seam's variable.
+//
 // main.ts value-imports Electron and starts the app at module load, so Electron,
 // electron-updater, the tray and the server's loading are mocked: the import builds
 // nothing real. Every import goes through importMain, which keeps main's process-wide
@@ -81,6 +85,7 @@ import {
 	type ReportServer,
 	type ReportServerMode
 } from './testing/report-server.ts';
+import type { UpdaterHandle } from './updater.ts';
 
 /** The fake Session fromPartition gives: what the fetcher and the policy did to it. */
 type FakePartition = {
@@ -131,6 +136,8 @@ const h = vi.hoisted(() => ({
 	/** The real servers started, closed after each test. */
 	servers: [] as { origin: string; close(): Promise<void> }[],
 	isPackaged: false,
+	/** The switches app.commandLine has, without their dashes. */
+	switches: [] as string[],
 	/** What app.getVersion() answers. */
 	appVersion: '0.2.2',
 	appData: '',
@@ -151,6 +158,17 @@ const h = vi.hoisted(() => ({
 	autoUpdater: {} as unknown,
 	/** Thrown by createTray: a step after the server started fails. */
 	trayError: null as Error | null,
+	/** What main handed each createTray. */
+	trays: [] as unknown[][],
+	/** How often an application menu was set. */
+	appMenus: 0,
+	/** What main handed each loadOrCreateAlertsKey, and the key it resolves to. */
+	keyCalls: [] as unknown[][],
+	key: Buffer.alloc(32, 9),
+	/** Thrown by both error boxes of the dialog. */
+	boxError: null as Error | null,
+	/** What closing the fake server rejects with. */
+	closeError: null as Error | null,
 	/** The fs the consent and log stores get; unset, their own. */
 	consentFs: undefined as unknown,
 	logFs: undefined as unknown,
@@ -254,6 +272,7 @@ vi.mock('electron', () => {
 	const app = {
 		name: 'Price Check',
 		getName: () => 'price-check-app',
+		commandLine: { hasSwitch: (name: string) => h.switches.includes(name) },
 		get isPackaged() {
 			return h.isPackaged;
 		},
@@ -280,9 +299,13 @@ vi.mock('electron', () => {
 		autoUpdater: fake,
 		BrowserWindow: FakeWindow,
 		dialog: {
-			showErrorBox: () => h.log.push('showErrorBox'),
+			showErrorBox: () => {
+				h.log.push('showErrorBox');
+				if (h.boxError) throw h.boxError;
+			},
 			showMessageBoxSync: (options: { detail: string }) => {
 				h.log.push('showMessageBoxSync');
+				if (h.boxError) throw h.boxError;
 				h.messageDetails.push(options.detail);
 				return h.choices.shift() ?? 0;
 			},
@@ -291,7 +314,7 @@ vi.mock('electron', () => {
 				return h.saveAs === null ? '' : `${h.documents}/${h.saveAs}`;
 			}
 		},
-		Menu: { buildFromTemplate: () => ({}), setApplicationMenu() {} },
+		Menu: { buildFromTemplate: () => ({}), setApplicationMenu: () => void h.appMenus++ },
 		nativeImage: {
 			// Decodes everything to a blank captcha, which the real matcher cannot read.
 			createFromBuffer: () => ({
@@ -300,9 +323,10 @@ vi.mock('electron', () => {
 				toBitmap: () => Buffer.alloc(200 * 70 * 4, 0xff)
 			})
 		},
-		Notification: fake,
+		Notification: { isSupported: () => false },
 		powerMonitor: fake,
-		safeStorage: fake,
+		// Objects of their own, so that a test can tell them from the other fakes.
+		safeStorage: { isEncryptionAvailable: () => false },
 		session: {
 			fromPartition(name: string) {
 				h.log.push(`fromPartition ${name}`);
@@ -356,7 +380,7 @@ vi.mock('electron', () => {
 			}
 		},
 		shell: fake,
-		Tray: fake
+		Tray: class FakeTray {}
 	};
 });
 vi.mock('electron-updater', () => ({
@@ -411,6 +435,7 @@ vi.mock('./server.ts', async (importOriginal) => {
 				origin: 'http://127.0.0.1:43210',
 				close: async () => {
 					h.log.push('server.close');
+					if (h.closeError) throw h.closeError;
 				}
 			};
 		}
@@ -446,9 +471,16 @@ vi.mock('./browser-fetcher.ts', async (importOriginal) => {
 	};
 });
 vi.mock('./tray.ts', () => ({
-	createTray: () => {
+	createTray: (...args: unknown[]) => {
+		h.trays.push(args);
 		if (h.trayError) throw h.trayError;
 		return { setUpdateReady() {} };
+	}
+}));
+vi.mock('./alerts-key.ts', () => ({
+	loadOrCreateAlertsKey: async (...args: unknown[]) => {
+		h.keyCalls.push(args);
+		return h.key;
 	}
 }));
 vi.mock('./updater.ts', async (importOriginal) => {
@@ -538,6 +570,8 @@ type MainSetup = {
 	arch?: NodeJS.Architecture;
 	/** PRICE_CHECK_E2E_BROWSER_ORIGIN while main loads, else unset. */
 	browserOrigin?: string;
+	/** The command line's switches, else none. */
+	switches?: string[];
 };
 
 type Imported = {
@@ -572,6 +606,9 @@ async function importMain(setup: MainSetup = {}): Promise<Imported> {
 	h.appListeners.length = 0;
 	h.exits.length = 0;
 	h.observed.length = 0;
+	h.trays.length = 0;
+	h.keyCalls.length = 0;
+	h.appMenus = 0;
 
 	// A reused userData is <root>/appData/price-check, and its root goes with the import
 	// that made it.
@@ -586,6 +623,7 @@ async function importMain(setup: MainSetup = {}): Promise<Imported> {
 	mkdirSync(userData, { recursive: true });
 	mkdirSync(h.documents, { recursive: true });
 	h.isPackaged = setup.packaged ?? false;
+	h.switches = setup.switches ?? [];
 	h.appVersion = setup.appVersion ?? '0.2.2';
 	// Unpackaged, main reads it; packaged, it is ignored and lands in the same folder.
 	setEnv('PRICE_CHECK_USER_DATA', userData);
@@ -680,6 +718,8 @@ function overrideProcess(name: 'platform' | 'arch', value: string | undefined): 
 	};
 }
 
+// Without the shop windows, so that a break in how a real launch builds them fails the
+// tests about it by name: thrown here, it would stop the whole file from loading.
 const {
 	main: {
 		OUTPUT_CAPTURE_ENV,
@@ -689,7 +729,7 @@ const {
 		withCaptureHandOver,
 		withControlHandOver
 	}
-} = await importMain();
+} = await importMain({ switches: ['no-sandbox'] });
 
 /** The control channel's variable (e2e-control.ts E2E_CONTROL_ENV), as the harness sets it. */
 const CONTROL_ENV = 'PRICE_CHECK_E2E_CONTROL_DIR';
@@ -961,9 +1001,13 @@ describe('main.ts wiring of the session gate', () => {
 			// Give startup every chance to run ahead of the pending cookie.
 			await new Promise((resolve) => setTimeout(resolve, 20));
 			expect(h.log).toEqual(['loadAdapterHandler', 'startDesktopServer', 'cookies.set']);
+			// The line the desktop e2e harness reads the port from.
+			const listening = `[desktop] listening on ${ORIGIN}`;
+			expect(log).not.toHaveBeenCalledWith(listening);
 
 			cookie.release();
 			expect(await outcome).toBe('started');
+			expect(log).toHaveBeenCalledWith(listening);
 
 			expect(h.log).toEqual([
 				'loadAdapterHandler',
@@ -1025,6 +1069,34 @@ describe('main.ts wiring of the session gate', () => {
 				expect(carriers.filter((value) => value?.includes(secret))).toEqual([]);
 			}
 			expect(secrets[0]).not.toBe(secrets[1]);
+		} finally {
+			log.mockRestore();
+		}
+	});
+
+	it("the server gets serverEnv's environment, not the user's", async () => {
+		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+		try {
+			// Values that change nothing in this process.
+			const dropped = {
+				ORIGIN: 'http://elsewhere.example',
+				NODE_TLS_REJECT_UNAUTHORIZED: '1',
+				NODE_USE_SYSTEM_CA: '0',
+				BODY_SIZE_LIMIT: '1K'
+			};
+			for (const [name, value] of Object.entries(dropped)) setEnv(name, value);
+			setEnv('DATABASE_URL', 'file:/elsewhere/other.db');
+			setEnv('CHECK_INTERVAL_HOURS', '12');
+
+			const { outcome } = await launchMain();
+			expect(await outcome).toBe('started');
+
+			expect(h.handlerEnvs).toHaveLength(1);
+			const [env] = h.handlerEnvs;
+			expect(Object.keys(dropped).filter((name) => name in env)).toEqual([]);
+			expect(env.DATABASE_URL).toMatch(/price-check\.db$/);
+			// The rest of the user's environment does pass.
+			expect(env.CHECK_INTERVAL_HOURS).toBe('12');
 		} finally {
 			log.mockRestore();
 		}
@@ -1624,6 +1696,178 @@ describe('main.ts wiring of the startup dialog and the updater log', () => {
 	});
 });
 
+/** electron-updater's autoUpdater, finding nothing until `download` is called. */
+function idleAutoUpdater() {
+	const listeners: [string, (event: { version: string }) => void][] = [];
+	const calls = { checks: 0, installs: [] as unknown[][] };
+	const updater = {
+		on(event: string, listener: (event: { version: string }) => void) {
+			listeners.push([event, listener]);
+			return updater;
+		},
+		async checkForUpdates() {
+			calls.checks++;
+			return null;
+		},
+		quitAndInstall: (...args: unknown[]) => void calls.installs.push(args)
+	};
+	h.autoUpdater = updater;
+	cleanups.push(() => (h.autoUpdater = {}));
+	return {
+		calls,
+		download(version: string) {
+			for (const [event, listener] of listeners) {
+				if (event === 'update-downloaded') listener({ version });
+			}
+		}
+	};
+}
+
+/** The updater main published for the packaged e2e suite, if it did. */
+const publishedUpdater = () =>
+	(globalThis as Record<symbol, unknown>)[Symbol.for('price-check.updater')] as
+		UpdaterHandle | undefined;
+
+describe('main.ts wiring of the key, the tray, the menu and the updates', () => {
+	it('the alerts key is loaded from the file asked for, with safeStorage and the platform', async () => {
+		await importMain();
+		const { loadKey } = h.deps.at(-1) as LifecycleDeps;
+		const { safeStorage } = await import('electron');
+
+		expect(await loadKey('/data/alerts.key')).toBe(h.key);
+
+		expect(h.keyCalls).toEqual([
+			['/data/alerts.key', { safeStorage: expect.anything(), platform: process.platform }]
+		]);
+		expect((h.keyCalls[0][1] as { safeStorage: unknown }).safeStorage).toBe(safeStorage);
+	});
+
+	it("the tray gets Electron's classes, the lifecycle's actions, the login item and the icons", async () => {
+		quiet();
+		const run = await launchMain();
+		expect(await run.outcome).toBe('started');
+		const { Tray, Menu } = await import('electron');
+
+		expect(h.trays).toHaveLength(1);
+		const [deps, actions] = h.trays[0] as [Record<string, unknown>, Record<string, unknown>];
+		expect(deps.Tray).toBe(Tray);
+		expect(deps.Menu).toBe(Menu);
+		expect(deps.platform).toBe(process.platform);
+		expect(actions).toEqual({
+			showWindow: expect.any(Function),
+			quitApp: expect.any(Function),
+			restartToUpdate: expect.any(Function),
+			loginItem: expect.anything(),
+			// Below main.ts's parent folder, which is the app's root only once bundled.
+			iconDir: join(HERE, '..', 'src', 'desktop', 'assets')
+		});
+		// main's own, as runDesktop gets it.
+		expect(actions.loginItem).toBe((h.deps.at(-1) as LifecycleDeps).loginItem);
+	});
+
+	it.each([
+		['set once the app has started', undefined, 'started', 1],
+		['not set after a failed startup', () => Promise.reject(new Error('no key')), 'failed', 0]
+	] as const)('on macOS the app menu is %s', async (_name, loadKey, outcome, menus) => {
+		quiet();
+		// For the whole launch: the menu is made at its end.
+		cleanups.push(overrideProcess('platform', 'darwin'));
+		const run = await launchMain({ loadKey });
+		expect(await run.outcome).toBe(outcome);
+		if (outcome === 'failed') await exited();
+		expect(h.appMenus).toBe(menus);
+	});
+
+	it('a packaged launch publishes its updater: status and checkNow reach it', async () => {
+		quiet();
+		const { calls, download } = idleAutoUpdater();
+		const run = await launchMain({ packaged: true, platform: 'linux' });
+		expect(await run.outcome).toBe('started');
+		const handle = publishedUpdater();
+		expect(handle?.status()).toEqual({ state: 'idle', version: null, notified: [] });
+
+		// The check made at launch is over before another is asked for.
+		expect(calls.checks).toBe(1);
+		await sleep(0);
+		await handle!.checkNow();
+		expect(calls.checks).toBe(2);
+
+		download('0.3.0');
+		expect(handle!.status()).toEqual({
+			state: 'downloaded',
+			version: '0.3.0',
+			notified: ['0.3.0']
+		});
+	});
+
+	it.each([
+		['quitting installs it', false],
+		['the published restart installs it and starts the new version', true]
+	] as const)('a downloaded update: %s', async (_name, restart) => {
+		quiet();
+		const { calls, download } = idleAutoUpdater();
+		const run = await launchMain({ packaged: true, platform: 'linux' });
+		expect(await run.outcome).toBe('started');
+		download('0.3.0');
+
+		if (restart) publishedUpdater()!.restart();
+		quit();
+		await exited();
+		expect(calls.installs).toEqual([[true, restart]]);
+	});
+
+	it('an unpackaged launch hands runDesktop no updates and publishes no updater', async () => {
+		quiet();
+		const run = await launchMain();
+		expect(await run.outcome).toBe('started');
+		expect('updates' in (h.deps.at(-1) as LifecycleDeps)).toBe(false);
+		expect(publishedUpdater()).toBeUndefined();
+	});
+});
+
+describe('main.ts when handling a startup failure fails too', () => {
+	const failure = () => Object.assign(new LateProbeError(MARKER), { code: 'ERR_PROBE_FAILED' });
+
+	it('a server that does not close is logged by type and code; the first error is shown', async () => {
+		const consoleError = quiet();
+		h.messageDetails.length = 0;
+		h.setCookie = () => Promise.reject(new Error('cookie store unavailable'));
+		h.closeError = failure();
+		cleanups.push(() => {
+			h.setCookie = () => Promise.resolve();
+			h.closeError = null;
+		});
+		const run = await launchMain();
+		expect(await run.outcome).toBe('failed');
+		await exited();
+
+		expect(consoleError).toHaveBeenCalledWith(
+			'desktop startup: closing the server failed (LateProbeError, code ERR_PROBE_FAILED)'
+		);
+		const printed = consoleError.mock.calls.map((args) => format(...args));
+		expect(printed.filter((text) => text.includes(MARKER))).toEqual([]);
+		expect(h.messageDetails).toEqual([expect.stringContaining('cookie store unavailable')]);
+	});
+
+	it('an error box that fails is logged by type and code, and the app still exits', async () => {
+		const consoleError = quiet();
+		h.trayError = new Error('no tray');
+		h.boxError = failure();
+		cleanups.push(() => {
+			h.trayError = null;
+			h.boxError = null;
+		});
+		const run = await launchMain();
+		await expect(run.outcome).rejects.toThrow('no tray');
+		await exited();
+
+		expect(consoleError).toHaveBeenCalledWith(
+			'desktop startup: showing the error failed (LateProbeError, code ERR_PROBE_FAILED)'
+		);
+		expect(h.log.at(-1)).toBe('exit 1');
+	});
+});
+
 describe('main.ts report context and stores across launches', () => {
 	/** A system and an architecture both listed in report-event.ts, other than this one's. */
 	const otherPlatform = process.platform === 'linux' ? 'darwin' : 'linux';
@@ -1786,13 +2030,82 @@ describe('main.ts wiring of the fallback browser', () => {
 		expect(serverBrowser().load).toBe(builtFetcher().load);
 		expect(serverBrowser().readCaptcha).toBeDefined();
 		expect(serverBrowser().readCaptcha).toBe(builtFetcher().readCaptcha);
-		expect(h.policyOptions).toEqual([{}]);
+		expect(h.policyOptions).toStrictEqual([{}]);
 		const { policy, app } = h.fetcherDeps[0];
 		expect(policy.allowNavigation(AMAZON_PAGE, true)).toBe(true);
 		expect(policy.allowNavigation(PAGE_URL, true)).toBe(false);
 		// Electron's app, whose name and version the fetcher takes out of the user agent.
 		expect(app.getName()).toBe('price-check-app');
 		expect(app.getVersion()).toBe('0.2.2');
+	});
+
+	it.each<[string, MainSetup]>([
+		['on Linux', { platform: 'linux' }],
+		['on macOS', { platform: 'darwin' }],
+		['on Windows', { platform: 'win32' }],
+		['in a packaged app', { packaged: true, platform: 'linux' }],
+		['with a test origin', { browserOrigin: TEST_ORIGIN }],
+		['with a test origin the seam refuses', { browserOrigin: 'http://localhost:43999' }]
+	])(
+		'with the no-sandbox switch it starts with no browser and no shop window: %s',
+		async (_name, setup) => {
+			quiet();
+			// Packaged, a finished startup starts the updater.
+			if (setup.packaged) failingAutoUpdater(new Error('offline'));
+			const run = await launchMain({ ...setup, switches: ['no-sandbox'] });
+			expect(await run.outcome).toBe('started');
+
+			expect(h.bridges).toHaveLength(1);
+			const bridges = h.bridges[0] as ServerBridges;
+			expect(bridges.browserOff).toBe('no_sandbox');
+			expect(bridges.browser).toBeUndefined();
+			// Not built at all, so nothing in this launch could open one later.
+			expect(h.fetchers).toEqual([]);
+			expect(h.policyOptions).toEqual([]);
+			expect(h.partitions).toEqual([]);
+			// The app's own window is the only one.
+			expect(h.log).toEqual([...STARTED, `loadURL ${ORIGIN}`]);
+			expect(h.windows).toHaveLength(1);
+			expect(requestRecord()).toBeUndefined();
+			expect(process.env[BROWSER_TEST_ORIGIN_ENV]).toBeUndefined();
+			const lines = vi.mocked(console.log).mock.calls.map((args) => format(...args));
+			expect(lines.filter((line) => line.includes('sandbox'))).toEqual([
+				"[desktop] Chromium's sandbox is off: no Amazon page is opened in a browser"
+			]);
+		}
+	);
+
+	it('with the no-sandbox switch it quits like any other launch', async () => {
+		const consoleError = quiet();
+		const run = await launchMain({ switches: ['no-sandbox'] });
+		expect(await run.outcome).toBe('started');
+		quit();
+		await exited();
+		expect(h.log.slice(-2)).toEqual(['server.close', 'exit 0']);
+		// Quitting goes on past a step that throws, and only logs it.
+		expect(consoleError.mock.calls).toEqual([]);
+	});
+
+	it('with the no-sandbox switch a failed startup still shows its own error', async () => {
+		quiet();
+		h.messageDetails.length = 0;
+		h.setCookie = () => Promise.reject(new Error('cookie store unavailable'));
+		cleanups.push(() => (h.setCookie = () => Promise.resolve()));
+		const run = await launchMain({ switches: ['no-sandbox'] });
+		expect(await run.outcome).toBe('failed');
+		await exited();
+		expect(h.messageDetails).toEqual([expect.stringContaining('cookie store unavailable')]);
+	});
+
+	it('without the switch the browser is published as before, and no reason for none', async () => {
+		quiet();
+		// Another sandbox switch, which leaves Chromium's own sandbox on.
+		const run = await launchMain({ switches: ['no-zygote-sandbox'] });
+		expect(await run.outcome).toBe('started');
+		expect(serverBrowser().load).toBe(builtFetcher().load);
+		expect((h.bridges[0] as ServerBridges).browserOff).toBeUndefined();
+		const lines = vi.mocked(console.log).mock.calls.map((args) => format(...args));
+		expect(lines.filter((line) => line.includes('sandbox'))).toEqual([]);
 	});
 
 	it('app cookies stay out: the first load makes persist:shop-browser, never the default session', async () => {
@@ -1833,7 +2146,7 @@ describe('main.ts wiring of the fallback browser', () => {
 		quiet();
 		await importMain({ packaged: true, browserOrigin: TEST_ORIGIN });
 		expect(process.env[BROWSER_TEST_ORIGIN_ENV]).toBeUndefined();
-		expect(h.policyOptions).toEqual([{}]);
+		expect(h.policyOptions).toStrictEqual([{}]);
 		const { policy } = h.fetcherDeps[0];
 		expect(policy.allowNavigation(PAGE_URL, true)).toBe(false);
 		expect(policy.allowRequest(`${TEST_ORIGIN}/a.js`, 'script')).toBe(false);
@@ -1850,7 +2163,7 @@ describe('main.ts wiring of the fallback browser', () => {
 			await importMain({ packaged, browserOrigin });
 			expect(requestRecord()).toBeUndefined();
 			expect(BROWSER_REQUESTS_KEY in globalThis).toBe(false);
-			expect(h.policyOptions).toEqual([{}]);
+			expect(h.policyOptions).toStrictEqual([{}]);
 		}
 	);
 

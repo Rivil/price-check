@@ -28,7 +28,10 @@ export type ShopRegistry = {
 	resolve(input: string): Resolution;
 	/** Never makes a request and never throws. */
 	identify(input: string): Identification;
-	/** Never rejects: an adapter that throws comes back as fetch_failed. */
+	/**
+	 * An adapter that throws comes back as fetch_failed. Rejects only when the caller's
+	 * own onProduct did, with its error.
+	 */
 	check(input: string, deps: CheckDeps): Promise<CheckResult>;
 };
 
@@ -75,9 +78,29 @@ export function createShopRegistry(adapters: readonly ShopAdapter[]): ShopRegist
 			return crashed(error);
 		}
 		if (resolution.kind === 'unsupported') return unsupported();
+		// Kept apart from an adapter's own throw: the caller stopped the check, the shop
+		// did not fail it.
+		const stop = { asked: false, error: undefined as unknown };
+		const { onProduct } = deps;
+		const watched: CheckDeps =
+			onProduct === undefined
+				? deps
+				: {
+						...deps,
+						async onProduct(product) {
+							try {
+								await onProduct(product);
+							} catch (error) {
+								stop.asked = true;
+								stop.error = error;
+								throw error;
+							}
+						}
+					};
 		try {
-			return await resolution.adapter.check(resolution.url, deps);
+			return await resolution.adapter.check(resolution.url, watched);
 		} catch (error) {
+			if (stop.asked) throw stop.error;
 			return crashed(error);
 		}
 	}

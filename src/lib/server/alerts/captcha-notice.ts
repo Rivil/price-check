@@ -6,6 +6,7 @@
 //
 // The text is fixed: it names no product, address or anything from the page (c-7).
 import { and, eq } from 'drizzle-orm';
+import { readBrowserBridge } from '../browser-bridge.ts';
 import { captchaGate } from '../captcha/wait.ts';
 import type { Db } from '../db/client.ts';
 import { notifyChannel } from '../db/schema.ts';
@@ -45,6 +46,8 @@ async function send(
 	notifier: DesktopNotifier,
 	openCaptcha: () => Promise<string | null>
 ): Promise<void> {
+	// No browser, so no window to solve it in: the wait stays, for a launch that has one.
+	if (readBrowserBridge() === undefined) return;
 	const gate = captchaGate(db);
 	let wait = await gate.readWait(AMAZON_UK);
 	while (wait !== null && wait.notifiedAt === null && (await desktopIsOn(db))) {
@@ -66,10 +69,10 @@ async function send(
 
 /**
  * Tells the user about the waiting captcha, unless they were told already, nothing
- * waits or the Desktop channel is off. Safe to call at any time and as often as wanted:
- * a notice that was not shown, or whose showing could not be saved, is sent by the next
- * call. A click, and nothing else, calls openCaptcha, which resolves to where the app
- * window goes, or null to leave it as it is. Never rejects.
+ * waits, the Desktop channel is off or there is no browser to solve it in. Safe to call
+ * at any time and as often as wanted: a notice that was not shown, or whose showing could
+ * not be saved, is sent by the next call. A click, and nothing else, calls openCaptcha,
+ * which resolves to where the app window goes, or null to leave it as it is. Never rejects.
  */
 export function sendCaptchaNotice(
 	db: Db,

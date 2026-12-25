@@ -26,6 +26,13 @@ import {
 } from './lifecycle.ts';
 import type { ExitMode, UpdaterController } from './updater.ts';
 
+// The paths here are made up, so the data folder step is a fake that each harness logs
+// as 'privateDir'; private-dir.spec.ts runs the real one.
+const privateDir = vi.hoisted(() => ({
+	makeDirPrivate: vi.fn<(dir: string, platform: NodeJS.Platform) => void>()
+}));
+vi.mock('./private-dir.ts', () => privateDir);
+
 // Compile-time only (pnpm check): the real Electron app, powerMonitor, dialog and
 // native autoUpdater must satisfy the structural deps main.ts passes in.
 type RealDeps = {
@@ -133,6 +140,8 @@ function harness(options: HarnessOptions = {}): Harness {
 	const ready = deferred();
 	if (!options.whenReadyPending) ready.resolve();
 	const locks = [...(options.locks ?? [options.lock ?? true])];
+
+	privateDir.makeDirPrivate.mockReset().mockImplementation(() => void log.push('privateDir'));
 
 	const app = Object.assign(new FakeEmitter(), {
 		setPath: vi.fn((name: string) => void log.push(`setPath:${name}`)),
@@ -372,6 +381,7 @@ describe('startup', () => {
 		expect(h.log).toEqual([
 			'setPath:userData',
 			'lock',
+			'privateDir',
 			'whenReady',
 			'loadKey',
 			'startServer',
@@ -398,6 +408,43 @@ describe('startup', () => {
 		expect(h.windowsCreated).toBe(1);
 		h.trayActions?.quitApp();
 		expect(h.app.quit).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('data folder (10-release-v0-2 c-6)', () => {
+	it('private before the key: made private once, after the lock and before the key', async () => {
+		const h = harness({ platform: 'darwin' });
+		await expect(runDesktop(h.deps)).resolves.toBe('started');
+		expect(privateDir.makeDirPrivate).toHaveBeenCalledTimes(1);
+		expect(privateDir.makeDirPrivate).toHaveBeenCalledWith(USER_DATA, 'darwin');
+		const made = h.log.indexOf('privateDir');
+		expect(made).toBeGreaterThan(h.log.indexOf('lock'));
+		expect(made).toBeLessThan(h.log.indexOf('loadKey'));
+	});
+
+	it('a second instance leaves the folder alone', async () => {
+		const h = harness({ lock: false });
+		await expect(runDesktop(h.deps)).resolves.toBe('second-instance');
+		expect(privateDir.makeDirPrivate).not.toHaveBeenCalled();
+	});
+
+	it('a refused chmod is logged without the path and startup carries on', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const h = harness();
+		privateDir.makeDirPrivate.mockImplementation(() => {
+			throw Object.assign(new Error(`EPERM: operation not permitted, chmod '${USER_DATA}'`), {
+				code: 'EPERM',
+				path: USER_DATA
+			});
+		});
+		await expect(runDesktop(h.deps)).resolves.toBe('started');
+		expect(logged.mock.calls).toEqual([
+			['desktop startup: making the data folder private failed (EPERM)']
+		]);
+		expect(h.deps.loadKey).toHaveBeenCalledTimes(1);
+		expect(h.deps.showWindow).toHaveBeenCalledWith(ORIGIN);
+		expect(h.app.exit).not.toHaveBeenCalled();
+		expect(h.errorBoxes).toHaveLength(0);
 	});
 });
 
@@ -1437,7 +1484,13 @@ describe('waiting for the version an update replaced (05-release c-6)', () => {
 		expect(h.app.requestSingleInstanceLock).toHaveBeenCalledTimes(2);
 		expect(h.app.quit).not.toHaveBeenCalled();
 		expect(h.deps.startServer).toHaveBeenCalledTimes(1);
-		expect(h.log.slice(0, 4)).toEqual(['setPath:userData', 'lock', 'lock', 'whenReady']);
+		expect(h.log.slice(0, 5)).toEqual([
+			'setPath:userData',
+			'lock',
+			'lock',
+			'privateDir',
+			'whenReady'
+		]);
 	});
 
 	it('gives up after PREDECESSOR_WAIT_MS, retries the lock once and quits if still held', async () => {

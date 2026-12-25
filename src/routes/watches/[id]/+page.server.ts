@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { liveAfterFailure, liveAfterSuccess } from '#lib/server/alerts/live.ts';
-import { captchaState, solveCaptcha } from '#lib/server/captcha/page-state.ts';
+import { captchaState, isSandboxOff, solveCaptcha } from '#lib/server/captcha/page-state.ts';
 import { checkNow, failureHistory, priceHistory } from '#lib/server/checks.ts';
 import { db } from '#lib/server/db/index.ts';
 import { checkUrl } from '#lib/server/shops/index.ts';
@@ -20,9 +20,12 @@ export const load: PageServerLoad = async ({ params }) => {
 		failureHistory(db, watch.id),
 		captchaState(db)
 	]);
+	const sandboxOff = isSandboxOff();
 	return {
 		captchaWaiting: captcha.captchaWaiting,
-		watch: toWatchView(watch, captcha),
+		sandboxOff,
+		// With the sandbox off the page loads no picture from Amazon (SandboxNotice).
+		watch: toWatchView(sandboxOff ? { ...watch, imageUrl: null } : watch, captcha),
 		timeline: timeline(history, failures, captcha),
 		stats: priceStats(history),
 		// No chart until a check succeeds, however many have failed (c-8).

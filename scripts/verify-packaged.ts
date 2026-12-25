@@ -11,7 +11,9 @@
 //   app.asar.unpacked hold no native .node file packed, no development file (.env*,
 //   .dross/, .git/, *.db, e2e/, src/lib/, specs, test fixtures) and nothing outside
 //   package-desktop.ts's APP_FILES roots (a build that packed the whole repo is caught
-//   here); exactly the OS's @libsql binaries ship, unpacked; the packaged package.json
+//   here); exactly the OS's @libsql binaries ship, unpacked, and no other file is
+//   unpacked; libsql's JavaScript and the drizzle/ migrations are inside the archive
+//   (10-release-v0-2 c-6); the packaged package.json
 //   and latest*.yml carry the stamped version, every latest*.yml files[].url is a file
 //   in outDir with a sha512; every expected artefact exists; app-update.yml names the
 //   feed the mode allows. Mode 'release' is a GitHub Releases build (release.yml, and
@@ -502,8 +504,18 @@ const APP_ROOTS = [
 	'package.json'
 ];
 
-/** What may sit in app.asar.unpacked: ASAR_UNPACK's roots. */
-const UNPACK_ROOTS = ASAR_UNPACK.map((pattern) => pattern.replace(/\/\*\*(\/\*)?$/, ''));
+/** The package dirs, ending '/', whose own .node files ASAR_UNPACK unpacks. */
+const UNPACK_DIRS = ASAR_UNPACK.map((pattern) => pattern.slice(0, -'*.node'.length));
+
+/** Whether ASAR_UNPACK covers a path: a .node file directly in one of its dirs. */
+function mayBeUnpacked(path: string): boolean {
+	return UNPACK_DIRS.some(
+		(dir) => path.startsWith(dir) && /^[^/]+\.node$/.test(path.slice(dir.length))
+	);
+}
+
+/** What the server cannot start without, and must read from inside app.asar. */
+const INSIDE_ASAR = ['node_modules/libsql/index.js', 'drizzle/meta/_journal.json'] as const;
 
 function underRoots(path: string, roots: readonly string[]): boolean {
 	return roots.some(
@@ -531,7 +543,10 @@ export function devFileReason(path: string): string | null {
 	return null;
 }
 
-/** Violations in the app's file set: packed natives, dev files, stray roots, the libsql set. */
+/**
+ * Violations in the app's file set: packed natives, dev files, stray roots, anything but a
+ * native binary unpacked, the libsql set, and what must be inside the archive.
+ */
 export function verifyAppFiles(
 	entries: readonly AppEntry[],
 	unpackedFiles: readonly string[],
@@ -548,10 +563,15 @@ export function verifyAppFiles(
 			violations.push(`native module packed inside app.asar (cannot load): ${entry.path}`);
 		}
 	}
-	for (const path of unpackedFiles) {
+	// The header's unpacked files too: Electron reads those from app.asar.unpacked.
+	const outside = new Set([
+		...unpackedFiles,
+		...entries.filter((entry) => entry.unpacked && entry.kind !== 'dir').map((entry) => entry.path)
+	]);
+	for (const path of outside) {
 		const reason = devFileReason(path);
 		if (reason !== null) violations.push(`app.asar.unpacked ships ${reason}: ${path}`);
-		else if (!underRoots(path, UNPACK_ROOTS)) {
+		else if (!mayBeUnpacked(path)) {
 			violations.push(`app.asar.unpacked ships a path outside asarUnpack: ${path}`);
 		}
 	}
@@ -572,8 +592,11 @@ export function verifyAppFiles(
 		);
 		if (!binary) violations.push(`@libsql/${name}'s .node binary is not in app.asar.unpacked`);
 	}
-	if (!unpackedFiles.includes('node_modules/libsql/index.js')) {
-		violations.push('libsql (node_modules/libsql/index.js) is not in app.asar.unpacked');
+	for (const path of INSIDE_ASAR) {
+		const inside = entries.some(
+			(entry) => entry.path === path && entry.kind === 'file' && !entry.unpacked
+		);
+		if (!inside) violations.push(`${path} is not inside app.asar`);
 	}
 	return violations;
 }

@@ -219,6 +219,22 @@ describe('checkStatus', () => {
 		expect(text).toBe('Checked 24 Oct 2026, 23:00 · next check due 25 Oct 2026, 04:00');
 	});
 
+	it('clock set back', () => {
+		const now = after(-3 * HOUR);
+		expect(checkStatus(row, now, 6 * HOUR)).toStrictEqual({
+			text: 'Checked 1 Nov 2026, 09:30 · next check due 1 Nov 2026, 06:30',
+			overdue: false,
+			failed: false,
+			nextDueAt: now
+		});
+		// Far enough back that the grace has nothing to do with it.
+		expect(checkStatus(row, after(-1000 * HOUR), 6 * HOUR).overdue).toBe(false);
+
+		// The scheduler's edge: 1 ms in the future is due, a check at this moment is not.
+		expect(checkStatus(row, after(-1), 6 * HOUR).nextDueAt).toEqual(after(-1));
+		expect(checkStatus(row, after(0), 6 * HOUR).nextDueAt).toEqual(after(6 * HOUR));
+	});
+
 	it('one argument', () => {
 		expect(toWatchView.length).toBe(1);
 	});
@@ -336,6 +352,15 @@ describe('while a captcha waits, and after', () => {
 		expect(checkStatus(rowWith(null, null), after(0), 6 * HOUR, WAITING).text).toBe(
 			'Not checked yet · checks are paused until the captcha is solved'
 		);
+	});
+
+	it('clock set back while a captcha waits: paused, as any due watch', () => {
+		expect(checkStatus(rowWith(null), after(-3 * HOUR), 6 * HOUR, WAITING)).toStrictEqual({
+			text: 'Checked 1 Nov 2026, 09:30 · checks are paused until the captcha is solved',
+			overdue: false,
+			failed: false,
+			nextDueAt: after(-3 * HOUR)
+		});
 	});
 
 	it('a watch that is not due yet says when it is', () => {

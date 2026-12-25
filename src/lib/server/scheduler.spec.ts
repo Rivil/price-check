@@ -646,6 +646,45 @@ describe('startScheduler', () => {
 			startScheduler({ db: h.db, check, env: { CHECK_INTERVAL_HOURS: 'abc' }, building: false })
 		).toThrow('CHECK_INTERVAL_HOURS');
 	});
+
+	it('clock set back: a check now in the future is caught up on the next round, once', async () => {
+		const start = Date.now();
+		for (const [id, hoursAgo] of [
+			['ahead', 1],
+			['behind', 4]
+		] as const) {
+			await h.db
+				.insert(watch)
+				.values({ ...w(id), lastCheckedAt: new Date(start - hoursAgo * HOUR) });
+		}
+		const check = vi.fn<StartOptions['check']>(async () => failure('not_found', 'gone', 'request'));
+		/** Lets the pass in flight finish: it waits for the database, and for no timer. */
+		const settled = async () => {
+			for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve));
+		};
+		const round = async () => {
+			await vi.advanceTimersByTimeAsync(TICK_MS);
+			await settled();
+		};
+
+		// The default interval, 6 hours: neither is due at startup or on a later round.
+		const controls = startScheduler({ db: h.db, check, env: {}, building: false });
+		try {
+			await settled();
+			await round();
+			expect(check).not.toHaveBeenCalled();
+
+			// Back 3 hours: 'ahead' was now checked in the future, 'behind' an hour ago.
+			vi.setSystemTime(start - 3 * HOUR);
+			await round();
+			expect(check).toHaveBeenCalledExactlyOnceWith(w('ahead').canonicalUrl);
+
+			await round();
+			expect(check).toHaveBeenCalledOnce();
+		} finally {
+			await controls?.stop();
+		}
+	});
 });
 
 describe('startScheduler while a captcha waits', () => {

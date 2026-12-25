@@ -81,11 +81,13 @@ new = ["browser-bridge.ts", "browser-fetcher.ts", "browser-mode.ts", "browser-po
   target = "09-captcha-solving"
 
 [[deferred]]
+  id = "4539fdc8b7fedfa2"
   text = "SEC-41's other half: a system clock set back leaves watch.last_checked_at in the future, so the watch is not due until the clock catches up"
   why = "found by the 08 planner; c-7 covers only the fetch gap's clock"
   target = "10-release-v0-2"
 
 [[deferred]]
+  id = "43a2050d70eb9d55"
   text = "Adding a watch that queues behind several browser checks can outlast Node's 300 s request timeout, so the add form gets a dropped connection"
   why = "found by the 08 planner; c-8 queues browser loads one at a time, at up to 60 s each"
   target = "10-release-v0-2"

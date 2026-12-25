@@ -2,15 +2,22 @@ import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { isActionFailure, isHttpError, isRedirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
+import type { ComponentProps } from 'svelte';
+import { render } from 'svelte/server';
 import { saveChannel } from '#lib/server/alerts/channels.ts';
 import { setAlertsKey } from '#lib/server/alerts/crypto.ts';
-import { publishBrowserBridge, type BrowserBridge } from '#lib/server/browser-bridge.ts';
+import {
+	publishBrowserBridge,
+	publishBrowserOff,
+	type BrowserBridge
+} from '#lib/server/browser-bridge.ts';
 import { CAPTCHA_MESSAGE } from '#lib/server/checks.ts';
 import { captchaWait, checkFailure, pricePoint, watch } from '#lib/server/db/schema.ts';
 import type { CheckResult } from '#lib/server/shops/types.ts';
 import { createTestDb, type TestDb } from '#lib/server/testing/test-db.ts';
 import type { ChartInput } from '#lib/chart.ts';
 import type { PriceStats, TimelineRow } from '#lib/watch-history.ts';
+import WatchPage from './+page.svelte';
 
 // The route's db is a fresh migrated temp SQLite; checkUrl is a stub, so 'Check now'
 // never reaches amazon.co.uk (r-01).
@@ -76,6 +83,7 @@ async function page(id: string) {
 }
 
 const BRIDGE_KEY = Symbol.for('price-check.browser');
+const OFF_KEY = Symbol.for('price-check.browser-off');
 const WAITING_PAGE = 'https://www.amazon.co.uk/dp/B0WAITING1';
 
 /** Makes this the desktop app, whose solve window opens or not. */
@@ -128,6 +136,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
 	Reflect.deleteProperty(globalThis, BRIDGE_KEY);
+	Reflect.deleteProperty(globalThis, OFF_KEY);
 	state.h!.dispose();
 });
 
@@ -135,6 +144,7 @@ describe('watch page', () => {
 	it('load', async () => {
 		expect(await load(event('a1'))).toEqual({
 			captchaWaiting: false,
+			sandboxOff: false,
 			timeline: [],
 			stats: null,
 			chart: null,
@@ -162,6 +172,7 @@ describe('watch page', () => {
 			'captchaWaiting',
 			'chart',
 			'now',
+			'sandboxOff',
 			'stats',
 			'timeline',
 			'watch'
@@ -392,6 +403,64 @@ describe('watch page', () => {
 		expect(state.checkUrl).not.toHaveBeenCalled();
 		// What the page then shows the notice and its Solve button for.
 		expect(await load(event('a1'))).toMatchObject({ captchaWaiting: true });
+	});
+
+	it('with the sandbox off an earlier wait shows no captcha, and Check now runs', async () => {
+		await seedWait();
+		publishBrowserOff('no_sandbox');
+		expect(await load(event('a2'))).toMatchObject({
+			captchaWaiting: false,
+			sandboxOff: true,
+			watch: { failure: { reason: 'blocked', label: 'Blocked by Amazon' } }
+		});
+		state.checkUrl.mockResolvedValueOnce({
+			ok: true,
+			shop: 'amazon-uk',
+			productId: 'B0ALICE001',
+			canonicalUrl: 'https://www.amazon.co.uk/dp/B0ALICE001',
+			title: 'Rechecked',
+			pricePence: 1999,
+			imageUrl: null
+		});
+		expect(await actions.check!(event('a1'))).toEqual({ checked: true });
+	});
+
+	it('with a browser the page is not told of a sandbox that is off', async () => {
+		publishDesktop();
+		await seedWait();
+		expect(await load(event('a1'))).toMatchObject({ captchaWaiting: true, sandboxOff: false });
+	});
+
+	describe('product picture', () => {
+		const IMAGE = 'https://m.media-amazon.com/images/I/kettle.jpg';
+
+		/** The page's data and the HTML the server makes of it. Nothing requests the picture. */
+		async function shown() {
+			const data = await load(event('a1'));
+			const props = { data, form: null, params: { id: 'a1' } } as unknown as ComponentProps<
+				typeof WatchPage
+			>;
+			return { data: JSON.stringify(data), html: render(WatchPage, { props }).body };
+		}
+
+		beforeEach(async () => {
+			await state.h!.db.update(watch).set({ imageUrl: IMAGE });
+		});
+
+		it('with the sandbox off neither the data nor the HTML holds an image address', async () => {
+			publishBrowserOff('no_sandbox');
+			const { data, html } = await shown();
+			expect(data).not.toContain('media-amazon');
+			expect(html).not.toContain('media-amazon');
+			expect(html).not.toContain('<img');
+			// The rest of the page is still there.
+			expect(html).toContain('Product B0ALICE001');
+		});
+
+		it('with the sandbox on the page shows it', async () => {
+			publishDesktop();
+			expect((await shown()).html).toContain(`<img src="${IMAGE}"`);
+		});
 	});
 
 	it('no blocked in the history of the desktop app', async () => {

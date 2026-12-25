@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { publishBrowserBridge } from './browser-bridge.ts';
 import { captchaGate } from './captcha/wait.ts';
-import { dueWatches } from './checks.ts';
+import { COOLDOWN_MESSAGE, checkDue, checkNow, dueWatches } from './checks.ts';
 import {
 	captchaWait,
 	checkFailure,
@@ -17,6 +17,7 @@ import { createShopRegistry } from './shops/registry.ts';
 import {
 	failure,
 	type AdapterStage,
+	type CheckFailure,
 	type CheckResult,
 	type FailureReason,
 	type ShopClient
@@ -25,12 +26,15 @@ import { createTestDb, type TestDb } from './testing/test-db.ts';
 import {
 	ALREADY_WATCHED,
 	FULL_LINK_WHILE_WAITING,
+	SHORT_LINK_TOO_LATE,
 	URL_REQUIRED,
 	addWatch,
 	deleteWatch,
 	getWatch,
 	listWatches,
 	setTarget,
+	uncheckedReason,
+	type AddResult,
 	type WatchDeps
 } from './watches.ts';
 
@@ -51,6 +55,8 @@ const URL_ = `https://www.amazon.co.uk/Some-Thing/dp/${ASIN}?tag=x-21`;
 const CANONICAL = `https://www.amazon.co.uk/dp/${ASIN}`;
 const SHORT = 'https://amzn.eu/d/abc1234';
 const NOW = new Date('2026-11-02T21:00:00.000Z');
+/** What the check of a short link is given, and that of a full link is not. */
+const LINK_OPTIONS = { onProduct: expect.any(Function) as unknown };
 
 /** Where each kind of failure usually happens, for the fake failures below. */
 const STAGES: Record<FailureReason, AdapterStage> = {
@@ -245,9 +251,23 @@ describe('addWatch', () => {
 
 			const result = await addWatch(h.db, { url: SHORT, target: '' }, d);
 
-			expect(check).toHaveBeenCalledExactlyOnceWith(SHORT);
+			expect(check).toHaveBeenCalledExactlyOnceWith(SHORT, LINK_OPTIONS);
 			expect(result, reason).toEqual({ ok: false, field: 'url', message: `${reason} message` });
 		}
+		expect(await rows()).toEqual([]);
+	});
+
+	it.each([
+		['a full link', URL_],
+		['a short link', SHORT]
+	])('a check that rejects fails the add with its error: %s', async (_, url) => {
+		const { deps: d, check } = deps();
+		const error = new Error('the check broke');
+		check.mockRejectedValue(error);
+
+		await expect(addWatch(h.db, { url, target: '' }, d)).rejects.toBe(error);
+
+		expect(check).toHaveBeenCalledOnce();
 		expect(await rows()).toEqual([]);
 	});
 
@@ -853,6 +873,962 @@ describe('addWatch and the captcha gate', () => {
 			message: 'check failed: claims'
 		});
 		expect(check).toHaveBeenCalledOnce();
+	});
+});
+
+describe('addWatch at the time limit', () => {
+	const REPORTS_KEY = Symbol.for('price-check.reports');
+	const INTERVAL = 6 * 60 * 60 * 1000;
+	/** Every add must have its answer by now (c-3). */
+	const ANSWERED_BY = 60_000;
+	const never = () => new Promise<never>(() => {});
+
+	beforeEach(() => {
+		// Only the timers: the database and flush() need the real event loop.
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+		Reflect.deleteProperty(globalThis, REPORTS_KEY);
+	});
+
+	/** Lets everything that waits for no timer finish. */
+	async function flush() {
+		for (let i = 0; i < 30; i++) await new Promise((resolve) => setImmediate(resolve));
+	}
+	async function pass(ms: number) {
+		await flush();
+		await vi.advanceTimersByTimeAsync(ms);
+		await flush();
+	}
+
+	function deferred<T = void>() {
+		let resolve!: (value: T) => void;
+		let reject!: (error: unknown) => void;
+		const promise = new Promise<T>((res, rej) => {
+			resolve = res;
+			reject = rej;
+		});
+		return { promise, resolve, reject };
+	}
+
+	/** Starts an add; its answer, once there is one, is in seen. */
+	function start(url: string, d: WatchDeps, target = '') {
+		const seen = vi.fn<(answer: AddResult) => void>();
+		const answer = addWatch(h.db, { url, target }, d);
+		answer.then(seen, () => {});
+		return { answer, seen };
+	}
+
+	/** The desktop app, its lane held by another check until the returned call. */
+	function holdLane(): () => void {
+		inDesktopApp();
+		const end = deferred();
+		void captchaGate(h.db).run(
+			'amazon-uk',
+			() => WAITING_PAGE,
+			async () => {
+				await end.promise;
+				return null;
+			}
+		);
+		return end.resolve;
+	}
+
+	/** deps whose check runs until the test ends it. */
+	function running() {
+		const end = deferred<CheckResult>();
+		const d = deps();
+		d.check.mockImplementation(() => end.promise);
+		return { ...d, end };
+	}
+
+	function reports() {
+		const checkSettled = vi.fn<ReportBridge['checkSettled']>();
+		publishReportBridge({
+			status: () => ({ available: true, answer: 'yes' }),
+			setAnswer: async () => true,
+			reportError: () => {},
+			checkSettled,
+			diagnostics: () => '{}'
+		});
+		return checkSettled;
+	}
+
+	/** Holds every single insert of a watch, as the limit's save is, until write resolves. */
+	function holdSave() {
+		const client = h.db.$client;
+		const execute = client.execute.bind(client) as (...args: unknown[]) => Promise<never>;
+		const write = deferred();
+		const saving = vi.fn();
+		vi.spyOn(client, 'execute').mockImplementation((async (...args: unknown[]) => {
+			if (/^insert into "watch"/i.test((args[0] as { sql?: string }).sql ?? '')) {
+				saving();
+				await write.promise;
+			}
+			return execute(...args);
+		}) as typeof client.execute);
+		return { write, saving };
+	}
+
+	const points = () => h.db.select().from(pricePoint);
+
+	it('saved at the limit', async () => {
+		holdLane();
+		const { deps: d, check } = deps();
+
+		const { seen } = start(URL_, d, '24.99');
+		await pass(ANSWERED_BY);
+
+		expect(seen).toHaveBeenCalledOnce();
+		const [answer] = seen.mock.calls[0];
+		const stored = await rows();
+		expect(stored).toMatchObject([
+			{ productId: ASIN, targetPence: 2499, lastCheckedAt: null, checkStartedAt: null }
+		]);
+		expect(answer).toEqual({ ok: true, watch: stored[0], queued: true });
+		expect(answer.ok && uncheckedReason(answer)).toBe('queue');
+		expect(check).not.toHaveBeenCalled();
+	});
+
+	it('saved at the limit, with 20 adds queued', async () => {
+		holdLane();
+		const { deps: d, check } = deps();
+		const ids = Array.from({ length: 20 }, (_, i) => `B0QUEUED${String(i).padStart(2, '0')}`);
+
+		const adds = ids.map((id) => start(`https://www.amazon.co.uk/dp/${id}`, d));
+		await pass(ANSWERED_BY);
+
+		for (const { seen } of adds) {
+			expect(seen).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ ok: true, queued: true })
+			);
+		}
+		const stored = await rows();
+		expect(stored.map((w) => w.productId).sort()).toEqual(ids);
+		expect(stored.every((w) => w.lastCheckedAt === null)).toBe(true);
+		expect(check).not.toHaveBeenCalled();
+	});
+
+	it('saved at the limit, outside the desktop app', async () => {
+		// No lane there: a check waits its turn inside the shop client, so to the add it is
+		// already running, and the watch is saved claimed.
+		const { deps: d, check, end } = running();
+		const other = 'https://www.amazon.co.uk/dp/B0QUEUED01';
+
+		const adds = [start(URL_, d), start(other, d)];
+		await pass(ANSWERED_BY);
+
+		for (const { seen } of adds) {
+			expect(seen).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ ok: true, queued: true })
+			);
+		}
+		expect(await rows()).toMatchObject([{ checkStartedAt: NOW }, { checkStartedAt: NOW }]);
+		expect(check).toHaveBeenCalledTimes(2);
+		end.resolve(ok());
+		await flush();
+		expect(await points()).toHaveLength(2);
+	});
+
+	it.each([
+		['in the desktop app', 1],
+		['with 20 adds queued', 20],
+		['outside the desktop app', 1],
+		['outside the desktop app, with 20 adds', 20]
+	])('short link at the limit, %s', async (where, count) => {
+		const outside = where.startsWith('outside');
+		const release = outside ? () => {} : holdLane();
+		const { deps: d, check, end } = running();
+
+		const adds = Array.from({ length: count }, (_, i) => start(`${SHORT}${i}`, d));
+		await pass(ANSWERED_BY);
+
+		for (const { seen } of adds) {
+			expect(seen).toHaveBeenCalledExactlyOnceWith({
+				ok: false,
+				field: 'url',
+				message: SHORT_LINK_TOO_LATE
+			});
+		}
+		expect(SHORT_LINK_TOO_LATE).toMatch(/try again/i);
+		release();
+		end.resolve(ok());
+		await flush();
+		// Outside the app nothing queues the checks here, so they had all begun.
+		expect(check).toHaveBeenCalledTimes(outside ? count : 0);
+		expect(await rows()).toEqual([]);
+	});
+
+	it('one first check', async () => {
+		const release = holdLane();
+		const { deps: d, check } = deps(ok());
+		start(URL_, d);
+		await pass(ANSWERED_BY);
+
+		release();
+		await flush();
+		expect(check).not.toHaveBeenCalled();
+		for (const due of await dueWatches(h.db, NOW, INTERVAL)) {
+			await checkDue(h.db, due, INTERVAL, d);
+		}
+
+		expect(check).toHaveBeenCalledExactlyOnceWith(CANONICAL);
+		expect(await points()).toHaveLength(1);
+		expect(await dueWatches(h.db, NOW, INTERVAL)).toEqual([]);
+	});
+
+	it('the same short link twice, both queued: one check, one watch', async () => {
+		const release = holdLane();
+		const { deps: d, check } = deps(ok());
+		const first = start(SHORT, d);
+		await flush();
+		const second = start(SHORT, d);
+		await flush();
+		expect(check).not.toHaveBeenCalled();
+
+		release();
+		await flush();
+
+		expect(check).toHaveBeenCalledExactlyOnceWith(SHORT, LINK_OPTIONS);
+		const [stored, ...more] = await rows();
+		expect(more).toEqual([]);
+		expect(first.seen).toHaveBeenCalledExactlyOnceWith({ ok: true, watch: stored });
+		expect(second.seen).toHaveBeenCalledExactlyOnceWith({
+			ok: false,
+			field: 'url',
+			message: ALREADY_WATCHED,
+			existingId: stored.id
+		});
+		expect(await points()).toHaveLength(1);
+	});
+
+	it.each(['in the desktop app', 'outside it'])('saved while running (%s)', async (where) => {
+		if (where === 'in the desktop app') inDesktopApp();
+		const { deps: d, check, end } = running();
+		const { seen } = start(URL_, d);
+		await pass(ANSWERED_BY);
+
+		const [stored] = await rows();
+		expect(stored).toMatchObject({ lastCheckedAt: NOW, checkStartedAt: NOW });
+		expect(seen).toHaveBeenCalledExactlyOnceWith({ ok: true, watch: stored, queued: true });
+		expect(await dueWatches(h.db, NOW, INTERVAL)).toEqual([]);
+
+		const again = checkNow(h.db, stored.id, d);
+		await flush();
+		end.resolve(ok());
+		expect(await again).toEqual({ kind: 'cooldown', message: COOLDOWN_MESSAGE });
+		expect(check).toHaveBeenCalledOnce();
+	});
+
+	it.each<[string, CheckResult]>([
+		['a price', ok()],
+		['a price, after a solved captcha', ok(ASIN, { captcha: 'solved' })],
+		['not_found', failure('not_found', 'gone', 'request')],
+		['blocked', failure('blocked', 'captcha', 'captcha')],
+		['parse_failed', failure('parse_failed', 'no price', 'parse')]
+	])('late result: %s', async (_, result) => {
+		inDesktopApp();
+		const settled = reports();
+		const { deps: d, end } = running();
+		const afterSuccess = vi.fn(async () => {});
+		d.afterSuccess = afterSuccess;
+		start(URL_, d);
+		await pass(ANSWERED_BY);
+		const [{ id }] = await rows();
+		expect(settled).not.toHaveBeenCalled();
+
+		end.resolve(result);
+		await flush();
+
+		const stored = await rows();
+		expect(stored).toMatchObject([{ id, lastCheckedAt: NOW, checkStartedAt: null }]);
+		if (result.ok) {
+			expect(stored[0]).toMatchObject({ pricePence: 129900, lastCheckReason: null });
+			expect(await points()).toMatchObject([{ watchId: id, pricePence: 129900 }]);
+			expect(await failures()).toEqual([]);
+			expect(afterSuccess).toHaveBeenCalledExactlyOnceWith(id);
+			expect(settled.mock.calls).toEqual(
+				result.captcha === undefined ? [] : [[{ ok: true, watchId: id, captcha: 'solved' }]]
+			);
+		} else {
+			const { reason, stage, message } = result;
+			expect(stored[0]).toMatchObject({ lastCheckReason: reason, lastCheckMessage: message });
+			expect(await failures()).toMatchObject([{ watchId: id, reason, stage }]);
+			expect(await points()).toEqual([]);
+			expect(afterSuccess).not.toHaveBeenCalled();
+			expect(settled.mock.calls).toEqual([
+				[{ ok: false, watchId: id, shop: 'amazon-uk', productId: ASIN, reason, stage }]
+			]);
+		}
+		expect(await waits()).toMatchObject(
+			!result.ok && result.reason === 'blocked' ? [{ pageUrl: CANONICAL }] : []
+		);
+	});
+
+	it('result during the save', async () => {
+		inDesktopApp();
+		const { deps: d, end } = running();
+		const { write, saving } = holdSave();
+
+		const { seen } = start(URL_, d);
+		await pass(50_000);
+		expect(saving).toHaveBeenCalledOnce();
+		end.resolve(ok());
+		await flush();
+		expect(seen).not.toHaveBeenCalled();
+		write.resolve();
+		await flush();
+
+		expect(seen).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ ok: true, queued: true })
+		);
+		const stored = await rows();
+		expect(stored).toMatchObject([{ pricePence: 129900, checkStartedAt: null }]);
+		expect(await points()).toMatchObject([{ watchId: stored[0].id }]);
+	});
+
+	it('same product added during the save of a dropped check', async () => {
+		const release = holdLane();
+		const { deps: d, check } = deps();
+		const { write, saving } = holdSave();
+		const first = start(URL_, d);
+		await pass(50_000);
+		expect(saving).toHaveBeenCalledOnce();
+
+		// The first check is dropped and its watch is not stored yet.
+		const second = start(CANONICAL, d);
+		await flush();
+		release();
+		await flush();
+		expect(check).not.toHaveBeenCalled();
+		write.resolve();
+		await flush();
+
+		const [stored, ...more] = await rows();
+		expect(more).toEqual([]);
+		expect(first.seen).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ ok: true }));
+		expect(second.seen).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ message: ALREADY_WATCHED, existingId: stored.id })
+		);
+		expect(check).not.toHaveBeenCalled();
+	});
+
+	it.each<[string, CheckResult]>([
+		['a price', ok()],
+		['a failure', failure('blocked', 'captcha', 'short_link')]
+	])('the refusal stands: %s', async (_, result) => {
+		inDesktopApp();
+		const settled = reports();
+		const { deps: d, check, end } = running();
+		const afterSuccess = vi.fn(async () => {});
+		d.afterSuccess = afterSuccess;
+		const { seen } = start(SHORT, d);
+		await pass(ANSWERED_BY);
+		const refusal = { ok: false, field: 'url', message: SHORT_LINK_TOO_LATE };
+		expect(seen).toHaveBeenCalledExactlyOnceWith(refusal);
+
+		// Tried again while the check still runs: the same answer, and no second check.
+		expect(await start(SHORT, d).answer).toEqual(refusal);
+		expect(check).toHaveBeenCalledOnce();
+
+		end.resolve(result);
+		await flush();
+		expect(await rows()).toEqual([]);
+		expect(await points()).toEqual([]);
+		expect(await failures()).toEqual([]);
+		expect(afterSuccess).not.toHaveBeenCalled();
+		expect(settled.mock.calls).toEqual(
+			result.ok ? [] : [[{ ok: false, watchId: null, reason: 'blocked', stage: 'short_link' }]]
+		);
+	});
+
+	it.each(['checked in time', 'saved at the limit'])('same product twice: %s', async (when) => {
+		const release = holdLane();
+		const { deps: d, check } = deps(ok());
+
+		const first = start(URL_, d);
+		const second = start(CANONICAL, d);
+		if (when === 'checked in time') {
+			await flush();
+			release();
+			await flush();
+		} else {
+			await pass(ANSWERED_BY);
+		}
+
+		const [stored, ...more] = await rows();
+		expect(more).toEqual([]);
+		const already = {
+			ok: false,
+			field: 'url',
+			message: ALREADY_WATCHED,
+			existingId: stored.id
+		};
+		expect(first.seen).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ ok: true }));
+		expect(second.seen).toHaveBeenCalledExactlyOnceWith(already);
+		expect(await start(URL_, d).answer).toEqual(already);
+
+		release();
+		await flush();
+		expect(check).toHaveBeenCalledTimes(when === 'checked in time' ? 1 : 0);
+		expect(await rows()).toHaveLength(1);
+	});
+
+	it('already kept', async () => {
+		const release = holdLane();
+		const { deps: d, check } = deps(ok());
+		const short = start(SHORT, d);
+		await flush();
+		const full = start(URL_, d);
+		await flush();
+
+		release();
+		await flush();
+
+		expect(check).toHaveBeenCalledExactlyOnceWith(SHORT, LINK_OPTIONS);
+		const [stored] = await rows();
+		expect(short.seen).toHaveBeenCalledExactlyOnceWith({ ok: true, watch: stored });
+		expect(full.seen).toHaveBeenCalledExactlyOnceWith({
+			ok: false,
+			field: 'url',
+			message: ALREADY_WATCHED,
+			existingId: stored.id
+		});
+	});
+
+	it('joined refusal', async () => {
+		const { deps: d, check, end } = running();
+		const adds = [start(URL_, d), start(CANONICAL, d)];
+		await flush();
+		end.resolve(failure('not_found', 'gone', 'request'));
+		await flush();
+
+		for (const { seen } of adds) {
+			expect(seen).toHaveBeenCalledExactlyOnceWith({ ok: false, field: 'url', message: 'gone' });
+		}
+		expect(check).toHaveBeenCalledOnce();
+		expect(await rows()).toEqual([]);
+	});
+
+	it.each([
+		['full', URL_],
+		['short', SHORT]
+	])('a slow alert: %s link', async (_, url) => {
+		inDesktopApp();
+		const { deps: d, check } = deps(ok());
+		d.afterSuccess = never;
+		const { seen } = start(url, d);
+		await pass(ANSWERED_BY);
+
+		const [stored] = await rows();
+		expect(stored).toMatchObject({ pricePence: 129900, checkStartedAt: null });
+		expect(seen).toHaveBeenCalledExactlyOnceWith({ ok: true, watch: stored });
+		const [answer] = seen.mock.calls[0];
+		expect(answer.ok && uncheckedReason(answer)).toBeNull();
+
+		// The same link again, while the alert still hangs.
+		expect(await start(url, d).answer).toMatchObject({ ok: false, existingId: stored.id });
+		expect(check).toHaveBeenCalledOnce();
+	});
+
+	describe('re-add after a delete', () => {
+		it.each<[string, CheckResult]>([
+			['a price', ok()],
+			['a failure', failure('parse_failed', 'no price', 'parse')]
+		])('while the check runs, which ends with %s', async (_, result) => {
+			inDesktopApp();
+			const settled = reports();
+			const { deps: d, check, end } = running();
+			const afterSuccess = vi.fn(async () => {});
+			d.afterSuccess = afterSuccess;
+			start(URL_, d, '5');
+			await pass(ANSWERED_BY);
+			const [old] = await rows();
+			await deleteWatch(h.db, old.id);
+
+			// Two at once: one saves the product again, the other joins it.
+			const again = [start(URL_, d, '7'), start(CANONICAL, d, '7')];
+			await flush();
+			const [stored, ...more] = await rows();
+			expect(more).toEqual([]);
+			expect(stored.id).not.toBe(old.id);
+			expect(stored).toMatchObject({
+				targetPence: 700,
+				lastCheckedAt: NOW,
+				checkStartedAt: NOW
+			});
+			const answers = again.map(({ seen }) => seen.mock.calls[0][0]);
+			expect(answers.filter((a) => a.ok)).toEqual([{ ok: true, watch: stored, queued: true }]);
+			expect(answers.filter((a) => !a.ok)).toEqual([
+				{ ok: false, field: 'url', message: ALREADY_WATCHED, existingId: stored.id }
+			]);
+			expect(await dueWatches(h.db, NOW, INTERVAL)).toEqual([]);
+
+			end.resolve(result);
+			await flush();
+
+			expect(check).toHaveBeenCalledOnce();
+			expect(await rows()).toMatchObject([{ id: stored.id, checkStartedAt: null }]);
+			const history = [...(await points()), ...(await failures())];
+			expect(history.map((row) => row.watchId)).toEqual([stored.id]);
+			expect(afterSuccess.mock.calls).toEqual(result.ok ? [[stored.id]] : []);
+			expect(settled.mock.calls.map(([report]) => report.watchId)).toEqual(
+				result.ok ? [] : [stored.id]
+			);
+		});
+
+		it.each([
+			['full', URL_],
+			['short', SHORT]
+		])('while the alert hook hangs: %s link', async (_, url) => {
+			const { deps: d, check } = deps(ok(), ok());
+			d.afterSuccess = never;
+			start(url, d);
+			await pass(ANSWERED_BY);
+			const [old] = await rows();
+			await deleteWatch(h.db, old.id);
+
+			const added = await start(url, d, '7').answer;
+
+			const stored = await rows();
+			expect(stored).toMatchObject([
+				{ productId: ASIN, targetPence: 700, lastCheckedAt: null, checkStartedAt: null }
+			]);
+			expect(stored[0].id).not.toBe(old.id);
+			expect(added).toEqual({ ok: true, watch: stored[0], queued: true });
+			expect(await points()).toEqual([]);
+
+			// The first check had ended, so the new watch gets one of its own.
+			expect(check).toHaveBeenCalledOnce();
+			for (const due of await dueWatches(h.db, NOW, INTERVAL)) {
+				await checkDue(h.db, due, INTERVAL, { check: d.check, now: d.now });
+			}
+			expect(check.mock.calls.map(([checked]) => checked)).toEqual([url, CANONICAL]);
+			expect(await points()).toMatchObject([{ watchId: stored[0].id }]);
+			expect(await start(url, d).answer).toMatchObject({ existingId: stored[0].id });
+		});
+
+		it('an add that joined before the delete is not told of the deleted watch', async () => {
+			const { deps: d, end } = running();
+			d.afterSuccess = never;
+			const first = start(URL_, d);
+			const second = start(CANONICAL, d);
+			await flush();
+			end.resolve(ok());
+			await flush();
+			const [old] = await rows();
+			await deleteWatch(h.db, old.id);
+			await pass(ANSWERED_BY);
+
+			const stored = await rows();
+			expect(stored).toHaveLength(1);
+			expect(stored[0].id).not.toBe(old.id);
+			expect(first.seen).toHaveBeenCalledOnce();
+			expect(second.seen).toHaveBeenCalledExactlyOnceWith({
+				ok: true,
+				watch: stored[0],
+				queued: true
+			});
+		});
+	});
+
+	describe('full link then short link', () => {
+		const PAGE = `${CANONICAL}?psc=1`;
+		const TOLD = { ok: false, field: 'url', message: ALREADY_WATCHED };
+
+		/**
+		 * The real adapter on a fake shop. The short link leads to URL_ once follow() is
+		 * called, and the product's page is answered once answer() is.
+		 */
+		function shop() {
+			const link = deferred();
+			const page = deferred();
+			const request = vi.fn<ShopClient['request']>(async (url) => {
+				if (url === SHORT) {
+					await link.promise;
+					return { status: 301, url, headers: new Headers({ location: URL_ }), body: null };
+				}
+				if (url !== PAGE) throw new Error(`unexpected request to ${url}`);
+				await page.promise;
+				return { status: 200, url, headers: new Headers(), body: fixtures['synthetic-plain'] };
+			});
+			const d: WatchDeps = {
+				...deps().deps,
+				check: (url, options) => registry.check(url, { client: { request }, ...options })
+			};
+			const asked = (url: string) => request.mock.calls.filter(([to]) => to === url).length;
+			return { deps: d, asked, follow: link.resolve, answer: page.resolve };
+		}
+
+		it.each([
+			['full link first', [URL_, SHORT]],
+			['short link first', [SHORT, URL_]]
+		])('queued, %s', async (_, urls) => {
+			const release = holdLane();
+			const { deps: d, asked, follow, answer } = shop();
+			follow();
+			answer();
+			const adds = new Map<string, ReturnType<typeof start>>();
+			for (const url of urls) {
+				adds.set(url, start(url, d));
+				await flush();
+			}
+
+			release();
+			await flush();
+
+			const stored = await rows();
+			expect(stored).toMatchObject([{ productId: ASIN, pricePence: 1999 }]);
+			expect(adds.get(URL_)!.seen).toHaveBeenCalledExactlyOnceWith({ ok: true, watch: stored[0] });
+			expect(adds.get(SHORT)!.seen).toHaveBeenCalledExactlyOnceWith({
+				...TOLD,
+				existingId: stored[0].id
+			});
+			expect([asked(SHORT), asked(PAGE)]).toEqual([1, 1]);
+			expect(await points()).toHaveLength(1);
+		});
+
+		it('running', async () => {
+			// Outside the desktop app no lane keeps the two checks apart.
+			const { deps: d, asked, follow, answer } = shop();
+			follow();
+			const full = start(URL_, d);
+			await flush();
+			const short = start(SHORT, d);
+			await flush();
+			expect([asked(SHORT), asked(PAGE)]).toEqual([1, 1]);
+			expect(short.seen).not.toHaveBeenCalled();
+
+			answer();
+			await flush();
+
+			const [stored, ...more] = await rows();
+			expect(more).toEqual([]);
+			expect(full.seen).toHaveBeenCalledExactlyOnceWith({ ok: true, watch: stored });
+			expect(short.seen).toHaveBeenCalledExactlyOnceWith({ ...TOLD, existingId: stored.id });
+			expect(asked(PAGE)).toBe(1);
+		});
+
+		it('saved at the limit, its check still running', async () => {
+			const { deps: d, asked, follow, answer } = shop();
+			follow();
+			start(URL_, d);
+			await pass(ANSWERED_BY);
+			const [{ id }] = await rows();
+
+			expect(await start(SHORT, d).answer).toEqual({ ...TOLD, existingId: id });
+
+			answer();
+			await flush();
+			expect(await rows()).toMatchObject([{ id, pricePence: 1999 }]);
+			expect(asked(PAGE)).toBe(1);
+		});
+
+		it('saved at the limit, its check dropped', async () => {
+			const release = holdLane();
+			const { deps: d, asked, follow } = shop();
+			follow();
+			start(URL_, d);
+			await pass(ANSWERED_BY);
+			const [{ id }] = await rows();
+			const short = start(SHORT, d);
+			release();
+			await flush();
+
+			expect(short.seen).toHaveBeenCalledExactlyOnceWith({ ...TOLD, existingId: id });
+			// Left for the scheduler, whose one check it is.
+			expect(asked(PAGE)).toBe(0);
+			expect(await rows()).toMatchObject([{ id, lastCheckedAt: null }]);
+		});
+
+		it('its watch deleted while its check runs: saved again, not checked again', async () => {
+			const { deps: d, asked, follow, answer } = shop();
+			follow();
+			start(URL_, d);
+			await pass(ANSWERED_BY);
+			const [old] = await rows();
+			await deleteWatch(h.db, old.id);
+
+			const added = await start(SHORT, d, '7').answer;
+
+			const [stored] = await rows();
+			expect(stored).toMatchObject({ targetPence: 700, checkStartedAt: NOW });
+			expect(added).toEqual({ ok: true, watch: stored, queued: true });
+			answer();
+			await flush();
+			expect(await rows()).toMatchObject([{ id: stored.id, pricePence: 1999 }]);
+			expect(asked(PAGE)).toBe(1);
+		});
+
+		it('the short link keeps its own time limit while it waits', async () => {
+			const { deps: d, asked, follow } = shop();
+			const { seen } = start(SHORT, d);
+			await pass(30_000);
+			// Added later, so its own limit is later too.
+			start(URL_, d);
+			await flush();
+			follow();
+			await pass(ANSWERED_BY - 30_000);
+
+			expect(seen).toHaveBeenCalledExactlyOnceWith({
+				ok: false,
+				field: 'url',
+				message: SHORT_LINK_TOO_LATE
+			});
+			expect(asked(PAGE)).toBe(1);
+		});
+
+		it('a short link refused already saves nothing when it is followed later', async () => {
+			const { deps: d, asked, follow } = shop();
+			start(SHORT, d);
+			await pass(ANSWERED_BY);
+			start(URL_, d);
+			await pass(ANSWERED_BY);
+			const [{ id }] = await rows();
+			await deleteWatch(h.db, id);
+
+			follow();
+			await flush();
+
+			expect(await rows()).toEqual([]);
+			expect(asked(PAGE)).toBe(1);
+		});
+
+		it('stopped, not failed', async () => {
+			inDesktopApp();
+			const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+			const settled = reports();
+			const told = vi.fn();
+			captchaGate(h.db).onWait(told);
+			const gate = vi.spyOn(captchaGate(h.db), 'run');
+			const { deps: d, asked, follow } = shop();
+			follow();
+			const afterSuccess = vi.fn(async () => {});
+			d.afterSuccess = afterSuccess;
+			await h.db
+				.insert(watch)
+				.values({ id: 'kept', shop: 'amazon-uk', productId: ASIN, canonicalUrl: CANONICAL });
+
+			expect(await start(SHORT, d).answer).toEqual({ ...TOLD, existingId: 'kept' });
+
+			expect([asked(SHORT), asked(PAGE)]).toEqual([1, 0]);
+			// The gate is told that nothing was checked.
+			expect(gate).toHaveBeenCalledOnce();
+			expect(await gate.mock.results[0].value).toBeNull();
+			expect(await failures()).toEqual([]);
+			expect(await points()).toEqual([]);
+			expect(await waits()).toEqual([]);
+			expect(told).not.toHaveBeenCalled();
+			expect(settled).not.toHaveBeenCalled();
+			expect(afterSuccess).not.toHaveBeenCalled();
+			expect(error).not.toHaveBeenCalled();
+			expect(await rows()).toMatchObject([
+				{ id: 'kept', lastCheckedAt: null, lastCheckReason: null, checkStartedAt: null }
+			]);
+		});
+
+		it('a product nobody watches is checked and saved', async () => {
+			const { deps: d, asked, follow, answer } = shop();
+			follow();
+			answer();
+			const check = vi.spyOn(d, 'check');
+			const added = await start(SHORT, d, '9').answer;
+
+			const [stored] = await rows();
+			expect(added).toEqual({ ok: true, watch: stored });
+			expect(stored).toMatchObject({ productId: ASIN, targetPence: 900, pricePence: 1999 });
+			expect(check).toHaveBeenCalledExactlyOnceWith(SHORT, LINK_OPTIONS);
+			expect([asked(SHORT), asked(PAGE)]).toEqual([1, 1]);
+		});
+	});
+
+	describe('retry after too late', () => {
+		it('gets its own check', async () => {
+			const release = holdLane();
+			const { deps: d, check } = deps(ok());
+			const dropped = start(SHORT, d);
+			await pass(ANSWERED_BY);
+			expect(dropped.seen).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ message: SHORT_LINK_TOO_LATE })
+			);
+
+			const retry = start(SHORT, d);
+			await flush();
+			expect(retry.seen).not.toHaveBeenCalled();
+			release();
+			await flush();
+
+			expect(check).toHaveBeenCalledOnce();
+			const [stored] = await rows();
+			expect(retry.seen).toHaveBeenCalledExactlyOnceWith({ ok: true, watch: stored });
+		});
+
+		it('keeps its place when the dropped add ends', async () => {
+			const release = holdLane();
+			const { deps: d, check, end } = running();
+			start(SHORT, d);
+			await pass(ANSWERED_BY);
+			const retry = start(SHORT, d);
+			await flush();
+			release();
+			await flush();
+			expect(check).toHaveBeenCalledOnce();
+
+			// The dropped add has let go by now; a third one still joins the retry.
+			const third = start(SHORT, d);
+			await flush();
+			end.resolve(ok());
+			await flush();
+
+			expect(check).toHaveBeenCalledOnce();
+			const [stored] = await rows();
+			expect(retry.seen).toHaveBeenCalledExactlyOnceWith({ ok: true, watch: stored });
+			expect(third.seen).toHaveBeenCalledExactlyOnceWith(
+				expect.objectContaining({ message: ALREADY_WATCHED, existingId: stored.id })
+			);
+		});
+	});
+
+	it('joined during the save, answered while the lane is still held', async () => {
+		holdLane();
+		const { deps: d } = deps();
+		const { write, saving } = holdSave();
+		start(URL_, d);
+		await pass(50_000);
+		expect(saving).toHaveBeenCalledOnce();
+		const second = start(CANONICAL, d);
+		await flush();
+
+		write.resolve();
+		await flush();
+
+		const [stored] = await rows();
+		expect(second.seen).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining({ message: ALREADY_WATCHED, existingId: stored.id })
+		);
+	});
+
+	it('default clock', async () => {
+		inDesktopApp();
+		const { deps: d, end } = running();
+		// As in the app, which passes none.
+		delete d.now;
+		const before = Date.now();
+		start(URL_, d);
+		await pass(ANSWERED_BY);
+
+		const [saved] = await rows();
+		expect(saved.lastCheckedAt!.getTime()).toBeGreaterThanOrEqual(before);
+		expect(saved.checkStartedAt).toEqual(saved.lastCheckedAt);
+
+		end.resolve(ok());
+		await flush();
+		expect(await rows()).toMatchObject([{ checkStartedAt: null, pricePence: 129900 }]);
+		const [point] = await points();
+		expect(point.checkedAt.getTime()).toBeGreaterThanOrEqual(saved.lastCheckedAt!.getTime());
+	});
+
+	it.each<[string, CheckResult]>([
+		['a price', ok()],
+		['a price, after a solved captcha', ok(ASIN, { captcha: 'solved' })]
+	])('a late result for a refused short link is dropped quietly: %s', async (_, result) => {
+		inDesktopApp();
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const settled = reports();
+		const { deps: d, end } = running();
+		start(SHORT, d);
+		await pass(ANSWERED_BY);
+
+		end.resolve(result);
+		await flush();
+
+		expect(settled).not.toHaveBeenCalled();
+		expect(error).not.toHaveBeenCalled();
+		expect(await rows()).toEqual([]);
+	});
+
+	it.each<[string, Partial<CheckFailure>, number]>([
+		['not reported', {}, 0],
+		['reported when a captcha was solved', { captcha: 'solved' }, 1]
+	])('a late failure for a product another add keeps: %s', async (_, extra, times) => {
+		inDesktopApp();
+		const settled = reports();
+		const { deps: d, end } = running();
+		const { seen } = start(URL_, d);
+		await flush();
+		await h.db
+			.insert(watch)
+			.values({ id: 'other', shop: 'amazon-uk', productId: ASIN, canonicalUrl: CANONICAL });
+		await pass(ANSWERED_BY);
+		expect(seen).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ existingId: 'other' }));
+
+		end.resolve({ ...failure('parse_failed', 'no price', 'parse'), ...extra });
+		await flush();
+
+		expect(settled).toHaveBeenCalledTimes(times);
+		for (const [report] of settled.mock.calls) {
+			expect(report).toMatchObject({ watchId: 'other', captcha: 'solved' });
+		}
+		expect(await failures()).toEqual([]);
+	});
+
+	it.each(['the watch deleted', 'the database closed'])('deleted meanwhile: %s', async (what) => {
+		const unhandled = vi.fn();
+		process.on('unhandledRejection', unhandled);
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			inDesktopApp();
+			const settled = reports();
+			const { deps: d, end } = running();
+			const { seen } = start(URL_, d);
+			await pass(ANSWERED_BY);
+			const [answer] = seen.mock.calls[0];
+			if (what === 'the watch deleted') await deleteWatch(h.db, answer.ok ? answer.watch.id : '');
+			else h.db.$client.close();
+
+			end.resolve(failure('parse_failed', 'no price', 'parse'));
+			await flush();
+
+			// The lane is free: the next check is let in, or finds the database closed.
+			const next = vi.fn();
+			void captchaGate(h.db)
+				.run(
+					'amazon-uk',
+					() => WAITING_PAGE,
+					async () => null
+				)
+				.then(next, next);
+			await flush();
+			expect(next).toHaveBeenCalledOnce();
+			if (what === 'the watch deleted') expect(next).toHaveBeenCalledWith(null);
+			expect(settled).not.toHaveBeenCalled();
+			expect(unhandled).not.toHaveBeenCalled();
+		} finally {
+			process.off('unhandledRejection', unhandled);
+		}
+	});
+
+	it('a captcha met for a deleted watch still starts the wait', async () => {
+		inDesktopApp();
+		const { deps: d, end } = running();
+		start(URL_, d);
+		await pass(ANSWERED_BY);
+		const [{ id }] = await rows();
+		await deleteWatch(h.db, id);
+
+		end.resolve(failure('blocked', 'captcha', 'captcha'));
+		await flush();
+
+		expect(await waits()).toMatchObject([{ pageUrl: CANONICAL }]);
+		expect(await failures()).toEqual([]);
+	});
+
+	it('an add held by a captcha says so, not that it is queued', async () => {
+		await holdChecks();
+		const answer = await addWatch(h.db, { url: URL_, target: '' }, deps().deps);
+		expect(answer.ok && uncheckedReason(answer)).toBe('captcha');
 	});
 });
 

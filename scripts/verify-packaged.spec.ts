@@ -1000,7 +1000,7 @@ type LayoutFixture = {
 	natives?: readonly string[];
 	/** Extra files packed into the app (path -> content). */
 	extra?: Record<string, string>;
-	/** asar's unpack glob; the default unpacks .node files and libsql's index.js. */
+	/** asar's unpack glob; the default unpacks .node files only. */
 	unpack?: string;
 	appUpdate?: string;
 	/** Rewrites the generated latest*.yml. */
@@ -1052,6 +1052,7 @@ async function buildOutDir(fixture: LayoutFixture): Promise<string> {
 		'dist-desktop/main.js': 'main',
 		'build/handler.js': 'handler',
 		'drizzle/0000_init.sql': 'create table x (id int);',
+		'drizzle/meta/_journal.json': '{}',
 		'src/desktop/assets/tray-icon.png': 'png',
 		'node_modules/libsql/index.js': 'libsql',
 		'node_modules/@libsql/client/client.js': 'client',
@@ -1062,7 +1063,7 @@ async function buildOutDir(fixture: LayoutFixture): Promise<string> {
 	mkdirSync(resources, { recursive: true });
 	await packAsar(src, join(resources, 'app.asar'), {
 		dot: true,
-		unpack: fixture.unpack ?? '{*.node,index.js}'
+		unpack: fixture.unpack ?? '*.node'
 	});
 	writeFileSync(join(resources, 'app-update.yml'), fixture.appUpdate ?? GITHUB_FEED);
 
@@ -1097,7 +1098,7 @@ describe('verifyLayout', () => {
 	});
 
 	it('fails a libsql binary packed inside app.asar rather than unpacked', async () => {
-		const out = await buildOutDir({ platform: 'darwin', unpack: 'index.js' });
+		const out = await buildOutDir({ platform: 'darwin', unpack: 'no-such-file' });
 		const violations = layout(out, 'darwin');
 		expect(violations).toContain(
 			'native module packed inside app.asar (cannot load): node_modules/@libsql/darwin-x64/index.node'
@@ -1106,6 +1107,18 @@ describe('verifyLayout', () => {
 			'native module packed inside app.asar (cannot load): node_modules/@libsql/darwin-arm64/index.node'
 		);
 		expect(violations).toContain("@libsql/darwin-x64's .node binary is not in app.asar.unpacked");
+	});
+
+	it('nothing but binaries outside: fails a build that unpacked JavaScript and migrations', async () => {
+		const out = await buildOutDir({ platform: 'linux', unpack: '{*.node,index.js,*.sql,*.json}' });
+		expect(layout(out, 'linux').sort()).toEqual([
+			'app.asar.unpacked ships a path outside asarUnpack: drizzle/0000_init.sql',
+			'app.asar.unpacked ships a path outside asarUnpack: drizzle/meta/_journal.json',
+			'app.asar.unpacked ships a path outside asarUnpack: node_modules/libsql/index.js',
+			'app.asar.unpacked ships a path outside asarUnpack: package.json',
+			'drizzle/meta/_journal.json is not inside app.asar',
+			'node_modules/libsql/index.js is not inside app.asar'
+		]);
 	});
 
 	it.each([
@@ -1358,25 +1371,60 @@ describe('isFile', () => {
 describe('verifyAppFiles', () => {
 	const entries = (paths: string[]): AppEntry[] =>
 		paths.map((path) => ({ path, unpacked: false, kind: 'file' as const }));
-	const unpacked = [
-		'node_modules/libsql/index.js',
-		'node_modules/@libsql/linux-x64-gnu/index.node'
-	];
+	/** What every build must hold inside the archive. */
+	const inside = entries(['node_modules/libsql/index.js', 'drizzle/meta/_journal.json']);
+	const unpacked = ['node_modules/@libsql/linux-x64-gnu/index.node'];
 
-	it('checks the unpacked dir for dev files and stray roots too', () => {
-		expect(verifyAppFiles(entries(['package.json']), unpacked, 'linux')).toEqual([]);
-		expect(verifyAppFiles(entries([]), [...unpacked, '.env'], 'linux')).toEqual([
+	it('checks the unpacked dir for dev files too', () => {
+		expect(verifyAppFiles([...inside, ...entries(['package.json'])], unpacked, 'linux')).toEqual(
+			[]
+		);
+		expect(verifyAppFiles(inside, [...unpacked, '.env'], 'linux')).toEqual([
 			'app.asar.unpacked ships an .env file: .env'
-		]);
-		expect(verifyAppFiles(entries([]), [...unpacked, 'build/handler.js'], 'linux')).toEqual([
-			'app.asar.unpacked ships a path outside asarUnpack: build/handler.js'
 		]);
 	});
 
-	it('fails when libsql itself is not unpacked', () => {
-		expect(verifyAppFiles(entries([]), unpacked.slice(1), 'linux')).toEqual([
-			'libsql (node_modules/libsql/index.js) is not in app.asar.unpacked'
-		]);
+	describe('nothing but binaries outside', () => {
+		it.each([
+			'build/handler.js',
+			'node_modules/libsql/index.js',
+			'node_modules/@libsql/linux-x64-gnu/package.json',
+			'node_modules/@libsql/linux-x64-gnu/README.md',
+			'node_modules/@libsql/linux-x64-gnu/lib/index.node',
+			'node_modules/@libsql/linux-x64-gnu/index.node.txt',
+			'node_modules/@libsql/linux-x64-gnu/x.node/evil.js',
+			'node_modules/libsql/index.node',
+			'drizzle/0000_init.sql',
+			'drizzle/meta/_journal.json'
+		])('refuses an unpacked %s', (path) => {
+			const violation = `app.asar.unpacked ships a path outside asarUnpack: ${path}`;
+			expect(verifyAppFiles(inside, [...unpacked, path], 'linux')).toEqual([violation]);
+		});
+
+		it('refuses a file the header marks unpacked, once, though not a directory', () => {
+			const path = 'drizzle/0000_init.sql';
+			const violation = `app.asar.unpacked ships a path outside asarUnpack: ${path}`;
+			const marked: AppEntry[] = [...inside, { path, unpacked: true, kind: 'file' }];
+			expect(verifyAppFiles(marked, unpacked, 'linux')).toEqual([violation]);
+			expect(verifyAppFiles(marked, [...unpacked, path], 'linux')).toEqual([violation]);
+			const dir: AppEntry[] = [...inside, { path: 'drizzle', unpacked: true, kind: 'dir' }];
+			expect(verifyAppFiles(dir, unpacked, 'linux')).toEqual([]);
+		});
+
+		it.each(['node_modules/libsql/index.js', 'drizzle/meta/_journal.json'])(
+			'wants %s inside the archive, as a packed file',
+			(path) => {
+				const rest = inside.filter((entry) => entry.path !== path);
+				const missing = `${path} is not inside app.asar`;
+				expect(verifyAppFiles(rest, unpacked, 'linux')).toEqual([missing]);
+				expect(
+					verifyAppFiles([...rest, { path, unpacked: false, kind: 'dir' }], unpacked, 'linux')
+				).toEqual([missing]);
+				expect(
+					verifyAppFiles([...rest, { path, unpacked: true, kind: 'file' }], unpacked, 'linux')
+				).toContain(missing);
+			}
+		);
 	});
 
 	it('flags only packed files ending .node, not dirs or links', () => {
@@ -1384,12 +1432,11 @@ describe('verifyAppFiles', () => {
 			{ path: 'node_modules/pkg/addon.node', unpacked: false, kind: 'dir' },
 			{ path: 'node_modules/pkg/link.node', unpacked: false, kind: 'link' }
 		];
-		expect(verifyAppFiles(odd, unpacked, 'linux')).toEqual([]);
+		expect(verifyAppFiles([...inside, ...odd], unpacked, 'linux')).toEqual([]);
 	});
 
 	it("fails a libsql package's .node binary missing from the unpacked dir", () => {
-		const jsOnly = ['node_modules/libsql/index.js', 'node_modules/@libsql/linux-x64-gnu/index.js'];
-		expect(verifyAppFiles(entries([]), jsOnly, 'linux')).toEqual([
+		expect(verifyAppFiles(inside, [], 'linux')).toEqual([
 			"@libsql/linux-x64-gnu's .node binary is not in app.asar.unpacked"
 		]);
 	});
@@ -1399,7 +1446,7 @@ describe('verifyAppFiles', () => {
 			'node_modules/@libsql/win32-x64-msvc/package.json',
 			'node_modules/@libsql/darwin-x64/package.json'
 		]);
-		expect(verifyAppFiles(packed, unpacked, 'linux')).toEqual([
+		expect(verifyAppFiles([...inside, ...packed], unpacked, 'linux')).toEqual([
 			'ships @libsql/darwin-x64, not a linux binary',
 			'ships @libsql/win32-x64-msvc, not a linux binary'
 		]);
@@ -1410,11 +1457,11 @@ describe('verifyAppFiles', () => {
 			'node_modules/@libsql/isomorphic-linux-ws/index.js',
 			'build/node_modules/@libsql/darwin-x64/index.js'
 		]);
-		expect(verifyAppFiles(others, unpacked, 'linux')).toEqual([]);
+		expect(verifyAppFiles([...inside, ...others], unpacked, 'linux')).toEqual([]);
 	});
 
 	it("takes no root from APP_FILES' negated patterns", () => {
-		expect(verifyAppFiles(entries(['!**']), unpacked, 'linux')).toEqual([
+		expect(verifyAppFiles([...inside, ...entries(['!**'])], unpacked, 'linux')).toEqual([
 			"app.asar ships a path outside the app's files: !**"
 		]);
 	});

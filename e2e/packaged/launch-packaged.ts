@@ -1,8 +1,9 @@
 // Launches the packaged desktop app for the packaged e2e specs (05-release c-1, c-2,
 // and the update test's c-5, c-6, whose OS probes close this file):
 // the executable PRICE_CHECK_PACKAGED_EXE names (`node scripts/packaged-app.ts exe
-// dist-packaged` prints it), spawned directly with the Chromium sandbox kept on. Run it
-// with `pnpm test:e2e:packaged` after `pnpm package:desktop`.
+// dist-packaged` prints it), spawned directly. Nothing here turns the Chromium sandbox off:
+// only the smoke's 'sandbox notice' adds that switch, through its own `spawn`. Run it with
+// `pnpm test:e2e:packaged` after `pnpm package:desktop`.
 //
 // No Node inspector (06-remediate-security c-22; decision cli_inspect_fuse): the
 // shipped app has the CLI inspect fuse off, so no launch here passes --inspect and

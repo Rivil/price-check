@@ -6,7 +6,8 @@
 // The menu is always built from live OS state: the Start at login checkbox reads
 // loginItem.isEnabled() each time the menu is built, and every toggle rebuilds it.
 // Electron flips a checkbox's own `checked` before its click handler runs, so a
-// toggle whose OS call threw would otherwise keep showing the state that failed.
+// toggle whose OS call threw would otherwise keep showing the state that failed. A state
+// that can't be read shows as unchecked, so Open and Quit are always there.
 //
 // The handle holds the Tray: a Tray that gets garbage-collected disappears from the
 // menu bar / notification area.
@@ -64,6 +65,16 @@ export function trayIconPath(platform: NodeJS.Platform, iconDir: string): string
 	return join(iconDir, platform === 'darwin' ? DARWIN_ICON_FILE : DEFAULT_ICON_FILE);
 }
 
+/** The OS state; one that can't be read is logged and counts as off. */
+function loginEnabled(loginItem: TrayLoginItem): boolean {
+	try {
+		return loginItem.isEnabled();
+	} catch (error) {
+		console.error('desktop tray: reading start at login failed', error);
+		return false;
+	}
+}
+
 /**
  * The menu template, read from live OS state; `onToggleLogin` runs on a Start at login
  * click, and `updateReady` adds 'Restart to update' above Quit.
@@ -81,7 +92,7 @@ export function trayMenuTemplate(
 		{
 			label: 'Start at login',
 			type: 'checkbox',
-			checked: actions.loginItem.isEnabled(),
+			checked: loginEnabled(actions.loginItem),
 			click: onToggleLogin
 		},
 		{ type: 'separator' },
@@ -104,7 +115,7 @@ export function createTray<M>(deps: TrayDeps<M>, actions: TrayActions): TrayHand
 
 	function toggleLogin(): void {
 		try {
-			actions.loginItem.setEnabled(!actions.loginItem.isEnabled());
+			actions.loginItem.setEnabled(!loginEnabled(actions.loginItem));
 		} catch (error) {
 			console.error('desktop tray: changing start at login failed', error);
 		}

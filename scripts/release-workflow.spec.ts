@@ -6,8 +6,9 @@
 // secrets); the unsigned .app and the signed release travel between them as tars. Each
 // build's desktop bundle step alone reads the report address (07-error-reporting c-12).
 // Only publish writes, and it runs nothing but gh and one SHA-pinned download-artifact;
-// every release path verifies its layout and fuses and runs the packaged smoke before
-// uploading; any failed job publishes nothing, and publish refuses an existing release
+// every release path verifies its layout and fuses, then uploads, and only then runs the
+// packaged smoke, so what is published is what was verified (10-release-v0-2 c-9); any
+// failed job, smoke included, publishes nothing, and publish refuses an existing release
 // or draft for the tag. SHA pins, the permissions allowlist and what a secret-bearing
 // job may run are `pnpm ci:policy`'s (scripts/workflow-policy.ts). The sign-macos job is
 // also locked line by line (SIGN_JOB_TEXT).
@@ -32,7 +33,15 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { expectedArtefacts, PACKAGED_PLATFORMS, type PackagedPlatform } from './packaged-app.ts';
-import { block, map, readWorkflow, steps, type Step, type Workflow } from './workflow-reader.ts';
+import {
+	block,
+	map,
+	readWorkflow,
+	steps,
+	value,
+	type Step,
+	type Workflow
+} from './workflow-reader.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
@@ -87,6 +96,42 @@ const MAC_APP = '"dist-packaged/mac-universal/Price Check.app"';
 const LAYOUT =
 	'node scripts/verify-packaged.ts layout dist-packaged --version "$RELEASE_VERSION" --mode release';
 const SMOKE = 'pnpm test:e2e:packaged';
+const FUSES_STEP = (platform: PackagedPlatform) => [
+	'- name: verify fuses',
+	`run: ${FUSES[platform]}`
+];
+/**
+ * Every step of each release path from the first verify step up to the upload, line by
+ * line. Nothing else may run there: the uploaded files are the verified ones.
+ */
+const VERIFY_STEPS: Record<PackagedPlatform, string[][]> = {
+	darwin: [
+		['- name: verify layout', `run: ${LAYOUT}`],
+		[
+			'- name: verify universal, signed, notarised',
+			`run: node scripts/verify-packaged.ts mac ${MAC_APP} --signed`
+		],
+		FUSES_STEP('darwin')
+	],
+	win32: [
+		['- name: verify layout', `run: ${LAYOUT}`],
+		[
+			'- name: silent install, verify per-user install and shortcut',
+			'run: |',
+			'exe="$(node scripts/packaged-app.ts install dist-packaged)"',
+			'node scripts/verify-packaged.ts win dist-packaged',
+			'echo "PRICE_CHECK_PACKAGED_EXE=$exe" >> "$GITHUB_ENV"'
+		],
+		FUSES_STEP('win32')
+	],
+	linux: [['- name: verify layout', `run: ${LAYOUT}`], FUSES_STEP('linux')]
+};
+/** The files each release path uploads. */
+const UPLOAD_PATHS: Record<PackagedPlatform, string[]> = {
+	darwin: ['*.dmg', '*.zip', '*.blockmap', 'latest-mac.yml'],
+	win32: ['*.exe', '*.blockmap', 'latest.yml'],
+	linux: ['*.AppImage', 'latest-linux.yml']
+};
 /** SEC-18: where sign-macos downloads the unsigned tar, and how it unpacks it. */
 const UNSIGNED_DIR = '${{ runner.temp }}/macos-unsigned';
 const UNSIGNED_UNPACK = 'tar -xf "$RUNNER_TEMP/macos-unsigned/mac-unsigned.tar" -C dist-packaged';
@@ -320,7 +365,7 @@ describe('builds', () => {
 	});
 
 	it.each(Object.entries(RELEASE_PATHS))(
-		'%s: %s verifies the layout and the fuses and runs the packaged smoke before uploading',
+		'%s: %s verifies the layout and the fuses, uploads, then runs the packaged smoke',
 		(platform, id) => {
 			const list = jobSteps[id];
 			const layout = indexWhere(list, (s) => s.run.includes(LAYOUT));
@@ -333,12 +378,35 @@ describe('builds', () => {
 			const upload = uploads[0].index;
 			expect(layout).toBeGreaterThan(0);
 			expect(fuses[0].index).toBeGreaterThan(layout);
-			expect(smoke).toBeGreaterThan(fuses[0].index);
-			expect(upload).toBeGreaterThan(smoke);
+			expect(upload).toBeGreaterThan(fuses[0].index);
+			expect(smoke).toBeGreaterThan(upload);
 			expect(uploads[0].get('if-no-files-found')).toBe('error');
 			expect(uploads[0].get('name')).toBe(
 				`release-${{ darwin: 'macos', win32: 'windows', linux: 'linux' }[platform]}`
 			);
+			expect(value(uploads[0].lines, 'path', 10)).toBe(
+				UPLOAD_PATHS[platform as PackagedPlatform].map((file) => `dist-packaged/${file}`).join('\n')
+			);
+		}
+	);
+
+	it.each(Object.entries(RELEASE_PATHS))(
+		'%s: %s runs only the known verify steps between the first of them and the upload',
+		(platform, id) => {
+			const list = jobSteps[id];
+			const first = indexWhere(list, (s) => runs(s, 'verify-packaged.ts'));
+			const upload = indexWhere(list, (s) => uses(s, 'actions/upload-artifact'));
+			expect(first).toBeGreaterThan(0);
+			expect(upload).toBeGreaterThan(first);
+			const between = list
+				.slice(first, upload)
+				.map((s) => s.lines.map((l) => l.trim()).filter(Boolean));
+			expect(between).toEqual(VERIFY_STEPS[platform as PackagedPlatform]);
+			// The upload is the last action, and nothing is verified after it.
+			for (const s of list.slice(upload + 1)) {
+				expect(s.get('uses'), s.lines.join('\n')).toBeUndefined();
+				expect(runs(s, 'verify-packaged.ts'), s.lines.join('\n')).toBe(false);
+			}
 		}
 	);
 
@@ -745,6 +813,22 @@ describe('any failed build publishes nothing', () => {
 			'build-windows',
 			'build-linux'
 		]);
+	});
+
+	it('publish waits for every job that runs the packaged smoke, and no smoke can be skipped', () => {
+		const smoking = JOBS.filter((id) => jobSteps[id].some((s) => runs(s, SMOKE)));
+		expect(smoking.sort()).toEqual(Object.values(RELEASE_PATHS).sort());
+		const needs = wf.jobKey('publish', 'needs');
+		for (const id of smoking) {
+			expect(needs, id).toContain(id);
+			const smokes = jobSteps[id].filter((s) => runs(s, SMOKE));
+			expect(smokes, id).toHaveLength(1);
+			expect(smokes[0].get('if'), id).toBeUndefined();
+			// Its own last line, so its exit code is the step's.
+			expect(smokes[0].run.at(-1), id).toBe(
+				id === RELEASE_PATHS.linux ? `xvfb-run -a ${SMOKE}` : SMOKE
+			);
+		}
 	});
 
 	it('no job or step runs regardless of failure', () => {

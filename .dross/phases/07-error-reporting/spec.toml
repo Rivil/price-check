@@ -172,6 +172,7 @@ new = ["report-consent.json", "report-limits.json", "report-log.json", "report-f
   why = "found during 07 execution; a red CI run that a rerun turns green hides real failures"
 
 [[deferred]]
+  id = "8d4a0c75a7ed85d8"
   text = "Dependency alerts before the v0.2 release: main has 28 open Dependabot alerts. On this branch SvelteKit, ws and cross-spawn are already at fixed versions; build and test tools are still behind: esbuild 0.18.20 (fixed 0.25.0), minimatch 9.0.9 and 10.2.6 (fixed 11.0.8), qs 6.15.1 (fixed 6.16.1). Check again after v0.2 reaches main"
   why = "v0.2 success criterion: no new medium or higher findings; all alerts on this branch are development dependencies"
   target = "10-release-v0-2"
@@ -185,6 +186,7 @@ new = ["report-consent.json", "report-limits.json", "report-log.json", "report-f
   why = "t-36 review flags; tightening before the first CI run risked false failures on slow runners"
 
 [[deferred]]
+  id = "0ccd921953f544e3"
   text = "Observe the first tagged release run of the report-address path: build:desktop --require-address with the repo secret, in each of the three build jobs, and no address in any log or artefact"
   why = "07 verify FLAG on c-12; c-12 is proven by build-desktop, workflow-policy and release-workflow specs and the t-38 local build, but only a v* tag runs the real path, and the first is v0.2.0-rc.1"
   target = "10-release-v0-2"

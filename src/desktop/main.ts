@@ -15,8 +15,9 @@
 // now, before loadAdapterHandler swaps process.env for the server's.
 //
 // The server runs in serverCwdFor(APP_ROOT): the repo root unpackaged, the
-// app.asar.unpacked sibling packaged, where drizzle/ ships (chdir into app.asar would
-// throw ENOTDIR). The handler and the tray icons are still read from APP_ROOT.
+// app.asar.unpacked sibling packaged (chdir into app.asar would throw ENOTDIR). That
+// folder holds only libsql's native binaries: migrate.ts reads drizzle/ back inside
+// app.asar, and the handler and the tray icons are read from APP_ROOT.
 //
 // Updates (05-release c-5, c-6; decision update_flow) run only when app.isPackaged:
 // the updater is built with the same notifier, its onReady shows the tray's 'Restart
@@ -137,6 +138,14 @@
 // refuses, so openSolveWindow opens the same path on the test origin, and the judge is
 // given that origin's pages as www.amazon.co.uk's. load and readCaptcha are never mapped:
 // under the seam an Amazon URL given to them is refused.
+//
+// Without Chromium's sandbox (10-release-v0-2 c-9) the app opens no Amazon page: when this
+// launch has the no-sandbox switch, neither the fetcher nor the solve window is built, and
+// the server is given the reason instead of a browser. Its plain checks run as they do
+// outside Electron, and its pages say what is limited. The switch is the one thing to read:
+// the AppImage's start script can pass it, and Electron adds it for
+// ELECTRON_DISABLE_SANDBOX.
+// It wins over the seam, whose variable is still removed but then does nothing.
 import {
 	app,
 	autoUpdater,
@@ -163,7 +172,7 @@ import { readRuntime } from '#lib/server/runtime-bridge.ts';
 import { loadOrCreateAlertsKey } from './alerts-key.ts';
 import { appUserModelIdFor } from './app-id.ts';
 import { desktopPaths, resolveUserDataDir, serverCwdFor } from './app-paths.ts';
-import { createBrowserFetcher } from './browser-fetcher.ts';
+import { createBrowserFetcher, type BrowserFetcher } from './browser-fetcher.ts';
 import { createBrowserPolicy } from './browser-policy.ts';
 import { takeBrowserTestOrigin } from './browser-seam.ts';
 import { solveCaptcha } from './captcha/solve.ts';
@@ -192,10 +201,10 @@ import { createReportLimits } from './report-limits.ts';
 import { createReportLog } from './report-log.ts';
 import { createReporter } from './reporter.ts';
 import { serverEnv } from './server-env.ts';
-import { loadAdapterHandler, startDesktopServer } from './server.ts';
+import { loadAdapterHandler, startDesktopServer, type ServerBridges } from './server.ts';
 import { cookieDetails, createSessionSecret, SESSION_COOKIE } from './session-gate.ts';
 import { createShopSession, type ShopSessionDeps } from './shop-session.ts';
-import { createSolveWindow } from './solve-window.ts';
+import { createSolveWindow, type SolveWindow } from './solve-window.ts';
 import { DIAGNOSTICS_FILE_NAME, showStartupError } from './startup-error.ts';
 import { createTray, type TrayHandle } from './tray.ts';
 import {
@@ -208,7 +217,7 @@ import { createWindowState, showWindow, type WindowState } from './window.ts';
 
 /** dist-desktop/main.js -> the repo (or packaged app) root. */
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** Where the server runs: drizzle/ is resolved against it (app.asar.unpacked packaged). */
+/** Where the server runs (app.asar.unpacked packaged); migrate.ts finds drizzle/ from it. */
 const SERVER_CWD = serverCwdFor(APP_ROOT);
 const HANDLER_URL = new URL('../build/handler.js', import.meta.url).href;
 const ICON_DIR = join(APP_ROOT, 'src', 'desktop', 'assets');
@@ -361,6 +370,9 @@ if (outputCapture !== null) startOutputCapture(outputCapture, process);
 /** Test-only: the control channel's directory (see the header); null on every real launch. */
 const e2eControlDir = takeE2eControlDir(process.env);
 
+/** Whether Chromium's sandbox is off in this launch (see the header). */
+const sandboxOff = app.commandLine.hasSwitch('no-sandbox');
+
 /** The seam's test origin (see the header), or the error it refused the value with. */
 type BrowserTestOrigin = { origin: string | null; refusal: Error | null };
 
@@ -373,8 +385,13 @@ function readBrowserTestOrigin(): BrowserTestOrigin {
 	}
 }
 
-/** Test-only: null on every real launch, and in every packaged one. */
-const browserTestOrigin = readBrowserTestOrigin();
+/** Read in every launch, as reading it removes the variable. */
+const givenTestOrigin = readBrowserTestOrigin();
+
+/** Test-only: null on every real launch, in every packaged one and with the sandbox off. */
+const browserTestOrigin: BrowserTestOrigin = sandboxOff
+	? { origin: null, refusal: null }
+	: givenTestOrigin;
 
 /** Where error reports go, or null for a build that cannot send. Deletes the override. */
 const reportAddress = resolveReportAddress({
@@ -429,33 +446,42 @@ function publishBrowserRequests(): (url: string, resourceType: string, allowed: 
 	return (url, resourceType, allowed) => void requests.push({ url, resourceType, allowed });
 }
 
-/** What the shop partition is made from; the policy is the one both windows are held to. */
-const shopDeps: ShopSessionDeps = {
-	fromPartition: (partition) => session.fromPartition(partition),
-	policy: createBrowserPolicy(
-		browserTestOrigin.origin === null
-			? {}
-			: { testOrigin: browserTestOrigin.origin, onDecision: publishBrowserRequests() }
-	),
-	app
+/** The only two parts of the app that open Amazon pages. */
+type ShopWindows = {
+	/** The fallback browser: nothing of it exists until its first load (see the header). */
+	browserFetcher: BrowserFetcher;
+	/** Where the user answers a captcha: no window exists until the user asks for it. */
+	solveWindow: SolveWindow;
 };
-const shopSession = createShopSession(shopDeps);
 
-/** The fallback browser: nothing of it exists until its first load (see the header). */
-const browserFetcher = createBrowserFetcher({
-	...shopDeps,
-	BrowserWindow,
-	shopSession,
-	captcha: { nativeImage, solve: solveCaptcha }
-});
+function createShopWindows(testOrigin: string | null): ShopWindows {
+	/** What the shop partition is made from; the policy is the one both windows are held to. */
+	const shopDeps: ShopSessionDeps = {
+		fromPartition: (partition) => session.fromPartition(partition),
+		policy: createBrowserPolicy(
+			testOrigin === null ? {} : { testOrigin, onDecision: publishBrowserRequests() }
+		),
+		app
+	};
+	const shopSession = createShopSession(shopDeps);
+	return {
+		browserFetcher: createBrowserFetcher({
+			...shopDeps,
+			BrowserWindow,
+			shopSession,
+			captcha: { nativeImage, solve: solveCaptcha }
+		}),
+		solveWindow: createSolveWindow({ BrowserWindow, shopSession, policy: shopDeps.policy })
+	};
+}
 
-/** Where the user answers a captcha: no window exists until the user asks for it. */
-const solveWindow = createSolveWindow({ BrowserWindow, shopSession, policy: shopDeps.policy });
+/** Null with the sandbox off: nothing in that launch can open an Amazon page. */
+const shopWindows = sandboxOff ? null : createShopWindows(browserTestOrigin.origin);
 
 /** Shuts both shop windows: neither loads or opens anything from then on. */
 function stopShopWindows(): void {
-	browserFetcher.shutdown();
-	solveWindow.shutdown();
+	shopWindows?.browserFetcher.shutdown();
+	shopWindows?.solveWindow.shutdown();
 }
 
 /** Releases the calls the gate holds; set before startServer can run. */
@@ -481,12 +507,14 @@ function browserGate(signal: AbortSignal): Promise<void> {
 }
 
 /** The browser bridge of a real launch: the fetcher's calls and the solve window's. */
-const shopBrowser: BrowserBridge = {
-	load: browserFetcher.load,
-	readCaptcha: browserFetcher.readCaptcha,
-	openSolveWindow: solveWindow.openSolveWindow,
-	solveWindowOpenedAt: solveWindow.solveWindowOpenedAt
-};
+function shopBrowser({ browserFetcher, solveWindow }: ShopWindows): BrowserBridge {
+	return {
+		load: browserFetcher.load,
+		readCaptcha: browserFetcher.readCaptcha,
+		openSolveWindow: solveWindow.openSolveWindow,
+		solveWindowOpenedAt: solveWindow.solveWindowOpenedAt
+	};
+}
 
 /** The origin of every captcha page the server stores. */
 const AMAZON_ORIGIN = 'https://www.amazon.co.uk';
@@ -499,10 +527,11 @@ function movedOrigin(url: string, from: string, to: string): string {
 }
 
 /** The same calls behind the gate, the solve window's on `testOrigin` (see the header). */
-function underSeam(testOrigin: string): BrowserBridge {
+function underSeam(windows: ShopWindows, testOrigin: string): BrowserBridge {
+	const { browserFetcher, solveWindow } = windows;
 	const { readCaptcha } = browserFetcher;
 	return {
-		...shopBrowser,
+		...shopBrowser(windows),
 		async load(url, options) {
 			await browserGate(options.signal);
 			return browserFetcher.load(url, options);
@@ -522,9 +551,15 @@ function underSeam(testOrigin: string): BrowserBridge {
 	};
 }
 
-/** What the server is given: the calls themselves, or under the seam behind the gate. */
-const serverBrowser: BrowserBridge =
-	browserTestOrigin.origin === null ? shopBrowser : underSeam(browserTestOrigin.origin);
+/**
+ * What the server is given: the calls themselves, or under the seam behind the gate; with
+ * the sandbox off, only the reason there are none.
+ */
+function serverBrowser(): Pick<ServerBridges, 'browser' | 'browserOff'> {
+	if (shopWindows === null) return { browserOff: 'no_sandbox' };
+	const { origin } = browserTestOrigin;
+	return { browser: origin === null ? shopBrowser(shopWindows) : underSeam(shopWindows, origin) };
+}
 
 let windowState: WindowState | null = null;
 let tray: TrayHandle<Menu> | null = null;
@@ -798,11 +833,14 @@ runDesktop({
 		let appOrigin: string | null = null;
 		try {
 			if (browserTestOrigin.refusal !== null) throw browserTestOrigin.refusal;
+			if (sandboxOff) {
+				console.log("[desktop] Chromium's sandbox is off: no Amazon page is opened in a browser");
+			}
 			const env = serverEnv(process.env, { dbFile: paths.dbFile, key });
 			const handler = await loadAdapterHandler(env, HANDLER_URL, SERVER_CWD, {
 				notifier: notifications.notifier,
 				reports: reporter,
-				browser: serverBrowser
+				...serverBrowser()
 			});
 			const server = await startDesktopServer({
 				handler,

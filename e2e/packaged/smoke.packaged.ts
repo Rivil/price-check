@@ -41,6 +41,11 @@
 // main.spec: with no page loaded, this smoke could not see it.
 //
 // The tests share one run and run in order: each picks up where the previous left.
+//
+// 10-release-v0-2 (c-9), Linux only and on a run of its own: started with Chromium's
+// no-sandbox switch, as the AppImage's start script starts it where the system blocks user
+// namespaces, the app says on the watchlist that some checks are limited. Started normally
+// it doesn't, which needs a system that allows them: CI lifts Ubuntu's limit first.
 import { execFile, spawn } from 'node:child_process';
 import {
 	existsSync,
@@ -108,6 +113,12 @@ const INSPECT = /^--inspect/;
 
 /** The switch that, with the CLI inspect fuse on, starts main's inspector on any port. */
 const INSPECT_ANY_PORT = '--inspect=0';
+
+/** The switch that turns Chromium's sandbox off, which the app then answers with a notice. */
+const NO_SANDBOX = '--no-sandbox';
+
+/** SandboxNotice.svelte's title. */
+const SANDBOX_NOTICE = 'Some checks are limited on this computer';
 
 /** What Node prints once its inspector listens. */
 const DEBUGGER_LISTENING = /Debugger listening/;
@@ -515,6 +526,40 @@ test.describe.serial('packaged app', () => {
 		expect(connections, 'connections to the fake report servers').toBe(0);
 		expect(existsSync(join(run.userData, REPORT_CONSENT_FILE_NAME)), 'a consent file').toBe(false);
 	});
+});
+
+test('sandbox notice', async () => {
+	test.skip(process.platform !== 'linux', "the AppImage's start script can pass the switch");
+	const run = createPackagedRun();
+	let app: PackagedApp | undefined;
+	try {
+		for (const limited of [false, true]) {
+			app = await launchPackaged(run, {
+				fresh: !limited,
+				spawn: (file, args, options) => spawn(file, limited ? [...args, NO_SANDBOX] : args, options)
+			});
+			const { argv } = await app.control.info();
+			const how = limited ? 'started with the switch' : 'started normally';
+			// Normally, the start script adds the switch itself only where user namespaces are blocked.
+			expect(argv.includes(NO_SANDBOX), `${how}: ${argv.join(' ')}`).toBe(limited);
+			// The notice comes in the same HTML as the page, so a loaded page shows it or never will.
+			await expect(app.page.getByText(EMPTY_WATCHLIST)).toBeVisible();
+			const notice = app.page.getByRole('region', { name: SANDBOX_NOTICE });
+			await expect(notice, how).toHaveCount(limited ? 1 : 0);
+
+			const exit = await app.quit();
+			expect(exit, `quit:\n${app.output()}`).toEqual({ code: 0, signal: null });
+			expect(app.printedReportAddress(), 'an address-shaped string (not shown here)').toBe(false);
+			expect(app.reports.connections.length, 'connections to the fake report server').toBe(0);
+		}
+	} finally {
+		try {
+			// Safe after a quit: it settles as the first one did.
+			await app?.quit();
+		} finally {
+			run.dispose();
+		}
+	}
 });
 
 // The harness's own report when main never answers; no app is launched.

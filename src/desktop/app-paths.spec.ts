@@ -101,13 +101,11 @@ describe('serverCwdFor', () => {
 		expect(serverCwdFor(root)).toBe(root);
 	});
 
-	it('puts the packaged migrations in app.asar.unpacked/drizzle', () => {
+	it('puts the packaged migrations in app.asar/drizzle', () => {
 		// Built with this OS's separators, as APP_ROOT is (resolve()).
 		const resources = join(resolve('/A'), 'Price Check.app', 'Contents', 'Resources');
 		const packagedRoot = join(resources, 'app.asar');
-		expect(migrationsFolder(serverCwdFor(packagedRoot))).toBe(
-			join(resources, 'app.asar.unpacked', 'drizzle')
-		);
+		expect(migrationsFolder(serverCwdFor(packagedRoot))).toBe(join(packagedRoot, 'drizzle'));
 	});
 });
 

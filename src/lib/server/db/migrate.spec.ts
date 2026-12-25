@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { eq, is } from 'drizzle-orm';
 import { getTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -192,6 +192,26 @@ describe('migrateDb', () => {
 		// The tests run from the repo root, where the real migrations live.
 		expect(migrationsFolder()).toBe(MIGRATIONS_FOLDER);
 	});
+
+	it.each([
+		[
+			'/A/Price Check.app/Contents/Resources/app.asar.unpacked',
+			'/A/Price Check.app/Contents/Resources/app.asar/drizzle'
+		],
+		[
+			'C:\\Programs\\price-check\\resources\\app.asar.unpacked',
+			'C:\\Programs\\price-check\\resources\\app.asar\\drizzle'
+		]
+	])('packaged migrations: from %s they are read inside app.asar', (cwd, folder) => {
+		expect(migrationsFolder(cwd)).toBe(folder);
+	});
+
+	it.each(['/repo', '/x/app.asar.unpacked/y', '/x/myapp.asar.unpacked'])(
+		'other folders stay: %s keeps its own drizzle/',
+		(cwd) => {
+			expect(migrationsFolder(cwd)).toBe(resolve(cwd, 'drizzle'));
+		}
+	);
 
 	it('creates every table on an empty database, then is a no-op', async () => {
 		expect(await tables()).toEqual([]);

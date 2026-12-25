@@ -2,9 +2,9 @@
 // adapter-node releases, and no peer drags an unpatched second copy back in.
 // Also pins @electron/fuses as an exact devDependency: the fuse wire the released
 // app is tested against (c-8) must not drift with a transitive bump.
-// Holds tar, cross-spawn, ws and plist above their advisories (c-18), all but ws in
-// signing/'s lockfile too: that tree installs beside the signing secrets. The shop page
-// parser's domutils and css-what are held above theirs along the chain that ships.
+// Holds every package moved past an advisory (FLOORS) at or above its fixed version in
+// both lockfiles: signing/ installs beside the signing secrets. The shop page parser's
+// domutils and css-what are also held along the chain that ships.
 // The plist pin is two majors past what the packaging tools ask for and ESM only, so
 // each tool's own require('plist') is run here too.
 //
@@ -122,25 +122,49 @@ function dependencyOf(entry: string, name: string, text = lock): string {
 
 /**
  * [package, first version clear of every known advisory], held on the copies css-select
- * brings to node-html-parser: they read shop pages and ship in the app. Not every copy,
- * as FLOORS does: an older domutils stays under the dev-only mailparser > html-to-text >
- * htmlparser2, which reads only our own test mail and never ships.
+ * brings to node-html-parser: they read shop pages and ship in the app.
  */
 const PARSER_FLOORS = [
 	['domutils', '4.1.0'],
 	['css-what', '8.1.0']
 ] as const;
 
-/** [lockfile, its text, package, first version clear of every known advisory]. */
-const FLOORS = [
-	['pnpm-lock.yaml', lock, 'tar', '8.0.2'],
-	['pnpm-lock.yaml', lock, 'cross-spawn', '7.1.1'],
-	['pnpm-lock.yaml', lock, 'ws', '8.23.0'],
-	['signing/pnpm-lock.yaml', signingLock, 'tar', '8.0.2'],
-	['signing/pnpm-lock.yaml', signingLock, 'cross-spawn', '7.1.1'],
-	['pnpm-lock.yaml', lock, 'plist', '5.0.1'],
-	['signing/pnpm-lock.yaml', signingLock, 'plist', '5.0.1']
-] as const;
+const LOCKFILES = {
+	'pnpm-lock.yaml': lock,
+	'signing/pnpm-lock.yaml': signingLock
+} as const;
+type Lockfile = keyof typeof LOCKFILES;
+const ROOT_ONLY: readonly Lockfile[] = ['pnpm-lock.yaml'];
+const BOTH: readonly Lockfile[] = ['pnpm-lock.yaml', 'signing/pnpm-lock.yaml'];
+
+/**
+ * [package, first version clear of every known advisory, lockfiles that must have it,
+ * first affected version]. No lockfile may hold a copy from the affected version up to
+ * the clear one, whether or not it must have the package. Copies older than the affected
+ * version are clear: minimatch 3 and 5, semver 5.
+ */
+const FLOORS: readonly (readonly [string, string, readonly Lockfile[], string])[] = [
+	['tar', '8.0.2', BOTH, '0.0.0'],
+	['cross-spawn', '7.1.1', BOTH, '0.0.0'],
+	['ws', '8.23.0', ROOT_ONLY, '0.0.0'],
+	['plist', '5.0.1', BOTH, '0.0.0'],
+	['vite', '8.3.7', ROOT_ONLY, '0.0.0'],
+	['domutils', '4.1.0', ROOT_ONLY, '0.0.0'],
+	['esbuild', '0.25.0', ROOT_ONLY, '0.0.0'],
+	['minimatch', '11.0.8', BOTH, '7.0.0'],
+	['postcss-selector-parser', '7.1.8', ROOT_ONLY, '0.0.0'],
+	['qs', '6.16.1', ROOT_ONLY, '0.0.0'],
+	['semver', '6.3.2', BOTH, '6.0.0'],
+	['semver', '7.8.6', BOTH, '7.0.0']
+];
+
+/** The versions at or above `from` and below `floor`. */
+const affected = (versions: string[], floor: string, from: string) =>
+	versions.filter((v) => atLeast(v, from) && !atLeast(v, floor));
+
+const FLOOR_CASES = FLOORS.flatMap(([name, floor, required, from]) =>
+	BOTH.map((file) => ({ file, name, floor, from, required: required.includes(file) }))
+);
 
 /** `name: value` lines of a top-level map, comments and blank lines skipped. */
 const pins = (name: string, text: string) =>
@@ -187,10 +211,18 @@ describe('pnpm-lock.yaml', () => {
 });
 
 describe('advisory floors', () => {
-	it.each(FLOORS)('$0: every copy of $2 is >= $3', (_file, text, name, floor) => {
-		const versions = versionsOf(name, text);
-		expect(versions, `${name} not in the lockfile`).not.toEqual([]);
-		expect(versions.filter((v) => !atLeast(v, floor))).toEqual([]);
+	it.each(FLOOR_CASES)(
+		'$file: no copy of $name from $from is below $floor',
+		({ file, name, floor, from, required }) => {
+			const versions = versionsOf(name, LOCKFILES[file]);
+			if (required) expect(versions, `${name} not in ${file}`).not.toEqual([]);
+			expect(affected(versions, floor, from), `${name} in ${file}`).toEqual([]);
+		}
+	);
+
+	it('a copy is affected from the first affected version up to the floor', () => {
+		const versions = ['5.1.9', '7.0.0', '9.0.9', '11.0.7', '11.0.8', '11.1.0'];
+		expect(affected(versions, '11.0.8', '7.0.0')).toEqual(['7.0.0', '9.0.9', '11.0.7']);
 	});
 
 	it.each(PARSER_FLOORS)('node-html-parser > css-select > %s is >= %s', (name, floor) => {

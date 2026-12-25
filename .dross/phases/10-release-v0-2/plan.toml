@@ -1,0 +1,506 @@
+task_seq = 39
+[phase]
+  id = "10-release-v0-2"
+
+[[task]]
+  id = "t-1"
+  wave = 1
+  title = "Set 0.2.5, allowlist phase, open PR"
+  files = [".gitleaks.toml", "package.json", "scripts/release-tag.spec.ts"]
+  description = "Run this first in wave 1: the unit suite is red on this branch until it lands. Add the anchored 10-release-v0-2 tests.json row. Set package.json to 0.2.5 if the phase start has not. Push and open a DRAFT PR into milestone/v0.2, which gives the other tasks their CI evidence."
+  covers = ["c-10"]
+  test_contract = [
+    "if the row is missing, unanchored or misspelt, gitleaks-config.spec 'every phase allowlisted' fails",
+    "if package.json's version is below 0.2.5, or checkReleaseTag refuses that version's own v and -rc.1 tags, the new release-tag.spec case fails",
+    "if the PR has the wrong base, `gh pr checks` lists no ci.yml job and the task is not done",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-2"
+  wave = 1
+  title = "Repoint a stale Linux login entry"
+  files = ["src/desktop/login-item.ts", "src/desktop/login-item.spec.ts", "e2e/packaged/update.packaged.ts"]
+  description = "In ensureRegisteredOnce's \"already registered\" branch, on packaged Linux with APPIMAGE set: if the entry exists, is enabled, and its Exec file is gone, replace only the Exec line (temp file, then rename). Never create an entry. Never throw."
+  covers = ["c-1"]
+  test_contract = [
+    "an enabled entry names the deleted 0.1.5 file and APPIMAGE is the 0.2.5 file: if Exec does not name the new file with --login-launch, 'renamed by an update' fails; old and new paths with a space, %, \" and $ included",
+    "marker present and the entry missing, Hidden=true or X-GNOME-Autostart-enabled=false: if a launch creates the file or changes a byte, 'off stays off' fails, one case each",
+    "if any other line changes (a user's own delay key), 'only Exec changes' fails",
+    "if the old file still exists and the entry is rewritten, 'a second copy does not take over' fails",
+    "an unreadable entry, an Exec it can't parse, a read-only folder or a failed rename: if launch throws or leaves a cut-off file, 'repoint never stops startup' fails",
+    "macOS, Windows, unpackaged, or no APPIMAGE: if any file or Electron call is touched, 'Linux AppImage only' fails",
+    "Linux CI: a stale entry is written before the updated AppImage starts; if it does not name the running file afterwards, update.packaged 'login entry follows the update' fails",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-3"
+  wave = 1
+  title = "Treat a future last check as due"
+  files = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts", "src/lib/watch-view.ts", "src/lib/watch-view.spec.ts"]
+  description = "dueAt also matches a last_checked_at later than now, unless a check of that watch is running. The claim already stamps the present time, which ends the catch-up. checkStatus shows such a watch as due now, the same rule as the scheduler's. The existing 'future' test row is turned round."
+  covers = ["c-2", "c-12"]
+  test_contract = [
+    "checked at 12:00, clock now 09:00: if dueWatches omits the watch or checkDue returns null, 'clock set back' fails",
+    "a last check exactly at now or 1 ms ago: if it is due, 'boundary' fails; 1 ms in the future must be due",
+    "three watches in the future, then a pass every 5 minutes: if any is checked twice before its catch-up time plus the interval, or not at that moment, 'one catch-up, then the interval' fails; one row where the catch-up succeeds, one where it fails",
+    "if a watch whose check is still running is listed or claimed, 'no second check beside a running one' fails",
+    "the three catch-ups go through a real createRateLimitedClient with a fake fetch and its own monotonic clock: if two requests start less than minGapMs apart, 'the catch-up keeps the gap' fails",
+    "while a captcha waits, if a future-dated watch reaches the shop, 'held after a clock change' fails",
+    "if checkStatus gives a nextDueAt after now, or 'overdue', for a future last check, watch-view.spec 'clock set back' fails",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-4"
+  wave = 1
+  title = "Build the first-check registry with a deadline"
+  files = ["src/lib/server/first-check.ts", "src/lib/server/first-check.spec.ts"]
+  description = "One entry per database and key, in memory. A second caller for a key joins the first. A caller gets the outcome, or 'late' at ADD_ANSWER_MS (50 s). An entry knows whether its check has started, so one still queued can be dropped. No shop or database code here."
+  covers = ["c-3", "c-11"]
+  test_contract = [
+    "if two joins of one key call the work twice, 'one check per key' fails; two keys, or two databases, must call it twice",
+    "work that never settles: if the caller has no answer at 50,000 ms of fake time, 'answers at the limit' fails",
+    "if a caller joining at 40 s waits past the first caller's limit, 'joining does not restart the clock' fails",
+    "if work given up while queued runs when its turn comes, 'dropped before it starts' fails; if running work is reported as dropped, 'running is not dropped' fails",
+    "if a rejected or settled entry stays in the map, 'the key is free again' fails; a rejection after the limit must not be unhandled",
+    "if a timer is left after an early answer, 'no timer left' fails",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-5"
+  wave = 1
+  title = "Commit the 7-day package age"
+  files = ["pnpm-workspace.yaml", "signing/.npmrc", "scripts/release-age.spec.ts"]
+  description = "minimumReleaseAge 10080 in pnpm-workspace.yaml and minimum-release-age=10080 in signing/.npmrc, because --ignore-workspace skips the first. Exceptions sit beside them, each with a reason comment. The lists start empty."
+  covers = ["c-5"]
+  test_contract = [
+    "the spec runs the pinned pnpm with --lockfile-only in a temp folder holding copies of the committed settings, against a loopback registry with 1.0.0 (90 days old) and 1.1.0 (1 day old). Home and user config point at empty folders, so a developer's own setting can't make it pass",
+    "if ^1.0.0 resolves to 1.1.0, or an exact 1.1.0 is accepted, 'root waits 7 days' fails; the same with --dir signing --ignore-workspace in 'signing waits 7 days'",
+    "if a listed exception is refused, or an unlisted package let through, 'exceptions only' fails, in both trees",
+    "if a control run with no settings does not pick 1.1.0, 'the test can fail' fails",
+    "an exception with no reason comment fails 'every exception says why'",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-6"
+  wave = 1
+  title = "Fail the audit on any high advisory"
+  files = ["scripts/audit-shipped.ts", "scripts/audit-shipped.spec.ts", "scripts/accepted-advisories.json", ".github/workflows/audit.yml", "scripts/workflow-reader.spec.ts"]
+  description = "High, critical and unknown severities fail in both trees, build and test tools included. A moderate one passes only with a record: tree, package, GHSA id, reason, date. audit.yml also runs on signing/** and pnpm-workspace.yaml, and on demand for release day. Read the CI hardening reference first and check audit.yml against it. workflow-reader.spec pins the old path list. Five files: one gate and its trigger."
+  covers = ["c-4", "c-5"]
+  test_contract = ["a high advisory reached only through a test tool: if exit is 0, 'dev tools count' fails (0 today); the same for critical and an unknown severity", "a moderate with no record, a record for the other tree or package, or an empty reason: if exit is 0, 'open mediums need a reason' fails", "if a high one is let through because it has a record, 'a record never covers a high' fails", "if a record whose advisory is gone fails the run, or is not printed as stale, 'stale record' fails", "a missing or malformed record file: if exit is 0, 'fails closed' fails", "if audit.yml's pull_request paths lack pnpm-lock.yaml, package.json, signing/** or pnpm-workspace.yaml, or it has no workflow_dispatch trigger, workflow-reader.spec 'reads the real ci.yml and audit.yml' fails"]
+  status = "done"
+
+[[task]]
+  id = "t-7"
+  wave = 1
+  title = "Give mail servers a fixed name"
+  files = ["src/lib/server/alerts/smtp.ts", "src/lib/server/alerts/smtp.spec.ts", "src/lib/server/testing/smtp-server.ts"]
+  description = "Pass one exported constant, '[127.0.0.1]', as SMTPConnection's `name`. The fake server records the name each session gave."
+  covers = ["c-6"]
+  test_contract = [
+    "os.hostname() stubbed to 'some-laptop.example': if the greeting name is not the constant, 'fixed client name' fails, over STARTTLS (after the upgrade too) and implicit TLS",
+    "if the stubbed name is anywhere in the raw message, Message-ID included, 'no computer name in the mail' fails",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-21"
+  wave = 1
+  title = "Keep Check now's cooldown after a clock change"
+  files = ["src/lib/server/checks.ts", "src/lib/server/checks.spec.ts"]
+  description = "Undo only t-3's change to checkNow: a last check in the future counts as cooldown there again, as before t-3. The scheduler side of t-3 (dueAt, checkedInFuture) stays, so the next round still catches the watch up. Why: the e2e seed dates two amazon.co.uk watches a day ahead so that Check now can never run a live check (r-01). With t-3's checkNow change those tests sent real requests from CI on 2026-12-24."
+  covers = ["c-2"]
+  test_contract = ["a watch whose last check is a day in the future: if checkNow makes a request, claims the watch or answers anything but cooldown, checks.spec 'a future last check is still in cooldown' fails", "the same watch: if dueWatches omits it, checks.spec 'clock set back' fails", "if Check now runs a check on the seeded cooldown watches, watch-page.e2e 'check now cooldown' and contrast.e2e 'watch page light' fail (headless pnpm test:e2e, run after the fix only)"]
+  status = "done"
+  depends_on = ["t-3"]
+
+[[task]]
+  id = "t-8"
+  wave = 1
+  title = "Drop risky variables, keep the tray"
+  files = ["src/desktop/server-env.ts", "src/desktop/server-env.spec.ts", "src/desktop/tray.ts", "src/desktop/tray.spec.ts"]
+  description = "DROPPED gains NODE_TLS_REJECT_UNAUTHORIZED, NODE_EXTRA_CA_CERTS, SSL_CERT_FILE, SSL_CERT_DIR and BODY_SIZE_LIMIT; check adapter-node's own variable list first. The tray reads a throwing isEnabled as unchecked and logs it."
+  covers = ["c-6"]
+  test_contract = [
+    "one row per variable, in upper and mixed case: if serverEnv's result holds it, 'TLS and body size never pass' fails",
+    "if PATH, SCHEDULER_DISABLED or CHECK_INTERVAL_HOURS is lost, the pass-through test fails",
+    "isEnabled throws EACCES: if createTray throws, sets no menu, or lacks Open or Quit, 'unreadable login entry' fails (it throws today)",
+    "the same after a click on Start at login and after setUpdateReady(true): if either throws, that test fails",
+    "once isEnabled reads again, if a rebuild still shows unchecked, 'recovers' fails",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-9"
+  wave = 1
+  title = "Make the data folder private"
+  files = ["src/desktop/private-dir.ts", "src/desktop/private-dir.spec.ts", "src/desktop/lifecycle.ts", "src/desktop/lifecycle.spec.ts"]
+  description = "On macOS and Linux, create userData with mode 0700, or chmod an existing one, which is what every v0.1.5 user has. runDesktop does it after it holds the single-instance lock and before loadKey. A failure is logged without the path, and startup goes on."
+  covers = ["c-6"]
+  test_contract = [
+    "a new folder under umask 022, and an existing 0755 folder with files: if the mode is not 0700 after the call, 'only the user' fails; the files must be unchanged (skipped on Windows runners)",
+    "if win32 changes any mode, 'Windows untouched' fails",
+    "if loadKey runs before the folder is private, lifecycle.spec 'private before the key' fails",
+    "if a second instance touches the folder, or a refused chmod stops startup, lifecycle.spec fails",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-10"
+  wave = 1
+  title = "Read migrations from inside the archive"
+  files = ["src/lib/server/db/migrate.ts", "src/lib/server/db/migrate.spec.ts", "src/desktop/app-paths.ts", "src/desktop/app-paths.spec.ts"]
+  description = "From a cwd ending in app.asar.unpacked, migrationsFolder names the sibling app.asar/drizzle, which Electron can read. Any other cwd is unchanged, and the server's cwd stays. Works with today's package too, so it lands before t-14. app-paths.ts changes in comments only."
+  covers = ["c-6"]
+  test_contract = [
+    "cwd '<res>/app.asar.unpacked', both separators: if the folder is not '<res>/app.asar/drizzle', 'packaged migrations' fails",
+    "cwd '/repo', '/x/app.asar.unpacked/y' or '/x/myapp.asar.unpacked': if it is remapped, 'other folders stay' fails",
+    "if app-paths.spec 'puts the packaged migrations' still names the unpacked folder, it fails",
+    "CI on all three OSes: packaged smoke 'empty' and 'persists' fail if the packaged app can't migrate",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-11"
+  wave = 1
+  title = "Refuse odd line breaks and defaults.run"
+  files = ["scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts"]
+  description = "In every workflow, comments included: a lone CR, NEL, U+2028, U+2029, vertical tab or form feed is a violation at its line. In every job, `defaults` and its `run` must be bare block keys holding a plain map."
+  covers = ["c-7"]
+  test_contract = [
+    "one row per character, in a comment, a key or value, and a run body, in a workflow with no secrets: if it passes or the line is wrong, 'unusual line breaks' fails; LF and CRLF files must pass",
+    "a flow map on defaults or on run, quoted keys, an anchor, an alias, a merge key, a tag or a '? run' key: if any passes, 'defaults.run in the plain form only' fails; each row in a job with secrets and one without",
+    "if the plain block form with shell: bash is refused, 'plain form' fails; if a shipped workflow gets a violation, 'exits 0 on .github/workflows' fails",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-12"
+  wave = 1
+  title = "Fix the README's Ubuntu and login steps"
+  files = ["README.md", "scripts/readme.spec.ts"]
+  description = "Order: a warning that the command changes the whole system, the until-restart command, how to undo it, then the permanent setting with its own warning and undo. Say that with the first one, start at login fails after a restart until it is run again. Add a short \"Start at login\" part. Drop the packaging line."
+  covers = ["c-8"]
+  test_contract = [
+    "if the first command in the 24.04 step is not `sysctl -w …=0`, or the /etc/sysctl.d command comes before it, 'temporary fix first' fails",
+    "if either command has no whole-system warning before it, 'warned before' fails",
+    "if the undo steps (`sysctl -w …=1`, removing the same /etc/sysctl.d file) are missing or name another file, 'how to undo' fails",
+    "if the restart and start-at-login note is missing, or no part says it is on by default and how to turn it off, 'start at login' fails",
+    "if /packaging is in progress/i matches, 'no stale packaging note' fails; 'keeps the sandbox' stays green",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-13"
+  wave = 1
+  title = "Write the v0.2.5 release checklist"
+  files = ["docs/release-checklist-v0.2.5.md", "scripts/release-checklist.spec.ts"]
+  description = "Ordered tables with Who, Computer (real or virtual), Result and Date: before the tags, on the test release, on v0.2.5. Holds the locked release_gate and bad_update steps, a fresh package audit on release day, a kept copy of the v0.1.5 data (or a VM snapshot) before the rc touches it, and a rollback rehearsal on the rc. A real captcha can't be forced, so that row may say \"not seen yet\" and stay open. No server names, addresses or tokens."
+  covers = ["c-10", "c-4"]
+  test_contract = ["if any of these is missing, 'every check has a row' fails, naming it: self-update from an installed v0.1.5 on macOS, Windows and Linux, each naming watches, price history and settings; a real captcha; checks resuming after a solve; error-report server limits; the report address in no build log, and in no file except the app's own main bundle; a green repo-settings run on main; the release-day package audit; the package audit row must give the commands to run locally (pnpm audit --json on both trees, then scripts/audit-shipped.ts), because the manual workflow run only works once it is on main", "if the rc.1 hand install over v0.1.5 has no row per OS naming surviving data, a price check and a notification, 'release gate' fails", "if a row lacks a Result, Date or Computer cell, or has a result without a date, 'fillable' fails; blank cells pass", "if the rc rows, the kept v0.1.5 data or the rollback rehearsal come after \"tag v0.2.5\", 'order' fails", "if the failed-update step does not say to turn the release into a draft at once and ship v0.2.6, 'bad update' fails", "if an address step prints a match instead of counting matches, 'never shows the address' fails", "if the page names a host other than github.com, 'no private details' fails"]
+  status = "done"
+
+[[task]]
+  id = "t-14"
+  wave = 2
+  title = "Unpack only native binaries"
+  files = ["scripts/package-desktop.ts", "scripts/package-desktop.spec.ts", "scripts/verify-packaged.ts", "scripts/verify-packaged.spec.ts", "src/desktop/main.ts"]
+  depends_on = ["t-10"]
+  description = "ASAR_UNPACK becomes the four @libsql platform packages' *.node files, and asar gets smartUnpack: false. libsql's JavaScript and drizzle/ stay in the archive. The verifier refuses any other unpacked file and wants both inside the archive."
+  covers = ["c-6"]
+  test_contract = ["if the config unpacks libsql's own JavaScript entry file, a @libsql package.json or any drizzle file, or leaves one of the four index.node files packed, package-desktop.spec 'native binaries only' fails; the same if smartUnpack is not false", "an unpacked .js, .json or .sql, or a build with no drizzle/meta/_journal.json in the archive: if verifyAppFiles returns no violation, verify-packaged.spec 'nothing but binaries outside' fails", "CI on all three OSes: `verify-packaged.ts layout` fails on a stray unpacked file; packaged smoke 'libsql outside asar' and 'persists' fail if the binary can't load or the database can't migrate. If Electron can't read the migrations there, stop and ask Michal, since that changes c-6"]
+  status = "done"
+
+[[task]]
+  id = "t-15"
+  wave = 2
+  title = "Tighten jobs that read secrets"
+  files = ["scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts"]
+  depends_on = ["t-11"]
+  description = "Any job that reads a secret: no container:, services: or working-directory:, inherited workflow defaults included. In signing jobs' runs, and in any other step given a secret, only $NAME, ${NAME}, $1 and $# expand. In signing jobs, tar -x must name -C dist-packaged. Constants hold the allowed places. \"Given a secret\" means the step's own env, with or run, or its job's or workflow's env, uses secrets.*. GitHub's built-in token, read as github.token, is a deliberate exemption: release.yml's publish step uses it with an array expansion."
+  covers = ["c-7"]
+  test_contract = ["${X:-y}, ${X:=y}, ${X@P}, ${!X}, ${X/a/b}, ${X[0]}, ${#X}, $((1)), $[1], $(cmd) and `cmd`, one row each, quoted and unquoted: if any passes in a signing run, or in another job's step that is given a secret, 'reading a variable only' fails; $NAME, \"${NAME}\", \"$1\" and \"$#\" must pass", "container: and services:, in block, flow and quoted-key form, in a signing job, a build job and repo-settings: if any passes, 'no container or services' fails", "working-directory on a step, in job defaults.run and in workflow defaults.run: if any passes, 'working directory' fails", "tar -xf with no -C, or with -C ., scripts, signing, .., dist-packaged/../scripts or $RUNNER_TEMP: if any passes, 'unpack target' fails; -C dist-packaged must pass", "if the same lines in a job with no secret are refused, 'secret jobs only' fails; if a shipped workflow gets a violation, 'exits 0 on .github/workflows' fails", "a step given only github.token that uses ${flags[@]+\"${flags[@]}\"}: if it is refused, 'the built-in token is exempt' fails; the same step given any secrets.* value must be refused"]
+  status = "done"
+
+[[task]]
+  id = "t-16"
+  wave = 2
+  title = "Answer every add within the limit"
+  files = ["src/lib/server/check-record.ts", "src/lib/server/checks.ts", "src/lib/server/watches.ts", "src/lib/server/watches.spec.ts"]
+  depends_on = ["t-3", "t-4"]
+  description = "addWatch goes through the registry, keyed by product, or by the link when it is short. At the limit:\n- full link, still queued: saved unchecked, its queued turn dropped; the scheduler checks it.\n- full link, already running: saved claimed (last_checked_at and check_started_at set), and the late result is recorded on it.\n- short link: refused with \"try again\"; a late result keeps no watch.\nAddResult says why a saved watch is unchecked ('captcha' or 'queue'). recordCheck moves unchanged to check-record.ts, so watches.ts can use it without a circular import. checks.ts re-exports recordCheck, so its callers and checks.spec.ts stay as they are. A late result is reported through reportCheckSettled, as a settled add is today."
+  covers = ["c-3", "c-11"]
+  test_contract = ["the lane held by a check that never ends, a full link added: if there is no answer at 60 s of fake time, or no single watch with a null last check, 'saved at the limit' fails; also with 20 adds queued, and outside the desktop app", "the same with a short link: if it is saved, or the message does not ask to try again, 'short link at the limit' fails", "lane released afterwards, then a scheduler pass: if the product is checked other than exactly once, 'one first check' fails", "limit reached while the check runs: if dueWatches lists the row or Check now makes a request, 'saved while running' fails", "that check then ends with a price, with not_found and with blocked: if the result is not on the watch exactly once, or a price skips the alert hook, 'late result' fails, one row each; blocked must also start the captcha wait; and each failed late check the app reports today must send exactly one error report, under the saved watch's id", "the result lands while the limit's save is still being written: if there are two rows or a lost result, 'result during the save' fails", "a short link's check ending after the limit: if it creates a watch, 'the refusal stands' fails; if it failed, it is still reported once, with no watch id, as a refused add is today", "the same product added twice at once (two URL forms), and again after it was saved unchecked: if there are two rows or two checks, or the second is not \"already on your watchlist\" with the first one's id, 'same product twice' fails", "if a short link stored the product first and the queued full link still requests it, 'already kept' fails", "two adds, the first check refused as not_found: if the second gets another answer or makes a request, 'joined refusal' fails", "the watch stored but the alert hook never ending: if the add is unanswered at 60 s or reads as queued, 'a slow alert' fails", "the watch deleted, or the database closed, before the late result: if a rejection is unhandled or the lane stays locked, 'deleted meanwhile' fails", "the existing addWatch tests stay unchanged and green"]
+  status = "done"
+
+[[task]]
+  id = "t-17"
+  wave = 2
+  title = "Update packages past open advisories"
+  files = ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "signing/package.json", "signing/pnpm-lock.yaml", "scripts/lockfile.spec.ts", "scripts/accepted-advisories.json", "ARCHITECTURE.md"]
+  depends_on = ["t-1", "t-5", "t-6"]
+  description = "Audit both trees. Update parents first, then override, until no high or critical is left. Then the mediums: record each one that can't move, with a reason. The drafts named vite, domutils, esbuild, minimatch, qs, semver and postcss-selector-parser; go by the fresh output. A fix younger than 7 days needs an exception-list entry. A high one with no fix stops the task and goes to Michal. The only task that writes lockfiles. ARCHITECTURE.md's audit paragraph follows t-6's rule. Over the file limit, but one layer."
+  covers = ["c-4"]
+  test_contract = [
+    "if scripts/audit-shipped.ts on fresh output of both trees exits 1, the task is not done; it is run and seen at 0",
+    "for each package moved, if either lockfile resolves a copy below the fixed version, lockfile.spec 'advisory floors' fails, naming tree and package",
+    "if signing's pins drift from the root's, lockfile.spec 'pin the same versions' fails",
+    "if a frozen install fails in either tree, or `pnpm db:generate` reports a change or crashes, the task is not done",
+    "if a bump breaks packaging, the PR's package and verify steps fail on that OS",
+  ]
+  preconditions = [{ run = "pnpm audit --json | node -e 'let s=\"\";process.stdin.on(\"data\",d=>s+=d).on(\"end\",()=>process.exit(JSON.parse(s).metadata?0:1))'" }]
+  status = "done"
+
+[[task]]
+  id = "t-18"
+  wave = 2
+  title = "Check lockfile changes for young versions"
+  files = ["scripts/release-age.ts", "scripts/release-age.spec.ts", ".github/workflows/audit.yml", "scripts/workflow-reader.spec.ts"]
+  depends_on = ["t-5", "t-6"]
+  description = "On a pull request, compare both lockfiles with the base and ask the npm registry when each added name@version was published. Fail if one is under 7 days old and not on the exception list. Node built-ins only, no install. The checkout step fetches the base."
+  covers = ["c-5"]
+  test_contract = [
+    "an added version published 6 d 23 h ago passes, or one 7 d 1 h ago fails: release-age.spec fails (registry stubbed)",
+    "if a listed exception fails, or excuses another version when it names one, release-age.spec fails",
+    "an unreadable registry answer, a missing date or an unreadable lockfile: if it passes, 'fails closed' fails",
+    "a young version added only to signing/pnpm-lock.yaml: if it passes, release-age.spec fails",
+    "if scoped names or peer suffixes, @a/b@1.0.0(c@2.0.0), are misread, release-age.spec fails",
+    "if audit.yml doesn't run it on pull requests, or runs an install, release-age.spec fails",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-19"
+  wave = 3
+  title = "Say what happened to a queued add"
+  files = ["src/routes/+page.server.ts", "src/routes/page.server.spec.ts", "src/routes/page.svelte.spec.ts"]
+  depends_on = ["t-16"]
+  description = "The form's message follows AddResult's reason, not a null last check, which now has two causes. The captcha text stays. The queue one says the watch is saved and will be checked when its turn comes."
+  covers = ["c-3"]
+  test_contract = [
+    "a queued add: if the message mentions a captcha, does not say it is saved and will be checked when its turn comes, or comes back as `added` (also when its check is already running), page.server.spec 'queued add' fails",
+    "if the captcha text changes, the existing 'held add' test fails",
+    "a short link at the limit: if the answer is not a 400 on the url field that keeps the typed link and target, 'short link asks again' fails",
+    "if the page shows no role=status with the saved text, page.svelte.spec fails",
+  ]
+  status = "done"
+
+[[task]]
+  id = "t-20"
+  wave = 4
+  title = "Run the release checks and fresh audit"
+  files = ["docs/release-checklist-v0.2.5.md", "scripts/accepted-advisories.json"]
+  depends_on = ["t-2", "t-7", "t-8", "t-9", "t-12", "t-13", "t-14", "t-15", "t-17", "t-18", "t-19"]
+  description = "On the finished code: wait for green CI, rerun both package audits, then run /dross-secure. The coordinator runs it, because the audit starts its own agents. Record only the date, the commit and the count of new findings; the report stays in its gitignored folder. A new medium or higher finding becomes its own task, and this one runs again after the fix."
+  covers = ["c-9", "c-4"]
+  test_contract = [
+    "if the report has a medium, high or critical finding that is not a risk Michal already accepted, c-9 is not met and the task stays open",
+    "if anything but .dross/, the checklist or the advisory records changed after the audited commit, the audit is stale and runs again",
+    "if audit-shipped.ts exits 1 on that day's output, c-4 is not met, even though t-17 passed earlier",
+    "if any audit output is tracked, repo-hygiene.spec 'nothing under .dross/security/ is tracked' fails",
+    "if the recorded line carries any finding detail, the review of this diff refuses it",
+  ]
+  status = "done"
+
+  [[task.preconditions]]
+    run = "git status --porcelain -- . ':!.dross' | wc -l"
+    max = 0.0
+
+  [[task.preconditions]]
+    run = "test \"$(gh pr view --json headRefOid --jq .headRefOid)\" = \"$(git rev-parse HEAD)\""
+
+  [[task.preconditions]]
+    run = "gh pr checks --json bucket --jq '[.[] | select(.bucket != \"pass\")] | length' "
+    max = 0.0
+
+[[task]]
+  id = "t-22"
+  wave = 5
+  title = "Never check a product twice for two adds"
+  files = ["src/lib/server/watches.ts", "src/lib/server/watches.spec.ts", "src/lib/server/shops/types.ts", "src/lib/server/shops/registry.ts", "src/lib/server/shops/registry.spec.ts", "src/lib/server/shops/index.ts", "src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops/amazon/adapter.spec.ts", "src/routes/+page.server.ts", "src/routes/page.server.spec.ts"]
+  description = "A short link is resolved first. Once it has named its product, and before the product page is asked for, the add looks whether that product is already watched, or being added by a full link; then it gets that add's answer and asks the shop for nothing more. Resolving the link itself still takes its one request. The scheduler, Check now and adapter:check are unchanged. Also tests for the add paths the first verify found loose: gaps.md, watches.ts rows."
+  covers = ["c-11", "c-3"]
+  test_contract = ["a full link added, then a short link to the same product while the first is queued, running, or saved at the limit: if the product page is asked for more than once, there are two rows, or the second add isn't told it is already watched, 'full link then short link' fails, one row each", "if a short link to a product nobody watches is no longer checked and saved, the existing short link tests fail", "if a check that stops at the known product is recorded as a failure, starts a captcha wait or sends an error report, 'stopped, not failed' fails", "a short link dropped at the limit and tried again while the lane is busy: if the retry is refused at once or gets no check of its own, 'retry after too late' fails", "if saving at the limit or a late result breaks when deps has no now, 'default clock' fails"]
+  status = "done"
+  depends_on = ["t-16"]
+
+[[task]]
+  id = "t-23"
+  wave = 6
+  title = "Limit all reading of a shop page by time"
+  files = ["src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops/amazon/adapter.spec.ts", "src/lib/server/shops/parse-guard.ts", "src/lib/server/shops/parse-guard.spec.ts", "src/lib/server/captcha/solve-window.ts", "src/lib/server/captcha/solve-window.spec.ts"]
+  description = "The parse time limit also covers everything read from the parsed page: robot check, wall form, classification and, in the solve window, what the page means. A page that takes too long fails its check with the message a slow parse gives today. The recorded pages give the same results as before."
+  covers = ["c-3"]
+  test_contract = ["a page that parses fast but is slow to read: if the check takes much longer than the limit, or ends in anything but the slow-parse failure, 'slow to read' fails, for a plain fetch and for the browser", "the same page in the solve window: if the judge takes much longer than the limit, or ends the wait, 'slow to read' in solve-window.spec fails", "if any recorded page's result changes, the existing fixture tests fail"]
+  status = "done"
+  depends_on = ["t-22"]
+
+[[task]]
+  id = "t-24"
+  wave = 5
+  title = "Tighten the package age check"
+  files = ["scripts/release-age.ts", "scripts/release-age.spec.ts"]
+  description = "The lockfile check refuses an entry field it doesn't know, compares each new entry's integrity with the registry's, checks the age of a changed packageManager version, refuses configDependencies, and prints the name of every package it looked up. Also tests for the gaps the first verify found: gaps.md, release-age.ts rows."
+  covers = ["c-5"]
+  test_contract = ["if a packages entry with a version field, or any other field pnpm 10 doesn't write there, passes, 'unknown field' fails", "if an entry whose integrity isn't the registry's passes, 'integrity must match' fails", "if a packageManager version under 7 days old, or any configDependencies entry, passes, 'pinned outside the lockfile' fails, in either tree", "if today's two lockfiles are refused, or the command can't exit 0 in a git repo with nothing added, 'the command succeeds' fails", "each release-age.ts row of the gap list has a test that fails on that mutant"]
+  status = "done"
+  depends_on = ["t-18"]
+
+[[task]]
+  id = "t-25"
+  wave = 5
+  title = "Close the workflow checker's open forms"
+  files = ["scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts"]
+  description = "Four forms still pass and must be refused: file patterns, the home shortcut and brace lists in a signing run or a step given a secret; an unquoted variable as a tar operand in a signing job; a redirect to a file outside the allowed folders in a signing job; and a second jobs key in another spelling. The shipped workflows still pass, unchanged. Also tests for the gaps the first verify found: gaps.md, workflow-policy.ts rows."
+  covers = ["c-7"]
+  test_contract = ["one row per form in the spec: if any of the four passes, 'refuses %s' fails, quoted text and plain arguments still being accepted", "if a shipped workflow is refused, 'exits 0 on .github/workflows' fails", "each workflow-policy.ts row of the gap list has a test that fails on that mutant"]
+  status = "done"
+  depends_on = ["t-15"]
+
+[[task]]
+  id = "t-26"
+  wave = 5
+  title = "Close the remaining test gaps"
+  files = ["src/desktop/login-item.spec.ts", "src/lib/server/alerts/smtp.spec.ts", "scripts/audit-shipped.spec.ts", "scripts/verify-packaged.spec.ts", "scripts/readme.spec.ts", "scripts/release-checklist.spec.ts", "docs/release-checklist-v0.2.5.md", ".github/workflows/audit.yml", "scripts/workflow-reader.spec.ts"]
+  description = "Tests, plus two small edits. The checklist gets a row: delete the copied app data once the checks are done. audit.yml also runs when only the root .npmrc changes, and its header comment names what release-age.ts checks now. Tests cover the gap list's rows for login-item.ts, smtp.ts, audit-shipped.ts and verify-packaged.ts, any wording that says packaging is unfinished, and the four server limits under the checklist's row 1.3."
+  covers = ["c-1", "c-4", "c-5", "c-6", "c-8", "c-10"]
+  test_contract = ["each row of the gap list for those four files has a test that fails on that mutant", "if the README says in other words that packaging is unfinished, 'no stale packaging note' fails", "if one of the four server limits, or the row to delete the copied data, is missing from the checklist, release-checklist.spec fails"]
+  status = "done"
+  depends_on = ["t-2", "t-6", "t-7", "t-12", "t-13", "t-14"]
+
+[[task]]
+  id = "t-27"
+  wave = 10
+  title = "Run the audit again on the fixed code"
+  files = ["docs/release-checklist-v0.2.5.md"]
+  description = "As t-20, on the code after the fixes: green CI, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
+  covers = ["c-9", "c-4"]
+  test_contract = ["if the report has a new medium, high or critical finding, c-9 is not met and the task stays open", "if anything but .dross/ or the checklist changed after the audited commit, the audit is stale and runs again", "if the recorded line carries any finding detail, the review of this diff refuses it"]
+  status = "done"
+  depends_on = ["t-22", "t-23", "t-24", "t-25", "t-26", "t-28", "t-29", "t-30"]
+
+[[task]]
+  id = "t-28"
+  wave = 7
+  title = "Test the last open breaks"
+  files = ["scripts/release-age.spec.ts", "scripts/workflow-policy.spec.ts", "src/lib/server/watches.spec.ts"]
+  description = "Tests only. The second mutation pass left 13 breaks on 12 lines that no test notices. Each gets a test; production code stays as it is."
+  covers = ["c-3", "c-5", "c-7", "c-11"]
+  test_contract = ["for each of the 13 breaks, a test fails when it is made", "if a test needs a production change to pass, the task stops and says so"]
+  status = "done"
+  depends_on = ["t-22", "t-24", "t-25"]
+
+[[task]]
+  id = "t-29"
+  wave = 8
+  title = "Accept only the known form of package files"
+  files = ["scripts/release-age.ts", "scripts/release-age.spec.ts", "scripts/package-desktop.ts", "scripts/package-desktop.spec.ts"]
+  description = "The second audit asked for a stricter package check. It accepts only the lockfile layout pnpm writes, the settings this repo uses, and Electron downloads that match the checksums in the locked electron package. A spec applies the same rules to this repo's own files, so the required test jobs cover them."
+  covers = ["c-5", "c-9"]
+  test_contract = ["a lockfile field given twice, or a value that is not complete on its own line, is refused", "a setting or package.json key outside the allowed list is refused by name", "both committed lockfiles and all settings files pass, checked by a spec without a network", "the packaging config carries the locked Electron checksums"]
+  status = "done"
+  depends_on = ["t-28"]
+
+[[task]]
+  id = "t-30"
+  wave = 9
+  title = "Skip only plain block text in workflows"
+  files = ["scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts"]
+  description = "The second audit asked for a stricter line reader. The workflow checker skips the body of a plain block value only, and refuses values that run on to the next line in any other form."
+  covers = ["c-7", "c-9"]
+  test_contract = ["a line that only looks like a block value does not hide the lines below it", "a quoted or bracketed value that does not close on its line is refused", "the four shipped workflows pass unchanged"]
+  status = "done"
+  depends_on = ["t-29"]
+
+[[task]]
+  id = "t-31"
+  wave = 11
+  title = "Remember that start at login was turned off"
+  files = ["src/desktop/login-item.ts", "src/desktop/login-item.spec.ts"]
+  description = "If the app registers start at login but can't write its marker file, a later launch registers it again, even after the user turned it off. Never leave the login entry on without the marker: write the marker first and take it back if registering fails. Turning it on or off in the app also writes the marker, so the user's choice counts as the registration. A failure is still reported, never thrown, from ensureRegisteredOnce."
+  covers = ["c-1"]
+  test_contract = ["if the marker can't be written on the first launch, start at login is not left on, on each OS", "if the user turns start at login off while the marker is missing, the next launch does not turn it on, on each OS", "if registering fails, no marker is left and the next launch tries again"]
+  status = "done"
+  depends_on = ["t-27"]
+
+[[task]]
+  id = "t-32"
+  wave = 11
+  title = "Close the last test gaps from the second verify"
+  files = ["src/lib/server/scheduler.spec.ts", "src/desktop/main.spec.ts", "src/desktop/server-env.ts", "src/desktop/server-env.spec.ts", "src/lib/server/watches.spec.ts", "scripts/audit-shipped.spec.ts", "scripts/readme.spec.ts"]
+  description = "Tests for connections the unit specs skip. The only production change: NODE_USE_SYSTEM_CA joins the dropped TLS variables in server-env.ts. Each new test must be seen to fail on the break named in its contract, made by hand and then undone."
+  covers = ["c-2", "c-4", "c-5", "c-6", "c-8", "c-11"]
+  test_contract = ["if startScheduler passes the startup time, or the latest time ever seen, to the due check, a scheduler test that sets the clock back fails", "if main.ts passes the full environment around serverEnv, a main.spec test fails", "if the audit step or job in audit.yml gets an if or continue-on-error, or the audit-shipped.ts line ends in || true, a test fails", "if the same short link added again while the first is still queued gets its own check, a watches test fails", "if the README drops the line saying the change lasts until a restart, or gives a sudo command outside the steps that warn about it, a readme test fails", "NODE_USE_SYSTEM_CA never reaches the server's environment"]
+  status = "done"
+  depends_on = ["t-27"]
+
+[[task]]
+  id = "t-33"
+  wave = 16
+  title = "Audit the last fixes"
+  files = ["docs/release-checklist-v0.2.5.md"]
+  description = "As t-27, on the code after all other tasks: green CI on all three systems, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
+  covers = ["c-9", "c-4"]
+  test_contract = ["if the report has a new medium, high or critical finding, c-9 is not met and the task stays open", "if anything but .dross/ or the checklist changed after the audited commit, the audit is stale and runs again", "if the recorded line carries any finding detail, the review of this diff refuses it"]
+  status = "done"
+  depends_on = ["t-31", "t-32", "t-34", "t-35", "t-37", "t-38"]
+
+[[task]]
+  id = "t-34"
+  wave = 12
+  title = "Open Amazon pages only in a sandboxed browser"
+  files = ["src/desktop/main.ts", "src/desktop/main.spec.ts", "src/desktop/server.ts", "src/desktop/server.spec.ts", "src/lib/server/browser-bridge.ts", "src/lib/server/browser-bridge.spec.ts", "src/lib/server/alerts/captcha-notice.ts", "src/lib/server/alerts/captcha-notice.spec.ts", "src/lib/server/captcha/page-state.ts", "src/lib/server/captcha/wait.spec.ts", "src/lib/components/SandboxNotice.svelte", "src/lib/components/SandboxNotice.svelte.spec.ts", "src/routes/+page.server.ts", "src/routes/+page.svelte", "src/routes/page.server.spec.ts", "src/routes/page.svelte.spec.ts", "src/routes/watches/[id]/+page.server.ts", "src/routes/watches/[id]/+page.svelte", "src/routes/watches/[id]/page.server.spec.ts", "src/routes/watches/[id]/page.svelte.spec.ts"]
+  description = "Michal's decision, 2026-12-25: when Chromium's sandbox is off for this launch, the app still starts and makes its plain price checks, but never opens an Amazon page in a window. Main reads the no-sandbox switch and then publishes no browser bridge, so a wall stays recorded as blocked, as outside Electron; it publishes the reason instead, and the watchlist and the watch page show a notice that says what is limited and links to the README's Linux steps. With the sandbox on nothing changes."
+  covers = ["c-9"]
+  test_contract = ["with the no-sandbox switch, main publishes no browser bridge, creates no shop window, and starts", "without the switch the bridge is published as before, and no notice shows", "with the sandbox off, the watchlist and the watch page show the notice with a link to the README steps", "with the sandbox off and a captcha wait stored earlier, checks run plainly, and no captcha notice or Solve button shows", "with the sandbox off, a blocked check is recorded as blocked and the next watch is still checked"]
+  status = "done"
+  depends_on = ["t-32"]
+
+[[task]]
+  id = "t-35"
+  wave = 13
+  title = "Match the Linux package and steps to the sandbox rule"
+  files = ["scripts/package-desktop.ts", "scripts/package-desktop.spec.ts", "README.md", "scripts/readme.spec.ts", "docs/release-checklist-v0.2.5.md", "scripts/release-checklist.spec.ts", "e2e/packaged/smoke.packaged.ts", "e2e/packaged/launch-packaged.ts", "scripts/ci-packaged.spec.ts"]
+  description = "The AppImage's menu entry passes no extra switches (linux.executableArgs empty). The README's Ubuntu step and checklist row 2.8 describe what the app now does without the sandbox: it opens, says so on the watchlist, and makes plain price checks only; after the command it works in full. A packaged Linux smoke test starts the AppImage both ways."
+  covers = ["c-8", "c-9", "c-10"]
+  test_contract = ["if the Linux build config stops passing an empty executableArgs, a package-desktop test fails", "if the README says the app closes on Ubuntu, or drops the warning, the undo or the restart line, a readme test fails", "checklist row 2.8 names the notice before the command, its absence after it, and its return after the undo", "on Linux CI, the packaged app started with the switch shows the notice, and started normally shows none", "no packaged test file uses the no-sandbox switch except the one sandbox notice smoke test"]
+  status = "done"
+  depends_on = ["t-34"]
+
+[[task]]
+  id = "t-37"
+  wave = 14
+  title = "Show no Amazon images without the sandbox"
+  files = ["src/routes/+page.svelte", "src/routes/page.svelte.spec.ts", "src/routes/watches/[id]/+page.svelte", "src/routes/watches/[id]/page.svelte.spec.ts", "src/routes/+page.server.ts", "src/routes/page.server.spec.ts", "src/routes/watches/[id]/+page.server.ts", "src/routes/watches/[id]/page.server.spec.ts", "vite.config.ts", "src/lib/components/SandboxNotice.svelte", "src/lib/components/SandboxNotice.svelte.spec.ts"]
+  description = "Completes t-34: when Chromium's sandbox is off, the app's own pages load no product image from Amazon either. The load functions leave the image address out, so nothing is requested, and the notice says that pictures are left out. With the sandbox on nothing changes."
+  covers = ["c-9"]
+  test_contract = ["with the sandbox off, neither page's data nor its HTML holds an Amazon image address", "with the sandbox on, both pages show the product image as before"]
+  status = "done"
+  depends_on = ["t-35"]
+
+[[task]]
+  id = "t-38"
+  wave = 15
+  title = "Upload release files before the packaged app is started"
+  files = [".github/workflows/release.yml", "scripts/release-workflow.spec.ts", "README.md", "scripts/readme.spec.ts"]
+  description = "In every release job the files are verified, then uploaded, and only then is the packaged app started for its smoke test. publish still waits for all jobs, so a failed smoke test still stops the release, and what is published is what was verified."
+  covers = ["c-9"]
+  test_contract = ["if a job runs the packaged tests or any other project code between the verify steps and the upload, a workflow test fails", "if publish stops waiting for a job that runs a smoke test, a workflow test fails", "the README's Ubuntu step says that product pictures are left out in the limited mode"]
+  status = "done"
+  depends_on = ["t-37"]
+
+[[task]]
+  id = "t-39"
+  wave = 17
+  title = "Close the last test gaps in the sandbox change"
+  files = ["src/desktop/main.spec.ts", "src/lib/server/alerts/captcha-notice.spec.ts", "src/desktop/login-item.spec.ts", "src/desktop/server.spec.ts"]
+  description = "Tests only, for changed lines whose breaks the mutation run of 238cbc0 did not see: quitting without the shop windows, the policy options of a real launch, main's wiring around the changed lines, and a captcha solved while its notice is sent. No production code changes, so the audited code stays as it is."
+  covers = ["c-9"]
+  test_contract = ["if main stops guarding the missing shop windows at quit, a main test fails", "if a real launch gives the browser policy a test origin or a request recorder, a main test fails", "if the captcha notice trips over a wait that is gone, a captcha-notice test fails"]
+  status = "done"
+  depends_on = ["t-33"]

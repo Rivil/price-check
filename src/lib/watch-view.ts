@@ -85,10 +85,10 @@ export type CheckStatus = {
 };
 
 /**
- * What a card says about its checks. Next due is the scheduler's own sum (dueWatches),
- * and a check only reads as overdue past the grace (decision overdue_grace). While a
- * captcha waits, a due watch is paused, not overdue; once it is gone, a blocked watch is
- * due at once.
+ * What a card says about its checks. Next due is the scheduler's own sum (dueWatches):
+ * a last check in the future, left by a clock set back, is due now. A check only reads
+ * as overdue past the grace (decision overdue_grace). While a captcha waits, a due watch
+ * is paused, not overdue; once it is gone, a blocked watch is due at once.
  */
 export function checkStatus(
 	row: Pick<WatchRow, 'lastCheckedAt' | 'lastCheckReason'>,
@@ -103,7 +103,11 @@ export function checkStatus(
 		return { text, overdue: false, failed: false, nextDueAt: now };
 	}
 
-	const nextDueAt = lastCheckedAt && new Date(lastCheckedAt.getTime() + intervalMs);
+	const nextDueAt =
+		lastCheckedAt &&
+		(lastCheckedAt.getTime() > now.getTime()
+			? now
+			: new Date(lastCheckedAt.getTime() + intervalMs));
 	const held = captcha.desktop && captcha.captchaWaiting;
 	const paused =
 		held && (nextDueAt === null || reason === 'blocked' || now.getTime() >= nextDueAt.getTime());

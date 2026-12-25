@@ -3,6 +3,7 @@
 	import { refreshAll } from '$app/navigation';
 	import CaptchaNotice from '#lib/components/CaptchaNotice.svelte';
 	import PriceChart from '#lib/components/PriceChart.svelte';
+	import SandboxNotice from '#lib/components/SandboxNotice.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -33,6 +34,9 @@
 
 	{#if data.captchaWaiting}
 		<CaptchaNotice message={form?.solveMessage} />
+	{/if}
+	{#if data.sandboxOff}
+		<SandboxNotice />
 	{/if}
 
 	{#if watch.imageUrl}

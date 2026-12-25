@@ -98,6 +98,19 @@ describe('watch page', () => {
 		await expect.element(page.getByRole('alert')).toHaveTextContent('Try again later');
 	});
 
+	it('says that checks are limited only with the sandbox off, with a link to the steps', async () => {
+		const notice = page.getByRole('region', { name: 'Some checks are limited on this computer' });
+		const limited = { ...data(false), sandboxOff: true };
+		const screen = render(Page, props(limited));
+		await expect.element(notice).toBeVisible();
+		await expect
+			.element(notice.getByRole('link', { name: 'How to fix this' }))
+			.toHaveAttribute('href', 'https://github.com/Rivil/price-check#linux');
+		await expect.element(solve()).not.toBeInTheDocument();
+		await screen.rerender({ data: { ...data(false), sandboxOff: false } } as unknown as Props);
+		await expect.element(notice).not.toBeInTheDocument();
+	});
+
 	it('says why the captcha window did not open', async () => {
 		render(Page, props(data(true), { solveMessage: 'It did not open.' }));
 		await expect.element(page.getByRole('alert')).toHaveTextContent('It did not open.');

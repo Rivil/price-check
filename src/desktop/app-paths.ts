@@ -38,11 +38,11 @@ export function resolveUserDataDir({ appData, isPackaged, env }: UserDataInput):
 
 /**
  * The cwd the SvelteKit server runs in (05-release c-1). A packaged app's root is
- * <resources>/app.asar, an archive: process.chdir into it throws ENOTDIR, and the
- * server's migrations (drizzle/, resolved against the cwd) ship asarUnpack'd in the
- * app.asar.unpacked sibling. So a root whose last segment is app.asar maps there,
+ * <resources>/app.asar, an archive: process.chdir into it throws ENOTDIR. So a root
+ * whose last segment is app.asar maps to its app.asar.unpacked sibling, a real folder,
  * with either separator and the rest of the path kept as is; any other root
- * (unpackaged dev, the e2e suite: the repo root) stays as it is.
+ * (unpackaged dev, the e2e suite: the repo root) stays as it is. From that sibling,
+ * migrate.ts's migrationsFolder reads drizzle/ back inside app.asar.
  */
 export function serverCwdFor(appRoot: string): string {
 	return /(^|[\\/])app\.asar$/.test(appRoot) ? `${appRoot}.unpacked` : appRoot;
