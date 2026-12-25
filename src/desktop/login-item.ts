@@ -1,9 +1,12 @@
 // Start at login (spec c-6, decision login_start): on by default, registered once on
 // a packaged first launch and never re-asserted, so a user's opt-out in the OS
 // settings sticks. A marker file in userData records that the one registration
-// happened; it is written only after the OS call succeeded, so a failed attempt is
-// retried on the next launch. Unpackaged dev and e2e runs never register anything,
-// not even from the tray toggle: they would register the bare electron binary.
+// happened. It is written before the OS call, and if it fails nothing is registered:
+// an entry left on without one would be registered again after an opt-out. A failed
+// OS call takes the marker back, so the next launch retries. The tray toggle writes it
+// too, so the user's choice counts as the registration. Unpackaged dev and e2e runs
+// never register anything, not even from the tray toggle: they would register the bare
+// electron binary.
 //
 // macOS and Windows use Electron's login-item API. Linux (which that API does not
 // cover) gets an XDG autostart entry. isEnabled always reads the live OS state, never
@@ -80,7 +83,11 @@ export type LoginItem = {
 	isLoginLaunch(): boolean;
 	/** The OS's current start-at-login state for this app. */
 	isEnabled(): boolean;
-	/** Adds or removes the OS registration; throws if the OS call fails. */
+	/**
+	 * Adds or removes the OS registration and records the choice in the marker. Throws if
+	 * the OS call fails. Turning on also throws, before any OS call, if the marker can't be
+	 * written; turning off goes ahead without it.
+	 */
 	setEnabled(enabled: boolean): void;
 };
 
@@ -236,6 +243,15 @@ function repointStaleEntry(autostartFile: string, appImage: string): void {
 	}
 }
 
+/** Undoes a half-done step; a failure here must not hide the error that led to it. */
+function removeQuietly(file: string): void {
+	try {
+		rmSync(file, { force: true });
+	} catch {
+		// The caller reports its own error.
+	}
+}
+
 export function createLoginItem(deps: LoginItemDeps): LoginItem {
 	const { app, platform, argv, env, execPath, homeDir, userData } = deps;
 	const markerFile = join(userData, MARKER_FILE_NAME);
@@ -258,10 +274,22 @@ export function createLoginItem(deps: LoginItemDeps): LoginItem {
 		}
 		if (enabled) {
 			mkdirSync(autostartDir(env, homeDir), { recursive: true });
-			writeFileSync(autostartFile, autostartEntry(env, execPath), 'utf8');
+			const hadEntry = existsSync(autostartFile);
+			try {
+				writeFileSync(autostartFile, autostartEntry(env, execPath), 'utf8');
+			} catch (error) {
+				// A new entry cut off half-way would still read as on.
+				if (!hadEntry) removeQuietly(autostartFile);
+				throw error;
+			}
 		} else {
 			rmSync(autostartFile, { force: true });
 		}
+	}
+
+	function writeMarker(): void {
+		mkdirSync(userData, { recursive: true });
+		writeFileSync(markerFile, `${new Date().toISOString()}\n`, 'utf8');
 	}
 
 	return {
@@ -279,11 +307,12 @@ export function createLoginItem(deps: LoginItemDeps): LoginItem {
 				return { status: 'already-registered' };
 			}
 			try {
+				writeMarker();
 				osSet(true);
-				mkdirSync(userData, { recursive: true });
-				writeFileSync(markerFile, `${new Date().toISOString()}\n`, 'utf8');
 				return { status: 'registered' };
 			} catch (error) {
+				// Also a marker cut off half-way: any file there would stop the retry.
+				removeQuietly(markerFile);
 				return { status: 'failed', error };
 			}
 		},
@@ -306,7 +335,28 @@ export function createLoginItem(deps: LoginItemDeps): LoginItem {
 
 		setEnabled(enabled) {
 			if (!app.isPackaged) return;
-			osSet(enabled);
+			const hadMarker = existsSync(markerFile);
+			if (enabled) {
+				try {
+					if (!hadMarker) writeMarker();
+					osSet(true);
+				} catch (error) {
+					// Not on, so the next launch may still register.
+					if (!hadMarker) removeQuietly(markerFile);
+					throw error;
+				}
+				return;
+			}
+			if (!hadMarker) {
+				try {
+					writeMarker();
+				} catch {
+					// Turning off still goes to the OS. With no marker, though, a later launch
+					// that can write one registers again.
+				}
+			}
+			// If this throws, the marker stays: the user has said no.
+			osSet(false);
 		}
 	};
 }

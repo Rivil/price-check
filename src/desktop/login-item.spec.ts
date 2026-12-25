@@ -538,6 +538,194 @@ describe('registration failures', () => {
 	});
 });
 
+describe('the marker and the login entry stay in step', () => {
+	const PLATFORMS = ['darwin', 'win32', 'linux'] as const;
+
+	/** Makes each write to `file` fail, after leaving `partial` in it when given. */
+	function failWrites(file: string, partial?: string) {
+		let writing = false;
+		fsHook.before = (call, path) => {
+			if (writing || call !== 'writeFileSync' || path !== file) return;
+			if (partial !== undefined) {
+				writing = true;
+				writeFileSync(file, partial);
+				writing = false;
+			}
+			throw Object.assign(new Error(`ENOSPC: ${basename(file)}`), { code: 'ENOSPC' });
+		};
+	}
+
+	/** Makes the OS side of `item` fail to turn on, on each OS. */
+	function failRegistering(app: FakeApp) {
+		app.throwOnSet = true;
+		failWrites(linuxEntry());
+	}
+
+	/** A next launch on the same OS state; the fake's registration carries over. */
+	function relaunch(platform: NodeJS.Platform, before: FakeApp) {
+		fsHook.before = undefined;
+		const next = setup(platform);
+		next.app.registered = before.registered;
+		next.app.registeredArgs = before.registeredArgs;
+		return { ...next, outcome: next.item.ensureRegisteredOnce() };
+	}
+
+	describe.each(PLATFORMS)('%s', (p) => {
+		it.each([
+			['not created', undefined],
+			['cut off half-way', '2026-']
+		])('first launch, marker %s: reported, not left on, retried', (_, partial) => {
+			const { app, item } = setup(p);
+			mkdirSync(userData, { recursive: true });
+			failWrites(markerFile(), partial);
+
+			expect(item.ensureRegisteredOnce()).toEqual({
+				status: 'failed',
+				error: expect.objectContaining({ code: 'ENOSPC' })
+			});
+
+			expect(item.isEnabled()).toBe(false);
+			expect(existsSync(markerFile())).toBe(false);
+
+			const next = relaunch(p, app);
+			expect(next.outcome).toEqual({ status: 'registered' });
+			expect(next.item.isEnabled()).toBe(true);
+		});
+
+		it('turned off in the app while the marker is missing: the next launch keeps it off', () => {
+			const { app, item } = setup(p);
+			item.ensureRegisteredOnce();
+			rmSync(markerFile());
+
+			item.setEnabled(false);
+
+			const next = relaunch(p, app);
+			expect(next.outcome).toEqual({ status: 'already-registered' });
+			expect(next.item.isEnabled()).toBe(false);
+		});
+
+		it('turned on in the app while the marker is missing: a later opt-out in the OS sticks', () => {
+			const { app, item } = setup(p);
+
+			item.setEnabled(true);
+			expect(item.isEnabled()).toBe(true);
+			app.registered = false; // the user's opt-out in the OS settings
+			rmSync(linuxEntry(), { force: true });
+
+			const next = relaunch(p, app);
+			expect(next.outcome).toEqual({ status: 'already-registered' });
+			expect(next.item.isEnabled()).toBe(false);
+		});
+
+		it('registering fails: the marker is written first, then taken back, and retried', () => {
+			const { app, item } = setup(p);
+			failRegistering(app);
+			const fail = fsHook.before;
+			const written: string[] = [];
+			fsHook.before = (call, path) => {
+				if (call === 'writeFileSync') written.push(path);
+				fail?.(call, path);
+			};
+
+			expect(item.ensureRegisteredOnce().status).toBe('failed');
+
+			expect(written[0]).toBe(markerFile());
+			expect(existsSync(markerFile())).toBe(false);
+			expect(item.isEnabled()).toBe(false);
+			expect(relaunch(p, app).outcome).toEqual({ status: 'registered' });
+		});
+
+		it.each([
+			['not created', undefined],
+			['cut off half-way', '2026-']
+		])('turning on, marker %s: thrown, nothing registered, no marker', (_, partial) => {
+			const { app, item } = setup(p);
+			mkdirSync(userData, { recursive: true });
+			failWrites(markerFile(), partial);
+
+			expect(() => item.setEnabled(true)).toThrow(`ENOSPC: ${MARKER_FILE_NAME}`);
+
+			expect(app.setCalls).toEqual([]);
+			expect(existsSync(linuxEntry())).toBe(false);
+			expect(existsSync(markerFile())).toBe(false);
+		});
+
+		it('turning off reaches the OS when the marker cannot be written', () => {
+			const { item } = setup(p);
+			item.setEnabled(true);
+			rmSync(markerFile());
+			failWrites(markerFile());
+
+			item.setEnabled(false);
+
+			expect(item.isEnabled()).toBe(false);
+		});
+
+		it('turning on fails: thrown, and a marker it wrote is taken back', () => {
+			const { app, item } = setup(p);
+			failRegistering(app);
+
+			expect(() => item.setEnabled(true)).toThrow(/registration failed|ENOSPC/);
+
+			expect(existsSync(markerFile())).toBe(false);
+			expect(relaunch(p, app).outcome).toEqual({ status: 'registered' });
+		});
+
+		it('turning on fails: a marker that was there stays as it was', () => {
+			const { app, item } = setup(p);
+			mkdirSync(userData, { recursive: true });
+			writeFileSync(markerFile(), 'earlier launch\n');
+			failRegistering(app);
+
+			expect(() => item.setEnabled(true)).toThrow(/registration failed|ENOSPC/);
+
+			expect(readFileSync(markerFile(), 'utf8')).toBe('earlier launch\n');
+		});
+
+		it('turning off fails, and the marker too: the OS error is the one thrown', () => {
+			const { app, item } = setup(p);
+			app.throwOnSet = true;
+			mkdirSync(linuxEntry(), { recursive: true }); // rm refuses a folder
+			failWrites(markerFile());
+
+			expect(() => item.setEnabled(false)).toThrow(
+				p === 'linux' ? AUTOSTART_FILE_NAME : 'login item registration failed'
+			);
+		});
+
+		it('turning off fails: thrown, and the choice is still recorded', () => {
+			const { app, item } = setup(p);
+			app.throwOnSet = true;
+			mkdirSync(linuxEntry(), { recursive: true }); // rm refuses a folder
+
+			expect(() => item.setEnabled(false)).toThrow();
+
+			expect(existsSync(markerFile())).toBe(true);
+		});
+	});
+
+	it('linux: a new entry cut off half-way is removed, so it does not read as on', () => {
+		const { item } = setup('linux');
+		failWrites(linuxEntry(), '[Desktop En');
+
+		expect(item.ensureRegisteredOnce().status).toBe('failed');
+
+		expect(existsSync(linuxEntry())).toBe(false);
+		expect(existsSync(markerFile())).toBe(false);
+	});
+
+	it('linux: an entry that was already there is not removed when writing it fails', () => {
+		const { item } = setup('linux');
+		mkdirSync(dirname(linuxEntry()), { recursive: true });
+		writeFileSync(linuxEntry(), 'mine');
+		failWrites(linuxEntry());
+
+		expect(item.ensureRegisteredOnce().status).toBe('failed');
+
+		expect(readFileSync(linuxEntry(), 'utf8')).toBe('mine');
+	});
+});
+
 describe('a later launch of a Linux AppImage', () => {
 	const OLD = '/home/u/Apps/price-check-0.1.5-linux-x86_64.AppImage';
 	const NEW = '/home/u/Apps/price-check-0.2.5-linux-x86_64.AppImage';
