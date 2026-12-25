@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { isActionFailure } from '@sveltejs/kit';
+import type { ComponentProps } from 'svelte';
+import { render } from 'svelte/server';
 import { saveChannel } from '#lib/server/alerts/channels.ts';
 import { setAlertsKey } from '#lib/server/alerts/crypto.ts';
 import {
@@ -15,6 +17,7 @@ import type { checkUrl } from '#lib/server/shops/index.ts';
 import { failure, type CheckResult } from '#lib/server/shops/types.ts';
 import { createTestDb, type TestDb } from '#lib/server/testing/test-db.ts';
 import { ALREADY_WATCHED, SHORT_LINK_TOO_LATE } from '#lib/server/watches.ts';
+import Page from './+page.svelte';
 
 // The route's db is a fresh migrated temp SQLite; its shop keeps the real offline
 // identify but checkUrl is a stub, so nothing here can reach amazon.co.uk (r-01).
@@ -269,6 +272,39 @@ describe('captcha', () => {
 			status: 503,
 			data: { solveMessage: 'The captcha window did not open. Try again.' }
 		});
+	});
+});
+
+describe('product pictures', () => {
+	const IMAGE = 'https://m.media-amazon.com/images/I/kettle.jpg';
+
+	/** The page's data and the HTML the server makes of it. Nothing requests the picture. */
+	async function shown() {
+		const data = await load(event());
+		const props = { data, form: null, params: {} } as unknown as ComponentProps<typeof Page>;
+		return { data: JSON.stringify(data), html: render(Page, { props }).body };
+	}
+
+	beforeEach(async () => {
+		await seed();
+		await state.h!.db.update(watch).set({ imageUrl: IMAGE });
+	});
+
+	it('with the sandbox off neither the data nor the HTML holds an image address', async () => {
+		publishBrowserOff('no_sandbox');
+		const { data, html } = await shown();
+		expect(data).not.toContain('media-amazon');
+		expect(html).not.toContain('media-amazon');
+		expect(html).not.toContain('<img');
+		// The cards themselves are still there.
+		expect(html).toContain('Kettle');
+		expect(html).toContain('Toaster');
+	});
+
+	it('with the sandbox on every card shows its picture', async () => {
+		publishDesktop();
+		const { html } = await shown();
+		expect(html.split(`<img src="${IMAGE}"`)).toHaveLength(3);
 	});
 });
 

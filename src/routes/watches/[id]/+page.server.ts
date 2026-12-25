@@ -20,10 +20,12 @@ export const load: PageServerLoad = async ({ params }) => {
 		failureHistory(db, watch.id),
 		captchaState(db)
 	]);
+	const sandboxOff = isSandboxOff();
 	return {
 		captchaWaiting: captcha.captchaWaiting,
-		sandboxOff: isSandboxOff(),
-		watch: toWatchView(watch, captcha),
+		sandboxOff,
+		// With the sandbox off the page loads no picture from Amazon (SandboxNotice).
+		watch: toWatchView(sandboxOff ? { ...watch, imageUrl: null } : watch, captcha),
 		timeline: timeline(history, failures, captcha),
 		stats: priceStats(history),
 		// No chart until a check succeeds, however many have failed (c-8).

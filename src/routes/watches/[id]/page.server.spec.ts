@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { isActionFailure, isHttpError, isRedirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
+import type { ComponentProps } from 'svelte';
+import { render } from 'svelte/server';
 import { saveChannel } from '#lib/server/alerts/channels.ts';
 import { setAlertsKey } from '#lib/server/alerts/crypto.ts';
 import {
@@ -15,6 +17,7 @@ import type { CheckResult } from '#lib/server/shops/types.ts';
 import { createTestDb, type TestDb } from '#lib/server/testing/test-db.ts';
 import type { ChartInput } from '#lib/chart.ts';
 import type { PriceStats, TimelineRow } from '#lib/watch-history.ts';
+import WatchPage from './+page.svelte';
 
 // The route's db is a fresh migrated temp SQLite; checkUrl is a stub, so 'Check now'
 // never reaches amazon.co.uk (r-01).
@@ -426,6 +429,38 @@ describe('watch page', () => {
 		publishDesktop();
 		await seedWait();
 		expect(await load(event('a1'))).toMatchObject({ captchaWaiting: true, sandboxOff: false });
+	});
+
+	describe('product picture', () => {
+		const IMAGE = 'https://m.media-amazon.com/images/I/kettle.jpg';
+
+		/** The page's data and the HTML the server makes of it. Nothing requests the picture. */
+		async function shown() {
+			const data = await load(event('a1'));
+			const props = { data, form: null, params: { id: 'a1' } } as unknown as ComponentProps<
+				typeof WatchPage
+			>;
+			return { data: JSON.stringify(data), html: render(WatchPage, { props }).body };
+		}
+
+		beforeEach(async () => {
+			await state.h!.db.update(watch).set({ imageUrl: IMAGE });
+		});
+
+		it('with the sandbox off neither the data nor the HTML holds an image address', async () => {
+			publishBrowserOff('no_sandbox');
+			const { data, html } = await shown();
+			expect(data).not.toContain('media-amazon');
+			expect(html).not.toContain('media-amazon');
+			expect(html).not.toContain('<img');
+			// The rest of the page is still there.
+			expect(html).toContain('Product B0ALICE001');
+		});
+
+		it('with the sandbox on the page shows it', async () => {
+			publishDesktop();
+			expect((await shown()).html).toContain(`<img src="${IMAGE}"`);
+		});
 	});
 
 	it('no blocked in the history of the desktop app', async () => {

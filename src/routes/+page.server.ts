@@ -43,13 +43,15 @@ export const load: PageServerLoad = async () => {
 		recentPrices(db, now),
 		captchaState(db)
 	]);
+	const sandboxOff = isSandboxOff();
 	return {
 		captchaWaiting: captcha.captchaWaiting,
-		sandboxOff: isSandboxOff(),
+		sandboxOff,
 		watches: watches.map((row) => {
 			const points = recent.get(row.id) ?? [];
 			return {
-				...toWatchView(row, captcha),
+				// With the sandbox off the page loads no picture from Amazon (SandboxNotice).
+				...toWatchView(sandboxOff ? { ...row, imageUrl: null } : row, captcha),
 				status: checkStatus(row, now, intervalMs, captcha),
 				sparkline: sparkline(points, now),
 				sparklineLabel: points.length === 0 ? null : sparklineLabel(points)

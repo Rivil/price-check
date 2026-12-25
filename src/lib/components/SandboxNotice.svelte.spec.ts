@@ -15,7 +15,7 @@ describe('SandboxNotice', () => {
 		await expect
 			.element(region)
 			.toHaveTextContent(
-				"Price Check can't switch on its security sandbox here, so it doesn't open Amazon pages in a browser. Simple price checks still run, but if Amazon blocks one or shows a captcha, the app can't get past it."
+				"Price Check can't switch on its security sandbox here, so it doesn't open Amazon pages in a browser. Simple price checks still run, but if Amazon blocks one or shows a captcha, the app can't get past it. Product pictures are left out too."
 			);
 	});
 
