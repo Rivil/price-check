@@ -4,7 +4,8 @@
 // packages the host OS, never publishes, and refuses a --sign run that is missing a
 // credential while naming only the missing variables. 06-remediate-security c-8 adds
 // the Electron fuses and the allow-jit-only macOS entitlements, signed or not.
-// 10-release-v0-2 c-6: only the native binaries are unpacked.
+// 10-release-v0-2 c-6: only the native binaries are unpacked. c-9: the builder checks its
+// Electron download against the checksums in the locked electron package.
 //
 // File patterns are matched the way electron-builder 26 does (app-builder-lib's
 // util/filter.js and fileMatcher.js): minimatch with dot:true, patterns applied in
@@ -26,6 +27,7 @@ import {
 	builderConfig,
 	DEFAULT_OUT,
 	ELECTRON_FUSES,
+	electronChecksums,
 	ENTITLEMENTS_PLIST,
 	fileSize,
 	ICON_PNG,
@@ -637,6 +639,7 @@ function harness(over: Partial<CliDeps> = {}, files: Record<string, number> = {}
 		env,
 		exists: () => true,
 		fileSize: (path) => (path in files ? files[path] : null),
+		electronChecksums: () => ({ 'electron.zip': 'aa' }),
 		build: async (options) => {
 			calls.push({ options, env: { ...env } });
 			return ['/repo/dist-packaged/price-check-0.1.5-mac-universal.dmg'];
@@ -843,6 +846,63 @@ describe('package:desktop CLI', () => {
 				'package:desktop: --sign is macOS-only: Windows and Linux are never signed'
 			]);
 		}
+	});
+
+	it.each([
+		['darwin', false],
+		['darwin', true],
+		['win32', false],
+		['linux', false]
+	] as const)(
+		'hands the builder the locked Electron checksums: %s, sign %s',
+		async (platform, sign) => {
+			const h = harness({ platform, env: signingEnvVars(), electronChecksums }, KEY_FILES);
+			expect(await runCli(['--version', '0.1.5', ...(sign ? ['--sign'] : [])], h)).toBe(0);
+			const { electronDownload } = h.calls[0].options.config as Configuration;
+			// Nothing else: a mirror or a switched-off check would undo them.
+			expect(electronDownload).toEqual({ checksums: electronChecksums() });
+		}
+	);
+
+	it('has a checksum for every Electron download the three systems need', () => {
+		const read = (path: string) => JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as unknown;
+		const { devDependencies } = read('package.json') as { devDependencies: { electron: string } };
+		const checksums = electronChecksums();
+		expect(checksums).toEqual(read('node_modules/electron/checksums.json'));
+		// The Mac app is made of both.
+		for (const system of ['darwin-x64', 'darwin-arm64', 'win32-x64', 'linux-x64'])
+			expect(checksums[`electron-v${devDependencies.electron}-${system}.zip`], system).toMatch(
+				/^[\da-f]{64}$/
+			);
+	});
+
+	it("reaches the builder's download, whatever mirror is set", async () => {
+		const { buildElectronArtifactConfig } = requireLib('./util/electronGet') as {
+			buildElectronArtifactConfig(options: object): Promise<Record<string, unknown>>;
+		};
+		vi.stubEnv('ELECTRON_MIRROR', 'http://127.0.0.1:9/');
+		try {
+			const h = harness({ electronChecksums });
+			await packageDesktop({ version: '0.1.5', sign: false }, h);
+			const { electronDownload } = h.calls[0].options.config as Configuration;
+			const download = { platformName: 'darwin', arch: 'x64', version: '1.0.0' };
+			const config = await buildElectronArtifactConfig({
+				...download,
+				artifactName: 'electron',
+				electronDownload
+			});
+			expect(config.checksums).toEqual(electronChecksums());
+			expect(config.unsafelyDisableChecksums).toBeUndefined();
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
+	it('builds nothing without the checksums', async () => {
+		const h = harness({ electronChecksums: () => electronChecksums('/no-such-folder') });
+		expect(await runCli(['--version', '0.1.5'], h)).toBe(1);
+		expect(h.calls).toEqual([]);
+		expect(h.err.join('\n')).toContain('checksums.json');
 	});
 
 	it('runs electron-builder in-process only through the injected build()', async () => {

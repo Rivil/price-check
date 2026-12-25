@@ -2,9 +2,13 @@
 // is on that tree's written exception list. Two halves: pnpm's own wait, and the check of
 // a pull request's lockfiles (scripts/release-age.ts, run by audit.yml).
 //
-// The first half runs the pinned pnpm on copies of the committed settings, because the setting's name and file are easy to get wrong and pnpm
-// ignores a setting it doesn't know. The registry is a loopback server, and pnpm sees an
-// empty home and user config, so a developer's own setting can't make this pass.
+// The first half runs the pinned pnpm on copies of the committed settings, because the
+// setting's name and file are easy to get wrong and pnpm ignores a setting it doesn't know.
+// The registry is a loopback server, and pnpm sees an empty home and user config, so a
+// developer's own setting can't make this pass.
+//
+// audit.yml isn't a required check, so "this repo's own files" applies the second half's
+// rules, all but the registry lookups, to the committed files here, in the required tests.
 import { exec, execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type Server, type ServerResponse } from 'node:http';
@@ -21,6 +25,7 @@ import {
 	exceptions,
 	lockedPackages,
 	main,
+	readTree,
 	readTrees,
 	type Options,
 	type TreeFiles
@@ -43,7 +48,22 @@ const AGE_OF_1_1_0: Record<string, number> = {
 	'@scope/fresh': DAY,
 	'just-under-a-week': 7 * DAY - HOUR,
 	'just-over-a-week': 7 * DAY + HOUR,
+	'every-field': DAY,
 	pnpm: DAY
+};
+/** What `every-field` says about itself: all that pnpm copies into a lockfile. */
+const EVERY_FIELD = {
+	engines: { node: '>=0.10 || ^8', npm: '20', 'odd key': '~1.2' },
+	cpu: ['x64', '!arm'],
+	os: ['!aix'],
+	libc: ['glibc'],
+	deprecated: 'two lines: "one"\n\n  and # another\n',
+	bin: { 'every-field': 'cli.js' },
+	bundledDependencies: ['fresh-b'],
+	peerDependencies: { 'fresh-a': '>=1', '@scope/fresh': '1 || 2' },
+	peerDependenciesMeta: { '@scope/fresh': { optional: true } },
+	dependencies: { alias: 'npm:@scope/fresh@^1.0.0' },
+	optionalDependencies: { 'just-over-a-week': '1.0.0' }
 };
 /** The loopback registry's integrity for every version. */
 const INTEGRITY = `sha512-${Buffer.alloc(64).toString('base64')}`;
@@ -57,7 +77,11 @@ const TREES = {
 		withExceptions: (text: string, entries: string[]) =>
 			text.replace(
 				/^minimumReleaseAgeExclude:.*\n(?: +.*\n)*/m,
-				['minimumReleaseAgeExclude:', ...entries.map((e) => `  - ${e}`), ''].join('\n')
+				[
+					`minimumReleaseAgeExclude:${entries.length === 0 ? ' []' : ''}`,
+					...entries.map((e) => `  - ${e}`),
+					''
+				].join('\n')
 			)
 	},
 	signing: {
@@ -78,6 +102,9 @@ const answers: Record<string, (res: ServerResponse) => void> = {};
 /** The names asked for, in order. */
 const asked: string[] = [];
 
+/** The format the last request asked for. */
+let lastAccept: string | undefined;
+
 let work: string;
 let server: Server;
 let registry: string;
@@ -88,6 +115,7 @@ beforeAll(async () => {
 	server = createServer((req, res) => {
 		const name = decodeURIComponent((req.url ?? '/').slice(1));
 		asked.push(name);
+		lastAccept = req.headers.accept;
 		if (Object.hasOwn(answers, name)) {
 			answers[name](res);
 			return;
@@ -100,9 +128,11 @@ beforeAll(async () => {
 		const version = (v: string) => ({
 			name,
 			version: v,
-			// Never downloaded: --lockfile-only reads metadata alone.
+			...(name === 'every-field' ? EVERY_FIELD : {}),
+			// Never downloaded: --lockfile-only reads metadata alone. The address is npm's own
+			// form, as pnpm would write any other into the lockfile.
 			dist: {
-				tarball: `${registry}${name}/-/${v}.tgz`,
+				tarball: `${registry}${name}/-/${name.replace(/.*\//, '')}-${v}.tgz`,
 				integrity: INTEGRITY
 			}
 		});
@@ -198,7 +228,7 @@ async function resolveIn(
 	tree: TreeName,
 	dependencies: Record<string, string>,
 	settings?: string | null
-): Promise<Run & { versions: Record<string, string> }> {
+): Promise<Run & { versions: Record<string, string>; lock: string }> {
 	const { dir, args, settings: file } = TREES[tree];
 	const repo = mkdtempSync(join(work, `${tree}-`));
 	mkdirSync(join(repo, 'signing'));
@@ -219,12 +249,11 @@ async function resolveIn(
 		);
 	const result = await run(`${pnpm} install --lockfile-only ${args}`, repo, join(repo, 'home'));
 	const versions: Record<string, string> = {};
-	if (result.code === 0) {
-		const lock = readFileSync(join(repo, dir, 'pnpm-lock.yaml'), 'utf8');
-		for (const [, name, version] of lock.matchAll(/^ {2}'?(@?[^@'\s]+)@([\d.]+)'?:$/gm))
-			versions[name] = version;
-	}
-	return { ...result, versions };
+	const lock = result.code === 0 ? readFileSync(join(repo, dir, 'pnpm-lock.yaml'), 'utf8') : '';
+	// Also shows that the check reads what pnpm writes.
+	if (lock !== '')
+		for (const { name, version } of lockedPackages(lock).values()) versions[name] = version;
+	return { ...result, versions, lock };
 }
 
 const TOO_YOUNG = 'ERR_PNPM_NO_MATURE_MATCHING_VERSION';
@@ -331,11 +360,21 @@ describe('exception lists', () => {
 
 	const KEY = 'minimumReleaseAgeExclude:';
 	it.each([
-		[`${KEY} [x@1.0.0] # ${KEY}`, 'unreadable exception list: '],
-		[`${KEY}\n  [left-pad] # - a@1.0.0 # r`, 'unreadable exception: ']
-	])('refuses a list whose comment looks like the plain form: %j', (text, message) => {
-		expect(() => exceptions('root', `${text}\n`)).toThrow(message + text.split('\n').at(-1));
+		[`${KEY} [x@1.0.0] # ${KEY}`, `unexpected value: [x@1.0.0] # ${KEY}`],
+		[`${KEY}\n  [left-pad] # - a@1.0.0 # r`, 'no value'],
+		[KEY, 'no value']
+	])('refuses a list that is not in the plain form: %j', (text, message) => {
+		expect(() => exceptions('root', `${text}\n`)).toThrow(`${KEY} ${message}`);
 	});
+
+	it.each(['root', 'signing'] as const)(
+		'refuses a lone carriage return, even in a comment: %s',
+		(tree) => {
+			// Both readers skip the comment, but pnpm would read a second line in it.
+			expect(() => exceptions(tree, '# a\rb\n')).toThrow('a carriage return without a line feed');
+			expect(exceptions(tree, '# a\r\n# b\r\n')).toEqual([]);
+		}
+	);
 
 	it.each(['root', 'signing'] as const)('reads every version and spacing: %s', (tree) => {
 		const text = TREES[tree].withExceptions(read(TREES[tree].settings), [
@@ -370,7 +409,8 @@ function lockfile(specs: string[], resolution = `{integrity: ${INTEGRITY}}`): st
 		'packages:',
 		'',
 		...specs.flatMap((spec) => [
-			`  ${key(spec)}:`,
+			// Only a snapshot's key names the peers.
+			`  ${key(spec.replace(/\(.*/, ''))}:`,
 			`    resolution: ${resolution}`,
 			"    engines: {node: '>=18'}",
 			'    peerDependencies:',
@@ -397,6 +437,8 @@ async function check(
 	const lines: string[] = [];
 	const trees = (['root', 'signing'] as const).map((tree) => ({
 		tree,
+		names: [],
+		installed: [],
 		base: lockfile([OLD]),
 		head: lockfile([OLD, ...(adds[tree] ?? [])]),
 		settings: TREES[tree].withExceptions(read(TREES[tree].settings), []),
@@ -426,6 +468,38 @@ describe('added versions', () => {
 				'release-age: 1 added, 1 packages looked up, none too young'
 		);
 		expect(old.code).toBe(0);
+	});
+
+	it('takes a version once it is exactly 7 days old', async () => {
+		const now = Date.parse('2026-01-08T00:00:00Z');
+		vi.useFakeTimers({ toFake: ['Date'], now });
+		try {
+			for (const [age, code] of [
+				[7 * DAY, 0],
+				[7 * DAY - 1, 1]
+			]) {
+				const time = { '1.0.0': new Date(now - age).toISOString() };
+				answers.edge = json({ name: 'edge', versions: ONE_VERSION, time });
+				expect((await check({ root: ['edge@1.0.0'] })).code, `${age}`).toBe(code);
+			}
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('asks for the full metadata, which has the dates', async () => {
+		await check({ root: ['just-over-a-week@1.1.0'] });
+		expect(lastAccept).toBe('application/json');
+	});
+
+	it('sorts the refusals by tree', async () => {
+		// The signing one is found first: it needs no lookup.
+		const { output } = await check({ root: ['fresh-a@1.1.0'] }, { signing: { npmrc: 'a=b\n' } });
+		const refused = output.split('\n').filter((line) => line.includes('FAIL'));
+		expect(refused.map((line) => line.split(' ').slice(1, 4).join(' '))).toEqual([
+			'FAIL root: fresh-a@1.1.0:',
+			'FAIL signing: .npmrc:'
+		]);
 	});
 
 	it('looks up nothing when no version is added, however young the ones already there', async () => {
@@ -660,86 +734,474 @@ describe('fails closed', () => {
 	});
 
 	it.each([
-		['before the first section', `oops\n${good}`],
-		['after the last', `${good}\noops\n`],
-		['starting like a section', good.replace('overrides:', 'over rides:')],
-		['ending like a section', good.replace('overrides:', '-overrides:')],
-		['a field with no package', good.replace('packages:\n', 'packages:\n    cpu: [x64]\n')],
-		['a field with no snapshot', good.replace('snapshots:\n', 'snapshots:\n    optional: true\n')]
-	])('lockfile: a line that is no section, %s', (_, text) => {
-		expect(() => lockedPackages(text)).toThrow('unreadable lockfile line: ');
+		['lockfileVersion', good.replace(/^lockfileVersion.*\n/, ''), 'no lockfileVersion'],
+		['packages', good.replace(/^packages:\n[^]*(?=^snapshots:)/m, ''), 'no packages'],
+		['snapshots', good.slice(0, good.indexOf('snapshots:')), 'no snapshots'],
+		['a resolution', good.replace(/^ {4}resolution.*\n/m, ''), `no resolution for ${OLD}`],
+		[
+			"a snapshot's package",
+			`${good}  just-over-a-week@1.1.0(x@1.0.0): {}\n`,
+			'just-over-a-week@1.1.0 is in snapshots but not in packages'
+		]
+	])('lockfile: says what is missing, %s', (_, text, message) => {
+		expect(() => lockedPackages(text)).toThrow(new Error(`pnpm-lock.yaml: ${message}`));
 	});
 
-	describe('unknown field', () => {
-		const field = (line: string) => good.replace("    engines: {node: '>=18'}", line);
+	describe('lockfile: only the form pnpm writes', () => {
+		const inPackage = (...lines: string[]) =>
+			good.replace("    engines: {node: '>=18'}", lines.join('\n'));
+		const inSnapshot = (...lines: string[]) =>
+			good.replace(`  ${OLD}: {}`, [`  ${OLD}:`, ...lines].join('\n'));
+		const onTop = (...lines: string[]) => [...lines, good].join('\n');
+		const PACKAGE = `pnpm-lock.yaml: packages: ${OLD}: `;
+		const SNAPSHOT = `pnpm-lock.yaml: snapshots: ${OLD}: `;
+		const OTHER = '    resolution: {integrity: sha512-AAAA==}';
+
 		it.each([
-			'    version: 1.0.1',
-			'    "version": 1.0.1',
-			'    ? version',
-			'    version : 1.0.1',
-			'    name: fresh-a',
-			'    <<: {version: 1.0.1}',
-			'    dependencies:',
-			'    engines:',
-			'    engines-x: {}',
-			'    peerDependencies: {}',
-			'    \tversion: 1.0.1',
-			'    version: 9.9.9 #    hasBin: true'
-		])('in packages: %j', (line) => {
-			expect(() => lockedPackages(field(line))).toThrow(
-				`unknown field in packages, ${OLD}: ${line.trim()}`
+			['version: 1.0.1', 'version: not allowed'],
+			['name: fresh-a', 'name: not allowed'],
+			['dependencies:', 'dependencies: not allowed'],
+			['engines-x: {}', 'engines-x: not allowed'],
+			['"version": 1.0.1', 'unreadable line: "version": 1.0.1'],
+			['? version', 'unreadable line: ? version'],
+			['version : 1.0.1', 'unreadable line: version : 1.0.1'],
+			['<<: {version: 1.0.1}', 'unreadable line: <<: {version: 1.0.1}'],
+			['!!str version: 1.0.1', 'unreadable line: !!str version: 1.0.1'],
+			['&a cpu: [x64]', 'unreadable line: &a cpu: [x64]'],
+			['# a comment', 'unreadable line: # a comment'],
+			['...', 'unreadable line: ...'],
+			['engines:', 'engines: no value'],
+			['peerDependencies: {}', 'peerDependencies: unexpected value: {}'],
+			['hasBin: false', 'hasBin: unexpected value: false']
+		])('packages: refuses %j', (line, message) => {
+			expect(() => lockedPackages(inPackage(`    ${line}`))).toThrow(PACKAGE + message);
+		});
+
+		it.each([
+			['    version: 1.0.1', 'version: not allowed'],
+			['    resolution: {}', 'resolution: not allowed'],
+			['    id: a', 'id: not allowed'],
+			['    optional: false', 'optional: unexpected value: false'],
+			['    dependencies: {}', 'dependencies: unexpected value: {}'],
+			['      a: 1', 'unreadable line: a: 1'],
+			['    dependencies:\n      a: link:../a', 'dependencies: a: unexpected value: link:../a'],
+			['    dependencies:\n      ..: 1.0.0', 'dependencies: ..: not allowed'],
+			[
+				'    transitivePeerDependencies:\n      - a: b',
+				'transitivePeerDependencies: unexpected item: a: b'
+			]
+		])('snapshots: refuses %j', (lines, message) => {
+			expect(() => lockedPackages(inSnapshot(lines))).toThrow(SNAPSHOT + message);
+		});
+
+		it.each([
+			'resolution: {integrity: sha512-AAAA==}',
+			"engines: {node: '1'}",
+			'cpu: [x64]',
+			'os: [linux]',
+			'libc: [glibc]',
+			'deprecated: x',
+			'hasBin: true',
+			'bundledDependencies: true',
+			'peerDependencies:\n      a: 1.0.0',
+			'peerDependenciesMeta:\n      a:\n        optional: true'
+		])('packages: a field given twice, %j', (field) => {
+			const key = field.split(':')[0];
+			expect(() => lockedPackages(inPackage(`    ${field}`, `    ${field}`))).toThrow(
+				`${PACKAGE}${key}: given twice`
+			);
+			// Quotes don't make it another key.
+			const quoted = `    '${key}'${field.slice(key.length)}`;
+			expect(() => lockedPackages(inPackage(`    ${field}`, quoted))).toThrow('given twice');
+		});
+
+		it.each([
+			'optional: true',
+			'dependencies:\n      a: 1.0.0',
+			'optionalDependencies:\n      a: 1.0.0',
+			'transitivePeerDependencies:\n      - a'
+		])('snapshots: a field given twice, %j', (field) => {
+			expect(() => lockedPackages(inSnapshot(`    ${field}`, `    ${field}`))).toThrow(
+				`${SNAPSHOT}${field.split(':')[0]}: given twice`
 			);
 		});
 
 		it.each([
-			'    version: 1.0.1',
-			'    resolution: {}',
-			'    optional: false',
-			'    dependencies: {}',
-			'      a: 1',
-			'    version: 9.9.9 #    optional: true'
-		])('in snapshots: %j', (line) => {
-			const text = good.replace(`  ${OLD}: {}`, `  ${OLD}:\n${line}`);
+			"'open",
+			'"open',
+			'"open\\"',
+			"'closed' more",
+			'"closed" more',
+			'{open',
+			'[open',
+			'[a]',
+			'{a: b}',
+			'&a x',
+			'*a',
+			'!a x',
+			'!!str x',
+			'>',
+			'>-',
+			'|3',
+			'|- x',
+			'@a',
+			'`a',
+			'%a',
+			'? a',
+			'- a',
+			', a',
+			'# a',
+			'a: b',
+			'a # b',
+			'a:',
+			'a '
+		])('a text that is not complete on its line: %j', (value) => {
+			expect(() => lockedPackages(inPackage(`    deprecated: ${value}`, OTHER))).toThrow(
+				`${PACKAGE}deprecated: unexpected value: ${value}`
+			);
+		});
+
+		it.each([
+			['resolution', "'open"],
+			['engines', "{node: '>=18'"],
+			['engines', "{node: '>=18'} x"],
+			['engines', '{node: "18"}'],
+			['cpu', '[x64'],
+			['cpu', '[x64] # x'],
+			['os', '|-'],
+			['libc', '&a [glibc]'],
+			['bundledDependencies', '[a'],
+			// Text before or after a right value, for a pattern and for a fixed text.
+			['resolution', `x {integrity: ${INTEGRITY}}`],
+			['resolution', `{integrity: ${INTEGRITY}} x`],
+			['cpu', 'x [x64]'],
+			['cpu', '[x64] x'],
+			['bundledDependencies', 'x true'],
+			['bundledDependencies', 'false x'],
+			['hasBin', 'x true'],
+			['hasBin', 'true x']
+		])('a value that is not complete on its line: %s: %s', (key, value) => {
+			const text = key === 'resolution' ? good.replace(/( resolution: ).*/, `$1${value}`) : '';
+			expect(() => lockedPackages(text || inPackage(`    ${key}: ${value}`))).toThrow(
+				`${PACKAGE}${key}: unexpected value: ${value}`
+			);
+		});
+
+		it.each([
+			['a one-line value', ['deprecated: x', `  ${OTHER}`], 'unreadable line: resolution: '],
+			[
+				'a list',
+				['bundledDependencies:', '      - a', `  ${OTHER}`],
+				'unreadable line: resolution: '
+			],
+			[
+				'a list, deeper',
+				['bundledDependencies:', '      - a', `    ${OTHER}`],
+				'unreadable line: resolution: '
+			],
+			['a shallower text', ['deprecated: |-', '     x'], 'deprecated: unreadable text'],
+			['an empty text', ['deprecated: |-'], 'deprecated: unreadable text'],
+			// Only this rule refuses the next one: without it, the text would pass.
+			['a deeper first line', ['deprecated: |-', '       x'], 'deprecated: unreadable text']
+		])('deeper lines that YAML reads another way: %s', (_, [first, ...lines], message) => {
+			expect(() => lockedPackages(inPackage(`    ${first}`, ...lines))).toThrow(PACKAGE + message);
+		});
+
+		it('a key without a value at the end of the file', () => {
+			expect(() => lockedPackages(inSnapshot('    dependencies:').trimEnd())).toThrow(
+				`${SNAPSHOT}dependencies: no value`
+			);
+		});
+
+		it('takes a project without dependencies', () => {
+			const text = onTop('importers:', '  .: {}');
+			expect([...lockedPackages(text).keys()]).toEqual([OLD]);
+		});
+
+		it('a text over several lines never sets a field', () => {
+			const text = inPackage(
+				'    deprecated: |2-',
+				'       x',
+				'',
+				`  ${OTHER}`,
+				'    hasBin: true'
+			);
+			expect(lockedPackages(text).get(OLD)?.integrity).toBe(INTEGRITY);
+		});
+
+		it.each([
+			['before the first section', onTop('oops'), 'unreadable line: oops'],
+			['after the last', `${good}\noops\n`, 'unreadable line: oops'],
+			['a comment', onTop('# x'), 'unreadable line: # x'],
+			['a document marker', onTop('---'), 'unreadable line: ---'],
+			['a directive', onTop('%YAML 1.2'), 'unreadable line: %YAML 1.2'],
+			['a byte order mark', `\uFEFF${good}`, 'unreadable line: '],
+			['a merge marker', onTop('<<<<<<< a'), 'unreadable line: <<<<<<< a'],
+			['a tab', good.replace('engines: ', 'engines:\t'), 'a tab'],
+			['a line of spaces', onTop('  '), 'unreadable line: '],
+			['an open quote', onTop('settings: "'), 'settings: unexpected value: "'],
+			['an open bracket', onTop('settings: {'), 'settings: unexpected value: {'],
+			['another section', onTop('catalogs:', '  a: b'), 'catalogs: not allowed'],
+			['patches', onTop('patchedDependencies:', '  a: b'), 'patchedDependencies: not allowed'],
+			['hooks', onTop('pnpmfileChecksum: a'), 'pnpmfileChecksum: not allowed'],
+			['another setting', onTop('settings:', '  a: true'), 'settings: a: not allowed'],
+			['another project', onTop('importers:', '  a: {}'), 'importers: a: not allowed'],
+			[
+				'another version',
+				good.replace("'9.0'", "'6.0'"),
+				"lockfileVersion: unexpected value: '6.0'"
+			],
+			[
+				'an address as override',
+				good.replace('^11.0.8', 'https://example.com/a.tgz'),
+				'overrides: minimatch@9: unexpected value: https://example.com/a.tgz'
+			],
+			[
+				'an open quote in the overrides',
+				good.replace('^11.0.8', "'^11.0.8"),
+				"overrides: minimatch@9: unexpected value: '^11.0.8"
+			],
+			[
+				'peers in a package key',
+				good.replace(`  ${OLD}:\n`, `  ${OLD}(a@1.0.0):\n`),
+				`packages: ${OLD}(a@1.0.0): not allowed`
+			],
+			[
+				'a patch in a snapshot key',
+				good.replace(`  ${OLD}: {}`, `  ${OLD}(patch_hash=a): {}`),
+				`snapshots: ${OLD}(patch_hash=a): not allowed`
+			]
+		])('the rest of the file: %s', (_, text, message) => {
+			expect(() => lockedPackages(text)).toThrow(`pnpm-lock.yaml: ${message}`);
+		});
+
+		it.each([
+			['specifier', "'^1.0.0"],
+			['version', 'link:../a'],
+			['version', 'file:a.tgz'],
+			['version', 'https://example.com/a.tgz']
+		])('a direct dependency: %s: %s', (key, value) => {
+			const fields = { specifier: '^1.0.0', version: '1.0.0', [key]: value };
+			const lines = Object.entries(fields).map(([k, v]) => `        ${k}: ${v}`);
+			const text = onTop('importers:', '  .:', '    dependencies:', '      a:', ...lines);
 			expect(() => lockedPackages(text)).toThrow(
-				`unknown field in snapshots, ${OLD}: ${line.trim()}`
+				`importers: .: dependencies: a: ${key}: unexpected value: ${value}`
 			);
 		});
 
-		it('fails the check, and names the line', async () => {
-			const { code, output } = await check({}, { root: { head: field('    version: 1.0.1') } });
-			expect(output).toContain(`FAIL root: unknown field in packages, ${OLD}: version: 1.0.1`);
+		it('fails the check, and names the tree, file and key', async () => {
+			const head = inPackage('    version: 1.0.1');
+			const { code, output } = await check({}, { root: { head } });
+			expect(output).toContain(`FAIL root: ${PACKAGE}version: not allowed`);
 			expect(code).toBe(1);
 		});
 
-		it('takes every field pnpm writes', () => {
-			const fields = [
-				"    engines: {node: '>=18'}",
-				'    cpu: [x64]',
-				'    os: [linux]',
-				'    libc: [glibc]',
-				'    deprecated: |-',
-				'      two',
-				'      lines',
-				'    hasBin: true',
-				'    bundledDependencies:',
-				'      - fresh-b',
-				'    peerDependenciesMeta:',
-				'      fresh-a:',
-				'        optional: true'
-			];
-			const snapshot = [
-				`  ${OLD}:`,
-				'    dependencies:',
-				'      fresh-a: 1.1.0',
-				'    optionalDependencies:',
-				'      fresh-b: 1.0.0',
-				'    transitivePeerDependencies:',
-				'      - fresh-a',
-				'    optional: true'
-			];
-			const text = field(fields.join('\n')).replace(`  ${OLD}: {}`, snapshot.join('\n'));
-			expect([...lockedPackages(text).keys()]).toEqual([OLD]);
-			expect([...lockedPackages(field('    bundledDependencies: true')).keys()]).toEqual([OLD]);
+		it.each(['root', 'signing'] as const)(
+			'takes what pnpm writes for every field: %s',
+			async (tree) => {
+				const settings = TREES[tree].withExceptions(read(TREES[tree].settings), [
+					'every-field@1.1.0 # a reason'
+				]);
+				const { lock, output } = await resolveIn(
+					tree,
+					{ 'every-field': '1.1.0', 'fresh-a': '^1.0.0', other: 'npm:fresh-b@1.0.0' },
+					settings
+				);
+				const written = [
+					"    engines: {node: '>=0.10 || ^8', npm: '20', odd key: ~1.2}",
+					"    cpu: [x64, '!arm']",
+					"    os: ['!aix']",
+					'    libc: [glibc]',
+					'    deprecated: |\n      two lines: "one"\n\n        and # another\n',
+					'    hasBin: true',
+					'    bundledDependencies:\n      - fresh-b',
+					"    peerDependencies:\n      '@scope/fresh': 1 || 2\n      fresh-a: '>=1'",
+					"    peerDependenciesMeta:\n      '@scope/fresh':\n        optional: true",
+					"    dependencies:\n      alias: '@scope/fresh@1.0.0'",
+					"    optionalDependencies:\n      '@scope/fresh': 1.0.0\n      just-over-a-week: 1.0.0",
+					'        version: fresh-b@1.0.0'
+				];
+				for (const lines of written) expect(lock, output).toContain(lines);
+				expect([...lockedPackages(lock).keys()].sort()).toEqual([
+					'@scope/fresh@1.0.0',
+					'every-field@1.1.0',
+					'fresh-a@1.0.0',
+					'fresh-b@1.0.0',
+					'just-over-a-week@1.0.0'
+				]);
+			},
+			PNPM_TIMEOUT
+		);
+
+		it.each([
+			'    bundledDependencies: true',
+			"    deprecated: 'it''s: # fine'",
+			'    deprecated: "a \\"b\\" \\u0007"',
+			"    deprecated: Use require('node:util').x#y instead, or [z]."
+		])('takes %j', (line) => {
+			expect([...lockedPackages(inPackage(line)).keys()]).toEqual([OLD]);
+		});
+	});
+
+	describe('settings: only the ones in use', () => {
+		const settings = (...lines: string[]) => `${read(TREES.root.settings)}\n${lines.join('\n')}\n`;
+
+		it.each([
+			['lockfileDir: other', 'lockfileDir: not allowed'],
+			['gitBranchLockfile: true', 'gitBranchLockfile: not allowed'],
+			['sharedWorkspaceLockfile: false', 'sharedWorkspaceLockfile: not allowed'],
+			['packages:\n  - a', 'packages: not allowed'],
+			['registries:\n  default: https://example.com/', 'registries: not allowed'],
+			['configDependencies:\n  a: 1.0.0', 'configDependencies: not allowed'],
+			['LockfileDir: other', 'LockfileDir: not allowed'],
+			['lockfile-dir: other', 'lockfile-dir: not allowed'],
+			["'lockfileDir': other", 'lockfileDir: not allowed'],
+			['"lockfileDir": other', 'unreadable line: "lockfileDir": other'],
+			['"lockfile\\u0044ir": other', 'unreadable line: "lockfile\\u0044ir": other'],
+			['lockfileDir : other', 'unreadable line: lockfileDir : other'],
+			['${A}: other', 'unreadable line: ${A}: other'],
+			['minimumReleaseAge: 10080', 'minimumReleaseAge: given twice']
+		])('pnpm-workspace.yaml: %j', async (lines, message) => {
+			const change = { root: { settings: settings(lines) } };
+			const { code, output } = await check({}, change);
+			expect(output).toContain(`FAIL root: pnpm-workspace.yaml: ${message}`);
+			expect(code).toBe(1);
+		});
+
+		it('pnpm-workspace.yaml: a platform that is not one word', () => {
+			for (const item of ['a b', '!a', 'a # b'])
+				expect(() => exceptions('root', `supportedArchitectures:\n  os:\n    - ${item}\n`)).toThrow(
+					`supportedArchitectures: os: unexpected item: ${item}`
+				);
+		});
+
+		it('pnpm-workspace.yaml: a shorter wait', () => {
+			const text = read(TREES.root.settings).replace('Age: 10080', 'Age: 1');
+			expect(() => exceptions('root', text)).toThrow('minimumReleaseAge: unexpected value: 1');
+		});
+
+		const ADDRESSES = [
+			'https://example.com/a.tgz',
+			'file:a.tgz',
+			'link:../a',
+			'git+ssh://example.com/a.git',
+			'github:a/b',
+			'a/b',
+			'npm:a@1.0.0',
+			'1.tgz',
+			'1.0.0-a.tgz',
+			'latest',
+			'$a',
+			'-'
+		];
+		const RANGES = ['1', '~8.0.2', '^7.1.1', '1.0.0-rc.1', '>=1.2 <3', '^1.0.0 || ^2.0.0'];
+		const override = (range: string) =>
+			`overrides:\n  a@1>b: ${/^[>$-]/.test(range) ? `'${range}'` : range}\n`;
+
+		it('overrides: ranges only', () => {
+			for (const range of RANGES) expect(exceptions('root', override(range)), range).toEqual([]);
+			for (const address of ADDRESSES)
+				expect(() => exceptions('root', override(address)), address).toThrow(
+					'pnpm-workspace.yaml: overrides: a@1>b: unexpected value: '
+				);
+		});
+
+		it('resolutions in signing/package.json: ranges only', async () => {
+			const withRange = (range: unknown) => ({
+				signing: { manifest: manifest('pnpm@1.0.0', { resolutions: { 'a@1>b': range } }) }
+			});
+			for (const range of RANGES) expect((await check({}, withRange(range))).code, range).toBe(0);
+			for (const address of [...ADDRESSES, 1, { c: '1.0.0' }]) {
+				const { code, output } = await check({}, withRange(address));
+				expect(output).toContain(
+					'FAIL signing: package.json: resolutions: a@1>b: not a version range'
+				);
+				expect(code).toBe(1);
+			}
+			const list = manifest('pnpm@1.0.0', { resolutions: ['a'] });
+			expect((await check({}, { signing: { manifest: list } })).output).toContain(
+				'unreadable resolutions'
+			);
+		});
+
+		describe.each(['root', 'signing'] as const)('%s .npmrc', (tree) => {
+			it.each([
+				['lockfile-dir=other', 'lockfile-dir'],
+				['  lockfile-dir = other', 'lockfile-dir'],
+				['Lockfile-Dir=other', 'Lockfile-Dir'],
+				['lockfileDir=other', 'lockfileDir'],
+				['"lockfile-dir"=other', '"lockfile-dir"'],
+				['electron_mirror=https://example.com/', 'electron_mirror'],
+				['registry=https://example.com/', 'registry'],
+				['@scope:registry=https://example.com/', '@scope:registry'],
+				['config-dependencies[]=a@1.0.0', 'config-dependencies[]'],
+				['${A}=other', '${A}'],
+				['lockfile-dir', 'lockfile-dir'],
+				['[section]', '[section]'],
+				['engine-strict=false', 'engine-strict'],
+				['engine-strict=true ; more', 'engine-strict'],
+				['minimum-release-age=1', 'minimum-release-age']
+			])('%j', async (line, key) => {
+				// In signing/, .npmrc is also the settings file.
+				for (const change of [{ npmrc: `${line}\n` }, { npmrc: `# a\n\n${line}\n` }]) {
+					const { code, output } = await check({}, { [tree]: change });
+					expect(output).toContain(`FAIL ${tree}: .npmrc: ${key}: not allowed`);
+					expect(code).toBe(1);
+				}
+			});
+
+			it('leaves the value out of the message', async () => {
+				const { output } = await check({}, { [tree]: { npmrc: '//a/:_authToken=not-shown\n' } });
+				expect(output).toContain('.npmrc: //a/:_authToken: not allowed');
+				expect(output).not.toContain('not-shown');
+			});
+
+			it('takes its own settings and comments', async () => {
+				const npmrc = `${read(tree === 'root' ? '.npmrc' : 'signing/.npmrc')}\n  ; lockfile-dir=a\n`;
+				const { code, output } = await check({}, { [tree]: { npmrc } });
+				expect(code, output).toBe(0);
+			});
+		});
+	});
+
+	describe.each(['root', 'signing'] as const)('files that change an install: %s', (tree) => {
+		const own = ['.npmrc', 'package.json', 'pnpm-lock.yaml'];
+		const others = [
+			...['README.md', 'node_modules', 'signing', 'packages', 'pnpm-debug.log'],
+			// Names that only hold one of the refused ones.
+			...['my-package.json', 'x.pnpmfile.cjs', 'old-pnpm-lock.yaml', 'x-pnpm-workspace.yaml'],
+			...['x.npmrc', '.npmrc.md', 'x.corepack.env', '.corepack.env.md'],
+			...['old-signing', 'signing-notes.md']
+		];
+
+		it.each([
+			'.pnpmfile.cjs',
+			'.pnpmfile.mjs',
+			'pnpmfile.js',
+			'.PNPMFILE.cjs',
+			'pnpm-lock.main.yaml',
+			'PNPM-LOCK.yaml',
+			'pnpm-workspace.yml',
+			'Pnpm-Workspace.yaml',
+			'pnpm-wor\u212Aspace.yaml',
+			'package.json5',
+			'package.yaml',
+			'Package.json',
+			'.NPMRC',
+			'.corepack.env',
+			'Signing'
+		])('refuses %j', async (name) => {
+			const { code, output } = await check({}, { [tree]: { names: [...own, name] } });
+			expect(output).toContain(`FAIL ${tree}: ${name}: not allowed`);
+			expect(code).toBe(1);
+		});
+
+		it('takes its own files; pnpm-workspace.yaml only in the root', async () => {
+			const taken = await check({}, { [tree]: { names: [...own, ...others] } });
+			expect(taken.code, taken.output).toBe(0);
+			const names = [...own, 'pnpm-workspace.yaml'];
+			const { code } = await check({}, { [tree]: { names } });
+			expect(code).toBe(tree === 'root' ? 0 : 1);
 		});
 	});
 
@@ -822,19 +1284,6 @@ describe('fails closed', () => {
 				}
 			);
 
-			it('configDependencies in .npmrc', async () => {
-				for (const key of [
-					'config-dependencies[]',
-					'  config-dependencies[]',
-					'configDependencies'
-				]) {
-					const npmrc = `engine-strict=true\n${key}=a@1.0.0\n`;
-					const { code, output } = await check({}, { [tree]: { npmrc } });
-					expect(output).toContain(`FAIL ${tree}: configDependencies is not allowed: ${key}`);
-					expect(code).toBe(1);
-				}
-			});
-
 			it.each<[string, string, string]>([
 				['no packageManager', manifest(undefined), 'packageManager is not'],
 				['not text', manifest(['pnpm@1.0.0']), 'packageManager is not'],
@@ -843,15 +1292,18 @@ describe('fails closed', () => {
 				['another tool', manifest('xpnpm@1.0.0'), 'packageManager is not'],
 				['text after it', manifest('pnpm@1.0.0 x'), 'packageManager is not'],
 				['text after the hash', manifest('pnpm@1.0.0+sha512.0a x'), 'packageManager is not'],
+				...[
+					...['devEngines', 'pnpm', 'config', 'workspaces', 'bundledDependencies'],
+					...['build', 'optionalDependencies', 'Config']
+				].map((key): [string, string, string] => [
+					`the key ${key}`,
+					manifest('pnpm@1.0.0', { [key]: {} }),
+					`package.json: ${key}: not allowed`
+				]),
 				[
-					'devEngines',
-					manifest('pnpm@1.0.0', { devEngines: { packageManager: { name: 'pnpm' } } }),
-					'devEngines.packageManager is not allowed'
-				],
-				[
-					'configDependencies',
-					manifest('pnpm@1.0.0', { pnpm: { configDependencies: {} } }),
-					'configDependencies is not allowed'
+					'an escaped key',
+					'{"\\u0070npm": {}, "packageManager": "pnpm@1.0.0"}',
+					'package.json: pnpm: not allowed'
 				],
 				['not an object', '[]', 'unreadable package.json'],
 				['not JSON', '{', 'JSON']
@@ -862,10 +1314,13 @@ describe('fails closed', () => {
 				expect(code).toBe(1);
 			});
 
-			it('takes other pnpm settings and engines in package.json', async () => {
-				const more = { pnpm: { overrides: {} }, devEngines: { runtime: { name: 'node' } } };
-				const text = manifest('pnpm@1.0.0', more);
-				expect((await check({}, { [tree]: { manifest: text } })).code).toBe(0);
+			it('takes the package.json keys it uses, but not those of the other tree', async () => {
+				const more = tree === 'root' ? { scripts: {}, imports: {} } : { resolutions: {} };
+				const other = tree === 'root' ? { resolutions: {} } : { scripts: {} };
+				const taken = { [tree]: { manifest: manifest('pnpm@1.0.0', more) } };
+				expect((await check({}, taken)).code).toBe(0);
+				const refused = { [tree]: { manifest: manifest('pnpm@1.0.0', other) } };
+				expect((await check({}, refused)).code).toBe(1);
 			});
 
 			it('reads pnpm versions with longer numbers', async () => {
@@ -903,38 +1358,30 @@ describe('fails closed', () => {
 			expect(code).toBe(1);
 		});
 
-		it('configDependencies in the signing settings', async () => {
-			const { code, output } = await check(
-				{},
-				{ signing: { settings: 'config-dependencies[]=a@1.0.0\n' } }
-			);
-			expect(output).toContain('FAIL signing: configDependencies is not allowed');
-			expect(code).toBe(1);
-		});
-
-		it('takes a comment about it', async () => {
-			expect(exceptions('root', 'a: 1\n# configDependencies\n')).toEqual([]);
-			const npmrc = '# config-dependencies\n  ; config-dependencies\n';
-			expect((await check({}, { root: { npmrc }, signing: { npmrc } })).code).toBe(0);
+		it('takes a comment about it', () => {
+			const text = 'minimumReleaseAge: 10080\n  # configDependencies: x\n';
+			expect(exceptions('root', text)).toEqual([]);
 		});
 	});
 
 	it('a package from anywhere but the registry', async () => {
-		const git = await check({ root: ['a@https://codeload.example.com/a/tar.gz/abc'] });
-		expect(git.output).toContain('not a plain registry package');
-		expect(git.code).toBe(1);
-		const named = await check({ root: ['fresh-a@latest'] });
-		expect(named.output).toContain('fresh-a@latest: not a plain registry package');
-		// The same name@version, now fetched from another address.
-		const tarball = '{integrity: sha512-AAAA==, tarball: https://example.com/a.tgz}';
-		const moved = await check({}, { root: { head: lockfile([OLD], tarball) } });
-		expect(moved.output).toContain('not a plain registry package');
-		expect(moved.code).toBe(1);
-		// The registry's integrity, but only in a comment after another address.
-		const commented = `{tarball: https://example.com/a.tgz} # {integrity: ${INTEGRITY}}`;
-		const hidden = await check({}, { root: { head: lockfile([OLD], commented) } });
-		expect(hidden.output).toContain(`FAIL root: ${OLD}: not a plain registry package`);
-		expect(hidden.code).toBe(1);
+		for (const spec of ['a@https://codeload.example.com/a/tar.gz/abc', 'fresh-a@latest']) {
+			const { code, output } = await check({ root: [spec] });
+			expect(output).toContain(`FAIL root: pnpm-lock.yaml: packages: ${spec}: not allowed`);
+			expect(code).toBe(1);
+		}
+		for (const resolution of [
+			// The same name@version, now fetched from another address.
+			'{integrity: sha512-AAAA==, tarball: https://example.com/a.tgz}',
+			`{integrity: ${INTEGRITY}, tarball: https://example.com/a.tgz}`,
+			// The registry's integrity, but only in a comment after another address.
+			`{tarball: https://example.com/a.tgz} # {integrity: ${INTEGRITY}}`,
+			`{integrity: ${INTEGRITY}, integrity: sha512-AAAA==}`
+		]) {
+			const { code, output } = await check({}, { root: { head: lockfile([OLD], resolution) } });
+			expect(output).toContain(`${OLD}: resolution: unexpected value: ${resolution}`);
+			expect(code).toBe(1);
+		}
 	});
 
 	it('an exception list it cannot read', async () => {
@@ -942,8 +1389,29 @@ describe('fails closed', () => {
 			{},
 			{ root: { settings: 'minimumReleaseAgeExclude:\n  - "*"\n' } }
 		);
-		expect(output).toContain('FAIL root: not "name@version # reason"');
+		expect(output).toContain(
+			'FAIL root: pnpm-workspace.yaml: minimumReleaseAgeExclude: unexpected item: "*"'
+		);
 		expect(code).toBe(1);
+	});
+});
+
+describe("this repo's own files", () => {
+	it('pass every rule that needs no registry', () => {
+		const trees = readTrees('HEAD');
+		expect(trees.map((files) => files.tree)).toEqual(['root', 'signing']);
+		for (const files of trees) {
+			// With no base, every package in the lockfile counts as added.
+			const { adds } = readTree({ ...files, base: null, baseManifest: null });
+			const names = adds.map((a) => a.name);
+			expect(names).toContain('pnpm');
+			expect(names).toContain('electron-builder');
+			// It is the whole lockfile: each package has one resolution line.
+			const { length } = files.head.match(/^ {4}resolution: /gm) ?? [];
+			expect(adds).toHaveLength(length + 1);
+			expect(files.names).toContain('package.json');
+			expect(files.names.includes('pnpm-workspace.yaml')).toBe(files.tree === 'root');
+		}
 	});
 });
 
@@ -990,8 +1458,11 @@ describe('reading the base commit', () => {
 		put('package.json', 'root manifest');
 		put('signing/package.json', 'signing manifest');
 
+		const inRoot = ['.git', '.npmrc', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml'];
 		const root = {
 			tree: 'root',
+			names: [...inRoot, 'signing'],
+			installed: [],
 			base: long,
 			head: 'root now',
 			settings: 'root settings',
@@ -1001,6 +1472,8 @@ describe('reading the base commit', () => {
 		};
 		const signing = {
 			tree: 'signing',
+			names: ['.npmrc', 'package.json', 'pnpm-lock.yaml'],
+			installed: [],
 			base: 'signing before',
 			head: 'signing now',
 			settings: 'signing settings',
@@ -1015,14 +1488,91 @@ describe('reading the base commit', () => {
 		]);
 		expect(() => readTrees('HEAD^2', repo)).toThrow();
 		rmSync(join(repo, '.npmrc'));
-		expect(readTrees('HEAD', repo)).toEqual([{ ...root, npmrc: '' }, signing]);
+		const names = root.names.filter((name) => name !== '.npmrc');
+		expect(readTrees('HEAD', repo)).toEqual([{ ...root, names, npmrc: '' }, signing]);
 		// As in a git hook, where these point at another repo.
 		vi.stubEnv('GIT_DIR', join(repo, 'elsewhere'));
 		try {
-			expect(readTrees('HEAD', repo)).toEqual([{ ...root, npmrc: '' }, signing]);
+			expect(readTrees('HEAD', repo)).toEqual([{ ...root, names, npmrc: '' }, signing]);
 		} finally {
 			vi.unstubAllEnvs();
 		}
+	});
+
+	/** A repo with one commit that has every file readTrees() needs. */
+	function committedRepo() {
+		const fixture = gitRepo();
+		for (const path of ['pnpm-lock.yaml', 'package.json', 'pnpm-workspace.yaml'])
+			fixture.put(path, 'a');
+		for (const path of ['pnpm-lock.yaml', 'package.json', '.npmrc'])
+			fixture.put(`signing/${path}`, 'a');
+		fixture.git('add', '.');
+		fixture.git('commit', '-qm', 'one');
+		return fixture;
+	}
+
+	it("refuses a commit git doesn't know, and keeps git's message to itself", () => {
+		const { repo } = committedRepo();
+		const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+		try {
+			expect(() => readTrees('no-such-commit', repo)).toThrow('no-such-commit^{commit}');
+			expect(stderr).not.toHaveBeenCalled();
+		} finally {
+			stderr.mockRestore();
+		}
+	});
+
+	it("gives git the caller's other variables", () => {
+		const { repo, put } = committedRepo();
+		// Git stops at a settings file it can't read, and finds this one through HOME.
+		put('home/.gitconfig', '[');
+		vi.stubEnv('HOME', join(repo, 'home'));
+		try {
+			expect(() => readTrees('HEAD', repo)).toThrow('config');
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
+	it('sees node_modules itself when it is committed, as a link would be', () => {
+		const { repo, git, put } = committedRepo();
+		put('node_modules', 'a');
+		put('signing/node_modules', 'a');
+		for (const name of ['node_modules_old', 'my_node_modules', 'src/node_modules/a'])
+			put(name, 'a');
+		git('add', '.');
+		expect(readTrees('HEAD', repo).map((t) => t.installed)).toEqual([
+			['node_modules'],
+			['node_modules']
+		]);
+	});
+
+	it.each(['Node_Modules/x/index.js', 'node_module\u017F/x/index.js'])(
+		'sees committed packages in another spelling of the folder: %s',
+		(path) => {
+			const { repo, git } = committedRepo();
+			// Only in git's index, so it works where the file system ignores case too.
+			const blob = git('rev-parse', 'HEAD:package.json');
+			for (const dir of ['', 'signing/'])
+				git('update-index', '--add', '--cacheinfo', `100644,${blob},${dir}${path}`);
+			expect(readTrees('HEAD', repo).map((t) => t.installed)).toEqual([[path], [path]]);
+		}
+	);
+
+	it('sees committed packages, not installed ones, in each tree', async () => {
+		const { repo, git, put } = committedRepo();
+		put('node_modules/a/index.js', 'a');
+		put('signing/node_modules/\u00E9/index.js', 'a');
+		const installed = () => readTrees('HEAD', repo).map((t) => t.installed);
+		expect(installed()).toEqual([[], []]);
+		git('add', 'signing');
+		expect(installed()).toEqual([[], ['node_modules/\u00E9/index.js']]);
+		git('add', '.');
+		expect(installed()).toEqual([['node_modules/a/index.js'], ['node_modules/\u00E9/index.js']]);
+
+		const { code, output } = await check({}, { signing: { installed: ['node_modules/a'] } });
+		expect(output).toContain('FAIL signing: node_modules/a: installed packages not allowed');
+		expect(code).toBe(1);
 	});
 
 	it('reads this repo by default', () => {

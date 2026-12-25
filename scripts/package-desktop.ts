@@ -27,10 +27,14 @@
 // The app and every helper are signed with ENTITLEMENTS_PLIST (allow-jit only), never
 // electron-builder's default, which grants disable-library-validation.
 //
+// Electron itself is a download the lockfile doesn't cover. Its checksums do come with the
+// locked electron package, so packageDesktop() hands them to the builder, which otherwise
+// takes them from the same server as the download.
+//
 // The builder is a type-only import here; the CLI loads it at run time, so the spec
 // can drive packageDesktop() with a fake build().
 import type { CliOptions, Configuration } from 'electron-builder';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -285,7 +289,15 @@ export type PackageDeps = {
 	root: string;
 	exists: (path: string) => boolean;
 	fileSize: FileSize;
+	/** SHA-256 of each Electron download, by file name. */
+	electronChecksums: () => Record<string, string>;
 };
+
+/** The checksums the installed electron package lists for its own version's downloads. */
+export function electronChecksums(root = ROOT): Record<string, string> {
+	const path = resolve(root, 'node_modules/electron/checksums.json');
+	return JSON.parse(readFileSync(path, 'utf8')) as Record<string, string>;
+}
 
 /** Packages for the host OS. Throws, before build() runs, on anything it refuses. */
 export async function packageDesktop(
@@ -307,8 +319,16 @@ export async function packageDesktop(
 			throw new Error(`--sign needs ${missing.join(', ')}; nothing was built`);
 		}
 	}
+	// Not in builderConfig(): sign-mac.ts uses that too, without electron installed, and
+	// downloads none. Nothing goes next to `checksums`: with mirrorOptions, the builder drops it.
+	const electronDownload = { checksums: deps.electronChecksums() };
 	Object.assign(deps.env, signingEnv(input.sign));
-	return deps.build({ [target]: [], config, publish: 'never', projectDir: deps.root });
+	return deps.build({
+		[target]: [],
+		config: { ...config, electronDownload },
+		publish: 'never',
+		projectDir: deps.root
+	});
 }
 
 /** Parses the CLI arguments; unknown options (--win, --publish, ...) throw. */
@@ -392,6 +412,7 @@ if (isEntry) {
 		root: ROOT,
 		exists: existsSync,
 		fileSize,
+		electronChecksums,
 		stdout: (line) => console.log(line),
 		stderr: (line) => console.error(line)
 	});
