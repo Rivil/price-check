@@ -506,6 +506,30 @@
       "completed_at": "2026-12-25T16:07:28.694916Z",
       "notes": "The packaged smoke test for the notice has its first run on CI."
     },
+    "t-37": {
+      "files": [
+        "src/lib/components/SandboxNotice.svelte",
+        "src/lib/components/SandboxNotice.svelte.spec.ts",
+        "src/routes/+page.server.ts",
+        "src/routes/page.server.spec.ts",
+        "src/routes/watches/[id]/+page.server.ts",
+        "src/routes/watches/[id]/page.server.spec.ts"
+      ],
+      "commit": "96bc499",
+      "completed_at": "2026-12-25T16:56:43.166664Z",
+      "notes": "The load functions drop the image address when the sandbox is off."
+    },
+    "t-38": {
+      "files": [
+        ".github/workflows/release.yml",
+        "README.md",
+        "scripts/readme.spec.ts",
+        "scripts/release-workflow.spec.ts"
+      ],
+      "commit": "d648ea4",
+      "completed_at": "2026-12-25T17:03:04.122336Z",
+      "notes": "The new order first runs on GitHub with the v0.2.5-rc.1 tag."
+    },
     "t-4": {
       "files": [
         "src/lib/server/first-check.ts",
@@ -1406,6 +1430,42 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "e2e/packaged/smoke.packaged.ts:121 and scripts/release-checklist.spec.ts:97 hard-code the notice title, while scripts/readme.spec.ts reads it from SandboxNotice.svelte. If the title changes, the checklist spec would keep passing with the old text, and the smoke test would only fail on Linux CI.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-37": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "Both load functions repeat the same `sandboxOff ? { ...row, imageUrl: null } : row` expression (src/routes/+page.server.ts and src/routes/watches/[id]/+page.server.ts). A future page that shows watches would have to remember it; a shared helper would hold the rule in one place.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-38": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "On Windows the silent install still executes the built installer between verify layout and the upload (.github/workflows/release.yml:284-288). It is part of the existing verify sequence and is pinned line by line in VERIFY_STEPS, so it fits the task, but layout is not re-checked after the installer has run.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "A job whose smoke test fails now leaves its release-* artifact on the workflow run for 7 days. publish needs all three jobs, so it is never released, but anyone taking files from a failed run by hand should know they did not pass the smoke test.",
           "resolution": "non-blocking, left"
         }
       ]

@@ -1,4 +1,4 @@
-task_seq = 35
+task_seq = 38
 [phase]
   id = "10-release-v0-2"
 
@@ -441,14 +441,14 @@ task_seq = 35
 
 [[task]]
   id = "t-33"
-  wave = 14
+  wave = 16
   title = "Audit the last fixes"
   files = ["docs/release-checklist-v0.2.5.md"]
-  description = "As t-27, on the code after t-31, t-32, t-34 and t-35: green CI on all three systems, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
+  description = "As t-27, on the code after all other tasks: green CI on all three systems, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
   covers = ["c-9", "c-4"]
   test_contract = ["if the report has a new medium, high or critical finding, c-9 is not met and the task stays open", "if anything but .dross/ or the checklist changed after the audited commit, the audit is stale and runs again", "if the recorded line carries any finding detail, the review of this diff refuses it"]
   status = "pending"
-  depends_on = ["t-31", "t-32", "t-34", "t-35"]
+  depends_on = ["t-31", "t-32", "t-34", "t-35", "t-37", "t-38"]
 
 [[task]]
   id = "t-34"
@@ -471,3 +471,25 @@ task_seq = 35
   test_contract = ["if the Linux build config stops passing an empty executableArgs, a package-desktop test fails", "if the README says the app closes on Ubuntu, or drops the warning, the undo or the restart line, a readme test fails", "checklist row 2.8 names the notice before the command, its absence after it, and its return after the undo", "on Linux CI, the packaged app started with the switch shows the notice, and started normally shows none", "no packaged test file uses the no-sandbox switch except the one sandbox notice smoke test"]
   status = "done"
   depends_on = ["t-34"]
+
+[[task]]
+  id = "t-37"
+  wave = 14
+  title = "Show no Amazon images without the sandbox"
+  files = ["src/routes/+page.svelte", "src/routes/page.svelte.spec.ts", "src/routes/watches/[id]/+page.svelte", "src/routes/watches/[id]/page.svelte.spec.ts", "src/routes/+page.server.ts", "src/routes/page.server.spec.ts", "src/routes/watches/[id]/+page.server.ts", "src/routes/watches/[id]/page.server.spec.ts", "vite.config.ts", "src/lib/components/SandboxNotice.svelte", "src/lib/components/SandboxNotice.svelte.spec.ts"]
+  description = "Completes t-34: when Chromium's sandbox is off, the app's own pages load no product image from Amazon either. The load functions leave the image address out, so nothing is requested, and the notice says that pictures are left out. With the sandbox on nothing changes."
+  covers = ["c-9"]
+  test_contract = ["with the sandbox off, neither page's data nor its HTML holds an Amazon image address", "with the sandbox on, both pages show the product image as before"]
+  status = "done"
+  depends_on = ["t-35"]
+
+[[task]]
+  id = "t-38"
+  wave = 15
+  title = "Upload release files before the packaged app is started"
+  files = [".github/workflows/release.yml", "scripts/release-workflow.spec.ts", "README.md", "scripts/readme.spec.ts"]
+  description = "In every release job the files are verified, then uploaded, and only then is the packaged app started for its smoke test. publish still waits for all jobs, so a failed smoke test still stops the release, and what is published is what was verified."
+  covers = ["c-9"]
+  test_contract = ["if a job runs the packaged tests or any other project code between the verify steps and the upload, a workflow test fails", "if publish stops waiting for a job that runs a smoke test, a workflow test fails", "the README's Ubuntu step says that product pictures are left out in the limited mode"]
+  status = "done"
+  depends_on = ["t-37"]
