@@ -5,10 +5,11 @@
 #
 # A pushed v* tag runs: tag (is it vX.Y.Z[-rc.N] on main, matching package.json?)
 # -> one build per OS -> publish (one GitHub Release with every file at once). Windows
-# and Linux each package, verify (layout, fuses), run the packaged smoke and upload.
+# and Linux each package, verify (layout, fuses), upload and run the packaged smoke.
 # macOS takes three jobs: build-macos packages the app unsigned, sign-macos signs and
-# notarises that exact .app, verify-macos verifies and smokes the signed release and
-# uploads it. Any failed job publishes nothing.
+# notarises that exact .app, verify-macos verifies the signed release, uploads it and
+# smokes it. What is published is what was verified, before the test tools run. Any
+# failed job, a smoke after its upload included, publishes nothing.
 #
 # Hardening (supply chain): every action is pinned to a full commit SHA; every job
 # reads only, except publish, which holds the one contents: write and runs no repo or
@@ -192,8 +193,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # No environment and no secrets: verifies and smokes the signed release, then
-  # uploads the files publish ships.
+  # No environment and no secrets: verifies the signed release, uploads the files
+  # publish ships, then smokes the app.
   verify-macos:
     name: verify (macos)
     needs: [tag, sign-macos]
@@ -225,14 +226,7 @@ jobs:
         run: node scripts/verify-packaged.ts mac "dist-packaged/mac-universal/Price Check.app" --signed
       - name: verify fuses
         run: node scripts/verify-packaged.ts fuses "dist-packaged/mac-universal/Price Check.app"
-      - name: locate the packaged app
-        run: |
-          exe="$(node scripts/packaged-app.ts exe dist-packaged)"
-          echo "PRICE_CHECK_PACKAGED_EXE=$exe" >> "$GITHUB_ENV"
-      - name: packaged smoke
-        run: pnpm test:e2e:packaged
-        env:
-          CI: 'true'
+      # Before the smoke: what is published is what was verified.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-macos
@@ -243,6 +237,14 @@ jobs:
             dist-packaged/latest-mac.yml
           if-no-files-found: error
           retention-days: 7
+      - name: locate the packaged app
+        run: |
+          exe="$(node scripts/packaged-app.ts exe dist-packaged)"
+          echo "PRICE_CHECK_PACKAGED_EXE=$exe" >> "$GITHUB_ENV"
+      - name: packaged smoke
+        run: pnpm test:e2e:packaged
+        env:
+          CI: 'true'
 
   build-windows:
     name: build (windows)
@@ -287,10 +289,7 @@ jobs:
       # The installed exe: the binary the installer ships.
       - name: verify fuses
         run: node scripts/verify-packaged.ts fuses "$PRICE_CHECK_PACKAGED_EXE"
-      - name: packaged smoke
-        run: pnpm test:e2e:packaged
-        env:
-          CI: 'true'
+      # Before the smoke: what is published is what was verified.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-windows
@@ -300,6 +299,10 @@ jobs:
             dist-packaged/latest.yml
           if-no-files-found: error
           retention-days: 7
+      - name: packaged smoke
+        run: pnpm test:e2e:packaged
+        env:
+          CI: 'true'
 
   build-linux:
     name: build (linux)
@@ -339,6 +342,15 @@ jobs:
       # compressed, so its fuse wire cannot be read in place.
       - name: verify fuses
         run: node scripts/verify-packaged.ts fuses dist-packaged/linux-unpacked/price-check-app
+      # Before the smoke: what is published is what was verified.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-linux
+          path: |
+            dist-packaged/*.AppImage
+            dist-packaged/latest-linux.yml
+          if-no-files-found: error
+          retention-days: 7
       - name: locate the packaged app
         run: |
           exe="$(node scripts/packaged-app.ts exe dist-packaged)"
@@ -354,14 +366,6 @@ jobs:
           xvfb-run -a pnpm test:e2e:packaged
         env:
           CI: 'true'
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-linux
-          path: |
-            dist-packaged/*.AppImage
-            dist-packaged/latest-linux.yml
-          if-no-files-found: error
-          retention-days: 7
 
   publish:
     name: publish

@@ -283,6 +283,10 @@ describe('README', () => {
 		expect(saysItCloses([osPart('Linux'), ...loginOnUbuntu].join('\n'))).toEqual([]);
 	});
 
+	it('limited: the Ubuntu step says before its first command that product pictures are left out', () => {
+		expect(ubuntuCommands[0]?.before).toMatch(/\bProduct pictures are left out\b/);
+	});
+
 	it('limited, not closed: scan fixtures', () => {
 		for (const text of [
 			'the app closes straight away',

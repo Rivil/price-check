@@ -26,7 +26,7 @@ If the app says **Some checks are limited on this computer**, see step 3. The co
 
 1. Install FUSE 2, which AppImages need to start. On Ubuntu 22.04 that's `sudo apt install libfuse2`. On Ubuntu 24.04 and later the package is called `libfuse2t64`: `sudo apt install libfuse2t64`.
 2. Make the file executable with `chmod +x price-check-*.AppImage`, then run it.
-3. On Ubuntu 24.04 and later, the app opens but says **Some checks are limited on this computer**. A part of Ubuntu called AppArmor blocks something the app's security sandbox needs. Without the sandbox, the app doesn't open Amazon pages in a browser. Simple price checks still run, but if Amazon blocks one or shows a captcha, the app can't get past it. To lift the limit, open a terminal and use the commands below.
+3. On Ubuntu 24.04 and later, the app opens but says **Some checks are limited on this computer**. A part of Ubuntu called AppArmor blocks something the app's security sandbox needs. Without the sandbox, the app doesn't open Amazon pages in a browser. Simple price checks still run, but if Amazon blocks one or shows a captcha, the app can't get past it. Product pictures are left out too. To lift the limit, open a terminal and use the commands below.
 
    **Warning:** this command changes a security setting for your whole computer, not just for this app. Ubuntu uses the setting to limit what every program can do. The change lasts until you restart.
 
