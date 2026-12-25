@@ -212,6 +212,21 @@
         }
       ]
     },
+    "t-20": {
+      "files": [
+        "docs/release-checklist-v0.2.5.md"
+      ],
+      "commit": "ccb0b8c",
+      "completed_at": "2026-12-25T08:24:48.747172Z",
+      "landmarks": [
+        {
+          "feature": "release checklist",
+          "symbol": "Security audit line",
+          "loc": "docs/release-checklist-v0.2.5.md:15",
+          "what": "records the date and commit of the release audit and its count of new findings"
+        }
+      ]
+    },
     "t-21": {
       "files": [
         "src/lib/server/checks.ts",
@@ -698,6 +713,28 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The 'Linux AppImage only' test hooks existsSync, readFileSync, realpathSync, renameSync, statSync and writeFileSync, but not chmodSync, mkdirSync or rmSync. The byte and directory-listing check partly covers those, and the current code cannot reach them off Linux.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-20": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "docs/release-checklist-v0.2.5.md:15 records only the date, commit 77797f5, the count of 27 and that none is medium or higher. It carries no finding detail. The report is gitignored and outside this review, so the severity claim rests on the coordinator's run.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "Not verifiable from the diff: green CI on 77797f5 and audit-shipped.ts exiting 0 on that day's output for both trees. scripts/accepted-advisories.json is unchanged and is an empty list, which is only right if neither tree has an open moderate advisory.",
           "resolution": "non-blocking, left"
         }
       ]

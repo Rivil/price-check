@@ -305,7 +305,7 @@ task_seq = 21
     "if any audit output is tracked, repo-hygiene.spec 'nothing under .dross/security/ is tracked' fails",
     "if the recorded line carries any finding detail, the review of this diff refuses it",
   ]
-  status = "pending"
+  status = "done"
 
   [[task.preconditions]]
     run = "git status --porcelain -- . ':!.dross' | wc -l"

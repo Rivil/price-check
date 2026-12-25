@@ -103,3 +103,63 @@ new = ["check-record.ts"]
   class = "empty"
   outcome = "covered"
   criteria = ["c-1", "c-6"]
+
+[[deferred]]
+  id = "862eafe3ff7ec502"
+  text = "A check whose save throws leaves check_started_at set; after the clock is set back, the watch isn't caught up until a restart (checks.ts checkedInFuture)"
+  why = "Found in t-3; needs two rare events together"
+
+[[deferred]]
+  id = "3d49f9079b455d96"
+  text = "No packaged or desktop test checks that the data folder ends up 0700"
+  why = "Found in t-9; the unit specs cover the call"
+
+[[deferred]]
+  id = "6b6a25cea063ea3e"
+  text = "A failed repoint of the Linux start-at-login entry is silent: log it"
+  why = "Found in t-2"
+
+[[deferred]]
+  id = "bd91028f8c15214b"
+  text = "release-checklist.spec: orderProblems doesn't know rows 2.7 and 2.8 are test-release rows"
+  why = "Found in t-13"
+
+[[deferred]]
+  id = "d3163e0084e6bfb2"
+  text = "GitHub may refuse to turn an immutable release into a draft; row 2.11 rehearses it. If it does, mark the release a pre-release instead"
+  why = "Found in t-13; affects the bad_update decision"
+
+[[deferred]]
+  id = "032bea1776478bb4"
+  text = "survivors.toml still lists mutants of the removed SHIPPED_DEV and shippedRoots code"
+  why = "Found in t-6"
+
+[[deferred]]
+  id = "03bef4dc82302aa5"
+  text = "Amazon adapter and classify specs hit their 5 s limit when the computer is busy"
+  why = "Seen in t-3; passes at normal load"
+
+[[deferred]]
+  id = "6e64967ccfb36004"
+  text = "Adding by short link while the full link's check is still running makes its own shop request"
+  why = "Found in t-16; the short link can't be matched before it is followed"
+
+[[deferred]]
+  id = "b4a2ad604ba1d817"
+  text = "If the save at the add time limit fails, or the watch is deleted mid-save, a late captcha result doesn't start the captcha wait (watches.ts settle)"
+  why = "Found in t-16"
+
+[[deferred]]
+  id = "1a7d10fcceaffe82"
+  text = "release-age.spec hard-codes one electron-builder version and the minimatch override, so the next bump breaks it; the readTrees test doesn't clear GIT_* variables"
+  why = "Found in t-18"
+
+[[deferred]]
+  id = "d3c84d5298d52f92"
+  text = "ARCHITECTURE.md gives an old line number for failureHistory"
+  why = "Found in t-17"
+
+[[deferred]]
+  id = "00f91b6fc70371bb"
+  text = "Go through the phase 10 security follow-ups, kept in the private security folder, when scoping v0.3"
+  why = "The repo is public, so the details stay out of tracked files"
