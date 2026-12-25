@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { removeTempDir } from '#lib/server/testing/temp-dir.ts';
 import { runAudit } from './audit-shipped.ts';
+import { readWorkflow, steps } from './workflow-reader.ts';
 
 const SCRIPT = fileURLToPath(new URL('./audit-shipped.ts', import.meta.url));
 
@@ -382,6 +383,26 @@ describe('audit.yml', () => {
 		expect(code).toMatch(
 			/node scripts\/audit-shipped\.ts "\$RUNNER_TEMP\/audit-root\.json" "\$RUNNER_TEMP\/audit-signing\.json"/
 		);
+	});
+
+	it('a failed audit fails the job: nothing skips it or swallows its exit code', () => {
+		const workflow = readWorkflow(yaml, 'audit.yml');
+		expect(workflow.jobKey('audit', 'if')).toBeUndefined();
+		expect(workflow.jobKey('audit', 'continue-on-error')).toBeUndefined();
+
+		const [step, ...more] = steps(workflow.job('audit')).filter((s) =>
+			s.run.join('\n').includes('audit-shipped')
+		);
+		expect(more).toEqual([]);
+		// No other key: no if, no continue-on-error, no shell of its own.
+		const keys = step.lines.flatMap((line) => /^ {6}(?:- | {2})([^\s:]+):/.exec(line)?.[1] ?? []);
+		expect(keys).toEqual(['name', 'run']);
+		// pnpm audit exits non-zero on any advisory; only audit-shipped.ts, last, decides.
+		expect(step.run).toEqual([
+			'pnpm audit --json > "$RUNNER_TEMP/audit-root.json" || true',
+			'pnpm --dir signing audit --ignore-workspace --json > "$RUNNER_TEMP/audit-signing.json" || true',
+			'node scripts/audit-shipped.ts "$RUNNER_TEMP/audit-root.json" "$RUNNER_TEMP/audit-signing.json"'
+		]);
 	});
 
 	it('runs no install', () => {

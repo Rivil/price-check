@@ -18,10 +18,12 @@ const DROPPED = new Set([
 	'HOST_HEADER',
 	'PORT_HEADER',
 	'ADDRESS_HEADER',
-	// TLS trust. Node reads NODE_EXTRA_CA_CERTS at startup, so dropping it here removes
-	// it from the server's environment but doesn't undo a CA already loaded.
+	// TLS trust. Node reads NODE_EXTRA_CA_CERTS and NODE_USE_SYSTEM_CA at startup, so
+	// dropping them here removes them from the server's environment but doesn't undo a CA
+	// already trusted.
 	'NODE_TLS_REJECT_UNAUTHORIZED',
 	'NODE_EXTRA_CA_CERTS',
+	'NODE_USE_SYSTEM_CA',
 	'SSL_CERT_FILE',
 	'SSL_CERT_DIR',
 	// adapter-node's request size limit; without it the 512K default holds.

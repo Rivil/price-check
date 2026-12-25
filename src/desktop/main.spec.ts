@@ -1030,6 +1030,34 @@ describe('main.ts wiring of the session gate', () => {
 		}
 	});
 
+	it("the server gets serverEnv's environment, not the user's", async () => {
+		const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+		try {
+			// Values that change nothing in this process.
+			const dropped = {
+				ORIGIN: 'http://elsewhere.example',
+				NODE_TLS_REJECT_UNAUTHORIZED: '1',
+				NODE_USE_SYSTEM_CA: '0',
+				BODY_SIZE_LIMIT: '1K'
+			};
+			for (const [name, value] of Object.entries(dropped)) setEnv(name, value);
+			setEnv('DATABASE_URL', 'file:/elsewhere/other.db');
+			setEnv('CHECK_INTERVAL_HOURS', '12');
+
+			const { outcome } = await launchMain();
+			expect(await outcome).toBe('started');
+
+			expect(h.handlerEnvs).toHaveLength(1);
+			const [env] = h.handlerEnvs;
+			expect(Object.keys(dropped).filter((name) => name in env)).toEqual([]);
+			expect(env.DATABASE_URL).toMatch(/price-check\.db$/);
+			// The rest of the user's environment does pass.
+			expect(env.CHECK_INTERVAL_HOURS).toBe('12');
+		} finally {
+			log.mockRestore();
+		}
+	});
+
 	it('the source hands the secret only to the server and the cookie (?raw)', () => {
 		const code = mainRaw
 			.split('\n')

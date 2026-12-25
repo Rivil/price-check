@@ -1079,6 +1079,31 @@ describe('addWatch at the time limit', () => {
 		expect(await dueWatches(h.db, NOW, INTERVAL)).toEqual([]);
 	});
 
+	it('the same short link twice, both queued: one check, one watch', async () => {
+		const release = holdLane();
+		const { deps: d, check } = deps(ok());
+		const first = start(SHORT, d);
+		await flush();
+		const second = start(SHORT, d);
+		await flush();
+		expect(check).not.toHaveBeenCalled();
+
+		release();
+		await flush();
+
+		expect(check).toHaveBeenCalledExactlyOnceWith(SHORT, LINK_OPTIONS);
+		const [stored, ...more] = await rows();
+		expect(more).toEqual([]);
+		expect(first.seen).toHaveBeenCalledExactlyOnceWith({ ok: true, watch: stored });
+		expect(second.seen).toHaveBeenCalledExactlyOnceWith({
+			ok: false,
+			field: 'url',
+			message: ALREADY_WATCHED,
+			existingId: stored.id
+		});
+		expect(await points()).toHaveLength(1);
+	});
+
 	it.each(['in the desktop app', 'outside it'])('saved while running (%s)', async (where) => {
 		if (where === 'in the desktop app') inDesktopApp();
 		const { deps: d, check, end } = running();

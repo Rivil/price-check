@@ -121,6 +121,15 @@ const ubuntuCommands = stepCommands(ubuntuStep);
 const commandList = ubuntuCommands.map(({ command }) => command);
 const keepAt = commandList.findIndex((command) => KEEP_SETTING.test(command));
 
+/** The README without that step: nothing here warns about a command or says how to undo it. */
+const outsideUbuntuStep = readme.replace(ubuntuStep, '');
+/** The one kind of sudo command that needs no warning: installing packages, nothing chained. */
+const PACKAGE_INSTALL = /^sudo apt(?:-get)? install [\w.+ -]+$/;
+const unwarnedSudo = (text: string) =>
+	[...text.matchAll(/\bsudo\s+[^`\n]+/g)]
+		.map(([command]) => command.trim())
+		.filter((command) => !PACKAGE_INSTALL.test(command));
+
 /** What a packaging note is about. */
 const PACKAGING = String.raw`\b(?:packag(?:e[sd]?|ing)|installers?|builds?|downloads?)\b`;
 /** Ways to say it isn't finished. A bare "not available" is left out: the README uses it. */
@@ -212,6 +221,26 @@ describe('README', () => {
 		for (const { command, before } of lifting) {
 			expect(before, command).toMatch(WHOLE_COMPUTER_WARNING);
 		}
+	});
+
+	it('temporary: says before the first command that the change lasts until a restart', () => {
+		expect(ubuntuCommands[0]?.before).toMatch(/\buntil\b[^.]*\brestart/i);
+	});
+
+	it('no sudo command outside the step that warns, except installing a package', () => {
+		expect(unwarnedSudo(outsideUbuntuStep)).toEqual([]);
+	});
+
+	it('sudo scan fixtures', () => {
+		expect(unwarnedSudo('Run `sudo apt install libfuse2`, then `sudo apt install a b`.')).toEqual(
+			[]
+		);
+		const block = '```sh\nsudo sysctl -w a=0\necho a | sudo tee /etc/a\n```\n';
+		expect(unwarnedSudo(`${block}or \`sudo apt install a && sudo rm b\``)).toEqual([
+			'sudo sysctl -w a=0',
+			'sudo tee /etc/a',
+			'sudo apt install a && sudo rm b'
+		]);
 	});
 
 	it('how to undo: each change is followed by its undo, the kept file by name', () => {

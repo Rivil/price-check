@@ -33,6 +33,8 @@ describe('serverEnv', () => {
 		['Node_Tls_Reject_Unauthorized', '0'],
 		['NODE_EXTRA_CA_CERTS', '/tmp/ca.pem'],
 		['Node_Extra_Ca_Certs', '/tmp/ca.pem'],
+		['NODE_USE_SYSTEM_CA', '1'],
+		['Node_Use_System_Ca', '1'],
 		['SSL_CERT_FILE', '/tmp/ca.pem'],
 		['Ssl_Cert_File', '/tmp/ca.pem'],
 		['SSL_CERT_DIR', '/tmp/certs'],
