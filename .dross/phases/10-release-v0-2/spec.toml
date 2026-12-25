@@ -163,3 +163,23 @@ new = ["check-record.ts"]
   id = "00f91b6fc70371bb"
   text = "Go through the phase 10 security follow-ups, kept in the private security folder, when scoping v0.3"
   why = "The repo is public, so the details stay out of tracked files"
+
+[[deferred]]
+  id = "6b0b42627b0cddac"
+  text = "Start at login: if the marker can't be written while turning it off, a later launch that can write one registers again (login-item.ts setEnabled)"
+  why = "rare; needs another place to remember the choice"
+
+[[deferred]]
+  id = "100d6d754552402a"
+  text = "Linux: an autostart entry that is on without a marker (left by an older version) is registered again after an opt-out in the OS settings"
+  why = "rare leftover case"
+
+[[deferred]]
+  id = "996c6e9a21322fee"
+  text = "Outside the desktop app, some mixes of full and short links for one product fetch the page twice; the shipped app isn't affected"
+  why = "still one watch"
+
+[[deferred]]
+  id = "4fe6c04d8c623dc2"
+  text = "Scrub recorded pages when they are saved with --save-fixture, not by hand afterwards; a draft is in the local git stash 't-36 scrub-on-save draft, for v0.3'"
+  why = "not needed for v0.2"
