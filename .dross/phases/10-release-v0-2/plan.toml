@@ -381,7 +381,7 @@ task_seq = 30
   description = "As t-20, on the code after the fixes: green CI, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
   covers = ["c-9", "c-4"]
   test_contract = ["if the report has a new medium, high or critical finding, c-9 is not met and the task stays open", "if anything but .dross/ or the checklist changed after the audited commit, the audit is stale and runs again", "if the recorded line carries any finding detail, the review of this diff refuses it"]
-  status = "pending"
+  status = "done"
   depends_on = ["t-22", "t-23", "t-24", "t-25", "t-26", "t-28", "t-29", "t-30"]
 
 [[task]]

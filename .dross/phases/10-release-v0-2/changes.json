@@ -342,6 +342,21 @@
         }
       ]
     },
+    "t-27": {
+      "files": [
+        "docs/release-checklist-v0.2.5.md"
+      ],
+      "commit": "c598a47",
+      "completed_at": "2026-12-25T13:05:41.987657Z",
+      "landmarks": [
+        {
+          "feature": "release checklist",
+          "symbol": "security audit line",
+          "loc": "docs/release-checklist-v0.2.5.md:15",
+          "what": "date, commit and count of the latest audit"
+        }
+      ]
+    },
     "t-28": {
       "files": [
         "scripts/release-age.spec.ts",
@@ -1103,6 +1118,20 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The gap list itself is not in the review context, so one-to-one coverage of its rows could not be confirmed. The added tests were only checked against the branches and regex anchors they target in login-item.ts, smtp.ts, audit-shipped.ts and verify-packaged.ts.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-27": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "The green CI run, both package audits and the claim of 10 new findings with none medium or higher are not evidenced in the diff, so this review could not confirm them; it checked only the recorded line in docs/release-checklist-v0.2.5.md:15.",
           "resolution": "non-blocking, left"
         }
       ]
