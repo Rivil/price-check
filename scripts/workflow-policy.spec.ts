@@ -2236,6 +2236,13 @@ describe('jobs that read a secret', () => {
 			],
 			['an escaped run', '      - run: "echo \\x24(cmd)"\n', 'x24', NO_RUN],
 			['a run whose quote stays open', "      - run: 'echo\n          #$(cmd)'\n", "'echo", NO_RUN],
+			[
+				'an open quote whose line ends like a block scalar',
+				"      - run: 'echo $(x) a: |\n          true' # '\n",
+				"'echo",
+				NO_RUN
+			],
+			['a run with doubled quotes inside', `      - run: 'x ''"'' * ''"'''\n`, "'x ''", NO_RUN],
 			['a tagged run', '      - run: !!str echo\n', '!!str', NO_RUN],
 			['a quoted run key', '      - "run": echo $(cmd)\n', '"run"', NO_RUN],
 			['a flow step', '      - { run: echo $(cmd) }\n', '{ run', NO_RUN],
@@ -2607,6 +2614,8 @@ describe('jobs that read a secret', () => {
 			['a ? key', '      - run: true\n        ? env\n        : x\n', '? env'],
 			['an alias after two spaces', '      - run: true\n        env:  *yy\n', '*yy'],
 			['an alias first in a flow list', '      - run: true\n        env: [*yy,b]\n', '*yy'],
+			['a one-letter alias alone in a flow list', '      - run: true\n        env: [*y]\n', '*y'],
+			['a one-letter alias before a comma', '      - run: true\n        env: [*y,b]\n', '*y'],
 			['an alias later in a flow list', '      - run: true\n        env: [a, *yy]\n', '*yy'],
 			['an alias as a key', '      - run: true\n        env:\n          *yy : 1\n', '*yy'],
 			['a ? key that starts a step', '      - ? run\n        : x\n', '? run'],

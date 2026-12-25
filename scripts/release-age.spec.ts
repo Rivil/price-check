@@ -329,6 +329,14 @@ describe('exception lists', () => {
 		expect(() => exceptions(tree, text)).toThrow();
 	});
 
+	const KEY = 'minimumReleaseAgeExclude:';
+	it.each([
+		[`${KEY} [x@1.0.0] # ${KEY}`, 'unreadable exception list: '],
+		[`${KEY}\n  [left-pad] # - a@1.0.0 # r`, 'unreadable exception: ']
+	])('refuses a list whose comment looks like the plain form: %j', (text, message) => {
+		expect(() => exceptions('root', `${text}\n`)).toThrow(message + text.split('\n').at(-1));
+	});
+
 	it.each(['root', 'signing'] as const)('reads every version and spacing: %s', (tree) => {
 		const text = TREES[tree].withExceptions(read(TREES[tree].settings), [
 			'a@10.0.0 # x',
@@ -675,7 +683,8 @@ describe('fails closed', () => {
 			'    engines:',
 			'    engines-x: {}',
 			'    peerDependencies: {}',
-			'    \tversion: 1.0.1'
+			'    \tversion: 1.0.1',
+			'    version: 9.9.9 #    hasBin: true'
 		])('in packages: %j', (line) => {
 			expect(() => lockedPackages(field(line))).toThrow(
 				`unknown field in packages, ${OLD}: ${line.trim()}`
@@ -687,7 +696,8 @@ describe('fails closed', () => {
 			'    resolution: {}',
 			'    optional: false',
 			'    dependencies: {}',
-			'      a: 1'
+			'      a: 1',
+			'    version: 9.9.9 #    optional: true'
 		])('in snapshots: %j', (line) => {
 			const text = good.replace(`  ${OLD}: {}`, `  ${OLD}:\n${line}`);
 			expect(() => lockedPackages(text)).toThrow(
@@ -774,7 +784,7 @@ describe('fails closed', () => {
 				for (const baseManifest of [manifest('pnpm@1.0.0'), manifest(undefined), null]) {
 					const { code, output } = await check({}, { [tree]: { baseManifest, manifest: YOUNG } });
 					expect(output).toContain(`FAIL ${tree}: pnpm@1.1.0: published`);
-					expect(output).toContain('1 added, 1 packages looked up');
+					expect(output).toContain('release-age: 1 added, 1 packages looked up');
 					expect(code).toBe(1);
 				}
 				const { settings: file, withExceptions } = TREES[tree];
@@ -813,7 +823,11 @@ describe('fails closed', () => {
 			);
 
 			it('configDependencies in .npmrc', async () => {
-				for (const key of ['config-dependencies[]', 'configDependencies']) {
+				for (const key of [
+					'config-dependencies[]',
+					'  config-dependencies[]',
+					'configDependencies'
+				]) {
 					const npmrc = `engine-strict=true\n${key}=a@1.0.0\n`;
 					const { code, output } = await check({}, { [tree]: { npmrc } });
 					expect(output).toContain(`FAIL ${tree}: configDependencies is not allowed: ${key}`);
@@ -916,6 +930,11 @@ describe('fails closed', () => {
 		const moved = await check({}, { root: { head: lockfile([OLD], tarball) } });
 		expect(moved.output).toContain('not a plain registry package');
 		expect(moved.code).toBe(1);
+		// The registry's integrity, but only in a comment after another address.
+		const commented = `{tarball: https://example.com/a.tgz} # {integrity: ${INTEGRITY}}`;
+		const hidden = await check({}, { root: { head: lockfile([OLD], commented) } });
+		expect(hidden.output).toContain(`FAIL root: ${OLD}: not a plain registry package`);
+		expect(hidden.code).toBe(1);
 	});
 
 	it('an exception list it cannot read', async () => {

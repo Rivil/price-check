@@ -257,6 +257,20 @@ describe('addWatch', () => {
 		expect(await rows()).toEqual([]);
 	});
 
+	it.each([
+		['a full link', URL_],
+		['a short link', SHORT]
+	])('a check that rejects fails the add with its error: %s', async (_, url) => {
+		const { deps: d, check } = deps();
+		const error = new Error('the check broke');
+		check.mockRejectedValue(error);
+
+		await expect(addWatch(h.db, { url, target: '' }, d)).rejects.toBe(error);
+
+		expect(check).toHaveBeenCalledOnce();
+		expect(await rows()).toEqual([]);
+	});
+
 	it('short link success', async () => {
 		const first = deps(ok());
 		expect(await addWatch(h.db, { url: SHORT, target: '' }, first.deps)).toMatchObject({
@@ -1594,11 +1608,13 @@ describe('addWatch at the time limit', () => {
 			const { deps: d, asked, follow, answer } = shop();
 			follow();
 			answer();
+			const check = vi.spyOn(d, 'check');
 			const added = await start(SHORT, d, '9').answer;
 
 			const [stored] = await rows();
 			expect(added).toEqual({ ok: true, watch: stored });
 			expect(stored).toMatchObject({ productId: ASIN, targetPence: 900, pricePence: 1999 });
+			expect(check).toHaveBeenCalledExactlyOnceWith(SHORT, LINK_OPTIONS);
 			expect([asked(SHORT), asked(PAGE)]).toEqual([1, 1]);
 		});
 	});
