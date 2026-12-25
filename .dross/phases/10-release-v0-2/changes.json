@@ -463,6 +463,14 @@
         }
       ]
     },
+    "t-33": {
+      "files": [
+        "docs/release-checklist-v0.2.5.md"
+      ],
+      "commit": "1da8292",
+      "completed_at": "2026-12-25T17:32:42.270685Z",
+      "notes": "Audit of 238cbc0; CI green on all three systems."
+    },
     "t-34": {
       "files": [
         "src/desktop/main.spec.ts",
@@ -529,6 +537,16 @@
       "commit": "d648ea4",
       "completed_at": "2026-12-25T17:03:04.122336Z",
       "notes": "The new order first runs on GitHub with the v0.2.5-rc.1 tag."
+    },
+    "t-39": {
+      "files": [
+        "src/desktop/login-item.spec.ts",
+        "src/desktop/main.spec.ts",
+        "src/lib/server/alerts/captcha-notice.spec.ts"
+      ],
+      "commit": "9269743",
+      "completed_at": "2026-12-25T17:57:07.924943Z",
+      "notes": "Mutation run: 21 of 25 breaks caught; the other four are equivalent."
     },
     "t-4": {
       "files": [
@@ -1394,6 +1412,20 @@
         }
       ]
     },
+    "t-33": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "The count of 5 findings with none medium or higher, the green CI on all three systems and both package audit results are not evidenced in the diff or review context. They rest on the coordinator's own runs and were not verified by this review.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
     "t-34": {
       "outcome": "pass",
       "rounds": 1,
@@ -1466,6 +1498,26 @@
           "severity": "NOTE",
           "criterion": "c-9",
           "text": "A job whose smoke test fails now leaves its release-* artifact on the workflow run for 7 days. publish needs all three jobs, so it is never released, but anyone taking files from a failed run by hand should know they did not pass the smoke test.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-39": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The task record lists src/desktop/server.spec.ts, but the diff does not touch it. No description or test_contract line depends on it, so nothing claimed is missing.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The main.spec.ts test 'an error box that fails is logged by type and code' checks only main's own log line. In the same path, src/desktop/startup-error.ts:114 logs the raw dialog error, message included, and the test does not check that MARKER is absent as its sibling test does. That production behaviour was there before this diff.",
           "resolution": "non-blocking, left"
         }
       ]

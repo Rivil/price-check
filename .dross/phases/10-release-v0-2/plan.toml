@@ -1,4 +1,4 @@
-task_seq = 38
+task_seq = 39
 [phase]
   id = "10-release-v0-2"
 
@@ -447,7 +447,7 @@ task_seq = 38
   description = "As t-27, on the code after all other tasks: green CI on all three systems, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
   covers = ["c-9", "c-4"]
   test_contract = ["if the report has a new medium, high or critical finding, c-9 is not met and the task stays open", "if anything but .dross/ or the checklist changed after the audited commit, the audit is stale and runs again", "if the recorded line carries any finding detail, the review of this diff refuses it"]
-  status = "pending"
+  status = "done"
   depends_on = ["t-31", "t-32", "t-34", "t-35", "t-37", "t-38"]
 
 [[task]]
@@ -493,3 +493,14 @@ task_seq = 38
   test_contract = ["if a job runs the packaged tests or any other project code between the verify steps and the upload, a workflow test fails", "if publish stops waiting for a job that runs a smoke test, a workflow test fails", "the README's Ubuntu step says that product pictures are left out in the limited mode"]
   status = "done"
   depends_on = ["t-37"]
+
+[[task]]
+  id = "t-39"
+  wave = 17
+  title = "Close the last test gaps in the sandbox change"
+  files = ["src/desktop/main.spec.ts", "src/lib/server/alerts/captcha-notice.spec.ts", "src/desktop/login-item.spec.ts", "src/desktop/server.spec.ts"]
+  description = "Tests only, for changed lines whose breaks the mutation run of 238cbc0 did not see: quitting without the shop windows, the policy options of a real launch, main's wiring around the changed lines, and a captcha solved while its notice is sent. No production code changes, so the audited code stays as it is."
+  covers = ["c-9"]
+  test_contract = ["if main stops guarding the missing shop windows at quit, a main test fails", "if a real launch gives the browser policy a test origin or a request recorder, a main test fails", "if the captcha notice trips over a wait that is gone, a captcha-notice test fails"]
+  status = "done"
+  depends_on = ["t-33"]
