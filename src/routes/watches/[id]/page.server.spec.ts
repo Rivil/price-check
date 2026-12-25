@@ -4,7 +4,11 @@ import { isActionFailure, isHttpError, isRedirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
 import { saveChannel } from '#lib/server/alerts/channels.ts';
 import { setAlertsKey } from '#lib/server/alerts/crypto.ts';
-import { publishBrowserBridge, type BrowserBridge } from '#lib/server/browser-bridge.ts';
+import {
+	publishBrowserBridge,
+	publishBrowserOff,
+	type BrowserBridge
+} from '#lib/server/browser-bridge.ts';
 import { CAPTCHA_MESSAGE } from '#lib/server/checks.ts';
 import { captchaWait, checkFailure, pricePoint, watch } from '#lib/server/db/schema.ts';
 import type { CheckResult } from '#lib/server/shops/types.ts';
@@ -76,6 +80,7 @@ async function page(id: string) {
 }
 
 const BRIDGE_KEY = Symbol.for('price-check.browser');
+const OFF_KEY = Symbol.for('price-check.browser-off');
 const WAITING_PAGE = 'https://www.amazon.co.uk/dp/B0WAITING1';
 
 /** Makes this the desktop app, whose solve window opens or not. */
@@ -128,6 +133,7 @@ beforeEach(async () => {
 });
 afterEach(() => {
 	Reflect.deleteProperty(globalThis, BRIDGE_KEY);
+	Reflect.deleteProperty(globalThis, OFF_KEY);
 	state.h!.dispose();
 });
 
@@ -135,6 +141,7 @@ describe('watch page', () => {
 	it('load', async () => {
 		expect(await load(event('a1'))).toEqual({
 			captchaWaiting: false,
+			sandboxOff: false,
 			timeline: [],
 			stats: null,
 			chart: null,
@@ -162,6 +169,7 @@ describe('watch page', () => {
 			'captchaWaiting',
 			'chart',
 			'now',
+			'sandboxOff',
 			'stats',
 			'timeline',
 			'watch'
@@ -392,6 +400,32 @@ describe('watch page', () => {
 		expect(state.checkUrl).not.toHaveBeenCalled();
 		// What the page then shows the notice and its Solve button for.
 		expect(await load(event('a1'))).toMatchObject({ captchaWaiting: true });
+	});
+
+	it('with the sandbox off an earlier wait shows no captcha, and Check now runs', async () => {
+		await seedWait();
+		publishBrowserOff('no_sandbox');
+		expect(await load(event('a2'))).toMatchObject({
+			captchaWaiting: false,
+			sandboxOff: true,
+			watch: { failure: { reason: 'blocked', label: 'Blocked by Amazon' } }
+		});
+		state.checkUrl.mockResolvedValueOnce({
+			ok: true,
+			shop: 'amazon-uk',
+			productId: 'B0ALICE001',
+			canonicalUrl: 'https://www.amazon.co.uk/dp/B0ALICE001',
+			title: 'Rechecked',
+			pricePence: 1999,
+			imageUrl: null
+		});
+		expect(await actions.check!(event('a1'))).toEqual({ checked: true });
+	});
+
+	it('with a browser the page is not told of a sandbox that is off', async () => {
+		publishDesktop();
+		await seedWait();
+		expect(await load(event('a1'))).toMatchObject({ captchaWaiting: true, sandboxOff: false });
 	});
 
 	it('no blocked in the history of the desktop app', async () => {

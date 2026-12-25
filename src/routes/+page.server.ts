@@ -3,7 +3,7 @@ import { CHECK_INTERVAL_HOURS } from '$app/env/private';
 import type { Actions, PageServerLoad } from './$types';
 import { formatPence } from '#lib/money.ts';
 import { liveAfterSuccess } from '#lib/server/alerts/live.ts';
-import { captchaState, solveCaptcha } from '#lib/server/captcha/page-state.ts';
+import { captchaState, isSandboxOff, solveCaptcha } from '#lib/server/captcha/page-state.ts';
 import { checkIntervalFromEnv } from '#lib/server/checks.ts';
 import { db } from '#lib/server/db/index.ts';
 import { checkUrl, defaultRegistry } from '#lib/server/shops/index.ts';
@@ -45,6 +45,7 @@ export const load: PageServerLoad = async () => {
 	]);
 	return {
 		captchaWaiting: captcha.captchaWaiting,
+		sandboxOff: isSandboxOff(),
 		watches: watches.map((row) => {
 			const points = recent.get(row.id) ?? [];
 			return {

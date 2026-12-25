@@ -6,6 +6,7 @@
 // $app/* and libsql, and the server bundle must never pull in electron.
 
 const BROWSER_KEY = Symbol.for('price-check.browser');
+const OFF_KEY = Symbol.for('price-check.browser-off');
 const LANE_KEY = Symbol.for('price-check.browser-lane');
 
 /** Why the browser gave no page. A closed list: the adapter maps each to a failure. */
@@ -58,7 +59,14 @@ export type BrowserBridge = {
 	solveWindowOpenedAt?(): number | null;
 };
 
-type BrowserHolder = { [BROWSER_KEY]?: BrowserBridge; [LANE_KEY]?: Promise<void> };
+/** Why main publishes no browser in this launch: Chromium's sandbox is switched off. */
+export type BrowserOff = 'no_sandbox';
+
+type BrowserHolder = {
+	[BROWSER_KEY]?: BrowserBridge;
+	[OFF_KEY]?: BrowserOff;
+	[LANE_KEY]?: Promise<void>;
+};
 
 /** Publishes main's browser; called before main imports the server handler. */
 export function publishBrowserBridge(bridge: BrowserBridge): void {
@@ -66,11 +74,21 @@ export function publishBrowserBridge(bridge: BrowserBridge): void {
 }
 
 /**
- * The published browser, or undefined outside Electron (pnpm dev, browser e2e), where
- * a bot wall stays recorded as blocked.
+ * The published browser, or undefined where a bot wall stays recorded as blocked:
+ * outside Electron (pnpm dev, browser e2e), and in a launch whose browser is off.
  */
 export function readBrowserBridge(): BrowserBridge | undefined {
 	return (globalThis as BrowserHolder)[BROWSER_KEY];
+}
+
+/** Publishes why there is no browser, in place of one; called before the same import. */
+export function publishBrowserOff(reason: BrowserOff): void {
+	(globalThis as BrowserHolder)[OFF_KEY] = reason;
+}
+
+/** Why main published no browser, or undefined when it did, and outside Electron. */
+export function readBrowserOff(): BrowserOff | undefined {
+	return (globalThis as BrowserHolder)[OFF_KEY];
 }
 
 /**

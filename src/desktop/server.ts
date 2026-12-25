@@ -22,7 +22,12 @@
 // Runs in the Electron main bundle: no $app/* imports, no electron import.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { publishBrowserBridge, type BrowserBridge } from '#lib/server/browser-bridge.ts';
+import {
+	publishBrowserBridge,
+	publishBrowserOff,
+	type BrowserBridge,
+	type BrowserOff
+} from '#lib/server/browser-bridge.ts';
 import { isLoopbackHost } from '#lib/server/local-request.ts';
 import { publishNotifier, type DesktopNotifier } from '#lib/server/notify-bridge.ts';
 import { publishReportBridge, type ReportBridge } from '#lib/server/report-bridge.ts';
@@ -182,6 +187,8 @@ export type ServerBridges = {
 	 * browser. None published (outside Electron), a bot wall stays recorded as blocked.
 	 */
 	browser?: BrowserBridge;
+	/** Published instead of a browser, which is then left out: the pages say why. */
+	browserOff?: BrowserOff;
 };
 
 /** The server's alerts key variable: main drops it once the handler has loaded. */
@@ -200,6 +207,7 @@ const ALERTS_KEY_ENV = 'ALERTS_ENCRYPTION_KEY';
  * bridge, when there is one: the startup can already fail in ways worth reporting.
  * So is the browser bridge, when there is one: the adapter reads it on each check, and
  * published first, no check the server runs from its startup on can find it missing.
+ * Given browserOff, that reason is published and no browser is.
  *
  * Once the import settles, whether it resolved or threw, ALERTS_ENCRYPTION_KEY is
  * deleted from process.env (SEC-11): Kit's init hook has taken the key by then, and
@@ -210,7 +218,7 @@ export async function loadAdapterHandler(
 	env: Record<string, string>,
 	moduleUrl: string,
 	appRoot: string,
-	{ notifier, reports, browser }: ServerBridges
+	{ notifier, reports, browser, browserOff }: ServerBridges
 ): Promise<NodeHandler> {
 	for (const name of Object.keys(process.env)) {
 		if (!(name in env)) delete process.env[name];
@@ -219,7 +227,8 @@ export async function loadAdapterHandler(
 	process.chdir(appRoot);
 	publishNotifier(notifier);
 	if (reports) publishReportBridge(reports);
-	if (browser) publishBrowserBridge(browser);
+	if (browserOff) publishBrowserOff(browserOff);
+	else if (browser) publishBrowserBridge(browser);
 	let mod: { handler?: unknown };
 	try {
 		mod = (await import(/* @vite-ignore */ moduleUrl)) as { handler?: unknown };

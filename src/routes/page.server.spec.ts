@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vite
 import { isActionFailure } from '@sveltejs/kit';
 import { saveChannel } from '#lib/server/alerts/channels.ts';
 import { setAlertsKey } from '#lib/server/alerts/crypto.ts';
-import { publishBrowserBridge, type BrowserBridge } from '#lib/server/browser-bridge.ts';
+import {
+	publishBrowserBridge,
+	publishBrowserOff,
+	type BrowserBridge
+} from '#lib/server/browser-bridge.ts';
 import { captchaGate } from '#lib/server/captcha/wait.ts';
 import { dueWatches } from '#lib/server/checks.ts';
 import { captchaWait, pricePoint, watch } from '#lib/server/db/schema.ts';
@@ -80,6 +84,7 @@ function addPoints(watchId: string, points: [daysAgo: number, pricePence: number
 }
 
 const BRIDGE_KEY = Symbol.for('price-check.browser');
+const OFF_KEY = Symbol.for('price-check.browser-off');
 const WAITING_PAGE = 'https://www.amazon.co.uk/dp/B0WAITING1';
 
 /** Makes this the desktop app, whose solve window opens or not. */
@@ -120,13 +125,18 @@ beforeEach(async () => {
 });
 afterEach(() => {
 	Reflect.deleteProperty(globalThis, BRIDGE_KEY);
+	Reflect.deleteProperty(globalThis, OFF_KEY);
 	state.h!.dispose();
 });
 
 describe('load', () => {
 	it('fresh install', async () => {
 		// No login, no redirect, no account: the empty watchlist straight away.
-		await expect(load(event())).resolves.toEqual({ captchaWaiting: false, watches: [] });
+		await expect(load(event())).resolves.toEqual({
+			captchaWaiting: false,
+			sandboxOff: false,
+			watches: []
+		});
 	});
 
 	it('load', async () => {
@@ -146,7 +156,7 @@ describe('load', () => {
 
 	it('carries no nav data (the layout owns the header)', async () => {
 		const data = (await load(event())) as Record<string, unknown>;
-		expect(Object.keys(data)).toStrictEqual(['captchaWaiting', 'watches']);
+		expect(Object.keys(data)).toStrictEqual(['captchaWaiting', 'sandboxOff', 'watches']);
 	});
 
 	it('status interval', async () => {
@@ -207,6 +217,21 @@ describe('captcha', () => {
 		expect(await waiting()).toBe(true);
 		await state.h!.db.delete(captchaWait);
 		expect(await waiting()).toBe(false);
+	});
+
+	it('with the sandbox off an earlier wait shows no captcha, and a blocked card says so', async () => {
+		await seed();
+		await block();
+		await seedWait();
+		publishBrowserOff('no_sandbox');
+		expect(await load(event())).toMatchObject({ captchaWaiting: false, sandboxOff: true });
+		expect((await statusOf('w1')).text).toContain('Blocked by Amazon');
+	});
+
+	it('with a browser the page is not told of a sandbox that is off', async () => {
+		publishDesktop();
+		await seedWait();
+		expect(await load(event())).toMatchObject({ captchaWaiting: true, sandboxOff: false });
 	});
 
 	it('a card reads as blocked only while a captcha waits', async () => {

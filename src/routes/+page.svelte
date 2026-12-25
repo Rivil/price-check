@@ -3,6 +3,7 @@
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CaptchaNotice from '#lib/components/CaptchaNotice.svelte';
+	import SandboxNotice from '#lib/components/SandboxNotice.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -30,6 +31,9 @@
 
 	{#if data.captchaWaiting}
 		<CaptchaNotice message={form?.solveMessage} />
+	{/if}
+	{#if data.sandboxOff}
+		<SandboxNotice />
 	{/if}
 
 	<h2>Add a product</h2>

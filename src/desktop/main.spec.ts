@@ -39,6 +39,10 @@
 // gate holds both calls too, and the solve window alone has www.amazon.co.uk mapped to the
 // test origin and back. The solve window is the real one.
 //
+// And a launch with Chromium's sandbox off (10-release-v0-2 c-9): with the no-sandbox
+// switch the app starts, but builds neither the fetcher nor the solve window and gives the
+// server the reason instead of a browser, whatever the platform and the seam's variable.
+//
 // main.ts value-imports Electron and starts the app at module load, so Electron,
 // electron-updater, the tray and the server's loading are mocked: the import builds
 // nothing real. Every import goes through importMain, which keeps main's process-wide
@@ -131,6 +135,8 @@ const h = vi.hoisted(() => ({
 	/** The real servers started, closed after each test. */
 	servers: [] as { origin: string; close(): Promise<void> }[],
 	isPackaged: false,
+	/** The switches app.commandLine has, without their dashes. */
+	switches: [] as string[],
 	/** What app.getVersion() answers. */
 	appVersion: '0.2.2',
 	appData: '',
@@ -254,6 +260,7 @@ vi.mock('electron', () => {
 	const app = {
 		name: 'Price Check',
 		getName: () => 'price-check-app',
+		commandLine: { hasSwitch: (name: string) => h.switches.includes(name) },
 		get isPackaged() {
 			return h.isPackaged;
 		},
@@ -538,6 +545,8 @@ type MainSetup = {
 	arch?: NodeJS.Architecture;
 	/** PRICE_CHECK_E2E_BROWSER_ORIGIN while main loads, else unset. */
 	browserOrigin?: string;
+	/** The command line's switches, else none. */
+	switches?: string[];
 };
 
 type Imported = {
@@ -586,6 +595,7 @@ async function importMain(setup: MainSetup = {}): Promise<Imported> {
 	mkdirSync(userData, { recursive: true });
 	mkdirSync(h.documents, { recursive: true });
 	h.isPackaged = setup.packaged ?? false;
+	h.switches = setup.switches ?? [];
 	h.appVersion = setup.appVersion ?? '0.2.2';
 	// Unpackaged, main reads it; packaged, it is ignored and lands in the same folder.
 	setEnv('PRICE_CHECK_USER_DATA', userData);
@@ -1821,6 +1831,62 @@ describe('main.ts wiring of the fallback browser', () => {
 		// Electron's app, whose name and version the fetcher takes out of the user agent.
 		expect(app.getName()).toBe('price-check-app');
 		expect(app.getVersion()).toBe('0.2.2');
+	});
+
+	it.each<[string, MainSetup]>([
+		['on Linux', { platform: 'linux' }],
+		['on macOS', { platform: 'darwin' }],
+		['on Windows', { platform: 'win32' }],
+		['in a packaged app', { packaged: true, platform: 'linux' }],
+		['with a test origin', { browserOrigin: TEST_ORIGIN }],
+		['with a test origin the seam refuses', { browserOrigin: 'http://localhost:43999' }]
+	])(
+		'with the no-sandbox switch it starts with no browser and no shop window: %s',
+		async (_name, setup) => {
+			quiet();
+			// Packaged, a finished startup starts the updater.
+			if (setup.packaged) failingAutoUpdater(new Error('offline'));
+			const run = await launchMain({ ...setup, switches: ['no-sandbox'] });
+			expect(await run.outcome).toBe('started');
+
+			expect(h.bridges).toHaveLength(1);
+			const bridges = h.bridges[0] as ServerBridges;
+			expect(bridges.browserOff).toBe('no_sandbox');
+			expect(bridges.browser).toBeUndefined();
+			// Not built at all, so nothing in this launch could open one later.
+			expect(h.fetchers).toEqual([]);
+			expect(h.policyOptions).toEqual([]);
+			expect(h.partitions).toEqual([]);
+			// The app's own window is the only one.
+			expect(h.log).toEqual([...STARTED, `loadURL ${ORIGIN}`]);
+			expect(h.windows).toHaveLength(1);
+			expect(requestRecord()).toBeUndefined();
+			expect(process.env[BROWSER_TEST_ORIGIN_ENV]).toBeUndefined();
+			const lines = vi.mocked(console.log).mock.calls.map((args) => format(...args));
+			expect(lines.filter((line) => line.includes('sandbox'))).toEqual([
+				"[desktop] Chromium's sandbox is off: no Amazon page is opened in a browser"
+			]);
+		}
+	);
+
+	it('with the no-sandbox switch it quits like any other launch', async () => {
+		quiet();
+		const run = await launchMain({ switches: ['no-sandbox'] });
+		expect(await run.outcome).toBe('started');
+		quit();
+		await exited();
+		expect(h.log.slice(-2)).toEqual(['server.close', 'exit 0']);
+	});
+
+	it('without the switch the browser is published as before, and no reason for none', async () => {
+		quiet();
+		// Another sandbox switch, which leaves Chromium's own sandbox on.
+		const run = await launchMain({ switches: ['no-zygote-sandbox'] });
+		expect(await run.outcome).toBe('started');
+		expect(serverBrowser().load).toBe(builtFetcher().load);
+		expect((h.bridges[0] as ServerBridges).browserOff).toBeUndefined();
+		const lines = vi.mocked(console.log).mock.calls.map((args) => format(...args));
+		expect(lines.filter((line) => line.includes('sandbox'))).toEqual([]);
 	});
 
 	it('app cookies stay out: the first load makes persist:shop-browser, never the default session', async () => {

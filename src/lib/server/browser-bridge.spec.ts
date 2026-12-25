@@ -3,9 +3,10 @@ import bridgeSource from './browser-bridge.ts?raw';
 import type { BrowserBridge, BrowserPage, CaptchaReading } from './browser-bridge.ts';
 
 const BRIDGE_KEY = Symbol.for('price-check.browser');
+const OFF_KEY = Symbol.for('price-check.browser-off');
 const LANE_KEY = Symbol.for('price-check.browser-lane');
 
-type Holder = { [BRIDGE_KEY]?: unknown; [LANE_KEY]?: unknown };
+type Holder = { [BRIDGE_KEY]?: unknown; [OFF_KEY]?: unknown; [LANE_KEY]?: unknown };
 type BridgeModule = typeof import('./browser-bridge.ts');
 
 /**
@@ -43,6 +44,7 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
 
 function clear() {
 	delete (globalThis as Holder)[BRIDGE_KEY];
+	delete (globalThis as Holder)[OFF_KEY];
 	delete (globalThis as Holder)[LANE_KEY];
 }
 
@@ -120,6 +122,26 @@ describe('the bridge', () => {
 		publishBrowserBridge(bridge);
 
 		expect((globalThis as Holder)[BRIDGE_KEY]).toBe(bridge);
+	});
+
+	it('two bundles see why there is no browser, and then no browser reads as published', async () => {
+		const main = await copy('off-main');
+		const server = await copy('off-server');
+		expect(server.readBrowserOff()).toBeUndefined();
+
+		main.publishBrowserOff('no_sandbox');
+
+		expect(server.readBrowserOff()).toBe('no_sandbox');
+		expect((globalThis as Holder)[OFF_KEY]).toBe('no_sandbox');
+		expect(server.readBrowserBridge()).toBeUndefined();
+	});
+
+	it('a published browser gives no reason for none', async () => {
+		const { publishBrowserBridge, readBrowserOff } = await copy('on');
+
+		publishBrowserBridge(fakeBridge());
+
+		expect(readBrowserOff()).toBeUndefined();
 	});
 
 	it('a page is a loaded page or a refusal from the closed list', () => {

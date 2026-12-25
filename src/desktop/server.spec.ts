@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	publishBrowserBridge,
 	readBrowserBridge,
+	readBrowserOff,
 	type BrowserBridge
 } from '#lib/server/browser-bridge.ts';
 import { readNotifier, type DesktopNotifier } from '#lib/server/notify-bridge.ts';
@@ -667,6 +668,7 @@ function fakeReports(): ReportBridge {
 }
 
 const BROWSER_KEY = Symbol.for('price-check.browser');
+const BROWSER_OFF_KEY = Symbol.for('price-check.browser-off');
 
 function fakeBrowser(): BrowserBridge {
 	return { load: async () => ({ refused: 'stopped' }) };
@@ -693,6 +695,7 @@ describe('loadAdapterHandler: env, cwd and bridges before import', () => {
 		delete (globalThis as { [NOTIFIER_KEY]?: DesktopNotifier })[NOTIFIER_KEY];
 		delete (globalThis as { [REPORTS_KEY]?: ReportBridge })[REPORTS_KEY];
 		delete (globalThis as { [BROWSER_KEY]?: BrowserBridge })[BROWSER_KEY];
+		delete (globalThis as { [BROWSER_OFF_KEY]?: unknown })[BROWSER_OFF_KEY];
 		removeTempDir(appRoot);
 	});
 
@@ -790,6 +793,7 @@ export function handler(_req, res) { res.end('ok'); }
 		});
 
 		expect(readBrowserBridge()).toBe(browser);
+		expect(readBrowserOff()).toBeUndefined();
 		expect(readNotifier()).toBe(notifier);
 	});
 
@@ -810,6 +814,32 @@ export function handler(_req, res) { res.end('ok'); }
 		publishBrowserBridge(earlier);
 		await load();
 		expect(readBrowserBridge()).toBe(earlier);
+	});
+
+	it('browser off: the reason is published before the import, and no browser is', async () => {
+		const offModule = join(appRoot, 'off-handler.mjs');
+		writeFileSync(
+			offModule,
+			`globalThis.__offSeenAtImport = globalThis[Symbol.for('price-check.browser-off')] ?? null;
+export function handler(_req, res) { res.end('ok'); }
+`
+		);
+		const seen = globalThis as { __offSeenAtImport?: string | null };
+		delete seen.__offSeenAtImport;
+
+		await loadAdapterHandler(
+			{ PATH: process.env.PATH ?? '' },
+			pathToFileURL(offModule).href,
+			appRoot,
+			{ notifier, browser: fakeBrowser(), browserOff: 'no_sandbox' }
+		);
+
+		expect(seen.__offSeenAtImport).toBe('no_sandbox');
+		expect(readBrowserOff()).toBe('no_sandbox');
+		// Even when handed one.
+		expect(readBrowserBridge()).toBeUndefined();
+		expect(BROWSER_KEY in globalThis).toBe(false);
+		delete seen.__offSeenAtImport;
 	});
 
 	it('bridges before import: the browser bridge is there at module load', async () => {

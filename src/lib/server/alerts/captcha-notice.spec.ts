@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
-import { publishBrowserBridge } from '../browser-bridge.ts';
+import { publishBrowserBridge, publishBrowserOff } from '../browser-bridge.ts';
 import { captchaGate } from '../captcha/wait.ts';
 import { captchaWait } from '../db/captcha-wait.schema.ts';
 import { createDb, type Db } from '../db/client.ts';
@@ -13,6 +13,7 @@ import { ensureChannel, setEnabled, type Routing } from './channels.ts';
 // The notifier is a fake: nothing here touches Electron, the OS or a shop.
 
 const BRIDGE_KEY = Symbol.for('price-check.browser');
+const OFF_KEY = Symbol.for('price-check.browser-off');
 const KEY = randomBytes(32);
 const SHOP = 'amazon-uk';
 const PAGE = 'https://www.amazon.co.uk/dp/B0TESTAAAA';
@@ -37,6 +38,7 @@ beforeEach(async () => {
 
 afterEach(() => {
 	Reflect.deleteProperty(globalThis, BRIDGE_KEY);
+	Reflect.deleteProperty(globalThis, OFF_KEY);
 	vi.restoreAllMocks();
 	h.dispose();
 });
@@ -112,6 +114,20 @@ describe('sendCaptchaNotice', () => {
 
 		// Turned on while the captcha still waits: the user is told then.
 		await setEnabled(h.db, 'desktop', true);
+		await send();
+		expect(show).toHaveBeenCalledOnce();
+	});
+
+	it('with the sandbox off nothing is sent, and a launch with a browser still owes it', async () => {
+		await desktop();
+		await startWait();
+		Reflect.deleteProperty(globalThis, BRIDGE_KEY);
+		publishBrowserOff('no_sandbox');
+		await send();
+		expect(show).not.toHaveBeenCalled();
+		expect(await notifiedAt()).toBeNull();
+
+		publishBrowserBridge({ load: () => Promise.reject(new Error('no page is loaded here')) });
 		await send();
 		expect(show).toHaveBeenCalledOnce();
 	});

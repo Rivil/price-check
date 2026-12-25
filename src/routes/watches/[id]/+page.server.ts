@@ -1,7 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { liveAfterFailure, liveAfterSuccess } from '#lib/server/alerts/live.ts';
-import { captchaState, solveCaptcha } from '#lib/server/captcha/page-state.ts';
+import { captchaState, isSandboxOff, solveCaptcha } from '#lib/server/captcha/page-state.ts';
 import { checkNow, failureHistory, priceHistory } from '#lib/server/checks.ts';
 import { db } from '#lib/server/db/index.ts';
 import { checkUrl } from '#lib/server/shops/index.ts';
@@ -22,6 +22,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	]);
 	return {
 		captchaWaiting: captcha.captchaWaiting,
+		sandboxOff: isSandboxOff(),
 		watch: toWatchView(watch, captcha),
 		timeline: timeline(history, failures, captcha),
 		stats: priceStats(history),

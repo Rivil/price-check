@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { publishBrowserBridge } from '../browser-bridge.ts';
+import { publishBrowserBridge, publishBrowserOff } from '../browser-bridge.ts';
 import { captchaWait } from '../db/captcha-wait.schema.ts';
 import { createDb } from '../db/client.ts';
+import { checkFailure, pricePoint, watch } from '../db/schema.ts';
+import { startScheduler, type StartOptions } from '../scheduler.ts';
 import { failure, type CheckFailure, type CheckResult } from '../shops/types.ts';
 import { createTestDb, type TestDb } from '../testing/test-db.ts';
 import { PROBE_INTERVAL_MS, captchaGate, isHeld, type CaptchaWait } from './wait.ts';
 
 const BRIDGE_KEY = Symbol.for('price-check.browser');
+const OFF_KEY = Symbol.for('price-check.browser-off');
 const SHOP = 'amazon-uk';
 const PAGE = 'https://www.amazon.co.uk/dp/B0TESTAAAA';
 const NOW = new Date('2026-12-23T12:00:00.000Z');
@@ -45,6 +48,7 @@ beforeEach(async () => {
 
 afterEach(() => {
 	Reflect.deleteProperty(globalThis, BRIDGE_KEY);
+	Reflect.deleteProperty(globalThis, OFF_KEY);
 	vi.restoreAllMocks();
 	h.dispose();
 });
@@ -252,6 +256,65 @@ describe('run', () => {
 		const probe = vi.fn(async () => success());
 		expect(await gate.probe(SHOP, probe, at(after(PROBE_INTERVAL_MS)))).toBeNull();
 		expect(probe).not.toHaveBeenCalled();
+	});
+});
+
+describe('with the sandbox off', () => {
+	const addWatch = (id: string, minutesAgo: number) =>
+		h.db.insert(watch).values({
+			id,
+			shop: SHOP,
+			productId: id,
+			canonicalUrl: `https://www.amazon.co.uk/dp/${id}`,
+			lastCheckedAt: new Date(Date.now() - 24 * 60 * 60_000 - minutesAgo * 60_000)
+		});
+	const reasons = async () =>
+		Object.fromEntries(
+			(await h.db.select().from(watch)).map((row) => [row.id, row.lastCheckReason])
+		);
+
+	/** One pass of the real scheduler. */
+	async function pass(check: StartOptions['check']) {
+		const controls = startScheduler({ env: {}, building: false, db: h.db, check });
+		await controls!.stop();
+	}
+
+	beforeEach(async () => {
+		// Alerts have no key here, which is logged.
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		Reflect.deleteProperty(globalThis, BRIDGE_KEY);
+		publishBrowserOff('no_sandbox');
+		await addWatch('B0TESTAAAA', 2);
+		await addWatch('B0TESTBBBB', 1);
+	});
+
+	it('a blocked check is recorded as blocked, and the next watch is still checked', async () => {
+		const check = vi.fn<StartOptions['check']>(async (url) =>
+			url === PAGE ? blocked() : success()
+		);
+		await pass(check);
+		expect(check.mock.calls).toEqual([[PAGE], ['https://www.amazon.co.uk/dp/B0TESTBBBB']]);
+		expect(await reasons()).toEqual({ B0TESTAAAA: 'blocked', B0TESTBBBB: null });
+		expect(await h.db.select().from(checkFailure)).toMatchObject([
+			{ watchId: 'B0TESTAAAA', reason: 'blocked' }
+		]);
+		expect(await h.db.select().from(pricePoint)).toMatchObject([
+			{ watchId: 'B0TESTBBBB', pricePence: 1999 }
+		]);
+		expect(await rows()).toEqual([]);
+	});
+
+	it('a wait stored earlier holds no check, and holds them again once there is a browser', async () => {
+		await seed();
+		const before = await rows();
+		const check = vi.fn<StartOptions['check']>(async () => success());
+		await pass(check);
+		// Plain checks of every watch, not the 24-hour try.
+		expect(check.mock.calls).toEqual([[PAGE], ['https://www.amazon.co.uk/dp/B0TESTBBBB']]);
+		expect(await rows()).toEqual(before);
+
+		publishBrowserBridge({ load: () => Promise.reject(new Error('no page is loaded here')) });
+		expect(await captchaGate(h.db).run(SHOP, page, async () => success())).toEqual(HELD);
 	});
 });
 
