@@ -1,4 +1,4 @@
-task_seq = 21
+task_seq = 27
 [phase]
   id = "10-release-v0-2"
 
@@ -317,3 +317,69 @@ task_seq = 21
   [[task.preconditions]]
     run = "gh pr checks --json bucket --jq '[.[] | select(.bucket != \"pass\")] | length' "
     max = 0.0
+
+[[task]]
+  id = "t-22"
+  wave = 5
+  title = "Never check a product twice for two adds"
+  files = ["src/lib/server/watches.ts", "src/lib/server/watches.spec.ts", "src/lib/server/shops/types.ts", "src/lib/server/shops/registry.ts", "src/lib/server/shops/registry.spec.ts", "src/lib/server/shops/index.ts", "src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops/amazon/adapter.spec.ts", "src/routes/+page.server.ts", "src/routes/page.server.spec.ts"]
+  description = "A short link is resolved first. Once it has named its product, and before the product page is asked for, the add looks whether that product is already watched, or being added by a full link; then it gets that add's answer and asks the shop for nothing more. Resolving the link itself still takes its one request. The scheduler, Check now and adapter:check are unchanged. Also tests for the add paths the first verify found loose: gaps.md, watches.ts rows."
+  covers = ["c-11", "c-3"]
+  test_contract = ["a full link added, then a short link to the same product while the first is queued, running, or saved at the limit: if the product page is asked for more than once, there are two rows, or the second add isn't told it is already watched, 'full link then short link' fails, one row each", "if a short link to a product nobody watches is no longer checked and saved, the existing short link tests fail", "if a check that stops at the known product is recorded as a failure, starts a captcha wait or sends an error report, 'stopped, not failed' fails", "a short link dropped at the limit and tried again while the lane is busy: if the retry is refused at once or gets no check of its own, 'retry after too late' fails", "if saving at the limit or a late result breaks when deps has no now, 'default clock' fails"]
+  status = "done"
+  depends_on = ["t-16"]
+
+[[task]]
+  id = "t-23"
+  wave = 6
+  title = "Limit all reading of a shop page by time"
+  files = ["src/lib/server/shops/amazon/adapter.ts", "src/lib/server/shops/amazon/adapter.spec.ts", "src/lib/server/shops/parse-guard.ts", "src/lib/server/shops/parse-guard.spec.ts", "src/lib/server/captcha/solve-window.ts", "src/lib/server/captcha/solve-window.spec.ts"]
+  description = "The parse time limit also covers everything read from the parsed page: robot check, wall form, classification and, in the solve window, what the page means. A page that takes too long fails its check with the message a slow parse gives today. The recorded pages give the same results as before."
+  covers = ["c-3"]
+  test_contract = ["a page that parses fast but is slow to read: if the check takes much longer than the limit, or ends in anything but the slow-parse failure, 'slow to read' fails, for a plain fetch and for the browser", "the same page in the solve window: if the judge takes much longer than the limit, or ends the wait, 'slow to read' in solve-window.spec fails", "if any recorded page's result changes, the existing fixture tests fail"]
+  status = "done"
+  depends_on = ["t-22"]
+
+[[task]]
+  id = "t-24"
+  wave = 5
+  title = "Tighten the package age check"
+  files = ["scripts/release-age.ts", "scripts/release-age.spec.ts"]
+  description = "The lockfile check refuses an entry field it doesn't know, compares each new entry's integrity with the registry's, checks the age of a changed packageManager version, refuses configDependencies, and prints the name of every package it looked up. Also tests for the gaps the first verify found: gaps.md, release-age.ts rows."
+  covers = ["c-5"]
+  test_contract = ["if a packages entry with a version field, or any other field pnpm 10 doesn't write there, passes, 'unknown field' fails", "if an entry whose integrity isn't the registry's passes, 'integrity must match' fails", "if a packageManager version under 7 days old, or any configDependencies entry, passes, 'pinned outside the lockfile' fails, in either tree", "if today's two lockfiles are refused, or the command can't exit 0 in a git repo with nothing added, 'the command succeeds' fails", "each release-age.ts row of the gap list has a test that fails on that mutant"]
+  status = "done"
+  depends_on = ["t-18"]
+
+[[task]]
+  id = "t-25"
+  wave = 5
+  title = "Close the workflow checker's open forms"
+  files = ["scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts"]
+  description = "Four forms still pass and must be refused: file patterns, the home shortcut and brace lists in a signing run or a step given a secret; an unquoted variable as a tar operand in a signing job; a redirect to a file outside the allowed folders in a signing job; and a second jobs key in another spelling. The shipped workflows still pass, unchanged. Also tests for the gaps the first verify found: gaps.md, workflow-policy.ts rows."
+  covers = ["c-7"]
+  test_contract = ["one row per form in the spec: if any of the four passes, 'refuses %s' fails, quoted text and plain arguments still being accepted", "if a shipped workflow is refused, 'exits 0 on .github/workflows' fails", "each workflow-policy.ts row of the gap list has a test that fails on that mutant"]
+  status = "done"
+  depends_on = ["t-15"]
+
+[[task]]
+  id = "t-26"
+  wave = 5
+  title = "Close the remaining test gaps"
+  files = ["src/desktop/login-item.spec.ts", "src/lib/server/alerts/smtp.spec.ts", "scripts/audit-shipped.spec.ts", "scripts/verify-packaged.spec.ts", "scripts/readme.spec.ts", "scripts/release-checklist.spec.ts", "docs/release-checklist-v0.2.5.md", ".github/workflows/audit.yml", "scripts/workflow-reader.spec.ts"]
+  description = "Tests, plus two small edits. The checklist gets a row: delete the copied app data once the checks are done. audit.yml also runs when only the root .npmrc changes, and its header comment names what release-age.ts checks now. Tests cover the gap list's rows for login-item.ts, smtp.ts, audit-shipped.ts and verify-packaged.ts, any wording that says packaging is unfinished, and the four server limits under the checklist's row 1.3."
+  covers = ["c-1", "c-4", "c-5", "c-6", "c-8", "c-10"]
+  test_contract = ["each row of the gap list for those four files has a test that fails on that mutant", "if the README says in other words that packaging is unfinished, 'no stale packaging note' fails", "if one of the four server limits, or the row to delete the copied data, is missing from the checklist, release-checklist.spec fails"]
+  status = "done"
+  depends_on = ["t-2", "t-6", "t-7", "t-12", "t-13", "t-14"]
+
+[[task]]
+  id = "t-27"
+  wave = 7
+  title = "Run the audit again on the fixed code"
+  files = ["docs/release-checklist-v0.2.5.md"]
+  description = "As t-20, on the code after the fixes: green CI, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
+  covers = ["c-9", "c-4"]
+  test_contract = ["if the report has a new medium, high or critical finding, c-9 is not met and the task stays open", "if anything but .dross/ or the checklist changed after the audited commit, the audit is stale and runs again", "if the recorded line carries any finding detail, the review of this diff refuses it"]
+  status = "pending"
+  depends_on = ["t-22", "t-23", "t-24", "t-25", "t-26"]

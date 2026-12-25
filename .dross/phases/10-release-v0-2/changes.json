@@ -243,6 +243,105 @@
         }
       ]
     },
+    "t-22": {
+      "files": [
+        "src/lib/server/watches.ts",
+        "src/lib/server/watches.spec.ts",
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/registry.ts",
+        "src/lib/server/shops/registry.spec.ts",
+        "src/lib/server/shops/index.ts",
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts",
+        "src/routes/+page.server.ts",
+        "src/routes/page.server.spec.ts"
+      ],
+      "commit": "d8e7ec6",
+      "completed_at": "2026-12-25T09:16:56.107912Z",
+      "landmarks": [
+        {
+          "feature": "watchlist adds",
+          "symbol": "stopIfKnown",
+          "loc": "src/lib/server/watches.ts:239",
+          "what": "a short link's check stops before the product page when that product is already watched or being added"
+        }
+      ]
+    },
+    "t-23": {
+      "files": [
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts",
+        "src/lib/server/shops/parse-guard.ts",
+        "src/lib/server/shops/parse-guard.spec.ts",
+        "src/lib/server/captcha/solve-window.ts",
+        "src/lib/server/captcha/solve-window.spec.ts"
+      ],
+      "commit": "d371eb9",
+      "completed_at": "2026-12-25T09:25:16.226307Z",
+      "landmarks": [
+        {
+          "feature": "shop page reading",
+          "symbol": "guardedParse",
+          "loc": "src/lib/server/shops/amazon/adapter.ts:162",
+          "what": "one time limit covers parsing a shop page and everything read from it"
+        }
+      ]
+    },
+    "t-24": {
+      "files": [
+        "scripts/release-age.ts",
+        "scripts/release-age.spec.ts"
+      ],
+      "commit": "d1272c7",
+      "completed_at": "2026-12-25T09:39:32.552073Z",
+      "landmarks": [
+        {
+          "feature": "Dependency checks",
+          "symbol": "checkAges",
+          "loc": "scripts/release-age.ts:300",
+          "what": "a pull request fails if a lockfile entry has an unknown field or an integrity that is not the registry's or if pnpm itself is pinned to a version published less than 7 days ago"
+        }
+      ]
+    },
+    "t-25": {
+      "files": [
+        "scripts/workflow-policy.ts",
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "77ac0b2",
+      "completed_at": "2026-12-25T10:05:36.783248Z",
+      "landmarks": [
+        {
+          "feature": "workflow policy check",
+          "symbol": "checkJobDefaults",
+          "loc": "scripts/workflow-policy.ts:975",
+          "what": "refuses a second jobs key and the shell forms that expand or redirect past the allowed ones"
+        }
+      ]
+    },
+    "t-26": {
+      "files": [
+        "src/desktop/login-item.spec.ts",
+        "src/lib/server/alerts/smtp.spec.ts",
+        "scripts/audit-shipped.spec.ts",
+        "scripts/verify-packaged.spec.ts",
+        "scripts/readme.spec.ts",
+        "scripts/release-checklist.spec.ts",
+        "scripts/workflow-reader.spec.ts",
+        "docs/release-checklist-v0.2.5.md",
+        ".github/workflows/audit.yml"
+      ],
+      "commit": "435cc26",
+      "completed_at": "2026-12-25T10:16:29.304099Z",
+      "landmarks": [
+        {
+          "feature": "release checklist",
+          "symbol": "row 3.8",
+          "loc": "docs/release-checklist-v0.2.5.md:320",
+          "what": "copied app data is deleted once the self-update checks have passed"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/checks.ts",
@@ -756,6 +855,203 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The 'future' case added to the cooldown loop in the 'check now' test overlaps the new dedicated test 'a future last check is still in cooldown'; harmless, as they use different offsets (1 hour and 24 hours).",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-22": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-11",
+          "text": "src/lib/server/watches.ts stopIfKnown looks only once, before the product page is requested. Outside the desktop app, where there is no lane, a full link added after the short link has passed that look still makes its own page request, so the page is asked for twice. The unique index still keeps one row. The task record only claims the case where the product is already watched or being added when the short link resolves, so this is not a spec gap.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In src/lib/server/watches.ts, a short link that has joined a full link's add and then hits its own limit is refused, but the joined firstAdd keeps running. If the full link's watch is deleted between that add's answer and joinAnswer's getWatch, the product would be saved again for an add already refused. The window is very small.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-23": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The slow-to-read tests in src/lib/server/shops/amazon/adapter.spec.ts and src/lib/server/shops/parse-guard.spec.ts first require the parse alone to finish within 200 ms of wall time; on a heavily loaded CI machine that precondition could time out and fail the test spuriously.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "clickThroughFrom in src/lib/server/shops/amazon/wall.ts is no longer used by the adapter; its remaining callers are clickThroughUrl in the same file and wall.spec.ts.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-24": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": "scripts/release-age.ts FILES reads only pnpm-workspace.yaml as the root tree's settings and only .npmrc as signing's. A config-dependencies line in the root .npmrc is never inspected, although the same line is refused in signing/.npmrc. I did not confirm whether pnpm 10 honours that key from .npmrc; if it does, the root .npmrc is a gap, and if not, a comment saying so would help.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "The last test_contract line (each release-age.ts row of the gap list has a test that fails on that mutant) could not be checked row by row, because gaps.md is outside the review context. The diff does add tests for regex anchors, multi-digit versions, the maxBuffer limit, the default registry, the default root and the entry-point guard.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "changedPnpm compares only the version, so a changed or added packageManager hash with the same version is reported as 0 added and never compared with the registry. This fits the task record, which asks only for the age of a changed version, and a test pins the behaviour.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "readTrees passes the caller's GIT_* variables to git, while the gitRepo fixture strips them. The in-process tests that call readTrees or main on a fixture repo could read the real repo if run from a git hook that sets GIT_DIR. The readTrees case existed before this diff.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": "scripts/release-age.ts now reads the root .npmrc and refuses configDependencies there, but the pull_request paths in .github/workflows/audit.yml (lines 20-28) do not list .npmrc. A pull request that changes only the root .npmrc never runs this check. Consider adding .npmrc to the paths, and to the paths assertion in the spec.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": "refuseConfigDependencies (scripts/release-age.ts:57) matches the raw text of an .npmrc line. The ini format allows quoted keys with JSON escapes, so a line such as \"config\\u002ddependencies[]\"=a@1.0.0 may be read by an ini parser as config-dependencies[] while passing this regex. The YAML side refuses escaped keys and tests them; the .npmrc side has no equivalent. Refusing any .npmrc key that is not plain [\\w-]+(\\[\\])? would close it. Not confirmed against pnpm's own parser.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": "The signing tree is checked through signing/.npmrc and signing/package.json only. No signing/pnpm-workspace.yaml exists today and installs use --ignore-workspace, but if one were added with configDependencies this script would neither read nor refuse it. Consider failing when that file exists.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The test_contract line about each release-age.ts row of the gap list could not be checked against the list itself: gaps.md is not in the review context. The diff does add targeted tests for regex anchors, multi-digit versions, the default registry, the maxBuffer size, GIT_* handling and the entry point.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Excepted versions are now looked up too, so an exception no longer lets a version through when the registry is unreachable or has no integrity for it. This matches the header comment and fails closed.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-25": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "criterion": "c-7",
+          "text": "scripts/workflow-policy.ts:977-988: a second top-level jobs key written with a value still passes. Example: a normal bare `jobs:` block plus a top-level line `jobs: { a: { runs-on: x, defaults: { run: { shell: sh } } } }`. `blocks` counts only entries whose value is empty, so its length stays 1 and the 'exactly one bare jobs: block' check is satisfied. The new check exempts it because `key !== 'jobs'` is false, and the entry's empty path returns before any job check. Its defaults.run and steps are therefore never examined. The task says a second jobs key in another spelling must be refused, and the file header says jobs: is bare. The new rows cover only quoted, escaped, tagged, anchored, alias, merge, ? and case spellings, and the HIDDEN row 'flow jobs' tests the flow form only when it is the sole jobs key. Refuse any top-level `jobs` key with a non-empty value, and add rows for the one-line flow map (also `jobs: *shared`) beside a bare block.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "scripts/workflow-policy.ts:570-583: `loose` covers only unquoted variables, so a quoted variable as a `tar -cf` member still passes notFlag, which sees the literal text `$X`. `X=--use-compress-program=./x; tar -cf a.tar \"$X\" b` is accepted in a signing job, although tar can take the expanded word as an option. The task names only unquoted variables, so this is outside its stated form, but it reaches the same program-running option.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "The redirect rule limits only shell redirects. Allowed commands can still write elsewhere through arguments: `tar -cf scripts/sign-mac.ts ...`, or `base64 -o \u003cfile\u003e` on macOS (PLAIN_SHELL accepts any arguments). This existed before the diff and is outside the task's stated forms.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "The third test_contract line depends on the gap list in gaps.md, which is not in the review context. Many added rows look aimed at those mutants, but one-to-one coverage could not be confirmed here.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "scripts/workflow-policy.ts:334 WORD_EXPANSION does not match extended globs. In a non-signing step given a secret, 'shopt -s extglob' on one line and 'echo @(a|b)' or 'echo +(a)' on a later one is a file pattern that passes. Signing jobs are not affected, because shopt there only allows nullglob and dotglob. Consider refusing [@+!] directly before an unquoted (, or shopt -s extglob.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/workflow-policy.spec.ts: the 'cannot classify a printf with %s' test derives its expected violations from a regex over the command, instead of stating them per row. An explicit expectation per row would be easier to audit.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "The third test_contract line refers to the workflow-policy.ts rows of gaps.md, which are not reproduced in the review context. The diff adds many targeted boundary tests, but a one-to-one match with that list could not be confirmed here.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-26": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-10",
+          "text": "Row 3.8 is done on test computers and its steps ask for them under Computer, but COMPUTER_ROW in scripts/release-checklist.spec.ts only matches checks that start with an OS name. A 3.8 result with a blank Computer cell would therefore pass fillProblems.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The gap list itself is not in the review context, so one-to-one coverage of its rows could not be confirmed. The added tests were only checked against the branches and regex anchors they target in login-item.ts, smtp.ts, audit-shipped.ts and verify-packaged.ts.",
           "resolution": "non-blocking, left"
         }
       ]
