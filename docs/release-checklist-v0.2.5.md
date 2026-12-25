@@ -12,7 +12,7 @@ The test release is `v0.2.5-rc.1`. The release is `v0.2.5`. Work from top to bot
 
 **If a row fails**, stop and tell Claude. If the app has to change, Claude tags a new test release (`v0.2.5-rc.2`, then `rc.3`) and every row in table 2 is done again with it. Use the new name wherever this page says `v0.2.5-rc.1`.
 
-**Security audit** (Claude): finished 2026-12-25 on commit `4144033`. New findings: 10, none medium or higher.
+**Security audit** (Claude): finished 2026-12-25 on commit `238cbc0`. New findings: 5, none medium or higher.
 
 ## 1. Before the tags
 
