@@ -22,15 +22,18 @@ const WATCHLIST = '/';
 
 type Seen = 'captcha' | 'product' | 'other';
 
-/** What a page says about the captcha. Throws for one that cannot be parsed in time. */
+/** What a page says about the captcha. Throws for one that cannot be parsed and read in time. */
 function look(
 	{ url, status, html }: Parameters<SolveJudge>[0],
 	asin: string,
 	guard: GuardOptions
 ): Seen {
-	const root = guardedParse(html, parse, guard);
-	if (isRobotCheck(root)) return 'captcha';
-	return provesNoCaptcha({ url, status }, root, asin) ? 'product' : 'other';
+	const read = (body: string): Seen => {
+		const root = parse(body);
+		if (isRobotCheck(root)) return 'captcha';
+		return provesNoCaptcha({ url, status }, root, asin) ? 'product' : 'other';
+	};
+	return guardedParse(html, read, guard);
 }
 
 /** The judge of one solve window, opened for the captcha that pageUrl met. */
@@ -66,7 +69,7 @@ export function createSolveJudge(db: Db, pageUrl: string, guard: GuardOptions = 
 		try {
 			seen = look(page, asin, guard);
 		} catch {
-			// Too large or too slow to parse, so it proves nothing. The user goes on in it.
+			// Too large or too slow to read, so it proves nothing. The user goes on in it.
 			return 'keep';
 		}
 		if (seen === 'product') return (clearing ??= clear());

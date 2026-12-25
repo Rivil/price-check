@@ -12,7 +12,7 @@ import {
 } from '../../browser-bridge.ts';
 import { createRateLimitedClient, MAX_PAGE_BYTES, type FetchLike } from '../http-client.ts';
 import { checkUrl, getSharedClient } from '../index.ts';
-import type { GuardOptions } from '../parse-guard.ts';
+import { guardedParse, type GuardOptions } from '../parse-guard.ts';
 import type {
 	CheckDeps,
 	CheckResult,
@@ -110,19 +110,97 @@ const plainPage = (): Reply => ({ status: 200, body: fixtures['synthetic-plain']
 /** node-html-parser is quadratic on unclosed tags: seconds unguarded, far over a 10 ms guard. */
 const PATHOLOGICAL = '<div>'.repeat(30_000);
 
+/** `inner` inside `depth` nested elements. */
+const nested = (open: string, close: string, depth: number, inner = '') =>
+	open.repeat(depth) + inner + close.repeat(depth);
+
+type SlowPage = {
+	html: string;
+	status?: number;
+	/** The query of the parsed page that takes SLOW_QUERY_MS, and which use of it does. */
+	slowQuery?: { selector: string; use: number };
+};
+
+const ROBOT_FORM = 'form[action*="validateCaptcha"]';
+
+/** Pages that parse in milliseconds and take seconds to read, for each part of the reading. */
+const SLOW_TO_READ: Record<string, SlowPage> = {
+	'robot check': {
+		html: fixtures['synthetic-plain'],
+		slowQuery: { selector: ROBOT_FORM, use: 1 }
+	},
+	'wall form': {
+		html: fixtures['synthetic-captcha'],
+		slowQuery: { selector: 'form', use: 1 }
+	},
+	// Really slow: every nested element is searched for all that is inside it.
+	variants: {
+		html: `<div id="twister">${nested('<ul><li>', '</li></ul>', 1500, '<ul><li class="swatchSelect"></li></ul>')}</div>`
+	},
+	price: {
+		html: nested(
+			'<div id="corePrice_feature_div">',
+			'</div>',
+			200,
+			'<i class="a-price"></i>'.repeat(4000)
+		)
+	}
+};
 /**
- * The guard for an adapter that is served PATHOLOGICAL. It stays on the default limit
- * until serve() hands that page over, then drops to 10 ms: an ordinary or wall page read
- * before it can take over 10 ms on a busy machine. Call serve() from a getter, so it
- * runs when the page is read and not when the replies are listed.
+ * A 404 on the product's own URL proves, given time, that the captcha is gone. The first
+ * look for the robot check's form is the check itself, the second is the proof's.
  */
-function outrunGuard() {
+const SLOW_PROOF: SlowPage = {
+	html: '<p>Not here</p>',
+	status: 404,
+	slowQuery: { selector: ROBOT_FORM, use: 2 }
+};
+/** Far over the parse of those pages, far under their reading. */
+const SLOW_TO_READ_LIMIT_MS = 200;
+/** Ends by itself, so that a missing limit fails the test and doesn't hang it. */
+const SLOW_QUERY_MS = 2000;
+
+/** Runs act with the parser giving `page` a parsed tree whose slowQuery is slow. */
+async function withSlowQuery<T>(page: SlowPage, act: () => Promise<T>): Promise<T> {
+	const { html, slowQuery } = page;
+	const real = parseSpy.getMockImplementation();
+	if (slowQuery === undefined || real === undefined) return act();
+	parseSpy.mockImplementation((body, options) => {
+		const root = real(body, options);
+		if (body !== html) return root;
+		let uses = 0;
+		const wait = (selector: string) => {
+			if (selector !== slowQuery.selector || ++uses !== slowQuery.use) return;
+			const stop = performance.now() + SLOW_QUERY_MS;
+			while (performance.now() < stop);
+		};
+		const one = root.querySelector.bind(root);
+		const all = root.querySelectorAll.bind(root);
+		root.querySelector = (selector: string) => (wait(selector), one(selector));
+		root.querySelectorAll = (selector: string) => (wait(selector), all(selector));
+		return root;
+	});
+	try {
+		return await act();
+	} finally {
+		parseSpy.mockImplementation(real);
+	}
+}
+
+/**
+ * The guard for an adapter that is served a page which outruns it, PATHOLOGICAL unless
+ * told otherwise. It stays on the default limit until serve() hands that page over, then
+ * drops to `timeoutMs`: an ordinary or wall page read before it can take over 10 ms on a
+ * busy machine. Call serve() from a getter, so it runs when the page is read and not when
+ * the replies are listed.
+ */
+function outrunGuard(html = PATHOLOGICAL, timeoutMs = 10) {
 	const guard: GuardOptions = {};
 	return {
 		guard,
 		serve() {
-			guard.timeoutMs = 10;
-			return PATHOLOGICAL;
+			guard.timeoutMs = timeoutMs;
+			return html;
 		}
 	};
 }
@@ -989,6 +1067,27 @@ describe('hops, size and parse limits', () => {
 		}
 	});
 
+	it.each(Object.entries(SLOW_TO_READ))('slow to read, plain fetch: %s', async (_, slow) => {
+		// It is the reading that is slow: the parse alone fits the limit.
+		const timeoutMs = SLOW_TO_READ_LIMIT_MS;
+		const parsed = guardedParse(slow.html, (body) => parse(body).childNodes.length, { timeoutMs });
+		expect(parsed).toBeGreaterThan(0);
+
+		const { guard, serve } = outrunGuard(slow.html, timeoutMs);
+		const { client } = fakeClient({
+			[PLAIN_FETCH]: {
+				status: 200,
+				get body() {
+					return serve();
+				}
+			}
+		});
+		const adapter = createAmazonAdapter(undefined, { guard });
+		const started = performance.now();
+		expect(await withSlowQuery(slow, () => check(client, adapter))).toStrictEqual(TOO_SLOW);
+		expect(performance.now() - started).toBeLessThan(timeoutMs + 800);
+	});
+
 	it('a parse error that is not the timeout passes through', async () => {
 		// vm refuses a limit of 0 with a range error: a bug here, not a slow page.
 		const adapter = createAmazonAdapter(undefined, { guard: { timeoutMs: 0 } });
@@ -1094,12 +1193,16 @@ describe('browser fallback', () => {
 		html
 	});
 
-	/** PATHOLOGICAL as a browser page, and the guard that drops to 10 ms once it is read. */
-	function outrunningPage(): { guard: GuardOptions; page: BrowserPage } {
-		const { guard, serve } = outrunGuard();
+	/** outrunGuard's page as a browser page, and the guard that drops once it is read. */
+	function outrunningPage(
+		html?: string,
+		timeoutMs?: number,
+		status = 200
+	): { guard: GuardOptions; page: BrowserPage } {
+		const { guard, serve } = outrunGuard(html, timeoutMs);
 		const page: BrowserPage = {
 			url: PLAIN_FETCH,
-			status: 200,
+			status,
 			get html() {
 				return serve();
 			}
@@ -1485,6 +1588,34 @@ describe('browser fallback', () => {
 		// Exactly at the cap is read.
 		const atCap = rig(wallsAfterClick(), [browserPage(padded(MAX_PAGE_BYTES))]);
 		expect(await atCap.check(createAmazonAdapter())).toMatchObject({ ok: true, pricePence: 1999 });
+	});
+
+	it.each([
+		...Object.entries(SLOW_TO_READ).map(([name, slow]) => [name, slow] as const),
+		['proof of no captcha', SLOW_PROOF] as const
+	])('slow to read, browser: %s', async (_, slow) => {
+		const TOO_SLOW = {
+			ok: false,
+			reason: 'parse_failed',
+			message: 'product page took too long to read',
+			stage: 'parse'
+		};
+		for (const mode of [undefined, 'probe'] as const) {
+			const { guard, page } = outrunningPage(slow.html, SLOW_TO_READ_LIMIT_MS, slow.status);
+			const { client } = slotClient(mode === 'probe' ? {} : wallsAfterClick());
+			const { bridge, load } = fakeBrowser([page]);
+			const adapter = createAmazonAdapter(undefined, { guard });
+
+			const started = performance.now();
+			const result = await withSlowQuery(slow, () =>
+				adapter.check(new URL(PLAIN_URL), { client, browser: bridge, mode })
+			);
+			const elapsed = performance.now() - started;
+			// Exactly that failure: it says nothing about a captcha.
+			expect(result, mode).toStrictEqual(TOO_SLOW);
+			expect(elapsed, mode).toBeLessThan(SLOW_TO_READ_LIMIT_MS + 800);
+			expect(load, mode).toHaveBeenCalledOnce();
+		}
 	});
 
 	it('the browser page is read like a plain one', async () => {

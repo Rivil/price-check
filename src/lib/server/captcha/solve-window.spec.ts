@@ -1,9 +1,16 @@
+import { parse } from 'node-html-parser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { publishBrowserBridge, type BrowserBridge } from '../browser-bridge.ts';
 import { captchaWait } from '../db/captcha-wait.schema.ts';
 import { publishRuntime } from '../runtime-bridge.ts';
 import { createTestDb, type TestDb } from '../testing/test-db.ts';
 import { createSolveJudge, openSolveWindow } from './solve-window.ts';
+
+// The real parser, which one test has give a page that is slow to read.
+vi.mock('node-html-parser', async (importOriginal) => {
+	const real = await importOriginal<typeof import('node-html-parser')>();
+	return { ...real, parse: vi.fn(real.parse) };
+});
 
 const fixtures = Object.fromEntries(
 	Object.entries(
@@ -172,6 +179,35 @@ describe('judge', () => {
 		expect(await judge({ url: PAGE, status: 200, html })).toBe('keep');
 		expect(await rows()).toHaveLength(1);
 		expect(passes).toEqual([]);
+	});
+
+	it('slow to read: a page that parses fast is ended at the limit, and the wait stays', async () => {
+		await seed();
+		const guard = { timeoutMs: 200 };
+		// The first look at the parsed page is the robot check's; a later one is the proof's.
+		for (const slowUse of [1, 3]) {
+			const root = parse(PRODUCT);
+			const query = root.querySelector.bind(root);
+			let uses = 0;
+			root.querySelector = (selector: string) => {
+				if (++uses === slowUse) {
+					// Ends by itself, so that a missing limit fails the test and doesn't hang it.
+					const stop = performance.now() + 2000;
+					while (performance.now() < stop);
+				}
+				return query(selector);
+			};
+			vi.mocked(parse).mockImplementationOnce(() => root);
+
+			// Given time, this product page would count as solved.
+			const judge = createSolveJudge(h.db, PAGE, guard);
+			const started = performance.now();
+			expect(await judge({ url: PAGE, status: 200, html: PRODUCT }), `${slowUse}`).toBe('keep');
+			expect(performance.now() - started).toBeLessThan(1000);
+			expect(uses).toBe(slowUse);
+			expect(await rows()).toHaveLength(1);
+			expect(passes).toEqual([]);
+		}
 	});
 });
 

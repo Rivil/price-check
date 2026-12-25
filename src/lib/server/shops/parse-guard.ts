@@ -1,4 +1,6 @@
-// A size cap and a time limit around parsing a shop page (spec c-6, SEC-30). Imported
+// A size cap and a time limit around parsing a shop page and everything read from the
+// parsed page: some pages parse in milliseconds and take minutes to search, so a caller
+// does all its reading inside fn and never returns the tree (spec c-6, SEC-30). Imported
 // by the adapter:check CLI and Electron's main process as well as the server, so it
 // runs under Node type stripping: node: builtins only, explicit .ts extensions,
 // erasable syntax only.
@@ -12,7 +14,7 @@ import { Buffer } from 'node:buffer';
 import { Script } from 'node:vm';
 import { MAX_PAGE_BYTES } from './http-client.ts';
 
-/** The longest a page's parse may run, in milliseconds. */
+/** The longest a page's parse and all reading of the result may run together, in milliseconds. */
 export const PARSE_TIMEOUT_MS = 2000;
 
 export type GuardOptions = {

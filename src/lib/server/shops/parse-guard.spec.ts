@@ -72,6 +72,29 @@ describe('guardedParse', () => {
 		expect(performance.now() - started).toBeLessThan(DEADLINE_MS + MARGIN_MS);
 	});
 
+	it('ends a page that parses fast but is slow to read', () => {
+		// Every nested box is searched for all the prices inside it.
+		const page =
+			'<div class="box">'.repeat(200) + '<i class="price"></i>'.repeat(4000) + '</div>'.repeat(200);
+		const timeoutMs = 200;
+		expect(guardedParse(page, (html) => parse(html).childNodes.length, { timeoutMs })).toBe(1);
+
+		const started = performance.now();
+		const error = thrown(() =>
+			guardedParse(
+				page,
+				(html) => {
+					const boxes = parse(html).querySelectorAll('.box');
+					return boxes.map((box) => box.querySelectorAll('.price').length);
+				},
+				{ timeoutMs }
+			)
+		);
+
+		expect(error).toBeInstanceOf(ParseTimeout);
+		expect(performance.now() - started).toBeLessThan(timeoutMs + MARGIN_MS);
+	});
+
 	it('a timeout leaves the parser usable', () => {
 		expect(() => guardedParse(PATHOLOGICAL, parse, { timeoutMs: DEADLINE_MS })).toThrow(
 			ParseTimeout
