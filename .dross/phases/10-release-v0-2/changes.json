@@ -342,6 +342,23 @@
         }
       ]
     },
+    "t-28": {
+      "files": [
+        "scripts/release-age.spec.ts",
+        "scripts/workflow-policy.spec.ts",
+        "src/lib/server/watches.spec.ts"
+      ],
+      "commit": "1905f85",
+      "completed_at": "2026-12-25T11:17:28.320511Z",
+      "landmarks": [
+        {
+          "feature": "add-a-watch tests",
+          "symbol": "addWatch",
+          "loc": "src/lib/server/watches.spec.ts:59",
+          "what": "a short link is checked once and other check errors are passed on"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/checks.ts",
@@ -1052,6 +1069,26 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "The gap list itself is not in the review context, so one-to-one coverage of its rows could not be confirmed. The added tests were only checked against the branches and regex anchors they target in login-item.ts, smtp.ts, audit-shipped.ts and verify-packaged.ts.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-28": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The task record does not list the 13 breaks, so the one-test-per-break mapping was inferred from the patterns and branches each new case depends on. It was not confirmed by a mutation run.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In scripts/workflow-policy.spec.ts, the '[*y]' and '[*y,b]' cases appear to catch the same break in ALIAS's trailing character class. The overlap is harmless.",
           "resolution": "non-blocking, left"
         }
       ]

@@ -1,4 +1,4 @@
-task_seq = 27
+task_seq = 28
 [phase]
   id = "10-release-v0-2"
 
@@ -375,11 +375,22 @@ task_seq = 27
 
 [[task]]
   id = "t-27"
-  wave = 7
+  wave = 8
   title = "Run the audit again on the fixed code"
   files = ["docs/release-checklist-v0.2.5.md"]
   description = "As t-20, on the code after the fixes: green CI, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
   covers = ["c-9", "c-4"]
   test_contract = ["if the report has a new medium, high or critical finding, c-9 is not met and the task stays open", "if anything but .dross/ or the checklist changed after the audited commit, the audit is stale and runs again", "if the recorded line carries any finding detail, the review of this diff refuses it"]
   status = "pending"
-  depends_on = ["t-22", "t-23", "t-24", "t-25", "t-26"]
+  depends_on = ["t-22", "t-23", "t-24", "t-25", "t-26", "t-28"]
+
+[[task]]
+  id = "t-28"
+  wave = 7
+  title = "Test the last open breaks"
+  files = ["scripts/release-age.spec.ts", "scripts/workflow-policy.spec.ts", "src/lib/server/watches.spec.ts"]
+  description = "Tests only. The second mutation pass left 13 breaks on 12 lines that no test notices. Each gets a test; production code stays as it is."
+  covers = ["c-3", "c-5", "c-7", "c-11"]
+  test_contract = ["for each of the 13 breaks, a test fails when it is made", "if a test needs a production change to pass, the task stops and says so"]
+  status = "done"
+  depends_on = ["t-22", "t-24", "t-25"]
