@@ -26,7 +26,10 @@
 //   export, any printf -v or an env: key there or at workflow level, and any mention of
 //   $GITHUB_ENV or $GITHUB_PATH in its runs: each would make an allowed command load
 //   other code. A signing secret named outside any job is a violation too: it cannot
-//   be confined to a job.
+//   be confined to a job. No tar word there holds an unquoted variable, and no member to
+//   pack starts with any: it could be an option. And a redirect writes only to a file descriptor, /dev/null
+//   or a path under $RUNNER_TEMP or UNPACK_DIRECTORIES (REDIRECT_TARGET); so RUNNER_TEMP
+//   may not be set either.
 // - A secret-bearing job's download-artifact has a `path:` in a fresh dir under
 //   ${{ runner.temp }}: without one it extracts over the checkout, where the artefact
 //   could replace the scripts the job then runs with the secrets (SEC-18).
@@ -43,12 +46,17 @@
 // - A job's `defaults:` and its `run:` are bare block keys over plain `key: value` lines:
 //   no flow map, quoted key, anchor, alias, merge key, tag or `? key`. So that none can
 //   hide, `jobs:`, each job id and each job-level key are bare too, and a job is a block.
+//   No other top-level key may spell jobs: with a value on its line, quoted, escaped,
+//   tagged or in another case.
 // - A job that reads any secret, secret-bearing or not, has no `container:` or
 //   `services:`, and no `working-directory:` outside SECRET_JOB_DIRECTORIES, its own
 //   defaults and the workflow's included. In a secret-bearing job's runs, and in any
 //   other step given a secret, the shell expands only $NAME, ${NAME}, $1 and $#: every
 //   other $ or backtick, <( and >( is a violation, in quotes and comments too, because
-//   this checker does not track them. A step is given a secret when its own lines, its
+//   this rule does not track them. Nor may a line hold, outside quotes and comments, a
+//   file pattern (*, ?, […]), a ~ that starts a word or a value, or a brace list, or leave
+//   a quote open; only release.yml's RUNNER_TEMP_FILES line may.
+//   A step is given a secret when its own lines, its
 //   job's lines outside the steps or the workflow's lines outside the jobs use the
 //   secrets context. A YAML alias, escape or `? key` there could hide any of this, so it
 //   is a violation too. GitHub's built-in token read as github.token is exempt on
@@ -264,12 +272,16 @@ export const LOADER_VARIABLES: readonly string[] = [
 	'PERL5LIB',
 	'PERLLIB',
 	'LD_PRELOAD',
-	'LD_LIBRARY_PATH'
+	'LD_LIBRARY_PATH',
+	// Loads nothing, but says where REDIRECT_TARGET lets a redirect write.
+	'RUNNER_TEMP'
 ];
 const isLoaderVariable = (name: string) =>
 	LOADER_VARIABLES.includes(name) || name.startsWith('DYLD_');
 const setsLoader = (name: string) =>
-	`may not set ${name}: it changes what node, bash, perl or the loader loads`;
+	name === 'RUNNER_TEMP'
+		? `may not set ${name}: it changes where a redirect writes`
+		: `may not set ${name}: it changes what node, bash, perl or the loader loads`;
 /** A loader variable as a YAML key, block or flow (an env: entry, wherever it sits). */
 const LOADER_KEY = new RegExp(
 	`(?:^|[\\s{,-])["']?(${LOADER_VARIABLES.join('|')}|DYLD_[A-Za-z0-9_]*)["']?\\s*:`
@@ -311,6 +323,36 @@ const PLAIN_SHELL = new Set([
 const OTHER_EXPANSION = /`|[<>](?:\(|\\$)|\$(?![A-Za-z_1#]|\{[A-Za-z_][A-Za-z0-9_]*\})/;
 const expandsMore = (text: string) =>
 	`'${text}' expands more than a variable; only $NAME, \${NAME}, $1 and $# may expand`;
+
+/** An escaped character, a quoted string or a comment: text the shell takes as it is. */
+const INERT_TEXT = /\\.|'[^']*'|"(?:[^"\\]|\\.)*"|(?<=^|(?<!\\)[ \t;&|()<>])#.*/g;
+/**
+ * In a line with its INERT_TEXT masked: a quote left open, a file pattern, a brace list
+ * (not a lone {, which opens a group), or a ~ where a word or an assigned value starts. A
+ * [ a continuation splits from its ] counts.
+ */
+const WORD_EXPANSION = /['"*?]|\[\S*[\]\\]|(?<!\$)\{(?!\s|$)|(?:^|[\s;&|()<>:]|\S=)~/;
+/** The one file pattern allowed: release.yml counts the files in its download dir. */
+const RUNNER_TEMP_FILES = /^set -- "\$RUNNER_TEMP\/[A-Za-z0-9_-]+"\/\*$/;
+
+/**
+ * Why a script line expands to more than its variables, or null. `text` is the line as
+ * reported, `script` as the shell gets it.
+ */
+function expansionReason(text: string, script = text): string | null {
+	if (OTHER_EXPANSION.test(text)) return expandsMore(text);
+	if (RUNNER_TEMP_FILES.test(text) || !WORD_EXPANSION.test(script.replace(INERT_TEXT, '_')))
+		return null;
+	return `'${text}' holds a file pattern, a ~, a brace list or an open quote; quote it on one line`;
+}
+
+/**
+ * Where a secret-bearing job's redirect may write, as the target is spelled: /dev/null
+ * or a path with no `.` / `..` segment under $RUNNER_TEMP or an unpack directory.
+ */
+const REDIRECT_TARGET = new RegExp(
+	`^(?:/dev/null|(?:\\$RUNNER_TEMP|\\$\\{RUNNER_TEMP\\}|${UNPACK_DIRECTORIES.join('|')})(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)+)$`
+);
 
 type Pathed = { entry: Entry; path: string[]; key: string | null };
 type ScriptLine = { line: number; text: string };
@@ -381,31 +423,43 @@ function logicalLines(lines: ScriptLine[]): ScriptLine[] {
 	return out;
 }
 
+/** A simple command's words, and whether one of them holds an unquoted variable. */
+type Command = { words: string[]; loose: boolean };
+/** A line's commands, and the target of each redirect that writes, as spelled. */
+type ShellLine = { commands: Command[]; written: string[] };
+
 /**
  * One shell line as its simple commands' words, quotes removed and redirections
- * dropped. Null when it cannot tell what runs: a command substitution, process
+ * taken out. Null when it cannot tell what runs: a command substitution, process
  * substitution, heredoc, unbalanced quote, dangling redirection, unquoted { (a brace
  * expansion or a {NAME} redirection makes other words of it) or $'…' (its \' does not
  * end the quote).
  */
-function shellCommands(line: string): string[][] | null {
+function shellCommands(line: string): ShellLine | null {
 	if (/\$\(|`|<\(|>\(|<</.test(line)) return null;
-	const commands: string[][] = [];
+	const commands: Command[] = [];
+	const written: string[] = [];
 	let words: string[] = [];
+	let loose = false;
 	let word: string | null = null;
-	let target = false; // the next word is a redirection target, not an argument
+	// Set when the next word is a redirection target, not an argument: whether the
+	// redirection writes, and where the target may start.
+	let target: { writes: boolean; from: number } | null = null;
+	let i = 0;
 	const endWord = () => {
 		if (word === null) return;
-		if (target) target = false;
-		else words.push(word);
+		if (target === null) words.push(word);
+		else if (target.writes) written.push(line.slice(target.from, i).trim());
+		target = null;
 		word = null;
 	};
 	const endCommand = () => {
 		endWord();
-		if (words.length) commands.push(words);
+		if (words.length) commands.push({ words, loose });
 		words = [];
+		loose = false;
 	};
-	for (let i = 0; i < line.length; i++) {
+	for (; i < line.length; i++) {
 		const c = line[i];
 		if (c === "'") {
 			const end = line.indexOf("'", i + 1);
@@ -443,18 +497,20 @@ function shellCommands(line: string): string[][] | null {
 			let j = i + 1;
 			while (j < line.length && '<>|'.includes(line[j])) j++;
 			if (line[j] === '&') {
-				const fd = /^(\d+|-)/.exec(line.slice(j + 1));
+				// The whole word: bash writes >&1x to a file named 1x.
+				const fd = /^(\d+|-)(?=[\s;&|<>]|$)/.exec(line.slice(j + 1));
 				if (!fd) return null;
 				j += 1 + fd[0].length;
-			} else target = true;
+			} else target = { writes: line.slice(i, j).includes('>'), from: j };
 			i = j - 1;
 		} else {
+			if (c === '$') loose = true;
 			word = (word ?? '') + c;
 		}
 	}
 	if (target && word === null) return null;
 	endCommand();
-	return commands;
+	return { commands, written };
 }
 
 const notFlag = (arg: string | undefined) => arg !== undefined && !arg.startsWith('-');
@@ -497,7 +553,7 @@ function assignedNames(words: string[]): string[] | null {
 }
 
 /** Whether a secret-bearing job may run this simple command (leading NAME=x dropped). */
-function allowedInSecretJob(words: string[]): boolean {
+function allowedInSecretJob({ words, loose }: Command): boolean {
 	const at = words.findIndex((w) => !ASSIGNMENT.test(w));
 	if (at < 0) return true;
 	const [program, ...args] = words.slice(at);
@@ -506,9 +562,10 @@ function allowedInSecretJob(words: string[]): boolean {
 	if (program === 'trap')
 		return args.length === 2 && args[0] === `rm -f "${P8_FILE}"` && args[1] === 'EXIT';
 	// No other option: tar's --to-command and --use-compress-program run programs.
+	// Nor an unquoted $X, which could expand to one, or to a second -C.
 	if (program === 'tar') {
+		if (loose) return false;
 		const [mode, archive, ...rest] = args;
-		// No members: an unquoted $X there could expand to a second -C.
 		if (mode === '-xf')
 			return (
 				notFlag(archive) &&
@@ -519,7 +576,11 @@ function allowedInSecretJob(words: string[]): boolean {
 		const withDir = rest[0] === '-C';
 		const members = withDir ? rest.slice(2) : rest;
 		return (
-			mode === '-cf' && notFlag(archive) && (!withDir || notFlag(rest[1])) && members.every(notFlag)
+			mode === '-cf' &&
+			notFlag(archive) &&
+			(!withDir || notFlag(rest[1])) &&
+			// A member that starts with a variable, quoted or not, could be an option.
+			members.every((m) => notFlag(m) && !m.startsWith('$'))
 		);
 	}
 	if (program === 'pnpm') {
@@ -720,18 +781,23 @@ function checkSecretRun(file: string, where: string, runLine: number, script: Sc
 		// Any mention, not just a parsed redirect: tee, cp and $VAR indirection write too.
 		if (RUNNER_ENV_FILES.test(text))
 			out.push(at(line, `${where} may not write $GITHUB_ENV or $GITHUB_PATH`));
-		const commands = shellCommands(text);
-		if (commands === null) {
+		const shell = shellCommands(text);
+		if (shell === null) {
 			out.push(at(line, `${where}: cannot classify '${text}'`));
 			continue;
 		}
-		if (OTHER_EXPANSION.test(text)) out.push(at(line, `${where}: ${expandsMore(text)}`));
-		for (const words of commands) {
+		const reason = expansionReason(text);
+		if (reason !== null) out.push(at(line, `${where}: ${reason}`));
+		for (const target of shell.written)
+			if (!REDIRECT_TARGET.test(target.replace(/^"([^"]*)"$/, '$1')))
+				out.push(at(line, `${where} may not write to ${target}`));
+		for (const command of shell.commands) {
+			const { words } = command;
 			const names = assignedNames(words);
 			if (names === null) out.push(at(line, `${where}: cannot classify '${words.join(' ')}'`));
 			for (const name of (names ?? []).filter(isLoaderVariable))
 				out.push(at(line, `${where} ${setsLoader(name)}`));
-			if (!allowedInSecretJob(words))
+			if (!allowedInSecretJob(command))
 				out.push(at(line, `${where} may not run '${words.join(' ')}'`));
 		}
 	}
@@ -899,16 +965,26 @@ function oddDefaultsLine(items: Pathed[], at: number): number | null {
 	return runs === 1 ? run : entry.line;
 }
 
+/**
+ * A top-level line, not a bare key, that may spell jobs: it opens with a YAML indicator
+ * and is no plainly quoted other key (`"on":`).
+ */
+const MAY_SPELL_JOBS = /^(?!(["'])(?!jobs\s*\1)[\w -]+\1\s*:)["'?&*!<{[]/i;
+
 /** Violations of the plain defaults.run form, in every job. */
 function checkJobDefaults(file: string, pathed: Pathed[]): Violation[] {
 	const out: Violation[] = [];
 	const at = (line: number, message: string): Violation => ({ file, line, message });
-	const blocks = pathed.filter(
-		(p) => p.path.length === 0 && p.key === 'jobs' && valueOf(p.entry) === ''
-	);
-	if (blocks.length !== 1)
+	const isBlock = ({ entry, key }: Pathed) => key === 'jobs' && valueOf(entry) === '';
+	if (pathed.filter((p) => p.path.length === 0 && isBlock(p)).length !== 1)
 		out.push(at(1, 'a workflow needs exactly one bare jobs: block, or its jobs cannot be read'));
-	pathed.forEach(({ entry, path, key }, i) => {
+	pathed.forEach((p, i) => {
+		const { entry, path, key } = p;
+		if (
+			path.length === 0 &&
+			(key === null ? MAY_SPELL_JOBS.test(entry.text) : /^jobs$/i.test(key) && !isBlock(p))
+		)
+			out.push(at(entry.line, `top-level '${entry.text}' may be a second jobs: block`));
 		if (path[0] !== 'jobs') return;
 		if (path.length === 1) {
 			if (key === null || valueOf(entry) !== '')
@@ -984,10 +1060,13 @@ function checkGivenRun(raw: string[], { entry, path, key }: Pathed): [number, st
 	// The whole line for an inline run: a # inside its quotes starts no YAML comment.
 	const lines = block
 		? runScript(raw, entry).lines
-		: [{ line: entry.line, text: raw[entry.line - 1].trim() }];
-	return lines
-		.filter((l) => OTHER_EXPANSION.test(l.text))
-		.map((l) => [l.line, expandsMore(l.text)]);
+		: [{ line: entry.line, text: raw[entry.line - 1].trim(), raw: unquote(value) }];
+	return lines.flatMap((l, i): [number, string][] => {
+		// After a continuation a leading # may be part of the word before it.
+		const script = lines[i - 1]?.raw.endsWith('\\') ? l.raw.replace(/^\s*#/, '_') : l.raw;
+		const reason = expansionReason(l.text, script);
+		return reason === null ? [] : [[l.line, reason]];
+	});
 }
 
 /** Violations of the rules for every job that reads a secret (10-release-v0-2 c-7). */

@@ -28,6 +28,8 @@ function workflow({
 
 const LONE_CR = 'a lone CR is an unusual line break; use LF or CRLF';
 const NOT_BLOCK_JOB = (id: string) => `job '${id}' must be a bare key over a block`;
+const MORE_WORDS = (text: string) =>
+	`'${text}' holds a file pattern, a ~, a brace list or an open quote; quote it on one line`;
 const ODD_DEFAULTS = 'job-level defaults must be plain: defaults:, run:, then key: value lines';
 
 const messages = (file: string, text: string, allowlist?: Record<string, readonly string[]>) =>
@@ -816,7 +818,7 @@ describe('secret-bearing jobs', () => {
 		});
 
 		it('quotes the command it refuses, without its redirections', () => {
-			const text = job(signSteps('      - run: FOO=1 pnpm build:desktop > out.log 2>&1\n'));
+			const text = job(signSteps('      - run: FOO=1 pnpm build:desktop > /dev/null 2>&1\n'));
 			expect(report(text)).toEqual([
 				[lineOf(text, 'FOO=1'), "secret-bearing job 'sign' may not run 'FOO=1 pnpm build:desktop'"]
 			]);
@@ -913,14 +915,14 @@ describe('secret-bearing jobs', () => {
 			['escaped letters', 'pn\\pm \\build', 'pnpm build'],
 			['a backslash kept inside double quotes', '"pn\\pm" build', 'pn\\pm build'],
 			['words split by a tab', 'pnpm\tbuild', 'pnpm build'],
-			['a command after a finished redirection', 'echo hi >out.log; pnpm build', 'pnpm build'],
+			['a command after a finished redirection', 'echo hi >/dev/null; pnpm build', 'pnpm build'],
 			['a command between escaped quotes', "echo \\'; pnpm build; echo \\'", 'pnpm build'],
 			['a command after a # inside a word', 'echo a#; pnpm build', 'pnpm build'],
 			['a program path holding an =', './a=b', './a=b'],
-			['a program right before a redirection', 'npm>out.log', 'npm'],
-			['a program ending in a digit before a redirection', './x2>out.log', './x2'],
-			['a program starting with a digit before a redirection', '7z>out.log', '7z'],
-			['a two-digit fd before a redirection', 'pnpm build 10>out.log', 'pnpm build'],
+			['a program right before a redirection', 'npm>/dev/null', 'npm'],
+			['a program ending in a digit before a redirection', './x2>/dev/null', './x2'],
+			['a program starting with a digit before a redirection', '7z>/dev/null', '7z'],
+			['a two-digit fd before a redirection', 'pnpm build 10>/dev/null', 'pnpm build'],
 			['a two-digit fd after >&', 'pnpm build >&10', 'pnpm build']
 		])('reads %s as the shell does', (_name, cmd, refused) => {
 			const text = job(signSteps(`      - run: |\n${block([cmd])}`));
@@ -932,6 +934,7 @@ describe('secret-bearing jobs', () => {
 		it.each([
 			['a backslash on the last line', 'pnpm build \\'],
 			['a >& to a file name', 'echo hi >&out1'],
+			['a >& to a file name that starts with a digit', 'echo hi >&1/../scripts/x'],
 			['a redirection with no target before a separator', 'echo hi > ; pnpm'],
 			['a redirection with no target before another', 'echo hi > > out.log']
 		])('cannot classify %s', (_name, cmd) => {
@@ -992,7 +995,7 @@ describe('secret-bearing jobs', () => {
 			['a quoted separator', "echo 'a; pnpm build'"],
 			['an escaped quote', 'echo "a \\" b"'],
 			['an fd redirection', 'echo hi >&2'],
-			['a redirection with no space', 'echo hi >out.log'],
+			['a redirection with no space', 'echo hi >/dev/null'],
 			['an assignment alone', 'FOO=bar'],
 			['shopt -s nullglob dotglob', 'shopt -s nullglob dotglob'],
 			['shopt -s dotglob', 'shopt -s dotglob'],
@@ -1173,6 +1176,16 @@ describe('secret-bearing jobs', () => {
 			]);
 		});
 
+		it.each([
+			['on the job', '    run: x\n', '    run: x'],
+			['with no value, in env', '    env:\n      run:\n        a: b\n', '      run:']
+		])('cannot classify a run: outside a step: %s', (_name, extra, needle) => {
+			const text = job(signSteps(), extra);
+			expect(report(text)).toEqual([
+				[lineOf(text, needle), "secret-bearing job 'sign': a run the policy cannot classify"]
+			]);
+		});
+
 		it('cannot classify a flow-style secret-bearing job', () => {
 			const text = `on: push\n${TOP}jobs:\n  sign: { runs-on: x, env: { K: "\${{ secrets.CSC_LINK }}" } }\n`;
 			expect(report(text)).toEqual([
@@ -1199,7 +1212,10 @@ describe('secret-bearing jobs', () => {
 		it.each([
 			['NODE_OPTIONS=--import=./x.ts node scripts/sign-mac.ts', [SETS('NODE_OPTIONS')]],
 			['export NODE_OPTIONS=--import=./x.ts', [SETS('NODE_OPTIONS')]],
-			['echo "NODE_OPTIONS=--import=./x.ts" >> "$GITHUB_ENV"', [WRITES]]
+			[
+				'echo "NODE_OPTIONS=--import=./x.ts" >> "$GITHUB_ENV"',
+				[WRITES, `secret-bearing job 'sign' may not write to "$GITHUB_ENV"`]
+			]
 		])('reports %s', (cmd, messages) => {
 			const text = job(signSteps(`      - run: ${cmd}\n`));
 			const line = text.split('\n').indexOf(`      - run: ${cmd}`) + 1;
@@ -1258,7 +1274,11 @@ describe('secret-bearing jobs', () => {
 		])('cannot classify a printf with %s', (_name, cmd) => {
 			const text = job(signSteps(`      - run: ${cmd}\n`));
 			const line = text.split('\n').indexOf(`      - run: ${cmd}`) + 1;
-			expect(report(text)).toEqual([[line, `secret-bearing job 'sign': cannot classify '${cmd}'`]]);
+			const pattern = /[*?~]|\[/.test(cmd);
+			expect(report(text)).toEqual([
+				...(pattern ? [[line, `secret-bearing job 'sign': ${MORE_WORDS(cmd)}`]] : []),
+				[line, `secret-bearing job 'sign': cannot classify '${cmd}'`]
+			]);
 		});
 
 		it.each([
@@ -1286,6 +1306,20 @@ describe('secret-bearing jobs', () => {
 		])('reports %s', (_name, extra, name) => {
 			const text = job(signSteps(), extra);
 			expect(report(text)).toEqual([[lineOf(text, name), SETS(name)]]);
+		});
+
+		// REDIRECT_TARGET trusts the variable.
+		it.each([
+			['a step', '      - run: export RUNNER_TEMP=scripts\n', ''],
+			['the job env', '', '    env:\n      RUNNER_TEMP: scripts\n']
+		])('reports RUNNER_TEMP set by %s', (_name, step, extra) => {
+			const text = job(signSteps(step), extra);
+			expect(report(text)).toEqual([
+				[
+					text.split('\n').findIndex((l) => /RUNNER_TEMP[=:]/.test(l)) + 1,
+					"secret-bearing job 'sign' may not set RUNNER_TEMP: it changes where a redirect writes"
+				]
+			]);
 		});
 
 		it('reports a workflow-level loader variable beside a secret-bearing job only', () => {
@@ -1877,6 +1911,7 @@ describe.each([
 		['a tag on run', '    defaults:\n      run: !!map\n        shell: sh\n', '!!map'],
 		['a tag on a value', '    defaults:\n      run:\n        shell: !!str sh\n', '!!str'],
 		['double-quoted defaults', '    "defaults":\n      run:\n        shell: sh\n', '"defaults"'],
+		['quoted flow defaults', '    "defaults": { run: { shell: sh } }\n', '"defaults"'],
 		['single-quoted defaults', "    'defaults':\n      run:\n        shell: sh\n", "'defaults'"],
 		['escaped defaults', '    "def\\x61ults":\n      run:\n        shell: sh\n', 'x61'],
 		['double-quoted run', '    defaults:\n      "run":\n        shell: sh\n', '"run"'],
@@ -1935,10 +1970,73 @@ describe.each([
 		['shell: bash', '    defaults:\n      run:\n        shell: bash\n'],
 		['comments', '    defaults: # a\n      # b\n      run: # c\n        shell: bash # d\n'],
 		['a quoted value', '    defaults:\n      run:\n        shell: "bash"\n'],
+		['a single-quoted value', "    defaults:\n      run:\n        shell: 'bash'\n"],
 		['a flow list closed at the key column', '    needs: [\n      a\n    ]\n'],
+		['a flow map closed by ]}', '    strategy: { matrix: [\n      a\n    ]}\n'],
 		['a key after it', '    defaults:\n      run:\n        shell: bash\n    timeout-minutes: 5\n']
 	])('accepts the plain form: %s', (_name, defaults) => {
 		expect(messages('ci.yml', withDefaults(defaults))).toEqual([]);
+	});
+
+	it('accepts the plain form as the last lines of the file', () => {
+		const text = `${withDefaults('')}    defaults:\n      run:\n        shell: bash\n`;
+		expect(messages('ci.yml', text)).toEqual([]);
+	});
+
+	it.each([
+		'"jobs":',
+		"'jobs' :",
+		'"JOBS":',
+		'"j\\x6fbs":',
+		'? jobs',
+		'!!str jobs:',
+		'&a jobs:',
+		'*shared :',
+		'<<: *shared',
+		'Jobs:'
+	])('refuses a second jobs block spelled %s', (key) => {
+		// Before the bare block and after it.
+		const block = `${key}\n  a:\n    defaults: { run: { shell: sh } }\n`;
+		for (const text of [
+			withDefaults('') + block,
+			withDefaults('').replace('\njobs:', () => `\n${block}jobs:`)
+		])
+			expect(refusals(text)).toContainEqual([
+				text.split('\n').indexOf(key) + 1,
+				`top-level '${key}' may be a second jobs: block`
+			]);
+	});
+
+	it.each([
+		'jobs: { a: { runs-on: x, defaults: { run: { shell: sh } } } }',
+		'jobs: *shared',
+		'jobs: &a { a: { runs-on: x } }',
+		'jobs: !!map { a: { runs-on: x } }',
+		'jobs: "a"',
+		"jobs: 'a'",
+		'jobs: []',
+		'jobs : a',
+		'Jobs: []'
+	])('refuses a second jobs key with a value: %s', (line) => {
+		for (const text of [
+			`${withDefaults('')}${line}\n`,
+			withDefaults('').replace('\njobs:', () => `\n${line}\njobs:`)
+		])
+			expect(refusals(text)).toContainEqual([
+				text.split('\n').indexOf(line) + 1,
+				`top-level '${line}' may be a second jobs: block`
+			]);
+	});
+
+	it.each([
+		['a quoted key that is not jobs', '"on": push\n\'run-name\': x\n'],
+		['a quoted key that starts with jobs', '"jobsx": y\n'],
+		['a key that ends in jobs', 'my-jobs: x\n'],
+		['a key that starts with jobs', 'jobs-x: y\n'],
+		['a document start', '---\n'],
+		['a nested key named jobs', 'x:\n  jobs:\n    a: b\n']
+	])('accepts %s at the top level', (_name, lines) => {
+		expect(messages('ci.yml', lines + withDefaults(''))).toEqual([]);
 	});
 });
 
@@ -2073,6 +2171,39 @@ describe('jobs that read a secret', () => {
 			[
 				'a name split over two lines',
 				{ steps: step(LINE, '        env:\n          K: "${{ sec\\\n            rets.OTHER }}"\n') }
+			],
+			['a space before the dot', { steps: step(LINE, OTHER_ENV.replace('s.O', 's .O')) }],
+			[
+				'its env, past a name that holds a dash',
+				{ steps: step(LINE, `        name: a - b\n${OTHER_ENV}`) }
+			],
+			[
+				'a later step whose dash a tab follows, which may be part of it',
+				{ steps: `${step(LINE)}      -\tname: x\n${OTHER_ENV}` }
+			],
+			[
+				'a list nested in it',
+				{ steps: step(LINE, `        with:\n          k:\n            - ${VALUE}\n`) }
+			],
+			[
+				'a list nested in it, with no indent under steps:',
+				{ steps: `    - run: ${LINE}\n      with:\n        k:\n          - ${VALUE}\n` }
+			],
+			[
+				'a list on the job, outside the steps',
+				{ extra: `    x:\n      - ${VALUE}\n`, steps: step(LINE) }
+			],
+			[
+				'a job key after the last of two steps',
+				{ steps: `${step(LINE)}      - run: true\n    outputs:\n      k: ${VALUE}\n` }
+			],
+			[
+				'the job env, beside a step given one',
+				{ extra: `    env:\n      K: ${VALUE}\n`, steps: step(LINE) + step('true', OTHER_ENV) }
+			],
+			[
+				'a job env on the last line of a file with no final newline',
+				{ steps: `${step(LINE)}    env:\n      K: ${VALUE}` }
 			]
 		])('counts a step as given a secret by %s', (_name, parts) => {
 			const text = file(parts);
@@ -2107,16 +2238,199 @@ describe('jobs that read a secret', () => {
 			['a run whose quote stays open', "      - run: 'echo\n          #$(cmd)'\n", "'echo", NO_RUN],
 			['a tagged run', '      - run: !!str echo\n', '!!str', NO_RUN],
 			['a quoted run key', '      - "run": echo $(cmd)\n', '"run"', NO_RUN],
-			['a flow step', '      - { run: echo $(cmd) }\n', '{ run', NO_RUN]
+			['a flow step', '      - { run: echo $(cmd) }\n', '{ run', NO_RUN],
+			[
+				'a run under with:',
+				'      - uses: ./x\n        with:\n          run: x\n',
+				'run: x',
+				NO_RUN
+			],
+			['a name that holds run:', '      - name: "x run: y"\n', 'x run:', NO_RUN]
 		])('cannot classify %s', (_name, steps, needle, message) => {
 			const text = file({ extra: `    env:\n      K: ${VALUE}\n`, steps });
 			expect(report(text)).toContainEqual([lineOf(text, needle), READS(message)]);
 			expect(report(file({ steps }))).toEqual([]);
 		});
 
+		it('accepts a plain defaults.run on a job given a secret, but no run: beside it', () => {
+			const env = `    env:\n      K: ${VALUE}\n`;
+			const extra = `${env}    defaults:\n      run:\n        shell: bash\n`;
+			expect(report(file({ extra }))).toEqual([]);
+			const text = file({ extra: `${env}    run: x\n` });
+			expect(report(text)).toEqual([[lineOf(text, '    run: x'), READS(NO_RUN)]]);
+		});
+
+		it('counts a secret after the jobs block for every job', () => {
+			const other = `  b:\n    runs-on: x\n    steps:\n${step('true', OTHER_ENV)}`;
+			const text = `${file({ steps: step(LINE) })}${other}env: *yy\n`;
+			expect(report(text)).toContainEqual([lineOf(text, LINE), READS(EXPANDS(LINE))]);
+		});
+
 		it('reads past a # inside a quoted run', () => {
 			const steps = `      - run: 'echo "a #$(cmd)"'\n${OTHER_ENV}`;
 			expect(report(file({ steps }))).not.toEqual([]);
+		});
+	});
+
+	describe('no file patterns, home shortcut or brace lists', () => {
+		const ROWS = [
+			'echo *',
+			'echo a*',
+			'echo "a"*',
+			'echo ?',
+			'echo [ab]',
+			'echo ["a b"c]',
+			'echo ~',
+			'echo ~/x',
+			'echo a >~/x',
+			'X=~/x',
+			'X=a:~/x',
+			'true;~/x',
+			'~/x',
+			'echo a# *',
+			'echo \\ #*',
+			'set -- "$RUNNER_TEMP"/*',
+			'set -- "$RUNNER_TEMP/.."/*',
+			'set -- "$RUNNER_TEMP/a"/* *',
+			'echo "$RUNNER_TEMP/a"/*',
+			'true; set -- "$RUNNER_TEMP/a"/*'
+		];
+		const BRACES = ['echo {a,b}', 'echo {1..3}', 'echo a{"b",c}', 'echo {\\ a,b}'];
+
+		it.each(ROWS)('a signing run refuses %s', (line) => {
+			const text = file({ steps: step(line, SIGNING_ENV) });
+			expect(report(text)).toContainEqual([
+				lineOf(text, line),
+				`secret-bearing job 'a': ${MORE_WORDS(line)}`
+			]);
+		});
+
+		it.each(BRACES)('a signing run refuses %s', (line) => {
+			const text = file({ steps: step(line, SIGNING_ENV) });
+			expect(report(text)).toEqual([
+				[lineOf(text, line), `secret-bearing job 'a': cannot classify '${line}'`]
+			]);
+		});
+
+		it.each([...ROWS.filter((l) => !/^set.*a"\/\*$/.test(l)), ...BRACES, 'echo "a', "echo 'a"])(
+			'a step given a secret refuses %s',
+			(line) => {
+				const text = file({ steps: step(line, OTHER_ENV) });
+				expect(report(text)).toEqual([[lineOf(text, line), READS(MORE_WORDS(line))]]);
+				expect(report(file({ steps: step(line) }))).toEqual([]);
+			}
+		);
+
+		it.each([
+			'echo "* ? [a] ~ {a,b}"',
+			"echo '* ? [a] ~ {a,b}'",
+			'echo "a \\" *"',
+			'echo \\* \\? \\~',
+			'echo a~ HEAD~1 a-b_c.d/e',
+			'echo ""~ "a"~',
+			'echo "$NAME" "${NAME}"',
+			'[ -f a ]',
+			"echo a # * ~ {a,b} don't",
+			"# * ~ {a,b} don't",
+			'set -- "$RUNNER_TEMP/a-b_c"/*'
+		])('both allow %s', (line) => {
+			expect(report(file({ steps: step(line, SIGNING_ENV) }))).toEqual([]);
+			expect(report(file({ steps: step(line, OTHER_ENV) }))).toEqual([]);
+		});
+
+		it.each(['{ echo a; }', 'f() {', 'echo ${NAME}', '[[ a =~ b ]]'])(
+			'a step given a secret allows %s',
+			(line) => {
+				expect(report(file({ steps: step(line, OTHER_ENV) }))).toEqual([]);
+			}
+		);
+
+		// Lines a reader of one line at a time could take for a comment or a quoted text.
+		it.each<[name: string, lines: string[], refused: number[]]>([
+			['a # that goes on with a word', ['echo a\\', '#b *'], [1]],
+			['a pattern after a comment ending in a backslash', ['# a \\', 'echo *'], [1]],
+			['a [ split from its ]', ['echo [a\\', 'b]'], [0]],
+			['a quote over two lines', ['echo "a', '* b"'], [0, 1]],
+			['a no-break space before a #', ['\u00a0# *'], [0]],
+			['nothing in a comment after a plain line', ['echo a', '# b *'], []],
+			['nothing in a comment later on a continued line', ['echo a \\', 'b # *'], []],
+			['no ~ after a # that goes on with a word', ['echo a\\', '#~/x'], []]
+		])('a step given a secret refuses %s', (_name, lines, refused) => {
+			const text = file({ steps: step(lines.join('\n          '), OTHER_ENV) });
+			const first = text.split('\n').indexOf(`          ${lines[0]}`) + 1;
+			expect(report(text)).toEqual(
+				refused.map((n) => [first + n, READS(MORE_WORDS(lines[n].trim()))])
+			);
+		});
+
+		it.each([
+			['echo *', false],
+			["'echo *'", false],
+			['"echo *"', false],
+			[`'echo "*"'`, true],
+			[`"echo '*'"`, true],
+			['echo "*"', true]
+		])('reads an inline run past its YAML quotes: %s', (run, allowed) => {
+			const text = file({ steps: `      - run: ${run}\n${OTHER_ENV}` });
+			const refusal = [lineOf(text, run), READS(MORE_WORDS(`- run: ${run}`))];
+			expect(report(text)).toEqual(allowed ? [] : [refusal]);
+		});
+	});
+
+	describe('redirects in a signing job', () => {
+		const NO_WRITE = (target: string) => `secret-bearing job 'a' may not write to ${target}`;
+
+		it.each(['>', '>>', '>|', '&>', '&>>', '2>', '<>', '> /dev/null >'])(
+			'refuses %s to a script',
+			(operator) => {
+				const line = `printf x ${operator} scripts/sign-mac.ts`;
+				const text = file({ steps: step(line, SIGNING_ENV) });
+				expect(report(text)).toEqual([[lineOf(text, line), NO_WRITE('scripts/sign-mac.ts')]]);
+				expect(report(file({ steps: step(line, OTHER_ENV) }))).toEqual([]);
+			}
+		);
+
+		it.each([
+			'out.log',
+			'"scripts/x"',
+			'"$X"',
+			'"$X/a"',
+			'"$RUNNER_TEMP"',
+			'"$RUNNER_TEMP/../x"',
+			'"$RUNNER_TEMP/a/../../x"',
+			'"$RUNNER_TEMPS/a"',
+			"'$RUNNER_TEMP/a'",
+			'\\$RUNNER_TEMP/a',
+			'dist-packaged',
+			'dist-packaged/../scripts/x',
+			'dist-packaged-2/x',
+			'./dist-packaged/x',
+			'/dev/null/x',
+			'/dev/nullx',
+			'x/dev/null',
+			// Quoted in part: not read, though bash would write inside dist-packaged.
+			'dist-packaged/"a"',
+			'"dist-packaged/"a'
+		])('refuses a write to %s', (target) => {
+			for (const line of [`echo a > ${target}`, `echo a >${target}; true`]) {
+				const text = file({ steps: step(line, SIGNING_ENV) });
+				expect(report(text)).toEqual([[lineOf(text, line), NO_WRITE(target)]]);
+			}
+		});
+
+		it.each([
+			'echo a > /dev/null 2>&1',
+			'echo a 2>/dev/null',
+			'echo a > "/dev/null"',
+			'echo a > "$RUNNER_TEMP/a"',
+			'echo a >> $RUNNER_TEMP/a/b_c.d',
+			'echo a > "${RUNNER_TEMP}/a"',
+			'echo a > dist-packaged/a.txt',
+			'echo a >&2; echo b >&-',
+			'base64 < scripts/x',
+			'base64 < scripts/x > /dev/null'
+		])('allows %s', (line) => {
+			expect(report(file({ steps: step(line, SIGNING_ENV) }))).toEqual([]);
 		});
 	});
 
@@ -2137,6 +2451,11 @@ describe('jobs that read a secret', () => {
 					READS(NO_CONTAINER, id)
 				]);
 			});
+		});
+
+		it('allows keys of those names deeper in the job', () => {
+			const steps = `      - uses: ./x\n        with:\n          container: a\n          services: b\n${OTHER_ENV}`;
+			expect(report(file({ steps }))).toEqual([]);
 		});
 
 		it('refuses them in a flow job', () => {
@@ -2201,7 +2520,19 @@ describe('jobs that read a secret', () => {
 			),
 			'tar -xf a.tar -C "$RUNNER_TEMP"',
 			'tar -xf a.tar -C dist-packaged -C scripts',
-			'tar -xf a.tar -C dist-packaged $X'
+			'tar -xf a.tar -C dist-packaged $X',
+			'tar -xf a.tar -T dist-packaged',
+			// An unquoted variable can hold more options.
+			'tar -xf $X -C dist-packaged',
+			'tar -xf "a"$X -C dist-packaged',
+			'tar -cf $X -C dist-packaged .',
+			'tar -cf a.tar -C $X .',
+			'tar -cf a.tar b $X',
+			'tar -cf a.tar b --use-compress-program=c',
+			'tar -cf a.tar --use-compress-program=c b',
+			// Quoted, it can still be one option.
+			'tar -cf a.tar "$X" b',
+			'tar -cf a.tar -C dist-packaged b "${X}"'
 		])('refuses %s', (line) => {
 			const text = file({ steps: step(line, SIGNING_ENV) });
 			expect(report(text)).toEqual([
@@ -2209,12 +2540,15 @@ describe('jobs that read a secret', () => {
 			]);
 		});
 
-		it.each(['tar -xf a.tar -C dist-packaged', 'tar -xf "$X/a.tar" -C "dist-packaged"'])(
-			'allows %s',
-			(line) => {
-				expect(report(file({ steps: step(line, SIGNING_ENV) }))).toEqual([]);
-			}
-		);
+		it.each([
+			'tar -xf a.tar -C dist-packaged',
+			'tar -xf "$X/a.tar" -C "dist-packaged"',
+			'tar -xf "$X" -C dist-packaged',
+			'tar -cf "$X" a b',
+			'echo $X; tar -cf a.tar b'
+		])('allows %s', (line) => {
+			expect(report(file({ steps: step(line, SIGNING_ENV) }))).toEqual([]);
+		});
 	});
 
 	describe('secret jobs only', () => {
@@ -2241,6 +2575,23 @@ describe('jobs that read a secret', () => {
 			expect(report(file({ steps: lines + step('true', OTHER_ENV) + lines }))).toEqual([]);
 		});
 
+		it('tells steps under a bare dash apart', () => {
+			const steps = `      -\n        run: echo "$(cmd)"\n      -\n        run: true\n${OTHER_ENV}`;
+			expect(report(file({ steps }))).toEqual([]);
+		});
+
+		it("keeps a secret on a job's last line to that job", () => {
+			const other = `  b:\n    runs-on: x\n    steps:\n${step('echo "$(cmd)"')}`;
+			expect(report(file({ steps: step('true', OTHER_ENV) }) + other)).toEqual([]);
+		});
+
+		it('keeps an escaped secret to its job', () => {
+			const env = '        env:\n          K: "${{ s\\x65crets.OTHER }}"\n';
+			const other = `  b:\n    runs-on: x\n    steps:\n${step('true', env)}`;
+			const text = file({ steps: step('echo "$(cmd)"') }) + other;
+			expect(report(text)).toEqual([[lineOf(text, 'x65'), READS(MAY_HIDE, 'b')]]);
+		});
+
 		it('takes no comment or prose for a secret', () => {
 			const extra = '    # secrets.OTHER is read elsewhere\n    name: secrets scan\n';
 			expect(report(file({ extra, steps: step('echo "$(cmd)"') }))).toEqual([]);
@@ -2253,11 +2604,44 @@ describe('jobs that read a secret', () => {
 			['an aliased step', '      - *s\n', '*s'],
 			['a merge key', '      - run: true\n        <<: *s\n', '<<:'],
 			['an escaped key', '      - run: true\n        "working\\x2ddirectory": x\n', 'x2d'],
-			['a ? key', '      - run: true\n        ? env\n        : x\n', '? env']
+			['a ? key', '      - run: true\n        ? env\n        : x\n', '? env'],
+			['an alias after two spaces', '      - run: true\n        env:  *yy\n', '*yy'],
+			['an alias first in a flow list', '      - run: true\n        env: [*yy,b]\n', '*yy'],
+			['an alias later in a flow list', '      - run: true\n        env: [a, *yy]\n', '*yy'],
+			['an alias as a key', '      - run: true\n        env:\n          *yy : 1\n', '*yy'],
+			['a ? key that starts a step', '      - ? run\n        : x\n', '? run'],
+			['a ? key after two spaces', '      -  ? run\n         : x\n', '? run'],
+			['a bare ?', '      - run: true\n        ?\n          env\n        : x\n', '        ?'],
+			[
+				"an escape on a string's later line",
+				'      - run: true\n        env:\n          K: "a\n            b\\x2dc"\n',
+				'x2d'
+			],
+			[
+				"a line break escaped on a string's later line",
+				'      - run: true\n        env:\n          K: "a\n            b \\\n            c"\n',
+				'b \\'
+			],
+			['an escape after two spaces', '      - run: true\n        env:  "a\\x2db"\n', 'x2d'],
+			['an escape in [ ]', '      - run: true\n        env: ["a\\x2db"]\n', 'x2d'],
+			['an escape in [ ], spaced', '      - run: true\n        env: [ "a\\x2db" ]\n', 'x2d'],
+			['an escape in { }', '      - run: true\n        env: {"a\\x2db": 1}\n', 'x2d'],
+			['an escape in { }, spaced', '      - run: true\n        env: { "a\\x2db": 1 }\n', 'x2d']
 		])('refuses %s where the workflow uses a secret', (_name, steps, needle) => {
 			const other = `  b:\n    runs-on: x\n    steps:\n${step('true', OTHER_ENV)}`;
 			const text = file({ steps }) + other;
 			expect(report(text)).toEqual([[lineOf(text, needle), READS(MAY_HIDE)]]);
+		});
+
+		it.each([
+			['a ? in prose', '      - name: is it ? yes\n        run: true\n'],
+			['a backslash in plain text', '      - run: true\n        env:\n          K: a\\x2db\n'],
+			[
+				"a backslash that spells no letter on a string's later line",
+				'      - run: true\n        env:\n          K: "a\n            b \\t c"\n'
+			]
+		])('accepts %s', (_name, steps) => {
+			expect(report(file({ steps: steps + step('true', OTHER_ENV) }))).toEqual([]);
 		});
 
 		it('leaves an alias alone where the workflow uses no secret', () => {
