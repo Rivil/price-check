@@ -463,6 +463,49 @@
         }
       ]
     },
+    "t-34": {
+      "files": [
+        "src/desktop/main.spec.ts",
+        "src/desktop/main.ts",
+        "src/desktop/server.spec.ts",
+        "src/desktop/server.ts",
+        "src/lib/components/SandboxNotice.svelte",
+        "src/lib/components/SandboxNotice.svelte.spec.ts",
+        "src/lib/server/alerts/captcha-notice.spec.ts",
+        "src/lib/server/alerts/captcha-notice.ts",
+        "src/lib/server/browser-bridge.spec.ts",
+        "src/lib/server/browser-bridge.ts",
+        "src/lib/server/captcha/page-state.ts",
+        "src/lib/server/captcha/wait.spec.ts",
+        "src/routes/+page.server.ts",
+        "src/routes/+page.svelte",
+        "src/routes/page.server.spec.ts",
+        "src/routes/page.svelte.spec.ts",
+        "src/routes/watches/[id]/+page.server.ts",
+        "src/routes/watches/[id]/+page.svelte",
+        "src/routes/watches/[id]/page.server.spec.ts",
+        "src/routes/watches/[id]/page.svelte.spec.ts"
+      ],
+      "commit": "6de1bad",
+      "completed_at": "2026-12-25T15:55:04.066972Z",
+      "notes": "Without Chromium's sandbox main builds no shop window and publishes the reason; the pages show SandboxNotice."
+    },
+    "t-35": {
+      "files": [
+        "README.md",
+        "docs/release-checklist-v0.2.5.md",
+        "e2e/packaged/launch-packaged.ts",
+        "e2e/packaged/smoke.packaged.ts",
+        "scripts/ci-packaged.spec.ts",
+        "scripts/package-desktop.spec.ts",
+        "scripts/package-desktop.ts",
+        "scripts/readme.spec.ts",
+        "scripts/release-checklist.spec.ts"
+      ],
+      "commit": "f9f0ae9",
+      "completed_at": "2026-12-25T16:07:28.694916Z",
+      "notes": "The packaged smoke test for the notice has its first run on CI."
+    },
     "t-4": {
       "files": [
         "src/lib/server/first-check.ts",
@@ -1323,6 +1366,46 @@
           "severity": "NOTE",
           "criterion": "c-4",
           "text": "The audit.yml test pins the audit step's exact name/run keys and script lines, so any legitimate edit to that step must update scripts/audit-shipped.spec.ts too; this strictness is what makes the || true and if/continue-on-error breaks detectable.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-34": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/components/SandboxNotice.svelte links to README's Linux section on every platform. That section describes the app closing straight away on Ubuntu 24.04+, not the limited mode this notice describes, so a user who lands there must infer that the same AppArmor step applies. On macOS or Windows started with the switch, the steps do not apply.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "BrowserOff has one value, 'no_sandbox', and isSandboxOff compares against exactly that value, so the set is fully handled today. A second reason added later would show no notice unless page-state.ts is extended.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-35": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/ci-packaged.spec.ts:264: the edited header comment line is much longer than the wrapped lines around it; re-wrap it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "e2e/packaged/smoke.packaged.ts:121 and scripts/release-checklist.spec.ts:97 hard-code the notice title, while scripts/readme.spec.ts reads it from SandboxNotice.svelte. If the title changes, the checklist spec would keep passing with the old text, and the smoke test would only fail on Linux CI.",
           "resolution": "non-blocking, left"
         }
       ]

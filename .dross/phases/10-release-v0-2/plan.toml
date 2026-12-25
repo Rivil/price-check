@@ -1,4 +1,4 @@
-task_seq = 33
+task_seq = 35
 [phase]
   id = "10-release-v0-2"
 
@@ -441,11 +441,33 @@ task_seq = 33
 
 [[task]]
   id = "t-33"
-  wave = 12
+  wave = 14
   title = "Audit the last fixes"
   files = ["docs/release-checklist-v0.2.5.md"]
-  description = "As t-27, on the code after t-31 and t-32: green CI, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
+  description = "As t-27, on the code after t-31, t-32, t-34 and t-35: green CI on all three systems, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
   covers = ["c-9", "c-4"]
   test_contract = ["if the report has a new medium, high or critical finding, c-9 is not met and the task stays open", "if anything but .dross/ or the checklist changed after the audited commit, the audit is stale and runs again", "if the recorded line carries any finding detail, the review of this diff refuses it"]
   status = "pending"
-  depends_on = ["t-31", "t-32"]
+  depends_on = ["t-31", "t-32", "t-34", "t-35"]
+
+[[task]]
+  id = "t-34"
+  wave = 12
+  title = "Open Amazon pages only in a sandboxed browser"
+  files = ["src/desktop/main.ts", "src/desktop/main.spec.ts", "src/desktop/server.ts", "src/desktop/server.spec.ts", "src/lib/server/browser-bridge.ts", "src/lib/server/browser-bridge.spec.ts", "src/lib/server/alerts/captcha-notice.ts", "src/lib/server/alerts/captcha-notice.spec.ts", "src/lib/server/captcha/page-state.ts", "src/lib/server/captcha/wait.spec.ts", "src/lib/components/SandboxNotice.svelte", "src/lib/components/SandboxNotice.svelte.spec.ts", "src/routes/+page.server.ts", "src/routes/+page.svelte", "src/routes/page.server.spec.ts", "src/routes/page.svelte.spec.ts", "src/routes/watches/[id]/+page.server.ts", "src/routes/watches/[id]/+page.svelte", "src/routes/watches/[id]/page.server.spec.ts", "src/routes/watches/[id]/page.svelte.spec.ts"]
+  description = "Michal's decision, 2026-12-25: when Chromium's sandbox is off for this launch, the app still starts and makes its plain price checks, but never opens an Amazon page in a window. Main reads the no-sandbox switch and then publishes no browser bridge, so a wall stays recorded as blocked, as outside Electron; it publishes the reason instead, and the watchlist and the watch page show a notice that says what is limited and links to the README's Linux steps. With the sandbox on nothing changes."
+  covers = ["c-9"]
+  test_contract = ["with the no-sandbox switch, main publishes no browser bridge, creates no shop window, and starts", "without the switch the bridge is published as before, and no notice shows", "with the sandbox off, the watchlist and the watch page show the notice with a link to the README steps", "with the sandbox off and a captcha wait stored earlier, checks run plainly, and no captcha notice or Solve button shows", "with the sandbox off, a blocked check is recorded as blocked and the next watch is still checked"]
+  status = "done"
+  depends_on = ["t-32"]
+
+[[task]]
+  id = "t-35"
+  wave = 13
+  title = "Match the Linux package and steps to the sandbox rule"
+  files = ["scripts/package-desktop.ts", "scripts/package-desktop.spec.ts", "README.md", "scripts/readme.spec.ts", "docs/release-checklist-v0.2.5.md", "scripts/release-checklist.spec.ts", "e2e/packaged/smoke.packaged.ts", "e2e/packaged/launch-packaged.ts", "scripts/ci-packaged.spec.ts"]
+  description = "The AppImage's menu entry passes no extra switches (linux.executableArgs empty). The README's Ubuntu step and checklist row 2.8 describe what the app now does without the sandbox: it opens, says so on the watchlist, and makes plain price checks only; after the command it works in full. A packaged Linux smoke test starts the AppImage both ways."
+  covers = ["c-8", "c-9", "c-10"]
+  test_contract = ["if the Linux build config stops passing an empty executableArgs, a package-desktop test fails", "if the README says the app closes on Ubuntu, or drops the warning, the undo or the restart line, a readme test fails", "checklist row 2.8 names the notice before the command, its absence after it, and its return after the undo", "on Linux CI, the packaged app started with the switch shows the notice, and started normally shows none", "no packaged test file uses the no-sandbox switch except the one sandbox notice smoke test"]
+  status = "done"
+  depends_on = ["t-34"]
