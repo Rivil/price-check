@@ -359,6 +359,24 @@
         }
       ]
     },
+    "t-29": {
+      "files": [
+        "scripts/release-age.ts",
+        "scripts/release-age.spec.ts",
+        "scripts/package-desktop.ts",
+        "scripts/package-desktop.spec.ts"
+      ],
+      "commit": "d181215",
+      "completed_at": "2026-12-25T12:17:20.298888Z",
+      "landmarks": [
+        {
+          "feature": "package check",
+          "symbol": "readTree",
+          "loc": "scripts/release-age.ts:427",
+          "what": "accepts only the lockfile form, settings and package.json keys this repo uses"
+        }
+      ]
+    },
     "t-3": {
       "files": [
         "src/lib/server/checks.ts",
@@ -374,6 +392,22 @@
           "symbol": "checkedInFuture",
           "loc": "src/lib/server/checks.ts:128",
           "what": "a last check later than now counts as due so a clock set back costs one catch-up check"
+        }
+      ]
+    },
+    "t-30": {
+      "files": [
+        "scripts/workflow-policy.ts",
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "67a066e",
+      "completed_at": "2026-12-25T12:36:41.541629Z",
+      "landmarks": [
+        {
+          "feature": "workflow policy check",
+          "symbol": "LINE",
+          "loc": "scripts/workflow-policy.ts:117",
+          "what": "the line forms a workflow may use; any other line is refused"
         }
       ]
     },
@@ -1093,6 +1127,40 @@
         }
       ]
     },
+    "t-29": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/release-age.ts refuseOtherFiles always adds 'signing' to the used names, so an entry called signing inside signing/ is accepted too, though only the root has that folder. No install effect seen.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The base lockfile is read with the same strict rules as the head (added() in scripts/release-age.ts), so a later tightening of LOCKFILE can fail a pull request because of its base commit. It fails loudly, not silently.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/release-age.ts added(): the base commit's lockfile goes through the same strict LOCKFILE shape as the new one. If the shape is later narrowed, or a pull request's base holds a form it refuses, the check fails with a message that does not say the base file is the cause.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/package-desktop.ts: the comment that the builder drops checksums when mirrorOptions is set matches createDownloadOpts in app-builder-lib 26.18.0. The spec exercises buildElectronArtifactConfig but not createDownloadOpts, so only the exact toEqual on electronDownload guards that behaviour.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
     "t-3": {
       "outcome": "pass",
       "rounds": 1,
@@ -1110,6 +1178,20 @@
           "kind": "quality",
           "severity": "NOTE",
           "text": "checkStatus does not receive checkStartedAt, so while a check claimed before the clock change is still running, the card says due now although dueWatches omits the watch. This is brief and only affects display.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-30": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "Several existing exact-report tests in scripts/workflow-policy.spec.ts now go through besidesForms, which drops the new line-form messages. Those tests no longer pin the full report for their fixtures; the new 'line forms' suite covers the dropped messages separately.",
           "resolution": "non-blocking, left"
         }
       ]

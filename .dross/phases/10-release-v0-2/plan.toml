@@ -1,4 +1,4 @@
-task_seq = 28
+task_seq = 30
 [phase]
   id = "10-release-v0-2"
 
@@ -375,14 +375,14 @@ task_seq = 28
 
 [[task]]
   id = "t-27"
-  wave = 8
+  wave = 10
   title = "Run the audit again on the fixed code"
   files = ["docs/release-checklist-v0.2.5.md"]
   description = "As t-20, on the code after the fixes: green CI, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
   covers = ["c-9", "c-4"]
   test_contract = ["if the report has a new medium, high or critical finding, c-9 is not met and the task stays open", "if anything but .dross/ or the checklist changed after the audited commit, the audit is stale and runs again", "if the recorded line carries any finding detail, the review of this diff refuses it"]
   status = "pending"
-  depends_on = ["t-22", "t-23", "t-24", "t-25", "t-26", "t-28"]
+  depends_on = ["t-22", "t-23", "t-24", "t-25", "t-26", "t-28", "t-29", "t-30"]
 
 [[task]]
   id = "t-28"
@@ -394,3 +394,25 @@ task_seq = 28
   test_contract = ["for each of the 13 breaks, a test fails when it is made", "if a test needs a production change to pass, the task stops and says so"]
   status = "done"
   depends_on = ["t-22", "t-24", "t-25"]
+
+[[task]]
+  id = "t-29"
+  wave = 8
+  title = "Accept only the known form of package files"
+  files = ["scripts/release-age.ts", "scripts/release-age.spec.ts", "scripts/package-desktop.ts", "scripts/package-desktop.spec.ts"]
+  description = "The second audit asked for a stricter package check. It accepts only the lockfile layout pnpm writes, the settings this repo uses, and Electron downloads that match the checksums in the locked electron package. A spec applies the same rules to this repo's own files, so the required test jobs cover them."
+  covers = ["c-5", "c-9"]
+  test_contract = ["a lockfile field given twice, or a value that is not complete on its own line, is refused", "a setting or package.json key outside the allowed list is refused by name", "both committed lockfiles and all settings files pass, checked by a spec without a network", "the packaging config carries the locked Electron checksums"]
+  status = "done"
+  depends_on = ["t-28"]
+
+[[task]]
+  id = "t-30"
+  wave = 9
+  title = "Skip only plain block text in workflows"
+  files = ["scripts/workflow-policy.ts", "scripts/workflow-policy.spec.ts"]
+  description = "The second audit asked for a stricter line reader. The workflow checker skips the body of a plain block value only, and refuses values that run on to the next line in any other form."
+  covers = ["c-7", "c-9"]
+  test_contract = ["a line that only looks like a block value does not hide the lines below it", "a quoted or bracketed value that does not close on its line is refused", "the four shipped workflows pass unchanged"]
+  status = "done"
+  depends_on = ["t-29"]
