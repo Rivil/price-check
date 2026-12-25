@@ -41,6 +41,7 @@ export function checkUrl(input: string, deps: Partial<CheckDeps> = {}): Promise<
 	return defaultRegistry.check(input, {
 		client: deps.client ?? asShopClient(getSharedClient()),
 		browser: deps.browser ?? readBrowserBridge(),
-		mode: deps.mode
+		mode: deps.mode,
+		onProduct: deps.onProduct
 	});
 }

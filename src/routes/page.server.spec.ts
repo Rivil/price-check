@@ -7,15 +7,16 @@ import { publishBrowserBridge, type BrowserBridge } from '#lib/server/browser-br
 import { captchaGate } from '#lib/server/captcha/wait.ts';
 import { dueWatches } from '#lib/server/checks.ts';
 import { captchaWait, pricePoint, watch } from '#lib/server/db/schema.ts';
+import type { checkUrl } from '#lib/server/shops/index.ts';
 import { failure, type CheckResult } from '#lib/server/shops/types.ts';
 import { createTestDb, type TestDb } from '#lib/server/testing/test-db.ts';
-import { SHORT_LINK_TOO_LATE } from '#lib/server/watches.ts';
+import { ALREADY_WATCHED, SHORT_LINK_TOO_LATE } from '#lib/server/watches.ts';
 
 // The route's db is a fresh migrated temp SQLite; its shop keeps the real offline
 // identify but checkUrl is a stub, so nothing here can reach amazon.co.uk (r-01).
 const state = vi.hoisted(() => ({
 	h: null as TestDb | null,
-	checkUrl: null as unknown as Mock<(url: string) => Promise<CheckResult>>,
+	checkUrl: null as unknown as Mock<typeof checkUrl>,
 	intervalHours: undefined as string | undefined
 }));
 vi.mock('$app/env/private', () => ({
@@ -30,7 +31,7 @@ vi.mock('#lib/server/db/index.ts', () => ({
 }));
 vi.mock('#lib/server/shops/index.ts', async (importOriginal) => ({
 	...(await importOriginal<object>()),
-	checkUrl: (url: string) => state.checkUrl(url)
+	checkUrl: (...args: Parameters<typeof checkUrl>) => state.checkUrl(...args)
 }));
 
 const { load, actions } = await import('./+page.server.ts');
@@ -114,7 +115,7 @@ async function seed() {
 
 beforeEach(async () => {
 	state.h = await createTestDb();
-	state.checkUrl = vi.fn<(url: string) => Promise<CheckResult>>();
+	state.checkUrl = vi.fn<typeof checkUrl>();
 	state.intervalHours = undefined;
 });
 afterEach(() => {
@@ -341,7 +342,8 @@ describe('actions.add', () => {
 
 		expect(result).toEqual({ added: 'New Blender' });
 		expect(state.checkUrl).toHaveBeenCalledExactlyOnceWith(
-			'https://www.amazon.co.uk/dp/B0NEWPROD1?tag=x'
+			'https://www.amazon.co.uk/dp/B0NEWPROD1?tag=x',
+			undefined
 		);
 		// On a fresh install, the added watch is the whole list.
 		const data = (await load(event())) as { watches: { label: string; target: string }[] };
@@ -352,6 +354,28 @@ describe('actions.add', () => {
 		expect(
 			await actions.add!(event({ url: 'https://www.amazon.co.uk/dp/B0FAILED01', target: '' }))
 		).toEqual({ added: 'https://www.amazon.co.uk/dp/B0FAILED01' });
+		expect(await cards()).toHaveLength(2);
+	});
+
+	it('a short link to a watched product stops there', async () => {
+		await seed();
+		// As the real one does: the link leads to the product, then its page is asked for.
+		const page = vi.fn();
+		state.checkUrl.mockImplementation(async (_url, options) => {
+			await options?.onProduct?.({
+				shop: 'amazon-uk',
+				productId: 'B0KETTLE01',
+				canonicalUrl: 'https://www.amazon.co.uk/dp/B0KETTLE01'
+			});
+			page();
+			return failure('blocked', 'captcha', 'wall');
+		});
+
+		expect(
+			await actions.add!(event({ url: 'https://amzn.eu/d/0abcdef', target: '' }))
+		).toMatchObject({ status: 400, data: { field: 'url', message: ALREADY_WATCHED } });
+		expect(state.checkUrl).toHaveBeenCalledOnce();
+		expect(page).not.toHaveBeenCalled();
 		expect(await cards()).toHaveLength(2);
 	});
 });

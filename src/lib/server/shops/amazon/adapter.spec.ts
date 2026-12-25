@@ -286,6 +286,40 @@ describe('amazonAdapter', () => {
 		expect(offSite.urls()).toEqual(['https://amzn.eu/d/off']);
 	});
 
+	it('a resolved short link names its product before the page is asked for', async () => {
+		const SHORT = 'https://amzn.eu/d/abc';
+		const shop = () =>
+			fakeClient({
+				[SHORT]: { status: 301, location: `${PLAIN_URL}?ref=cm_sw_r` },
+				[PLAIN_FETCH]: plainPage()
+			});
+		const product = { shop: 'amazon-uk', productId: PLAIN_ASIN, canonicalUrl: PLAIN_URL };
+
+		const passed = shop();
+		const seen: string[][] = [];
+		const onProduct = vi.fn(async () => {
+			seen.push(passed.urls());
+		});
+		expect(await checkUrl(SHORT, { client: passed.client, onProduct })).toMatchObject({ ok: true });
+		expect(onProduct).toHaveBeenCalledExactlyOnceWith(product);
+		expect(seen).toEqual([[SHORT]]);
+		expect(passed.urls()).toEqual([SHORT, PLAIN_FETCH]);
+
+		// Stopped there: the caller's own error comes back, and the page is never asked for.
+		const stopped = shop();
+		const stop = new Error('stop here');
+		await expect(
+			checkUrl(SHORT, { client: stopped.client, onProduct: () => Promise.reject(stop) })
+		).rejects.toBe(stop);
+		expect(stopped.urls()).toEqual([SHORT]);
+
+		// A product link names its product itself.
+		const full = shop();
+		onProduct.mockClear();
+		await checkUrl(PLAIN_URL, { client: full.client, onProduct });
+		expect(onProduct).not.toHaveBeenCalled();
+	});
+
 	it('503 captcha', async () => {
 		for (const status of [503, 200]) {
 			const { client } = fakeClient({

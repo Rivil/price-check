@@ -312,6 +312,32 @@ describe('createShopRegistry', () => {
 		expect(long.ok === false && long.message.length).toBeLessThanOrEqual(120);
 	});
 
+	it('rejects only as onProduct does', async () => {
+		const found = { shop: 'a', productId: '42', canonicalUrl: 'https://a.example/p/42' };
+		const a = stubShop('a', 'a.example');
+		a.check.mockImplementation(async (_url, { onProduct }) => {
+			await onProduct?.(found);
+			throw new Error('boom');
+		});
+		const registry = createShopRegistry([a.adapter]);
+		const { client } = fakeClient();
+		const stop = new Error('stop here');
+		const stopping = vi.fn(async () => {
+			throw stop;
+		});
+
+		const check = registry.check('https://a.example/s/1', { client, onProduct: stopping });
+		await expect(check).rejects.toBe(stop);
+		expect(stopping).toHaveBeenCalledExactlyOnceWith(found);
+
+		// Let through, the adapter's own throw is a failure as ever.
+		const passing = vi.fn(async () => {});
+		expect(
+			await registry.check('https://a.example/s/1', { client, onProduct: passing })
+		).toStrictEqual(failure('fetch_failed', 'check failed: boom', 'adapter'));
+		expect(passing).toHaveBeenCalledOnce();
+	});
+
 	it.each<[string, CheckFailure]>([
 		[
 			'with a product',

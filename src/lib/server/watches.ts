@@ -4,6 +4,8 @@
 // waits for the user, a full link is saved unchecked and a short link is refused (c-6).
 // The same goes for an add whose check is not done in time: every add is answered
 // within 60 seconds, however many checks are ahead of it (first-check.ts).
+// A short link's check stops once the link has led to a product that is watched, or
+// that a full link is adding: it doesn't ask for the product page again (c-11).
 // Shop access is injected (identify + check), so nothing here can reach the network
 // on its own (r-01).
 import { and, desc, eq } from 'drizzle-orm';
@@ -16,15 +18,26 @@ import { createFirstChecks, type Begin, type FirstChecks } from './first-check.t
 import { reportCheckSettled, type SettledCheck } from './report-bridge.ts';
 import { canonicalAmazonUrl } from './shops/amazon/url.ts';
 import { unsupported, type Identification } from './shops/registry.ts';
-import type { CheckFailure, CheckResult, FailedProduct, FailureReason } from './shops/types.ts';
+import type {
+	CheckDeps,
+	CheckFailure,
+	CheckResult,
+	FailedProduct,
+	FailureReason,
+	FoundProduct
+} from './shops/types.ts';
 
 export type Watch = typeof watch.$inferSelect;
 
 export type WatchDeps = {
 	/** Names the product without a request (ShopRegistry.identify). */
 	identify(url: string): Identification;
-	/** One live check (ShopRegistry.check bound to the rate-limited client). */
-	check(url: string): Promise<CheckResult>;
+	/**
+	 * One live check (ShopRegistry.check bound to the rate-limited client). Given an
+	 * onProduct only for a link that does not name its product, and never a mode: that is
+	 * in the type so that one function can serve the scheduler too.
+	 */
+	check(url: string, options?: Pick<CheckDeps, 'mode' | 'onProduct'>): Promise<CheckResult>;
 	now?: () => Date;
 	newId?: () => string;
 	/** Called once after a successful add check is stored (e.g. to alert); its failure never fails the add. */
@@ -114,6 +127,11 @@ type OpenAdd = {
 	answer: Promise<AddResult> | null;
 	/** Whether its request is out. Then a watch saved for it is claimed and gets its result. */
 	running: boolean;
+	/**
+	 * Set when its short link led to a product a full link is adding: what that add tells
+	 * it. Not its answer yet, because its own time limit still counts.
+	 */
+	joined: Promise<AddResult> | null;
 };
 
 type OpenAdds = { checks: FirstChecks<AddResult>; open: Map<string, OpenAdd> };
@@ -135,6 +153,8 @@ function openAdds(db: Db, deps: WatchDeps): OpenAdds {
 	return adds;
 }
 
+const productKey = (shop: string, productId: string) => `product ${shop} ${productId}`;
+
 /** Makes the add's first check, or joins the one already there for the same product or link. */
 async function firstAdd(
 	db: Db,
@@ -145,14 +165,20 @@ async function firstAdd(
 ): Promise<AddResult> {
 	const { checks, open } = openAdds(db, deps);
 	const key =
-		identity.kind === 'product' ? `product ${identity.shop} ${identity.productId}` : `link ${url}`;
+		identity.kind === 'product' ? productKey(identity.shop, identity.productId) : `link ${url}`;
 	const existing = open.get(key);
 	// Answered already, though its check or its alert still runs.
 	if (existing !== undefined && existing.answer !== null) {
 		return joinAnswer(db, deps, existing, existing.answer, targetPence);
 	}
 
-	const add: OpenAdd = existing ?? { identity, targetPence, answer: null, running: false };
+	const add: OpenAdd = existing ?? {
+		identity,
+		targetPence,
+		answer: null,
+		running: false,
+		joined: null
+	};
 	open.set(key, add);
 	const close = () => {
 		if (open.get(key) === add) open.delete(key);
@@ -203,6 +229,34 @@ async function joinAnswer(
 	return add.answer;
 }
 
+/** Stops a short link's check at a product that needs none. Never leaves this module. */
+const STOPPED = new Error('the product is already watched or being added');
+
+/**
+ * Looks up the product a short link led to. Rejects with STOPPED when it is watched or a
+ * full link is adding it, with what this add is told left on it.
+ */
+async function stopIfKnown(
+	db: Db,
+	deps: WatchDeps,
+	add: OpenAdd,
+	{ shop, productId, canonicalUrl }: FoundProduct
+): Promise<void> {
+	const existing = await findWatched(db, shop, productId);
+	if (existing !== null) {
+		add.answer ??= Promise.resolve(already(existing));
+		throw STOPPED;
+	}
+	if (!openAdds(db, deps).open.has(productKey(shop, productId))) return;
+	// Joined at once, while the other add is surely there. Not when this add's own time
+	// has run out: it was refused, and must not save anything.
+	if (add.answer === null) {
+		const identity: Claimed = { kind: 'product', shop, productId, canonicalUrl };
+		add.joined = firstAdd(db, deps, canonicalUrl, identity, add.targetPence);
+	}
+	throw STOPPED;
+}
+
 /** The add's whole first check, through the captcha gate, up to its answer. */
 async function checkAndAnswer(
 	db: Db,
@@ -227,7 +281,15 @@ async function checkAndAnswer(
 			let result: CheckResult;
 			add.running = true;
 			try {
-				result = await deps.check(url);
+				result = await (identity.kind === 'product'
+					? deps.check(url)
+					: deps.check(url, {
+							onProduct: (product) => stopIfKnown(db, deps, add, product)
+						}));
+			} catch (error) {
+				// Nothing was found out, so there is nothing to record, report or tell the gate.
+				if (error === STOPPED) return null;
+				throw error;
 			} finally {
 				add.running = false;
 			}
@@ -247,6 +309,11 @@ async function checkAndAnswer(
 			deps.now
 		);
 		if (isHeld(outcome)) add.answer ??= answerHeld(db, deps, add);
+	}
+	// Waited for only now, off the lane: the other add's check may be queued behind this one.
+	if (add.joined !== null) {
+		const told = await add.joined;
+		add.answer ??= Promise.resolve(told);
 	}
 	// Never null here: every way out of the turn has set it, or the limit has.
 	return add.answer!;

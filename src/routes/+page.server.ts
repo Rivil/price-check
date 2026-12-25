@@ -15,7 +15,7 @@ import { checkStatus, toWatchView } from '#lib/watch-view.ts';
 /** The live shop: offline identify, then one check through the shared rate-limited client. */
 const shop: WatchDeps = {
 	identify: (url) => defaultRegistry.identify(url),
-	check: (url) => checkUrl(url),
+	check: (url, options) => checkUrl(url, options),
 	// A new watch already at or below its target alerts straight away.
 	afterSuccess: (watchId) => liveAfterSuccess(db)(watchId)
 };

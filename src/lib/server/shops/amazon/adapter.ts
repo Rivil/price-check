@@ -510,6 +510,12 @@ export function createAmazonAdapter(
 			// A short link is always resolved by a plain request, browser-first or not.
 			const resolved = await resolveShortLink(target.url, client);
 			if (!resolved.ok) return resolved;
+			// Outside the try below: a caller that stops the check here has not made it fail.
+			await deps.onProduct?.({
+				shop: AMAZON_UK,
+				productId: resolved.asin,
+				canonicalUrl: resolved.canonicalUrl
+			});
 			// The short link does not name the product, so a failure from here on says which it
 			// was. A crash too: left to the registry, it would lose the product.
 			let result: CheckResult;

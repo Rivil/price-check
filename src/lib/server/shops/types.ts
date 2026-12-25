@@ -162,16 +162,25 @@ export type CheckFailure = {
 
 export type CheckResult = CheckSuccess | CheckFailure;
 
+/** A product named from its URL alone, with no request made. */
+export type ProductIdentity = { productId: string; canonicalUrl: string };
+
+/** The product a link was followed to, before anything of its page is known. */
+export type FoundProduct = ProductIdentity & { shop: string };
+
 export type CheckDeps = {
 	client: ShopClient;
 	/** The desktop app's fallback browser; absent outside Electron, where a wall stays blocked. */
 	browser?: BrowserBridge;
 	/** 'probe' is the 24-hour try while a captcha waits for the user; absent for a normal check. */
 	mode?: 'probe';
+	/**
+	 * Called once a link that did not name its product has led to one, before the product
+	 * page is asked for, and awaited. Rejecting stops the check there: no further request
+	 * is made, and the check rejects with the same error, never as a failure.
+	 */
+	onProduct?: (product: FoundProduct) => Promise<void>;
 };
-
-/** A product named from its URL alone, with no request made. */
-export type ProductIdentity = { productId: string; canonicalUrl: string };
 
 export type ShopAdapter = {
 	id: string;
