@@ -62,9 +62,13 @@
 //   is a violation too. GitHub's built-in token read as github.token is exempt on
 //   purpose: release.yml's publish step uses it beside an array expansion.
 //   secrets.GITHUB_TOKEN is a secret like any other.
+// - Every line outside a block scalar's body has a form LINE lists, the ones this repo uses,
+//   so YAML and this checker read the same lines. A value ends on its own line, and no
+//   deeper line follows it: no quote, [ or { left open, no anchor, alias, tag or ? key, no
+//   flow map but {}. Only `key: |` or `key: >` with a plain key starts a body to skip.
 //
 // No YAML library (no new supply-chain dependency): a line-based reader that fails
-// closed. Any `permissions` or `uses` it cannot classify is a violation.
+// closed. Any line, `permissions` or `uses` it cannot classify is a violation.
 // Runs under Node type stripping: erasable syntax only, no $app/* imports.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
@@ -88,16 +92,42 @@ type Frame = { indent: number; key: string };
 const SHA_REF = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(\/[^@\s]+)?@[0-9a-f]{40}$/;
 const DOCKER_DIGEST = /^docker:\/\/[^@\s]+@sha256:[0-9a-f]{64}$/;
 const KEY = /^([A-Za-z0-9_-]+)\s*:(?:\s+(.*))?$/;
-const BLOCK_SCALAR = /:\s*[|>][-+0-9]*$/;
+
+/** A pattern for a whole text, never a part of one. */
+const whole = (source: string) => new RegExp(`^(?:${source})$`);
+/** What stands on a key's line when a block scalar follows. */
+const HEAD = String.raw`[|>][+-]?`;
+const BLOCK_HEAD = whole(HEAD);
+const QUOTED = String.raw`'(?:[^']|'')*'|"(?:[^"\\]|\\.)*"`;
+/** Printable ASCII with no `: `, no ` #` and no colon at the end: YAML ends it there too. */
+const PLAIN = String.raw`(?:[\w./$]|-(?=[!-~]))(?:[!-9;-~]|:(?=[!-~])|[ \t]+(?=[!-"$-~]))*`;
+/** `[a, 'b']`: names and quoted strings only, nothing nested. */
+const LIST_ITEM = String.raw`(?:${QUOTED}|\w[\w./-]*)`;
+const LIST = String.raw`\[ *${LIST_ITEM}(?: *, *${LIST_ITEM})* *\]`;
+const VALUE = String.raw`${QUOTED}|${PLAIN}|${LIST}|\[\]|\{\}`;
+const PLAIN_KEY = String.raw`\w[\w-]*(?: \w[\w-]*)*`;
+/** With no escape. The path walk reads no such key, so the rules that need a bare one refuse it. */
+const QUOTED_KEY = String.raw`"\w[\w -]*"|'\w[\w -]*'`;
+/**
+ * Every line a workflow may hold outside block scalar bodies, blank and comment lines,
+ * without its indent: `key:` and `key: value`, `key: |` with a plain key, each after an
+ * optional `- `, then `- value` and a bare `-`. A value ends on its line. `text` is the line
+ * without its comment.
+ */
+const LINE = whole(
+	String.raw`(?<text>(?<dash>- +)?(?:${PLAIN_KEY} *: +(?<head>${HEAD})|(?:${PLAIN_KEY}|${QUOTED_KEY}) *:(?: +(?<value>${VALUE}))?)|-(?: +(?<item>${VALUE}))?)(?:[ \t]+#.*|[ \t]*)`
+);
 // A `permissions` / `uses` key anywhere on a line (block or flow style), so one the
 // path walk did not classify is still caught.
 const PERMISSIONS_KEY = /(^|[\s{,-])["']?permissions["']?\s*:/;
 const USES_KEY = /(^|[\s{,-])["']?uses["']?\s*:/;
 
-function stripComment(text: string): string {
-	if (text.startsWith('#')) return '';
-	return text.replace(/\s+#.*$/, '');
-}
+const NOT_A_FORM =
+	'is not a line the policy can read; write key: value, - value or key: |, with no anchor, alias or tag, and end each value on its line';
+const CARRIES_ON = 'is indented under a value that ended on an earlier line';
+
+/** For a line LINE refuses: a # in quotes counts as a comment here. */
+const stripComment = (text: string) => text.replace(/\s+#.*$/, '');
 
 function unquote(value: string): string {
 	const v = value.trim();
@@ -105,29 +135,43 @@ function unquote(value: string): string {
 	return v;
 }
 
-/** Significant lines: no blanks, no comments, no block-scalar bodies (`run: |`). */
-function entries(text: string): { list: Entry[]; tabs: number[] } {
+/**
+ * Significant lines: no blanks, no comments, no block-scalar bodies (`run: |`). `odd` are
+ * those YAML may read differently from this checker.
+ */
+function entries(text: string): {
+	list: Entry[];
+	tabs: number[];
+	odd: { line: number; message: string }[];
+} {
 	const list: Entry[] = [];
 	const tabs: number[] = [];
-	let scalarIndent = -1;
+	const odd: { line: number; message: string }[] = [];
+	// The column a block scalar's body, or a finished value's next line, may not pass.
+	let body = Infinity;
+	let finished = Infinity;
 	text.split(/\r?\n/).forEach((raw, i) => {
 		const line = i + 1;
-		if (raw.trim() === '') return;
-		const indent = raw.length - raw.trimStart().length;
-		if (scalarIndent >= 0) {
-			if (indent > scalarIndent) return;
-			scalarIndent = -1;
-		}
-		if (/^\s*\t/.test(raw)) tabs.push(line);
-		const content = stripComment(raw.trim());
-		if (content === '') return;
+		if (/^[ \t]*$/.test(raw)) return;
+		const indent = raw.search(/[^ ]/);
+		if (indent > body) return;
+		body = Infinity;
+		if (/^ *\t/.test(raw)) tabs.push(line);
+		if (/^[ \t]*#/.test(raw)) return;
+		// Later in the file it would start a second document.
+		if (raw === '---' && list.length === 0) return;
+		const { text, dash, head, value, item } = LINE.exec(raw.slice(indent))?.groups ?? {};
+		const content = text ?? stripComment(raw.trim());
+		if (text === undefined) odd.push({ line, message: `'${content}' ${NOT_A_FORM}` });
+		else if (indent > finished) odd.push({ line, message: `'${content}' ${CARRIES_ON}` });
 		list.push({ line, indent, text: content });
-		// The scalar's body is indented past its key, and for `- key: |` the key sits
-		// after the dash: use the key's column, or the step's sibling keys get swallowed.
-		if (BLOCK_SCALAR.test(content))
-			scalarIndent = indent + (content.length - content.replace(/^-\s*/, '').length);
+		// For `- key: |` the key sits after the dash: use the key's column, or the step's
+		// sibling keys get swallowed.
+		const column = indent + (dash ?? '').length;
+		if (head !== undefined) body = column;
+		finished = (value ?? item) === undefined ? Infinity : column;
 	});
-	return { list, tabs };
+	return { list, tabs, odd };
 }
 
 /** Key path of every entry, e.g. ['jobs', 'build', 'steps', '-', 'with']. */
@@ -367,7 +411,7 @@ const isComment = (text: string) => text.trim().startsWith('#');
 function runScript(raw: string[], entry: Entry): Script {
 	const bare = entry.text.replace(/^-\s*/, '');
 	const value = (KEY.exec(bare)?.[2] ?? '').trim();
-	if (!BLOCK_SCALAR.test(entry.text)) {
+	if (!BLOCK_HEAD.test(value)) {
 		// A double-quoted YAML value turns \n into a line break the shell then sees.
 		const escaped = value.startsWith('"') && value.includes('\\');
 		const text = unquote(value);
@@ -1054,7 +1098,7 @@ function checkGivenRun(raw: string[], { entry, path, key }: Pathed): [number, st
 	if (key !== 'run' || path[path.length - 1] !== '-')
 		return [[entry.line, 'a run the policy cannot classify']];
 	const value = valueOf(entry);
-	const block = /^[|>]/.test(value) && BLOCK_SCALAR.test(entry.text);
+	const block = BLOCK_HEAD.test(value);
 	// An escape, a tag, or a quote left open: the script is not what this line says.
 	if (!block && !PLAIN_VALUE.test(value)) return [[entry.line, 'a run the policy cannot classify']];
 	// The whole line for an inline run: a # inside its quotes starts no YAML comment.
@@ -1145,7 +1189,7 @@ export function checkWorkflow(
 	text: string,
 	allowlist: Readonly<Record<string, readonly string[]>> = WRITE_SCOPE_ALLOWLIST
 ): Violation[] {
-	const { list, tabs } = entries(text);
+	const { list, tabs, odd } = entries(text);
 	const out: Violation[] = tabs.map((line) => ({
 		file,
 		line,
@@ -1199,6 +1243,9 @@ export function checkWorkflow(
 		...checkJobDefaults(file, pathed),
 		...checkSecretReaders(file, raw, pathed)
 	);
+	// A line another rule already refuses keeps that rule's message alone.
+	const refused = new Set(out.map((v) => v.line));
+	out.push(...odd.filter((o) => !refused.has(o.line)).map((o) => ({ file, ...o })));
 	return out.sort((a, b) => a.line - b.line);
 }
 
