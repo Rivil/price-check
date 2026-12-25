@@ -6,7 +6,7 @@
 // libsql, Windows silent install then per-user/AUMID) and runs the packaged suites;
 // Windows and Linux also package build B for the update test, served on the loopback
 // feed's port. Linux runs under xvfb with the AppArmor userns sysctl, never
-// --no-sandbox. The packaged suites run with the list reporter, so a failure's text
+// --no-sandbox (one smoke test alone passes it itself). The packaged suites run with the list reporter, so a failure's text
 // attachments (the update test's diagnosis) reach the job log. Failures upload the
 // packaged results and electron-builder's logs.
 // SHA pins and permissions are `pnpm ci:policy`'s.
@@ -471,11 +471,42 @@ describe('Linux runs the packaged suites under xvfb with the sandbox on', () => 
 		}
 	});
 
-	it.each(packagedFiles)('%s never passes --no-sandbox outside a comment', (file) => {
+	/**
+	 * The only code line in e2e/packaged that may name the no-sandbox switch: the smoke's
+	 * 'sandbox notice' test passes it to see the app say that checks are limited
+	 * (10-release-v0-2 c-9).
+	 */
+	const NO_SANDBOX_ALLOWED: Record<string, string[]> = {
+		'e2e/packaged/smoke.packaged.ts': ["const NO_SANDBOX = '--no-sandbox';"]
+	};
+
+	it.each(packagedFiles)('%s names --no-sandbox only where allowed, or in a comment', (file) => {
 		const code = readFileSync(join(ROOT, file), 'utf8')
 			.split(/\r?\n/)
-			.filter((l) => !/^\s*(\/\/|\/?\*)/.test(l));
-		expect(code.filter((l) => l.includes('--no-sandbox'))).toEqual([]);
+			.filter((l) => !/^\s*(\/\/|\/?\*)/.test(l))
+			.map((l) => l.trim());
+		const allowed = NO_SANDBOX_ALLOWED[file.split(sep).join('/')] ?? [];
+		expect(code.filter((l) => l.includes('--no-sandbox'))).toEqual(allowed);
+	});
+
+	it("passes --no-sandbox only inside smoke's 'sandbox notice' test", () => {
+		const smoke = readFileSync(join(ROOT, 'e2e/packaged/smoke.packaged.ts'), 'utf8').split(/\r?\n/);
+		const start = smoke.findIndex((l) => /^test\('sandbox notice'/.test(l));
+		expect(start).toBeGreaterThan(-1);
+		// A top-level test, so the first unindented '});' closes it.
+		const end = smoke.findIndex((l, i) => i > start && l === '});');
+		expect(end).toBeGreaterThan(start);
+		const uses = smoke
+			.map((l, i) => ({ l, i }))
+			.filter(({ l }) => /\bNO_SANDBOX\b/.test(l) && !/^\s*const NO_SANDBOX\b/.test(l));
+		expect(uses.length).toBeGreaterThan(0);
+		for (const { l, i } of uses) {
+			expect(i > start && i < end, `line ${i + 1}: ${l.trim()}`).toBe(true);
+		}
+		// No other file names it at all.
+		for (const file of packagedFiles.filter((f) => !f.endsWith('smoke.packaged.ts'))) {
+			expect(readFileSync(join(ROOT, file), 'utf8'), file).not.toMatch(/\bNO_SANDBOX\b/);
+		}
 	});
 });
 

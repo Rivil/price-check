@@ -65,7 +65,7 @@ Passed: all four are done. Write the number of days in Result too, for example `
 
 Do this once on each system, before the test release goes anywhere near it. You need the kept data again in table 3.
 
-1. Install v0.1.5 from the [v0.1.5 release](https://github.com/Rivil/price-check/releases/tag/v0.1.5). Use the `.dmg` on macOS, the `.exe` on Windows and the `.AppImage` on Linux. On Ubuntu 24.04 and later it only starts after the first command in row 2.8.
+1. Install v0.1.5 from the [v0.1.5 release](https://github.com/Rivil/price-check/releases/tag/v0.1.5). Use the `.dmg` on macOS, the `.exe` on Windows and the `.AppImage` on Linux. On Ubuntu 24.04 and later, run the first command in row 2.8 before you start it.
 2. Add at least two watches, each with a target price. Leave the app running until each has two or more prices under **Price history**. **Check now** adds one, at most every 15 minutes.
 3. On the **Alerts** page, change one tick on the **Desktop** card and save it.
 4. Write down the watches, their targets, the number of prices in each history, and the tick you changed.
@@ -120,7 +120,7 @@ Passed: no line says `FAIL`, and the last line says `no high or critical advisor
 | 2.5 | Windows: v0.2.5-rc.1 installed by hand over v0.1.5. Data survives, a price check works, a notification shows | Michal | | | |
 | 2.6 | Linux: v0.2.5-rc.1 installed by hand over v0.1.5. Data survives, a price check works, a notification shows | Michal | | | |
 | 2.7 | macOS: does the window open at a login launch? | Michal | | | |
-| 2.8 | Ubuntu 24.04+: the README's temporary command, its undo, and start at login | Michal | | | |
+| 2.8 | Ubuntu 24.04+: the limited-checks notice before the README's temporary command, gone after it, back after its undo, and start at login | Michal | | | |
 | 2.9 | A real captcha: its picture loads in the app window, and it can be solved | Michal | | | |
 | 2.10 | Checks resume after the captcha is solved | Michal | | | |
 | 2.11 | Rollback rehearsal: v0.2.5-rc.1 turned into a draft and back | Claude | n/a | | |
@@ -248,23 +248,27 @@ Passed: the icon is there, whether or not the window opened. Write `passed, wind
 
 Use Ubuntu 24.04 or later. The commands are the ones in the README's [Linux steps](../README.md#linux). They change a security setting for the whole computer until it restarts.
 
-1. Restart the computer, so the setting is back to normal. Start the app. It should close straight away.
-2. Allow it, then start the app again. It should open.
+To quit the app, choose **Quit** from the tray icon's menu. Closing the window isn't enough.
+
+1. Restart the computer, so the setting is back to normal. Open the app. It should open and show **Some checks are limited on this computer** on the watchlist.
+2. Run this command. Quit the app, then open it again. The notice should be gone.
 
    ```sh
    sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
    ```
 
-3. Check that **Start at login** is ticked in the tray icon's menu. Log out and log in again, but don't restart. The tray icon should come back without a window.
-4. Quit the app. Undo the change, then start the app. It should close straight away again.
+3. Check that **Start at login** is ticked in the tray icon's menu. Log out and log in again, but don't restart. The tray icon should come back without a window. Choose **Open** from its menu. There should be no notice.
+4. Undo the change with this command. Quit the app, then open it again. The notice should be back.
 
    ```sh
    sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1
    ```
 
-5. Restart and log in. The app should not be running. Run the command from step 2, then open the app yourself. It should open.
+5. Restart and log in. The app should be running, with its icon in the tray. Choose **Open** from the icon's menu. It should show the notice.
 
 Passed: every step did what it says here. If one didn't, write its number in Result, for example `failed, step 3`.
+
+**Before rows 2.9, 2.10 and 3.5 on Ubuntu 24.04 and later**, and after any restart during them, run the command from step 2 again. Then quit the app and open it again. While its checks are limited, the app can't show or solve a captcha.
 
 ### 2.9 and 2.10 Solve a real captcha
 

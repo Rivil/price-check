@@ -5,7 +5,8 @@
 // credential while naming only the missing variables. 06-remediate-security c-8 adds
 // the Electron fuses and the allow-jit-only macOS entitlements, signed or not.
 // 10-release-v0-2 c-6: only the native binaries are unpacked. c-9: the builder checks its
-// Electron download against the checksums in the locked electron package.
+// Electron download against the checksums in the locked electron package, and the AppImage's
+// menu entry passes no switches.
 //
 // File patterns are matched the way electron-builder 26 does (app-builder-lib's
 // util/filter.js and fileMatcher.js): minimatch with dot:true, patterns applied in
@@ -232,8 +233,12 @@ describe('builderConfig: identity and targets', () => {
 	it('builds only an x64 AppImage and keeps the Chromium sandbox', () => {
 		const linux = unsigned().linux;
 		expect(linux?.target).toEqual([{ target: 'AppImage', arch: ['x64'] }]);
-		expect(asArray(linux?.executableArgs)).not.toContain('--no-sandbox');
 		expect(JSON.stringify(unsigned())).not.toContain('no-sandbox');
+	});
+
+	it('passes an empty executableArgs: left out, the builder puts --no-sandbox in the menu entry', () => {
+		// Exactly [], as undefined and null both get the builder's default.
+		expect(unsigned().linux?.executableArgs).toEqual([]);
 	});
 });
 

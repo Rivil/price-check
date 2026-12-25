@@ -9,7 +9,9 @@
 //   @libsql/darwin-* binaries ship; they are single-arch and identical in the x64 and
 //   arm64 halves, so x64ArchFiles lets @electron/universal skip lipo for them.
 // - Windows: x64 one-click NSIS installed per user (no UAC prompt), never signed.
-// - Linux: x64 AppImage only, Chromium sandbox kept (no --no-sandbox).
+// - Linux: x64 AppImage only. Its menu entry passes no switches, so it never asks for
+//   --no-sandbox. The AppImage's own start script still adds that switch where the system
+//   blocks user namespaces, and src/desktop/main.ts then limits what the app does.
 // libsql's .node files cannot load from inside app.asar, so the @libsql/<platform>
 // binaries are unpacked, and never rebuilt (prebuilt N-API). Nothing else is (10-release-v0-2
 // c-6): asar integrity does not cover app.asar.unpacked, so libsql's JavaScript and the
@@ -248,7 +250,10 @@ export function builderConfig({ version, feedUrl, sign, out }: BuilderConfigInpu
 		nsis: { oneClick: true, perMachine: false },
 		linux: {
 			target: [{ target: 'AppImage', arch: ['x64'] }],
-			files: [...PLATFORM_FILES.linux]
+			files: [...PLATFORM_FILES.linux],
+			// Explicitly empty: left out, electron-builder's AppImage target puts --no-sandbox
+			// in the menu entry.
+			executableArgs: []
 		}
 	};
 }

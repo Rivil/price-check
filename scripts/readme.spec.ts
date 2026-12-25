@@ -2,7 +2,8 @@
 // leftover instructions for the dropped container/server deployment. Also pins the
 // single-user docs and package.json: no auth secret, admin CLI or auth library. And
 // the Ubuntu 24.04+ step (10-release-v0-2 c-8): the until-restart command comes first,
-// each whole-computer change is warned about beforehand, and each can be undone.
+// each whole-computer change is warned about beforehand, and each can be undone. Without
+// it the app opens with some checks limited, so the README never says that it closes.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
@@ -120,6 +121,16 @@ const ubuntuStep = stepMatching(osPart('Linux'), APPARMOR_STEP);
 const ubuntuCommands = stepCommands(ubuntuStep);
 const commandList = ubuntuCommands.map(({ command }) => command);
 const keepAt = commandList.findIndex((command) => KEEP_SETTING.test(command));
+
+/** The title of the notice the app shows when its checks are limited. */
+const NOTICE_TITLE =
+	/<p class="title"[^>]*>([^<]+)<\/p>/.exec(read('src/lib/components/SandboxNotice.svelte'))?.[1] ??
+	'';
+
+/** Ways to say that the app doesn't run at all, which is no longer so on any Ubuntu. */
+const DOES_NOT_RUN =
+	/\b(?:closes|quits|crashes|fails|stops working|only (?:starts|opens|works))\b|(?:n['’]t|\bnot) (?:start|run|work|open(?! Amazon))\b/gi;
+const saysItCloses = (text: string) => text.match(DOES_NOT_RUN) ?? [];
 
 /** The README without that step: nothing here warns about a command or says how to undo it. */
 const outsideUbuntuStep = readme.replace(ubuntuStep, '');
@@ -256,7 +267,46 @@ describe('README', () => {
 		expect(login).toMatch(/turn it off.*untick \*\*Start at login\*\*/i);
 		// The note belongs to the temporary command, so it comes before the kept setting.
 		const temporary = ubuntuStep.slice(0, ubuntuStep.indexOf('/etc/sysctl.d/'));
-		expect(temporary).toMatch(/after a restart.*start at login.*fails.*run the command again/i);
+		expect(temporary).toMatch(
+			/after you restart.*limited again.*#start-at-login.*run the command again/i
+		);
+		expect(login).toMatch(/Ubuntu 24\.04.*after a restart.*limited unless you keep the setting/i);
+	});
+
+	it('limited, not closed: the Ubuntu step names the notice, and nothing says the app closes', () => {
+		expect(NOTICE_TITLE).not.toBe('');
+		expect(ubuntuCommands[0]?.before).toMatch(/\bthe app opens\b/);
+		expect(ubuntuCommands[0]?.before).toContain(`**${NOTICE_TITLE}**`);
+		const login = installParts.get('Start at login') ?? '';
+		const loginOnUbuntu = login.split('\n').filter((line) => line.includes('Ubuntu'));
+		expect(loginOnUbuntu).toHaveLength(1);
+		expect(saysItCloses([osPart('Linux'), ...loginOnUbuntu].join('\n'))).toEqual([]);
+	});
+
+	it('limited, not closed: scan fixtures', () => {
+		for (const text of [
+			'the app closes straight away',
+			'so start at login fails too',
+			'The app then stops working again.',
+			"The app won't open.",
+			'It only starts after the command.'
+		]) {
+			expect(saysItCloses(text), text).toHaveLength(1);
+		}
+		expect(saysItCloses("The app opens, but it doesn't open Amazon pages.")).toEqual([]);
+	});
+
+	it('restart the app: after the first command, quit from the tray and open it again', () => {
+		// The prose between the first command and its undo.
+		expect(ubuntuCommands[1]?.before).toMatch(/\*\*Quit\*\*.*\btray\b.*\bopen the app again\b/i);
+	});
+
+	it('other Linux systems: the notice links here, so the section says who the steps are for', () => {
+		const linux = osPart('Linux');
+		const intro = linux.slice(0, linux.indexOf('\n1. '));
+		expect(intro).toContain(`**${NOTICE_TITLE}**`);
+		expect(intro).toMatch(/step 3.*only for Ubuntu 24\.04 and later/i);
+		expect(intro).toMatch(/other Linux systems.*haven't tried/i);
 	});
 
 	it('no stale packaging note', () => {

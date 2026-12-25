@@ -93,6 +93,61 @@ function missingRows(text: string): string[] {
 	return wanted.filter(([, patterns]) => at(text, ...patterns) === -1).map(([name]) => name);
 }
 
+const UBUNTU_ROW = [/^Ubuntu 24\.04\+:/, /temporary command/];
+const NOTICE = /\*\*Some checks are limited on this computer\*\*/;
+const ALLOW = 'sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0';
+const RESTRICT = 'sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=1';
+
+/** What the Ubuntu steps must have someone see, in order: each numbered step with its rule. */
+const UBUNTU_STEPS: [string, (step: string) => boolean][] = [
+	['the notice before the command', (step) => /should open/.test(step) && NOTICE.test(step)],
+	[
+		'no notice after the command',
+		(step) => step.includes(ALLOW) && /\bquit\b/i.test(step) && /notice should be gone/.test(step)
+	],
+	[
+		'no notice after a new login',
+		(step) => /log in again, but don't restart/.test(step) && /should be no notice/.test(step)
+	],
+	[
+		'the notice back after the undo',
+		(step) =>
+			step.includes(RESTRICT) && /\bquit\b/i.test(step) && /notice should be back/.test(step)
+	],
+	[
+		'running with the notice after a restart',
+		(step) =>
+			/restart and log in/i.test(step) &&
+			/should be running/.test(step) &&
+			/should show the notice/.test(step)
+	]
+];
+
+/** The Ubuntu row and its steps: the app opens limited, in full after the command, then limited. */
+function ubuntuProblems(text: string): string[] {
+	const row = rowsOf(text).rows[at(text, ...UBUNTU_ROW)];
+	if (!row) return ['no row'];
+	const problems: string[] = [];
+	if (!/notice before .*temporary command, gone after it, back after its undo/.test(row.check)) {
+		problems.push('the row');
+	}
+	const steps = stepsUnder(text, new RegExp(`^### ${row.id.replace('.', '\\.')} `))
+		.split(/^(?=\d+\. )/m)
+		.filter((step) => /^\d/.test(step));
+	// Step 4 undoes the command and step 5 restarts, but later rows open the app again.
+	if (
+		!/Before rows 2\.9, 2\.10 and 3\.5 on Ubuntu.*run the command from step 2 again/.test(
+			steps.join('')
+		)
+	) {
+		problems.push('the command again for later rows');
+	}
+	UBUNTU_STEPS.forEach(([name, passes], i) => {
+		if (!passes(steps[i] ?? '')) problems.push(name);
+	});
+	return problems;
+}
+
 /** What a package audit step must have someone run, whole lines. */
 const AUDIT_COMMANDS = [
 	/^pnpm audit --json > \S+root\.json"$/,
@@ -367,6 +422,25 @@ describe('v0.2.5 release checklist', () => {
 		expect(missingRows(without(/server limits/))).toEqual(['error-report server limits']);
 		expect(missingRows(without(/repo-settings run/))).toEqual(['green repo-settings run on main']);
 		expect(auditProblems(broken(/pnpm --dir signing audit/g, 'pnpm audit'))).toHaveLength(1);
+	});
+
+	it('Ubuntu steps: the notice before the command, none after it, and back after the undo', () => {
+		expect(ubuntuProblems(page)).toEqual([]);
+		// No line says that an app closes without the command, or needs it to start.
+		expect(page).not.toMatch(/close straight away|only starts after/);
+		expect(ubuntuProblems(without(...UBUNTU_ROW))).toEqual(['no row']);
+		const breaks: [string | RegExp, string, string][] = [
+			['gone after it, back after its undo', 'its undo', 'the row'],
+			[NOTICE, 'nothing', 'the notice before the command'],
+			['The notice should be gone', 'It should open', 'no notice after the command'],
+			['There should be no notice', 'It should open', 'no notice after a new login'],
+			['The notice should be back', 'It should open', 'the notice back after the undo'],
+			['It should show the notice', 'It should open', 'running with the notice after a restart'],
+			['run the command from step 2 again', 'go on', 'the command again for later rows']
+		];
+		for (const [from, to, problem] of breaks) {
+			expect(ubuntuProblems(broken(from, to)), problem).toEqual([problem]);
+		}
 	});
 
 	it('server limits: all four are steps of their row, and a missing one is named', () => {
