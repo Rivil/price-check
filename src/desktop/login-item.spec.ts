@@ -682,6 +682,16 @@ describe('the marker and the login entry stay in step', () => {
 			expect(readFileSync(markerFile(), 'utf8')).toBe('earlier launch\n');
 		});
 
+		it('turning off: a marker that was there stays as it was', () => {
+			const { item } = setup(p);
+			mkdirSync(userData, { recursive: true });
+			writeFileSync(markerFile(), 'earlier launch\n');
+
+			item.setEnabled(false);
+
+			expect(readFileSync(markerFile(), 'utf8')).toBe('earlier launch\n');
+		});
+
 		it('turning off fails, and the marker too: the OS error is the one thrown', () => {
 			const { app, item } = setup(p);
 			app.throwOnSet = true;

@@ -136,6 +136,9 @@ describe('sendCaptchaNotice', () => {
 		await desktop();
 		await send();
 		expect(show).not.toHaveBeenCalled();
+		// A send that throws is only logged, so the log is where it would show.
+		expect(logged).not.toHaveBeenCalled();
+		expect(await h.db.select().from(captchaWait)).toEqual([]);
 	});
 
 	it.each<[string, Show]>([
@@ -256,6 +259,7 @@ describe('sendCaptchaNotice', () => {
 		release();
 		await sent;
 		expect(show).toHaveBeenCalledOnce();
+		expect(logged).not.toHaveBeenCalled();
 		expect(await h.db.select().from(captchaWait)).toEqual([]);
 	});
 
