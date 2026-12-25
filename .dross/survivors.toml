@@ -235,10 +235,6 @@
   reason = "Runs only in the script's own process, where Stryker cannot switch a mutant on. Hand-spliced into a copy of 39d5bd8 one at a time: the script's 'as a process' spec fails for each."
 
 [[category]]
-  name = "audit-findings-default"
-  reason = "Equivalent: the dummy default is a string, whose .paths is undefined, so the advisory still has no path and still counts as shipped."
-
-[[category]]
   name = "rs-immutable-status"
   reason = "Equivalent: only 200 and 404 get this far, and call() gives a 404 a null body, so enabled is false without the status test."
 
@@ -9910,24 +9906,6 @@
   reason = "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
 
 [[accepted]]
-  key = "64a2cf78a70723af"
-  file = "src/desktop/main.ts"
-  op = "ConditionalExpression"
-  text = "browserTestOrigin.origin === null"
-  line = 421
-  accepted_in = "08-browser-fallback"
-  reason = "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
-
-[[accepted]]
-  key = "527cd6298de21e48"
-  file = "src/desktop/main.ts"
-  op = "EqualityOperator"
-  text = "browserTestOrigin.origin === null"
-  line = 421
-  accepted_in = "08-browser-fallback"
-  reason = "Stryker static-mutant artefact (0 tests completed): spliced by hand into a git-archive copy of 2af54f7, main.spec.ts fails at load."
-
-[[accepted]]
   key = "9fe84699ddea7355"
   file = "src/desktop/main.ts"
   op = "ObjectLiteral"
@@ -10187,24 +10165,6 @@
   line = 211
   accepted_in = "08-browser-fallback"
   reason = "Equivalent for the false arm, the only one that survives: discard() destroys the target on the next line, so a kept reference is a destroyed window, which liveWindow() replaces and shutdown() skips. The true arm is killed by 'a late crash neither ends the next load nor drops its window'."
-
-[[accepted]]
-  key = "160e751dfbe89b49"
-  file = "src/desktop/main.ts"
-  op = "ConditionalExpression"
-  text = "browserTestOrigin.origin === null"
-  line = 436
-  accepted_in = "09-captcha-solving"
-  reason = "Stryker static-mutant artefact (testsCompleted 0): hand-spliced into a git-archive copy of 2e9028c, main.spec fails at load for both."
-
-[[accepted]]
-  key = "3d10971268641103"
-  file = "src/desktop/main.ts"
-  op = "EqualityOperator"
-  text = "browserTestOrigin.origin === null"
-  line = 436
-  accepted_in = "09-captcha-solving"
-  reason = "Stryker static-mutant artefact (testsCompleted 0): hand-spliced into a git-archive copy of 2e9028c, main.spec fails at load for both."
 
 [[accepted]]
   key = "99077330b8880c8d"
@@ -12329,3 +12289,21 @@
   line = 555
   category = "wp-bash-refuses"
   accepted_in = "10-release-v0-2"
+
+[[accepted]]
+  key = "de994a6ea73904a2"
+  file = "src/desktop/login-item.ts"
+  op = "ObjectLiteral"
+  text = "rmSync(file, { force: true });"
+  line = 249
+  accepted_in = "10-release-v0-2"
+  reason = "Equivalent: removeQuietly swallows every rmSync error, and force only turns the no-such-file error into a no-op, so both forms leave the same files and report nothing."
+
+[[accepted]]
+  key = "2ab05cffef2f84d0"
+  file = "src/desktop/login-item.ts"
+  op = "BooleanLiteral"
+  text = "rmSync(file, { force: true });"
+  line = 249
+  accepted_in = "10-release-v0-2"
+  reason = "Equivalent: removeQuietly swallows every rmSync error, and force only turns the no-such-file error into a no-op, so both forms leave the same files and report nothing."

@@ -1,11 +1,13 @@
 {
   "phase": "10-release-v0-2",
-  "generated_at": "2026-12-25T13:06:00.108234Z",
+  "generated_at": "2026-12-25T17:57:17.71642Z",
   "languages": [
     {
       "name": "typescript",
       "tool": "stryker",
       "files": [
+        "e2e/packaged/launch-packaged.ts",
+        "e2e/packaged/smoke.packaged.ts",
         "e2e/packaged/update.packaged.ts",
         "scripts/audit-shipped.ts",
         "scripts/package-desktop.ts",
@@ -18,8 +20,13 @@
         "src/desktop/main.ts",
         "src/desktop/private-dir.ts",
         "src/desktop/server-env.ts",
+        "src/desktop/server.ts",
         "src/desktop/tray.ts",
+        "src/lib/components/SandboxNotice.svelte",
+        "src/lib/server/alerts/captcha-notice.ts",
         "src/lib/server/alerts/smtp.ts",
+        "src/lib/server/browser-bridge.ts",
+        "src/lib/server/captcha/page-state.ts",
         "src/lib/server/captcha/solve-window.ts",
         "src/lib/server/check-record.ts",
         "src/lib/server/checks.ts",
@@ -33,16 +40,108 @@
         "src/lib/server/testing/smtp-server.ts",
         "src/lib/server/watches.ts",
         "src/lib/watch-view.ts",
-        "src/routes/+page.server.ts"
+        "src/routes/+page.server.ts",
+        "src/routes/+page.svelte",
+        "src/routes/watches/[id]/+page.server.ts",
+        "src/routes/watches/[id]/+page.svelte"
       ],
       "mutation": {
         "Tool": "stryker",
-        "Killed": 3555,
+        "Killed": 3795,
         "Survived": 184,
-        "Timeout": 19,
-        "Errors": 0,
-        "Score": 0.94598190526876,
+        "Timeout": 23,
+        "Errors": 3,
+        "Score": 0.9482758620689655,
         "Surviving": [
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 185,
+            "Column": 45,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "ca36fe12e944bfad",
+            "Lifecycle": "accepted",
+            "Note": "A product request always reads its body, so the body is never null here."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 291,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "b262596e09403685",
+            "Lifecycle": "accepted",
+            "Note": "Unreachable difference: only a check that had a browser arms the memory, the 24-hour try without one is refused in check(), and a published bridge is never withdrawn."
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 454,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "60938d3b22633e4d",
+            "Lifecycle": "accepted",
+            "Note": "equivalent: the shop client is fetch, which never settles with a status below 200 (1xx responses are interim), so status \u003c 200 is never true; inherited, not a line this phase changed"
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 511,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "d4cc4ffb38be7699",
+            "Lifecycle": "accepted",
+            "Note": "equivalent: an unsupported target then falls through to resolveShortLink(target.url), whose own guard (short-link.ts:23) normalises the missing url to unsupported and returns the identical failure('unsupported', 'unsupported URL', 'url')"
+          },
+          {
+            "File": "src/lib/server/shops/amazon/adapter.ts",
+            "Line": 511,
+            "Column": 24,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "667288917fdc7d94",
+            "Lifecycle": "accepted",
+            "Note": "equivalent: an unsupported target then falls through to resolveShortLink(target.url), whose own guard (short-link.ts:23) normalises the missing url to unsupported and returns the identical failure('unsupported', 'unsupported URL', 'url')"
+          },
+          {
+            "File": "scripts/verify-packaged.ts",
+            "Line": 582,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "e1d8a8d62628908d",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: forcing name !== undefined to true leaves NATIVE_LIBSQL.test(undefined), i.e. 'undefined' against /^(darwin|linux|win32)-/, which is false."
+          },
+          {
+            "File": "scripts/verify-packaged.ts",
+            "Line": 591,
+            "Column": 80,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "1a21db149735cae1",
+            "Lifecycle": "accepted",
+            "Note": "The same file is already refused for being outside the folders that may be unpacked."
+          },
+          {
+            "File": "src/desktop/main.ts",
+            "Line": 901,
+            "Column": 7,
+            "Op": "LogicalOperator",
+            "Snippet": "app.isPackaged || updater",
+            "Origin": "inherited",
+            "Key": "1e55f70f4864b9f8",
+            "Lifecycle": "accepted",
+            "Note": "killed when replayed by hand at HEAD against main.spec.ts and the specs that load main.ts"
+          },
           {
             "File": "src/lib/server/captcha/solve-window.ts",
             "Line": 34,
@@ -110,6 +209,17 @@
             "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
           },
           {
+            "File": "src/desktop/server.ts",
+            "Line": 224,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "8fe9f2c38e0ff2e8",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: deleting every variable and then Object.assign(process.env, env) leaves process.env equal to env, the same as deleting only those absent from env."
+          },
+          {
             "File": "src/lib/server/db/migrate.ts",
             "Line": 15,
             "Column": 19,
@@ -119,6 +229,94 @@
             "Key": "32e6612027abafeb",
             "Lifecycle": "accepted",
             "Note": "The pattern starts with .*, which begins at the first character anyway."
+          },
+          {
+            "File": "src/lib/server/first-check.ts",
+            "Line": 55,
+            "Column": 49,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "91102513eded1c2c",
+            "Lifecycle": "accepted",
+            "Note": "The starting state is only ever compared with the two other states."
+          },
+          {
+            "File": "src/lib/server/shops/registry.ts",
+            "Line": 83,
+            "Column": 16,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "b385d8fe0f86d45a",
+            "Lifecycle": "accepted",
+            "Note": "The missing flag is undefined, which reads as false just the same, and the error is set before it is read."
+          },
+          {
+            "File": "src/lib/server/shops/registry.ts",
+            "Line": 120,
+            "Column": 15,
+            "Op": "OptionalChaining",
+            "Snippet": "adapter.identify(url)",
+            "Origin": "inherited",
+            "Key": "f27f42d56191b11b",
+            "Lifecycle": "accepted",
+            "Note": "equivalent: an adapter without identify makes adapter.identify(url) throw a TypeError, which the surrounding catch turns into identity = null, the same as ?.() ?? null; inherited"
+          },
+          {
+            "File": "src/lib/server/watches.ts",
+            "Line": 223,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "b419ffa6c40ec801",
+            "Lifecycle": "accepted",
+            "Note": "The answer is always set before this line, so the null check is always true."
+          },
+          {
+            "File": "src/lib/server/watches.ts",
+            "Line": 271,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "a266399e0ad132a0",
+            "Lifecycle": "accepted",
+            "Note": "The check runner turns away an add whose time ran out in the queue, so nothing is asked either way."
+          },
+          {
+            "File": "src/lib/server/watches.ts",
+            "Line": 301,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "34170bbaeee729d0",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the gate finds no wait for a null shop, so the check runs once and its result, an unsupported or crashed one and never blocked, is returned the same."
+          },
+          {
+            "File": "src/lib/server/watches.ts",
+            "Line": 314,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "in-hunk",
+            "Key": "d5e2d01831b9e233",
+            "Lifecycle": "accepted",
+            "Note": "With nothing joined the answer is always set already, so waiting for null changes nothing."
+          },
+          {
+            "File": "src/lib/server/watches.ts",
+            "Line": 233,
+            "Column": 27,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "500a39a0e216d4a0",
+            "Lifecycle": "accepted",
+            "Note": "Only the text of a marker error that never leaves this module and is compared by identity."
           },
           {
             "File": "scripts/audit-shipped.ts",
@@ -322,7 +520,7 @@
             "Origin": "inherited",
             "Key": "ed6563b30abaefc9",
             "Lifecycle": "accepted",
-            "Note": "audit-shipped.ts CLI wiring: each mutant makes the script read nothing, the wrong file or non-JSON, or throw, so the audit step exits non-zero instead of passing (or, for the 'root' label, changes only the printed tree name). The silent-pass mutants of this block are NOT covered by this reason and stay open."
+            "Note": "Runs in the script's own process, where the mutation tool cannot switch a mutant on. With an empty tree name no record matches, so a recorded advisory fails the audit: the safe direction, and audit-shipped.spec.ts catches it."
           },
           {
             "File": "scripts/audit-shipped.ts",
@@ -413,7 +611,7 @@
             "Origin": "inherited",
             "Key": "61ca5391fee0ce9a",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: the dummy default is a string, whose .paths is undefined, so the advisory still has no path and still counts as shipped."
+            "Note": "The paths are only printed. An advisory is judged by its severity and its record, so the result is the same; one variant can print a dummy path."
           },
           {
             "File": "scripts/audit-shipped.ts",
@@ -424,7 +622,7 @@
             "Origin": "inherited",
             "Key": "61ca5391fee0ce9a",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: the dummy default is a string, whose .paths is undefined, so the advisory still has no path and still counts as shipped."
+            "Note": "The paths are only printed. An advisory is judged by its severity and its record, so the result is the same; one variant can print a dummy path."
           },
           {
             "File": "scripts/audit-shipped.ts",
@@ -612,634 +810,151 @@
             "Note": "The command line runs only in a child process, which the mutation tool cannot measure; with the change made by hand, release-age.spec \"the command\" fails."
           },
           {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 253,
-            "Column": 70,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "496a3ce5790a68fe",
-            "Lifecycle": "accepted",
-            "Note": "Every error that gets here comes from the file system and carries a code."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 253,
-            "Column": 16,
-            "Op": "OptionalChaining",
-            "Snippet": "(error as NodeJS.ErrnoException | undefined).code",
-            "Origin": "in-hunk",
-            "Key": "d3c525a3beb9585a",
-            "Lifecycle": "accepted",
-            "Note": "Every error that gets here comes from the file system and carries a code."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 428,
-            "Column": 18,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "ee9f78fd9325fcf7",
-            "Lifecycle": "accepted",
-            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 435,
-            "Column": 10,
-            "Op": "BooleanLiteral",
-            "Snippet": "true",
-            "Origin": "inherited",
-            "Key": "5fc33fef75d73b35",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 447,
-            "Column": 7,
-            "Op": "LogicalOperator",
-            "Snippet": "!running.ready \u0026\u0026 running.server === null",
-            "Origin": "inherited",
-            "Key": "71c391493b922ba9",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 447,
-            "Column": 25,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "bc96a77e858aabdd",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 462,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "inherited",
-            "Key": "8ba99e97c5cab0f8",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: without a stopBrowser the step calls deps.stopBrowser?.(), which does nothing and settles at once."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 464,
-            "Column": 54,
-            "Op": "OptionalChaining",
-            "Snippet": "deps.stopBrowser()",
-            "Origin": "inherited",
-            "Key": "fac726baa99c7760",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: the enclosing if has already checked that deps.stopBrowser is there."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 471,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "inherited",
-            "Key": "1aca24ef5d5114c8",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 472,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "inherited",
-            "Key": "7ff998abd0f89e94",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 473,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "inherited",
-            "Key": "8a623c770e7cfe17",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 489,
-            "Column": 19,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "Origin": "inherited",
-            "Key": "a6f27f3fbb6da065",
-            "Lifecycle": "accepted",
-            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 516,
-            "Column": 24,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "125a9fbe0185dc27",
-            "Lifecycle": "accepted",
-            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 522,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "0188855cb6fa56ec",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
-          },
-          {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 525,
-            "Column": 19,
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 306,
+            "Column": 11,
             "Op": "BlockStatement",
             "Snippet": "{}",
+            "NotCovered": true,
             "Origin": "inherited",
-            "Key": "9c68604de601e2a5",
+            "Key": "ad9d1bdae2b7d431",
             "Lifecycle": "accepted",
-            "Note": "The catch only writes a log line; the failure is still swallowed."
+            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
           },
           {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 526,
-            "Column": 18,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 308,
+            "Column": 13,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "NotCovered": true,
             "Origin": "inherited",
-            "Key": "d7c7f995c082ed25",
+            "Key": "383ecba44680f283",
             "Lifecycle": "accepted",
-            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
           },
           {
-            "File": "src/desktop/lifecycle.ts",
-            "Line": 548,
-            "Column": 27,
-            "Op": "BooleanLiteral",
-            "Snippet": "true",
-            "Origin": "inherited",
-            "Key": "325c9379b7d2fd52",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
-          },
-          {
-            "File": "src/desktop/tray.ts",
-            "Line": 85,
-            "Column": 16,
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 308,
+            "Column": 19,
             "Op": "BooleanLiteral",
             "Snippet": "true",
             "NotCovered": true,
             "Origin": "inherited",
-            "Key": "7ec379a189de2900",
+            "Key": "c19e1bf3c3ca19ab",
             "Lifecycle": "accepted",
-            "Note": "Unreachable default: the only production caller, createTray (tray.ts:101), always passes updateReady."
+            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
           },
           {
-            "File": "src/desktop/tray.ts",
-            "Line": 120,
-            "Column": 18,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "a33b0ef6ee785bdc",
-            "Lifecycle": "accepted",
-            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
-          },
-          {
-            "File": "src/desktop/tray.ts",
-            "Line": 126,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "e59b80de5a784ea6",
-            "Lifecycle": "accepted",
-            "Note": "Equivalent: without the early return a same-value setUpdateReady rebuilds an identical menu from unchanged state (tray.spec 'a second setUpdateReady(true) adds no second item')."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 153,
-            "Column": 17,
-            "Op": "OptionalChaining",
-            "Snippet": "chars[0].char",
-            "Origin": "in-hunk",
-            "Key": "2c7f8e8c9c93c315",
-            "Lifecycle": "accepted",
-            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 160,
-            "Column": 8,
-            "Op": "OptionalChaining",
-            "Snippet": "chars[++at].char",
-            "Origin": "in-hunk",
-            "Key": "e5093332a6ab3640",
-            "Lifecycle": "accepted",
-            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 162,
-            "Column": 11,
-            "Op": "OptionalChaining",
-            "Snippet": "chars[++at].char",
-            "Origin": "in-hunk",
-            "Key": "ea8be6a107cc28bf",
-            "Lifecycle": "accepted",
-            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 163,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "bbd84efa5825aa5a",
-            "Lifecycle": "accepted",
-            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 171,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "5a214045370314ea",
-            "Lifecycle": "accepted",
-            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 175,
-            "Column": 9,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "38a2cf1a57f97687",
-            "Lifecycle": "accepted",
-            "Note": "An empty program is not an absolute path, so the caller refuses it just after."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 175,
-            "Column": 21,
-            "Op": "StringLiteral",
-            "Snippet": "\"Stryker was here!\"",
-            "Origin": "in-hunk",
-            "Key": "6b854d87dcad3c73",
-            "Lifecycle": "accepted",
-            "Note": "An empty program is not an absolute path, so the caller refuses it just after."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 191,
-            "Column": 17,
-            "Op": "EqualityOperator",
-            "Snippet": "i \u003e= start",
-            "Origin": "in-hunk",
-            "Key": "ca09abcad7b7776c",
-            "Lifecycle": "accepted",
-            "Note": "The two lines at the edges are group headings, which never match an Exec line."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 191,
-            "Column": 30,
-            "Op": "EqualityOperator",
-            "Snippet": "i \u003c= end",
-            "Origin": "in-hunk",
-            "Key": "ca09abcad7b7776c",
-            "Lifecycle": "accepted",
-            "Note": "The two lines at the edges are group headings, which never match an Exec line."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 199,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "8c9367d8bee6c753",
-            "Lifecycle": "accepted",
-            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 215,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "2f695f9cebe0ba40",
-            "Lifecycle": "accepted",
-            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 221,
-            "Column": 29,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "5b07e939beea13e4",
-            "Lifecycle": "accepted",
-            "Note": "An empty encoding name means UTF-8 in Node, the same as here."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 224,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "27e0b9c292affa6f",
-            "Lifecycle": "accepted",
-            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 234,
-            "Column": 16,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "43da9632d88fecc4",
-            "Lifecycle": "accepted",
-            "Note": "The error thrown for a missing temp file is swallowed, and the autostart entry is left alone."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 230,
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 308,
             "Column": 34,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "in-hunk",
-            "Key": "92c6768d7b7d17ac",
-            "Lifecycle": "accepted",
-            "Note": "UTF-8 is the default, and flushing to disk shows only after a power cut."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 230,
-            "Column": 46,
             "Op": "StringLiteral",
             "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "b8a8c8012cb7ff02",
-            "Lifecycle": "accepted",
-            "Note": "An empty encoding name means UTF-8 in Node, the same as here."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 230,
-            "Column": 61,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "3022b03b474536c3",
-            "Lifecycle": "accepted",
-            "Note": "Flushing to disk shows only after a power cut."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 234,
-            "Column": 25,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "eed95f8655b16562",
-            "Lifecycle": "accepted",
-            "Note": "The error thrown for a missing temp file is swallowed, and the autostart entry is left alone."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 251,
-            "Column": 53,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
+            "NotCovered": true,
             "Origin": "inherited",
-            "Key": "ae1376eefcc00ae9",
+            "Key": "e05ea91fa287678b",
             "Lifecycle": "accepted",
-            "Note": "Resource or durability detail (fd close, temp cleanup, encoding default, recursive mkdir of a dir that already exists, marker content) with no effect a unit test can observe without fault injection."
+            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
           },
           {
-            "File": "src/desktop/login-item.ts",
-            "Line": 261,
-            "Column": 64,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "9578f8b06c9a7f78",
-            "Lifecycle": "accepted",
-            "Note": "Resource or durability detail (fd close, temp cleanup, encoding default, recursive mkdir of a dir that already exists, marker content) with no effect a unit test can observe without fault injection."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 263,
-            "Column": 26,
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 273,
+            "Column": 28,
             "Op": "ObjectLiteral",
             "Snippet": "{}",
             "Origin": "inherited",
-            "Key": "234c4002b93688bc",
+            "Key": "02e4bc8871eb4bc7",
             "Lifecycle": "accepted",
-            "Note": "rmSync without force throws only when the autostart entry is already gone; the tray catches a throwing setEnabled and re-reads the OS state (tray.spec 'a throwing setEnabled leaves the checkbox showing the real OS state')."
+            "Note": "The value is always overwritten before it is read."
           },
           {
-            "File": "src/desktop/login-item.ts",
-            "Line": 263,
-            "Column": 35,
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 273,
+            "Column": 34,
             "Op": "BooleanLiteral",
-            "Snippet": "false",
+            "Snippet": "true",
             "Origin": "inherited",
-            "Key": "79f97e72119c4f05",
+            "Key": "0fe27daf497bd33e",
             "Lifecycle": "accepted",
-            "Note": "rmSync without force throws only when the autostart entry is already gone; the tray catches a throwing setEnabled and re-reads the OS state (tray.spec 'a throwing setEnabled leaves the checkbox showing the real OS state')."
+            "Note": "The value is always overwritten before it is read."
           },
           {
-            "File": "src/desktop/login-item.ts",
-            "Line": 283,
-            "Column": 25,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "inherited",
-            "Key": "f5938f375cbf8833",
-            "Lifecycle": "accepted",
-            "Note": "Resource or durability detail (fd close, temp cleanup, encoding default, recursive mkdir of a dir that already exists, marker content) with no effect a unit test can observe without fault injection."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 283,
-            "Column": 38,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "295d2a80ae1ccf6a",
-            "Lifecycle": "accepted",
-            "Note": "Resource or durability detail (fd close, temp cleanup, encoding default, recursive mkdir of a dir that already exists, marker content) with no effect a unit test can observe without fault injection."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 284,
-            "Column": 31,
-            "Op": "StringLiteral",
-            "Snippet": "``",
-            "Origin": "inherited",
-            "Key": "efa2fd090be820fc",
-            "Lifecycle": "accepted",
-            "Note": "Resource or durability detail (fd close, temp cleanup, encoding default, recursive mkdir of a dir that already exists, marker content) with no effect a unit test can observe without fault injection."
-          },
-          {
-            "File": "src/desktop/login-item.ts",
-            "Line": 284,
-            "Column": 64,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "efa2fd090be820fc",
-            "Lifecycle": "accepted",
-            "Note": "Resource or durability detail (fd close, temp cleanup, encoding default, recursive mkdir of a dir that already exists, marker content) with no effect a unit test can observe without fault injection."
-          },
-          {
-            "File": "src/lib/server/first-check.ts",
-            "Line": 55,
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 273,
             "Column": 49,
             "Op": "StringLiteral",
             "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "91102513eded1c2c",
-            "Lifecycle": "accepted",
-            "Note": "The starting state is only ever compared with the two other states."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/adapter.ts",
-            "Line": 185,
-            "Column": 45,
-            "Op": "StringLiteral",
-            "Snippet": "\"Stryker was here!\"",
-            "NotCovered": true,
-            "Origin": "in-hunk",
-            "Key": "ca36fe12e944bfad",
-            "Lifecycle": "accepted",
-            "Note": "A product request always reads its body, so the body is never null here."
-          },
-          {
-            "File": "src/lib/server/shops/amazon/adapter.ts",
-            "Line": 291,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
             "Origin": "inherited",
-            "Key": "b262596e09403685",
+            "Key": "f664482f78c136fc",
             "Lifecycle": "accepted",
-            "Note": "Unreachable difference: only a check that had a browser arms the memory, the 24-hour try without one is refused in check(), and a published bridge is never withdrawn."
+            "Note": "The value is always overwritten before it is read."
           },
           {
-            "File": "src/lib/server/shops/amazon/adapter.ts",
-            "Line": 454,
-            "Column": 6,
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 281,
+            "Column": 42,
             "Op": "ConditionalExpression",
             "Snippet": "false",
             "Origin": "inherited",
-            "Key": "60938d3b22633e4d",
+            "Key": "01e4ae8432c4bb94",
             "Lifecycle": "accepted",
-            "Note": "equivalent: the shop client is fetch, which never settles with a status below 200 (1xx responses are interim), so status \u003c 200 is never true; inherited, not a line this phase changed"
+            "Note": "A ca option that is undefined is the same as none."
           },
           {
-            "File": "src/lib/server/shops/amazon/adapter.ts",
-            "Line": 511,
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 295,
+            "Column": 24,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "4578ff93e1f4fd3e",
+            "Lifecycle": "accepted",
+            "Note": "The message holds only plain text, never a file path to read."
+          },
+          {
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 296,
+            "Column": 23,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "84ff114f90423983",
+            "Lifecycle": "accepted",
+            "Note": "The message holds only plain text, never an address to fetch."
+          },
+          {
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 311,
+            "Column": 4,
+            "Op": "OptionalChaining",
+            "Snippet": "connection.close",
+            "Origin": "inherited",
+            "Key": "4420c46315f044be",
+            "Lifecycle": "accepted",
+            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
+          },
+          {
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 313,
             "Column": 8,
             "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "d4cc4ffb38be7699",
-            "Lifecycle": "accepted",
-            "Note": "equivalent: an unsupported target then falls through to resolveShortLink(target.url), whose own guard (short-link.ts:23) normalises the missing url to unsupported and returns the identical failure('unsupported', 'unsupported URL', 'url')"
-          },
-          {
-            "File": "src/lib/server/shops/amazon/adapter.ts",
-            "Line": 511,
-            "Column": 24,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "667288917fdc7d94",
-            "Lifecycle": "accepted",
-            "Note": "equivalent: an unsupported target then falls through to resolveShortLink(target.url), whose own guard (short-link.ts:23) normalises the missing url to unsupported and returns the identical failure('unsupported', 'unsupported URL', 'url')"
-          },
-          {
-            "File": "src/lib/server/watches.ts",
-            "Line": 223,
-            "Column": 6,
-            "Op": "ConditionalExpression",
             "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "b419ffa6c40ec801",
-            "Lifecycle": "accepted",
-            "Note": "The answer is always set before this line, so the null check is always true."
-          },
-          {
-            "File": "src/lib/server/watches.ts",
-            "Line": 271,
-            "Column": 7,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "in-hunk",
-            "Key": "a266399e0ad132a0",
-            "Lifecycle": "accepted",
-            "Note": "The check runner turns away an add whose time ran out in the queue, so nothing is asked either way."
-          },
-          {
-            "File": "src/lib/server/watches.ts",
-            "Line": 301,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
             "Origin": "inherited",
-            "Key": "34170bbaeee729d0",
+            "Key": "82e3cf5df5691987",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: the gate finds no wait for a null shop, so the check runs once and its result, an unsupported or crashed one and never blocked, is returned the same."
+            "Note": "After a sent mail this only closes a connection that has already finished."
           },
           {
-            "File": "src/lib/server/watches.ts",
-            "Line": 314,
-            "Column": 6,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "in-hunk",
-            "Key": "d5e2d01831b9e233",
+            "File": "src/lib/server/alerts/smtp.ts",
+            "Line": 315,
+            "Column": 5,
+            "Op": "OptionalChaining",
+            "Snippet": "message.destroy",
+            "Origin": "inherited",
+            "Key": "c6372e1aac4d11e7",
             "Lifecycle": "accepted",
-            "Note": "With nothing joined the answer is always set already, so waiting for null changes nothing."
-          },
-          {
-            "File": "src/lib/server/watches.ts",
-            "Line": 233,
-            "Column": 27,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "in-hunk",
-            "Key": "500a39a0e216d4a0",
-            "Lifecycle": "accepted",
-            "Note": "Only the text of a marker error that never leaves this module and is compared by identity."
+            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
           },
           {
             "File": "scripts/workflow-policy.ts",
@@ -1534,10 +1249,10 @@
             "File": "scripts/workflow-policy.ts",
             "Line": 769,
             "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
+            "Op": "LogicalOperator",
+            "Snippet": "path[0] === 'jobs' \u0026\u0026 inJob(entry.line)",
             "Origin": "inherited",
-            "Key": "7cdbd49809f9ee02",
+            "Key": "ef48a43371877890",
             "Lifecycle": "accepted",
             "Note": "workflow-policy: equivalent at this point (values always match KEY and are trimmed, style is only compared with 'folded', bounds past the end read undefined, jobs entries are always inside a job range). No refused workflow passed in a 6,000-workflow differential run."
           },
@@ -1545,10 +1260,10 @@
             "File": "scripts/workflow-policy.ts",
             "Line": 769,
             "Column": 8,
-            "Op": "LogicalOperator",
-            "Snippet": "path[0] === 'jobs' \u0026\u0026 inJob(entry.line)",
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
             "Origin": "inherited",
-            "Key": "ef48a43371877890",
+            "Key": "7cdbd49809f9ee02",
             "Lifecycle": "accepted",
             "Note": "workflow-policy: equivalent at this point (values always match KEY and are trimmed, style is only compared with 'folded', bounds past the end read undefined, jobs entries are always inside a job range). No refused workflow passed in a 6,000-workflow differential run."
           },
@@ -1850,30 +1565,460 @@
             "Note": "A quoted key at the start of a line is caught by another test on the same line. / Only refuses more: a backslash escape followed by a single hex digit."
           },
           {
-            "File": "src/lib/server/shops/registry.ts",
-            "Line": 83,
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 253,
+            "Column": 70,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "NotCovered": true,
+            "Origin": "in-hunk",
+            "Key": "496a3ce5790a68fe",
+            "Lifecycle": "accepted",
+            "Note": "Every error that gets here comes from the file system and carries a code."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 253,
+            "Column": 16,
+            "Op": "OptionalChaining",
+            "Snippet": "(error as NodeJS.ErrnoException | undefined).code",
+            "Origin": "in-hunk",
+            "Key": "d3c525a3beb9585a",
+            "Lifecycle": "accepted",
+            "Note": "Every error that gets here comes from the file system and carries a code."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 428,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "ee9f78fd9325fcf7",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 435,
+            "Column": 10,
+            "Op": "BooleanLiteral",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "5fc33fef75d73b35",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 447,
+            "Column": 7,
+            "Op": "LogicalOperator",
+            "Snippet": "!running.ready \u0026\u0026 running.server === null",
+            "Origin": "inherited",
+            "Key": "71c391493b922ba9",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 447,
+            "Column": 25,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "bc96a77e858aabdd",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 462,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "8ba99e97c5cab0f8",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: without a stopBrowser the step calls deps.stopBrowser?.(), which does nothing and settles at once."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 464,
+            "Column": 54,
+            "Op": "OptionalChaining",
+            "Snippet": "deps.stopBrowser()",
+            "Origin": "inherited",
+            "Key": "fac726baa99c7760",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: the enclosing if has already checked that deps.stopBrowser is there."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 471,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "1aca24ef5d5114c8",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 472,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "7ff998abd0f89e94",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 489,
+            "Column": 19,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "inherited",
+            "Key": "a6f27f3fbb6da065",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 473,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "8a623c770e7cfe17",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 516,
+            "Column": 24,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "125a9fbe0185dc27",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 522,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "inherited",
+            "Key": "0188855cb6fa56ec",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 525,
+            "Column": 19,
+            "Op": "BlockStatement",
+            "Snippet": "{}",
+            "Origin": "inherited",
+            "Key": "9c68604de601e2a5",
+            "Lifecycle": "accepted",
+            "Note": "The catch only writes a log line; the failure is still swallowed."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 526,
+            "Column": 18,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "d7c7f995c082ed25",
+            "Lifecycle": "accepted",
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
+          },
+          {
+            "File": "src/desktop/lifecycle.ts",
+            "Line": 548,
+            "Column": 27,
+            "Op": "BooleanLiteral",
+            "Snippet": "true",
+            "Origin": "inherited",
+            "Key": "325c9379b7d2fd52",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent mutant: another guard or fallback on the same path gives the same observable outcome (verify 03 triage reasoned each one from the code)."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 160,
+            "Column": 17,
+            "Op": "OptionalChaining",
+            "Snippet": "chars[0].char",
+            "Origin": "in-hunk",
+            "Key": "2c7f8e8c9c93c315",
+            "Lifecycle": "accepted",
+            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 167,
+            "Column": 8,
+            "Op": "OptionalChaining",
+            "Snippet": "chars[++at].char",
+            "Origin": "in-hunk",
+            "Key": "e5093332a6ab3640",
+            "Lifecycle": "accepted",
+            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 169,
+            "Column": 11,
+            "Op": "OptionalChaining",
+            "Snippet": "chars[++at].char",
+            "Origin": "in-hunk",
+            "Key": "ea8be6a107cc28bf",
+            "Lifecycle": "accepted",
+            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 170,
+            "Column": 8,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "bbd84efa5825aa5a",
+            "Lifecycle": "accepted",
+            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 178,
+            "Column": 7,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "5a214045370314ea",
+            "Lifecycle": "accepted",
+            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 182,
+            "Column": 9,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "38a2cf1a57f97687",
+            "Lifecycle": "accepted",
+            "Note": "An empty program is not an absolute path, so the caller refuses it just after."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 182,
+            "Column": 21,
+            "Op": "StringLiteral",
+            "Snippet": "\"Stryker was here!\"",
+            "Origin": "in-hunk",
+            "Key": "6b854d87dcad3c73",
+            "Lifecycle": "accepted",
+            "Note": "An empty program is not an absolute path, so the caller refuses it just after."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 198,
+            "Column": 17,
+            "Op": "EqualityOperator",
+            "Snippet": "i \u003e= start",
+            "Origin": "in-hunk",
+            "Key": "ca09abcad7b7776c",
+            "Lifecycle": "accepted",
+            "Note": "The two lines at the edges are group headings, which never match an Exec line."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 198,
+            "Column": 30,
+            "Op": "EqualityOperator",
+            "Snippet": "i \u003c= end",
+            "Origin": "in-hunk",
+            "Key": "ca09abcad7b7776c",
+            "Lifecycle": "accepted",
+            "Note": "The two lines at the edges are group headings, which never match an Exec line."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 206,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "8c9367d8bee6c753",
+            "Lifecycle": "accepted",
+            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 222,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "2f695f9cebe0ba40",
+            "Lifecycle": "accepted",
+            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 228,
+            "Column": 29,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "5b07e939beea13e4",
+            "Lifecycle": "accepted",
+            "Note": "An empty encoding name means UTF-8 in Node, the same as here."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 231,
+            "Column": 6,
+            "Op": "ConditionalExpression",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "27e0b9c292affa6f",
+            "Lifecycle": "accepted",
+            "Note": "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 241,
             "Column": 16,
             "Op": "ObjectLiteral",
             "Snippet": "{}",
             "Origin": "in-hunk",
-            "Key": "b385d8fe0f86d45a",
+            "Key": "43da9632d88fecc4",
             "Lifecycle": "accepted",
-            "Note": "The missing flag is undefined, which reads as false just the same, and the error is set before it is read."
+            "Note": "The error thrown for a missing temp file is swallowed, and the autostart entry is left alone."
           },
           {
-            "File": "src/lib/server/shops/registry.ts",
-            "Line": 120,
-            "Column": 15,
-            "Op": "OptionalChaining",
-            "Snippet": "adapter.identify(url)",
-            "Origin": "inherited",
-            "Key": "f27f42d56191b11b",
+            "File": "src/desktop/login-item.ts",
+            "Line": 237,
+            "Column": 34,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "92c6768d7b7d17ac",
             "Lifecycle": "accepted",
-            "Note": "equivalent: an adapter without identify makes adapter.identify(url) throw a TypeError, which the surrounding catch turns into identity = null, the same as ?.() ?? null; inherited"
+            "Note": "UTF-8 is the default, and flushing to disk shows only after a power cut."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 241,
+            "Column": 25,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "eed95f8655b16562",
+            "Lifecycle": "accepted",
+            "Note": "The error thrown for a missing temp file is swallowed, and the autostart entry is left alone."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 237,
+            "Column": 46,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "b8a8c8012cb7ff02",
+            "Lifecycle": "accepted",
+            "Note": "An empty encoding name means UTF-8 in Node, the same as here."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 237,
+            "Column": 61,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "3022b03b474536c3",
+            "Lifecycle": "accepted",
+            "Note": "Flushing to disk shows only after a power cut."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 249,
+            "Column": 25,
+            "Op": "BooleanLiteral",
+            "Snippet": "false",
+            "Origin": "in-hunk",
+            "Key": "2ab05cffef2f84d0",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: removeQuietly swallows every rmSync error, and force only turns the no-such-file error into a no-op, so both forms leave the same files and report nothing."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 249,
+            "Column": 16,
+            "Op": "ObjectLiteral",
+            "Snippet": "{}",
+            "Origin": "in-hunk",
+            "Key": "de994a6ea73904a2",
+            "Lifecycle": "accepted",
+            "Note": "Equivalent: removeQuietly swallows every rmSync error, and force only turns the no-such-file error into a no-op, so both forms leave the same files and report nothing."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 267,
+            "Column": 53,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "inherited",
+            "Key": "ae1376eefcc00ae9",
+            "Lifecycle": "accepted",
+            "Note": "Resource or durability detail (fd close, temp cleanup, encoding default, recursive mkdir of a dir that already exists, marker content) with no effect a unit test can observe without fault injection."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 279,
+            "Column": 65,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "9578f8b06c9a7f78",
+            "Lifecycle": "accepted",
+            "Note": "Resource or durability detail (fd close, temp cleanup, encoding default, recursive mkdir of a dir that already exists, marker content) with no effect a unit test can observe without fault injection."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 292,
+            "Column": 29,
+            "Op": "StringLiteral",
+            "Snippet": "``",
+            "Origin": "in-hunk",
+            "Key": "efa2fd090be820fc",
+            "Lifecycle": "accepted",
+            "Note": "Resource or durability detail (fd close, temp cleanup, encoding default, recursive mkdir of a dir that already exists, marker content) with no effect a unit test can observe without fault injection."
+          },
+          {
+            "File": "src/desktop/login-item.ts",
+            "Line": 292,
+            "Column": 62,
+            "Op": "StringLiteral",
+            "Snippet": "\"\"",
+            "Origin": "in-hunk",
+            "Key": "efa2fd090be820fc",
+            "Lifecycle": "accepted",
+            "Note": "Resource or durability detail (fd close, temp cleanup, encoding default, recursive mkdir of a dir that already exists, marker content) with no effect a unit test can observe without fault injection."
           },
           {
             "File": "scripts/package-desktop.ts",
-            "Line": 406,
+            "Line": 411,
             "Column": 14,
             "Op": "BlockStatement",
             "Snippet": "{}",
@@ -1885,7 +2030,7 @@
           },
           {
             "File": "scripts/package-desktop.ts",
-            "Line": 408,
+            "Line": 413,
             "Column": 28,
             "Op": "MethodExpression",
             "Snippet": "process.argv",
@@ -1897,7 +2042,7 @@
           },
           {
             "File": "scripts/package-desktop.ts",
-            "Line": 408,
+            "Line": 413,
             "Column": 51,
             "Op": "ObjectLiteral",
             "Snippet": "{}",
@@ -1909,7 +2054,7 @@
           },
           {
             "File": "scripts/package-desktop.ts",
-            "Line": 416,
+            "Line": 421,
             "Column": 11,
             "Op": "ArrowFunction",
             "Snippet": "() =\u003e undefined",
@@ -1921,7 +2066,7 @@
           },
           {
             "File": "scripts/package-desktop.ts",
-            "Line": 417,
+            "Line": 422,
             "Column": 11,
             "Op": "ArrowFunction",
             "Snippet": "() =\u003e undefined",
@@ -1933,7 +2078,7 @@
           },
           {
             "File": "scripts/package-desktop.ts",
-            "Line": 406,
+            "Line": 411,
             "Column": 5,
             "Op": "ConditionalExpression",
             "Snippet": "false",
@@ -1943,173 +2088,38 @@
             "Note": "CLI entry (isEntry guard and its block): vitest imports the module and calls its exports, so only `node scripts/\u003cfile\u003e.ts` runs this, in a child process where Stryker's active mutant is never set. Exercised by release-tag.spec 'as a process' and by ci.yml's package/verify/locate steps, which passed on macOS, Windows and Linux in PR run 44136073549."
           },
           {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 306,
-            "Column": 11,
-            "Op": "BlockStatement",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "inherited",
-            "Key": "ad9d1bdae2b7d431",
-            "Lifecycle": "accepted",
-            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
-          },
-          {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 308,
-            "Column": 13,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "NotCovered": true,
-            "Origin": "inherited",
-            "Key": "383ecba44680f283",
-            "Lifecycle": "accepted",
-            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
-          },
-          {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 308,
-            "Column": 19,
+            "File": "src/desktop/tray.ts",
+            "Line": 85,
+            "Column": 16,
             "Op": "BooleanLiteral",
             "Snippet": "true",
             "NotCovered": true,
             "Origin": "inherited",
-            "Key": "c19e1bf3c3ca19ab",
+            "Key": "7ec379a189de2900",
             "Lifecycle": "accepted",
-            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
+            "Note": "Unreachable default: the only production caller, createTray (tray.ts:101), always passes updateReady."
           },
           {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 308,
-            "Column": 34,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "NotCovered": true,
-            "Origin": "inherited",
-            "Key": "e05ea91fa287678b",
-            "Lifecycle": "accepted",
-            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
-          },
-          {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 273,
-            "Column": 28,
-            "Op": "ObjectLiteral",
-            "Snippet": "{}",
-            "Origin": "inherited",
-            "Key": "02e4bc8871eb4bc7",
-            "Lifecycle": "accepted",
-            "Note": "The value is always overwritten before it is read."
-          },
-          {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 273,
-            "Column": 34,
-            "Op": "BooleanLiteral",
-            "Snippet": "true",
-            "Origin": "inherited",
-            "Key": "0fe27daf497bd33e",
-            "Lifecycle": "accepted",
-            "Note": "The value is always overwritten before it is read."
-          },
-          {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 273,
-            "Column": 49,
+            "File": "src/desktop/tray.ts",
+            "Line": 120,
+            "Column": 18,
             "Op": "StringLiteral",
             "Snippet": "\"\"",
             "Origin": "inherited",
-            "Key": "f664482f78c136fc",
+            "Key": "a33b0ef6ee785bdc",
             "Lifecycle": "accepted",
-            "Note": "The value is always overwritten before it is read."
+            "Note": "Log, diagnostic or user-facing message wording (or a tooltip/title constant); no criterion or locked decision pins the text, and the tests assert the behaviour around it."
           },
           {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 281,
-            "Column": 42,
-            "Op": "ConditionalExpression",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "01e4ae8432c4bb94",
-            "Lifecycle": "accepted",
-            "Note": "A ca option that is undefined is the same as none."
-          },
-          {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 295,
-            "Column": 24,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "4578ff93e1f4fd3e",
-            "Lifecycle": "accepted",
-            "Note": "The message holds only plain text, never a file path to read."
-          },
-          {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 296,
-            "Column": 23,
-            "Op": "BooleanLiteral",
-            "Snippet": "false",
-            "Origin": "inherited",
-            "Key": "84ff114f90423983",
-            "Lifecycle": "accepted",
-            "Note": "The message holds only plain text, never an address to fetch."
-          },
-          {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 311,
-            "Column": 4,
-            "Op": "OptionalChaining",
-            "Snippet": "connection.close",
-            "Origin": "inherited",
-            "Key": "4420c46315f044be",
-            "Lifecycle": "accepted",
-            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
-          },
-          {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 313,
-            "Column": 8,
-            "Op": "ConditionalExpression",
-            "Snippet": "true",
-            "Origin": "inherited",
-            "Key": "82e3cf5df5691987",
-            "Lifecycle": "accepted",
-            "Note": "After a sent mail this only closes a connection that has already finished."
-          },
-          {
-            "File": "src/lib/server/alerts/smtp.ts",
-            "Line": 315,
-            "Column": 5,
-            "Op": "OptionalChaining",
-            "Snippet": "message.destroy",
-            "Origin": "inherited",
-            "Key": "c6372e1aac4d11e7",
-            "Lifecycle": "accepted",
-            "Note": "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
-          },
-          {
-            "File": "scripts/verify-packaged.ts",
-            "Line": 582,
+            "File": "src/desktop/tray.ts",
+            "Line": 126,
             "Column": 7,
             "Op": "ConditionalExpression",
-            "Snippet": "true",
+            "Snippet": "false",
             "Origin": "inherited",
-            "Key": "e1d8a8d62628908d",
+            "Key": "e59b80de5a784ea6",
             "Lifecycle": "accepted",
-            "Note": "Equivalent: forcing name !== undefined to true leaves NATIVE_LIBSQL.test(undefined), i.e. 'undefined' against /^(darwin|linux|win32)-/, which is false."
-          },
-          {
-            "File": "scripts/verify-packaged.ts",
-            "Line": 591,
-            "Column": 80,
-            "Op": "StringLiteral",
-            "Snippet": "\"\"",
-            "Origin": "inherited",
-            "Key": "1a21db149735cae1",
-            "Lifecycle": "accepted",
-            "Note": "The same file is already refused for being outside the folders that may be unpacked."
+            "Note": "Equivalent: without the early return a same-value setUpdateReady rebuilds an identical menu from unchanged state (tray.spec 'a second setUpdateReady(true) adds no second item')."
           }
         ],
         "NotCovered": 44
@@ -2123,7 +2133,7 @@
           "not_covered": 20
         },
         "scripts/package-desktop.ts": {
-          "killed": 79,
+          "killed": 80,
           "survived": 6,
           "timeout": 0,
           "errors": 0,
@@ -2158,10 +2168,17 @@
           "not_covered": 1
         },
         "src/desktop/login-item.ts": {
-          "killed": 265,
-          "survived": 26,
+          "killed": 295,
+          "survived": 24,
           "timeout": 1,
           "errors": 0,
+          "not_covered": 0
+        },
+        "src/desktop/main.ts": {
+          "killed": 90,
+          "survived": 1,
+          "timeout": 0,
+          "errors": 3,
           "not_covered": 0
         },
         "src/desktop/private-dir.ts": {
@@ -2172,8 +2189,15 @@
           "not_covered": 0
         },
         "src/desktop/server-env.ts": {
-          "killed": 10,
+          "killed": 11,
           "survived": 0,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/desktop/server.ts": {
+          "killed": 18,
+          "survived": 1,
           "timeout": 0,
           "errors": 0,
           "not_covered": 0
@@ -2185,12 +2209,33 @@
           "errors": 0,
           "not_covered": 1
         },
+        "src/lib/server/alerts/captcha-notice.ts": {
+          "killed": 18,
+          "survived": 0,
+          "timeout": 4,
+          "errors": 0,
+          "not_covered": 0
+        },
         "src/lib/server/alerts/smtp.ts": {
           "killed": 44,
           "survived": 13,
           "timeout": 0,
           "errors": 0,
           "not_covered": 4
+        },
+        "src/lib/server/browser-bridge.ts": {
+          "killed": 3,
+          "survived": 0,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/lib/server/captcha/page-state.ts": {
+          "killed": 5,
+          "survived": 0,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
         },
         "src/lib/server/captcha/solve-window.ts": {
           "killed": 39,
@@ -2263,7 +2308,14 @@
           "not_covered": 0
         },
         "src/routes/+page.server.ts": {
-          "killed": 35,
+          "killed": 47,
+          "survived": 0,
+          "timeout": 0,
+          "errors": 0,
+          "not_covered": 0
+        },
+        "src/routes/watches/[id]/+page.server.ts": {
+          "killed": 62,
           "survived": 0,
           "timeout": 0,
           "errors": 0,
@@ -2272,6 +2324,55 @@
       },
       "measured_on": "local",
       "ranges": {
+        "e2e/packaged/launch-packaged.ts": [
+          {
+            "start": 4,
+            "end": 6,
+            "construct": "hunk"
+          }
+        ],
+        "e2e/packaged/smoke.packaged.ts": [
+          {
+            "start": 44,
+            "end": 48,
+            "construct": "hunk"
+          },
+          {
+            "start": 117,
+            "end": 117,
+            "construct": "hunk"
+          },
+          {
+            "start": 118,
+            "end": 118,
+            "construct": "VariableDeclaration NO_SANDBOX"
+          },
+          {
+            "start": 119,
+            "end": 120,
+            "construct": "hunk"
+          },
+          {
+            "start": 121,
+            "end": 121,
+            "construct": "VariableDeclaration SANDBOX_NOTICE"
+          },
+          {
+            "start": 122,
+            "end": 122,
+            "construct": "hunk"
+          },
+          {
+            "start": 531,
+            "end": 563,
+            "construct": "ExpressionStatement"
+          },
+          {
+            "start": 564,
+            "end": 564,
+            "construct": "hunk"
+          }
+        ],
         "e2e/packaged/update.packaged.ts": [
           {
             "start": 44,
@@ -2428,49 +2529,39 @@
         ],
         "scripts/package-desktop.ts": [
           {
-            "start": 13,
-            "end": 16,
+            "start": 12,
+            "end": 18,
             "construct": "hunk"
           },
           {
-            "start": 30,
-            "end": 33,
+            "start": 32,
+            "end": 35,
             "construct": "hunk"
           },
           {
-            "start": 37,
-            "end": 37,
+            "start": 39,
+            "end": 39,
             "construct": "ImportDeclaration"
           },
           {
-            "start": 121,
-            "end": 124,
+            "start": 123,
+            "end": 126,
             "construct": "hunk"
           },
           {
-            "start": 125,
-            "end": 130,
+            "start": 127,
+            "end": 132,
             "construct": "VariableDeclaration ASAR_UNPACK"
           },
           {
-            "start": 212,
-            "end": 254,
+            "start": 214,
+            "end": 259,
             "construct": "FunctionDeclaration builderConfig"
           },
           {
-            "start": 283,
-            "end": 294,
+            "start": 288,
+            "end": 299,
             "construct": "TSTypeAliasDeclaration PackageDeps"
-          },
-          {
-            "start": 296,
-            "end": 296,
-            "construct": "hunk"
-          },
-          {
-            "start": 297,
-            "end": 300,
-            "construct": "FunctionDeclaration electronChecksums"
           },
           {
             "start": 301,
@@ -2478,13 +2569,23 @@
             "construct": "hunk"
           },
           {
-            "start": 303,
-            "end": 332,
+            "start": 302,
+            "end": 305,
+            "construct": "FunctionDeclaration electronChecksums"
+          },
+          {
+            "start": 306,
+            "end": 306,
+            "construct": "hunk"
+          },
+          {
+            "start": 308,
+            "end": 337,
             "construct": "FunctionDeclaration packageDesktop"
           },
           {
-            "start": 406,
-            "end": 420,
+            "start": 411,
+            "end": 425,
             "construct": "IfStatement"
           }
         ],
@@ -3775,63 +3876,78 @@
         ],
         "src/desktop/login-item.ts": [
           {
-            "start": 12,
-            "end": 17,
+            "start": 4,
+            "end": 9,
             "construct": "hunk"
           },
           {
-            "start": 27,
-            "end": 37,
+            "start": 15,
+            "end": 20,
+            "construct": "hunk"
+          },
+          {
+            "start": 30,
+            "end": 40,
             "construct": "ImportDeclaration"
           },
           {
-            "start": 38,
-            "end": 38,
+            "start": 41,
+            "end": 41,
             "construct": "ImportDeclaration"
           },
           {
-            "start": 73,
-            "end": 85,
+            "start": 76,
+            "end": 92,
             "construct": "TSTypeAliasDeclaration LoginItem"
           },
           {
-            "start": 134,
-            "end": 139,
+            "start": 141,
+            "end": 146,
             "construct": "hunk"
           },
           {
-            "start": 140,
-            "end": 176,
+            "start": 147,
+            "end": 183,
             "construct": "FunctionDeclaration execProgram"
           },
           {
-            "start": 177,
-            "end": 182,
+            "start": 184,
+            "end": 189,
             "construct": "hunk"
           },
           {
-            "start": 183,
-            "end": 207,
+            "start": 190,
+            "end": 214,
             "construct": "FunctionDeclaration repointedEntry"
           },
           {
-            "start": 208,
-            "end": 213,
+            "start": 215,
+            "end": 220,
             "construct": "hunk"
           },
           {
-            "start": 214,
-            "end": 237,
+            "start": 221,
+            "end": 244,
             "construct": "FunctionDeclaration repointStaleEntry"
           },
           {
-            "start": 238,
-            "end": 238,
+            "start": 245,
+            "end": 246,
             "construct": "hunk"
           },
           {
-            "start": 239,
-            "end": 312,
+            "start": 247,
+            "end": 253,
+            "construct": "FunctionDeclaration removeQuietly"
+          },
+          {
+            "start": 254,
+            "end": 254,
+            "construct": "hunk"
+          },
+          {
+            "start": 255,
+            "end": 362,
             "construct": "FunctionDeclaration createLoginItem"
           }
         ],
@@ -3842,9 +3958,119 @@
             "construct": "hunk"
           },
           {
-            "start": 212,
-            "end": 212,
+            "start": 141,
+            "end": 148,
             "construct": "hunk"
+          },
+          {
+            "start": 175,
+            "end": 175,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 204,
+            "end": 204,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 207,
+            "end": 207,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 220,
+            "end": 220,
+            "construct": "hunk"
+          },
+          {
+            "start": 373,
+            "end": 373,
+            "construct": "hunk"
+          },
+          {
+            "start": 374,
+            "end": 374,
+            "construct": "VariableDeclaration sandboxOff"
+          },
+          {
+            "start": 375,
+            "end": 375,
+            "construct": "hunk"
+          },
+          {
+            "start": 388,
+            "end": 388,
+            "construct": "hunk"
+          },
+          {
+            "start": 389,
+            "end": 389,
+            "construct": "VariableDeclaration givenTestOrigin"
+          },
+          {
+            "start": 390,
+            "end": 391,
+            "construct": "hunk"
+          },
+          {
+            "start": 392,
+            "end": 394,
+            "construct": "VariableDeclaration browserTestOrigin"
+          },
+          {
+            "start": 449,
+            "end": 449,
+            "construct": "hunk"
+          },
+          {
+            "start": 450,
+            "end": 455,
+            "construct": "TSTypeAliasDeclaration ShopWindows"
+          },
+          {
+            "start": 457,
+            "end": 476,
+            "construct": "FunctionDeclaration createShopWindows"
+          },
+          {
+            "start": 478,
+            "end": 478,
+            "construct": "hunk"
+          },
+          {
+            "start": 479,
+            "end": 479,
+            "construct": "VariableDeclaration shopWindows"
+          },
+          {
+            "start": 482,
+            "end": 485,
+            "construct": "FunctionDeclaration stopShopWindows"
+          },
+          {
+            "start": 510,
+            "end": 517,
+            "construct": "FunctionDeclaration shopBrowser"
+          },
+          {
+            "start": 530,
+            "end": 552,
+            "construct": "FunctionDeclaration underSeam"
+          },
+          {
+            "start": 554,
+            "end": 557,
+            "construct": "hunk"
+          },
+          {
+            "start": 558,
+            "end": 562,
+            "construct": "FunctionDeclaration serverBrowser"
+          },
+          {
+            "start": 821,
+            "end": 925,
+            "construct": "ExpressionStatement"
           }
         ],
         "src/desktop/private-dir.ts": [
@@ -3892,8 +4118,30 @@
           },
           {
             "start": 15,
-            "end": 29,
+            "end": 31,
             "construct": "VariableDeclaration DROPPED"
+          }
+        ],
+        "src/desktop/server.ts": [
+          {
+            "start": 25,
+            "end": 30,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 180,
+            "end": 192,
+            "construct": "TSTypeAliasDeclaration ServerBridges"
+          },
+          {
+            "start": 210,
+            "end": 210,
+            "construct": "hunk"
+          },
+          {
+            "start": 217,
+            "end": 242,
+            "construct": "FunctionDeclaration loadAdapterHandler"
           }
         ],
         "src/desktop/tray.ts": [
@@ -3928,6 +4176,60 @@
             "construct": "FunctionDeclaration createTray"
           }
         ],
+        "src/lib/components/SandboxNotice.svelte": [
+          {
+            "start": 1,
+            "end": 7,
+            "construct": "hunk"
+          },
+          {
+            "start": 8,
+            "end": 8,
+            "construct": "VariableDeclaration HELP_URL"
+          },
+          {
+            "start": 9,
+            "end": 9,
+            "construct": "hunk"
+          },
+          {
+            "start": 10,
+            "end": 10,
+            "construct": "VariableDeclaration titleId"
+          },
+          {
+            "start": 11,
+            "end": 12,
+            "construct": "hunk"
+          },
+          {
+            "start": 13,
+            "end": 21,
+            "construct": "Element section"
+          },
+          {
+            "start": 22,
+            "end": 35,
+            "construct": "hunk"
+          }
+        ],
+        "src/lib/server/alerts/captcha-notice.ts": [
+          {
+            "start": 9,
+            "end": 9,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 44,
+            "end": 68,
+            "construct": "FunctionDeclaration send"
+          },
+          {
+            "start": 72,
+            "end": 75,
+            "construct": "hunk"
+          }
+        ],
         "src/lib/server/alerts/smtp.ts": [
           {
             "start": 37,
@@ -3948,6 +4250,90 @@
             "start": 242,
             "end": 320,
             "construct": "VariableDeclaration smtpDriver"
+          }
+        ],
+        "src/lib/server/browser-bridge.ts": [
+          {
+            "start": 9,
+            "end": 9,
+            "construct": "VariableDeclaration OFF_KEY"
+          },
+          {
+            "start": 62,
+            "end": 62,
+            "construct": "hunk"
+          },
+          {
+            "start": 63,
+            "end": 63,
+            "construct": "TSTypeAliasDeclaration BrowserOff"
+          },
+          {
+            "start": 64,
+            "end": 64,
+            "construct": "hunk"
+          },
+          {
+            "start": 65,
+            "end": 69,
+            "construct": "TSTypeAliasDeclaration BrowserHolder"
+          },
+          {
+            "start": 77,
+            "end": 78,
+            "construct": "hunk"
+          },
+          {
+            "start": 84,
+            "end": 84,
+            "construct": "hunk"
+          },
+          {
+            "start": 85,
+            "end": 87,
+            "construct": "FunctionDeclaration publishBrowserOff"
+          },
+          {
+            "start": 88,
+            "end": 89,
+            "construct": "hunk"
+          },
+          {
+            "start": 90,
+            "end": 92,
+            "construct": "FunctionDeclaration readBrowserOff"
+          },
+          {
+            "start": 93,
+            "end": 93,
+            "construct": "hunk"
+          }
+        ],
+        "src/lib/server/captcha/page-state.ts": [
+          {
+            "start": 2,
+            "end": 3,
+            "construct": "hunk"
+          },
+          {
+            "start": 5,
+            "end": 5,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 15,
+            "end": 15,
+            "construct": "hunk"
+          },
+          {
+            "start": 16,
+            "end": 16,
+            "construct": "VariableDeclaration isSandboxOff"
+          },
+          {
+            "start": 17,
+            "end": 21,
+            "construct": "hunk"
           }
         ],
         "src/lib/server/captcha/solve-window.ts": [
@@ -4568,6 +4954,11 @@
         ],
         "src/routes/+page.server.ts": [
           {
+            "start": 6,
+            "end": 6,
+            "construct": "ImportDeclaration"
+          },
+          {
             "start": 11,
             "end": 11,
             "construct": "ImportDeclaration"
@@ -4593,9 +4984,50 @@
             "construct": "hunk"
           },
           {
-            "start": 60,
-            "end": 82,
+            "start": 38,
+            "end": 61,
+            "construct": "VariableDeclaration load"
+          },
+          {
+            "start": 63,
+            "end": 85,
             "construct": "VariableDeclaration actions"
+          }
+        ],
+        "src/routes/+page.svelte": [
+          {
+            "start": 6,
+            "end": 6,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 29,
+            "end": 129,
+            "construct": "Element main"
+          }
+        ],
+        "src/routes/watches/[id]/+page.server.ts": [
+          {
+            "start": 4,
+            "end": 4,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 14,
+            "end": 36,
+            "construct": "VariableDeclaration load"
+          }
+        ],
+        "src/routes/watches/[id]/+page.svelte": [
+          {
+            "start": 6,
+            "end": 6,
+            "construct": "ImportDeclaration"
+          },
+          {
+            "start": 32,
+            "end": 151,
+            "construct": "Element main"
           }
         ]
       }
@@ -4604,6 +5036,10 @@
   "skipped": [
     {
       "file": ".github/workflows/audit.yml",
+      "reason": "no mutation adapter for .yml"
+    },
+    {
+      "file": ".github/workflows/release.yml",
       "reason": "no mutation adapter for .yml"
     },
     {
@@ -4655,6 +5091,10 @@
       "reason": "test file"
     },
     {
+      "file": "scripts/ci-packaged.spec.ts",
+      "reason": "test file"
+    },
+    {
       "file": "scripts/lockfile.spec.ts",
       "reason": "test file"
     },
@@ -4676,6 +5116,10 @@
     },
     {
       "file": "scripts/release-tag.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "scripts/release-workflow.spec.ts",
       "reason": "test file"
     },
     {
@@ -4703,6 +5147,10 @@
       "reason": "test file"
     },
     {
+      "file": "src/desktop/main.spec.ts",
+      "reason": "test file"
+    },
+    {
       "file": "src/desktop/private-dir.spec.ts",
       "reason": "test file"
     },
@@ -4711,7 +5159,19 @@
       "reason": "test file"
     },
     {
+      "file": "src/desktop/server.spec.ts",
+      "reason": "test file"
+    },
+    {
       "file": "src/desktop/tray.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/components/SandboxNotice.svelte.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/alerts/captcha-notice.spec.ts",
       "reason": "test file"
     },
     {
@@ -4719,7 +5179,15 @@
       "reason": "test file"
     },
     {
+      "file": "src/lib/server/browser-bridge.spec.ts",
+      "reason": "test file"
+    },
+    {
       "file": "src/lib/server/captcha/solve-window.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/captcha/wait.spec.ts",
       "reason": "test file"
     },
     {
@@ -4732,6 +5200,10 @@
     },
     {
       "file": "src/lib/server/first-check.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/lib/server/scheduler.spec.ts",
       "reason": "test file"
     },
     {
@@ -4761,6 +5233,14 @@
     {
       "file": "src/routes/page.svelte.spec.ts",
       "reason": "test file"
+    },
+    {
+      "file": "src/routes/watches/[id]/page.server.spec.ts",
+      "reason": "test file"
+    },
+    {
+      "file": "src/routes/watches/[id]/page.svelte.spec.ts",
+      "reason": "test file"
     }
   ],
   "scope": {
@@ -4779,11 +5259,15 @@
       ".dross/phases/10-release-v0-2/tests.json",
       ".dross/phases/10-release-v0-2/verify.toml",
       ".dross/project.toml",
+      ".dross/survivors.toml",
       ".github/workflows/audit.yml",
+      ".github/workflows/release.yml",
       ".gitleaks.toml",
       "ARCHITECTURE.md",
       "README.md",
       "docs/release-checklist-v0.2.5.md",
+      "e2e/packaged/launch-packaged.ts",
+      "e2e/packaged/smoke.packaged.ts",
       "e2e/packaged/update.packaged.ts",
       "package.json",
       "pnpm-lock.yaml",
@@ -4791,6 +5275,7 @@
       "scripts/accepted-advisories.json",
       "scripts/audit-shipped.spec.ts",
       "scripts/audit-shipped.ts",
+      "scripts/ci-packaged.spec.ts",
       "scripts/lockfile.spec.ts",
       "scripts/package-desktop.spec.ts",
       "scripts/package-desktop.ts",
@@ -4799,6 +5284,7 @@
       "scripts/release-age.ts",
       "scripts/release-checklist.spec.ts",
       "scripts/release-tag.spec.ts",
+      "scripts/release-workflow.spec.ts",
       "scripts/verify-packaged.spec.ts",
       "scripts/verify-packaged.ts",
       "scripts/workflow-policy.spec.ts",
@@ -4813,17 +5299,28 @@
       "src/desktop/lifecycle.ts",
       "src/desktop/login-item.spec.ts",
       "src/desktop/login-item.ts",
+      "src/desktop/main.spec.ts",
       "src/desktop/main.ts",
       "src/desktop/private-dir.spec.ts",
       "src/desktop/private-dir.ts",
       "src/desktop/server-env.spec.ts",
       "src/desktop/server-env.ts",
+      "src/desktop/server.spec.ts",
+      "src/desktop/server.ts",
       "src/desktop/tray.spec.ts",
       "src/desktop/tray.ts",
+      "src/lib/components/SandboxNotice.svelte",
+      "src/lib/components/SandboxNotice.svelte.spec.ts",
+      "src/lib/server/alerts/captcha-notice.spec.ts",
+      "src/lib/server/alerts/captcha-notice.ts",
       "src/lib/server/alerts/smtp.spec.ts",
       "src/lib/server/alerts/smtp.ts",
+      "src/lib/server/browser-bridge.spec.ts",
+      "src/lib/server/browser-bridge.ts",
+      "src/lib/server/captcha/page-state.ts",
       "src/lib/server/captcha/solve-window.spec.ts",
       "src/lib/server/captcha/solve-window.ts",
+      "src/lib/server/captcha/wait.spec.ts",
       "src/lib/server/check-record.ts",
       "src/lib/server/checks.spec.ts",
       "src/lib/server/checks.ts",
@@ -4831,6 +5328,7 @@
       "src/lib/server/db/migrate.ts",
       "src/lib/server/first-check.spec.ts",
       "src/lib/server/first-check.ts",
+      "src/lib/server/scheduler.spec.ts",
       "src/lib/server/shops/amazon/adapter.spec.ts",
       "src/lib/server/shops/amazon/adapter.ts",
       "src/lib/server/shops/index.ts",
@@ -4845,8 +5343,13 @@
       "src/lib/watch-view.spec.ts",
       "src/lib/watch-view.ts",
       "src/routes/+page.server.ts",
+      "src/routes/+page.svelte",
       "src/routes/page.server.spec.ts",
-      "src/routes/page.svelte.spec.ts"
+      "src/routes/page.svelte.spec.ts",
+      "src/routes/watches/[id]/+page.server.ts",
+      "src/routes/watches/[id]/+page.svelte",
+      "src/routes/watches/[id]/page.server.spec.ts",
+      "src/routes/watches/[id]/page.svelte.spec.ts"
     ],
     "hunks": {
       ".dross/phases/07-error-reporting/spec.toml": [
@@ -4884,7 +5387,7 @@
       ".dross/phases/10-release-v0-2/changes.json": [
         {
           "start": 1,
-          "end": 1350
+          "end": 1647
         }
       ],
       ".dross/phases/10-release-v0-2/panel/mvp.md": [
@@ -4914,7 +5417,7 @@
       ".dross/phases/10-release-v0-2/plan.toml": [
         {
           "start": 1,
-          "end": 418
+          "end": 506
         }
       ],
       ".dross/phases/10-release-v0-2/spec.toml": [
@@ -4926,19 +5429,33 @@
       ".dross/phases/10-release-v0-2/tests.json": [
         {
           "start": 1,
-          "end": 7172
+          "end": 7171
         }
       ],
       ".dross/phases/10-release-v0-2/verify.toml": [
         {
           "start": 1,
-          "end": 1375
+          "end": 311
         }
       ],
       ".dross/project.toml": [
         {
           "start": 3,
           "end": 3
+        }
+      ],
+      ".dross/survivors.toml": [
+        {
+          "start": 4463,
+          "end": 4465
+        },
+        {
+          "start": 6317,
+          "end": 6319
+        },
+        {
+          "start": 11621,
+          "end": 12331
         }
       ],
       ".github/workflows/audit.yml": [
@@ -4971,6 +5488,40 @@
           "end": 68
         }
       ],
+      ".github/workflows/release.yml": [
+        {
+          "start": 8,
+          "end": 8
+        },
+        {
+          "start": 10,
+          "end": 12
+        },
+        {
+          "start": 196,
+          "end": 197
+        },
+        {
+          "start": 229,
+          "end": 229
+        },
+        {
+          "start": 240,
+          "end": 247
+        },
+        {
+          "start": 292,
+          "end": 292
+        },
+        {
+          "start": 302,
+          "end": 305
+        },
+        {
+          "start": 345,
+          "end": 353
+        }
+      ],
       ".gitleaks.toml": [
         {
           "start": 91,
@@ -4997,30 +5548,54 @@
       ],
       "README.md": [
         {
-          "start": 27,
-          "end": 29
+          "start": 25,
+          "end": 26
         },
         {
-          "start": 35,
-          "end": 47
+          "start": 29,
+          "end": 31
         },
         {
-          "start": 53,
-          "end": 58
+          "start": 37,
+          "end": 49
         },
         {
-          "start": 80,
-          "end": 89
+          "start": 55,
+          "end": 60
         },
         {
-          "start": 106,
-          "end": 106
+          "start": 82,
+          "end": 91
+        },
+        {
+          "start": 108,
+          "end": 108
         }
       ],
       "docs/release-checklist-v0.2.5.md": [
         {
           "start": 1,
-          "end": 417
+          "end": 421
+        }
+      ],
+      "e2e/packaged/launch-packaged.ts": [
+        {
+          "start": 4,
+          "end": 6
+        }
+      ],
+      "e2e/packaged/smoke.packaged.ts": [
+        {
+          "start": 44,
+          "end": 48
+        },
+        {
+          "start": 117,
+          "end": 122
+        },
+        {
+          "start": 531,
+          "end": 564
         }
       ],
       "e2e/packaged/update.packaged.ts": [
@@ -5556,95 +6131,99 @@
       "scripts/audit-shipped.spec.ts": [
         {
           "start": 8,
-          "end": 8
+          "end": 9
         },
         {
-          "start": 44,
-          "end": 44
+          "start": 45,
+          "end": 45
         },
         {
-          "start": 54,
-          "end": 56
+          "start": 55,
+          "end": 57
         },
         {
-          "start": 69,
-          "end": 78
+          "start": 70,
+          "end": 79
         },
         {
-          "start": 80,
-          "end": 80
+          "start": 81,
+          "end": 81
         },
         {
-          "start": 87,
-          "end": 87
+          "start": 88,
+          "end": 88
         },
         {
-          "start": 93,
-          "end": 94
+          "start": 94,
+          "end": 95
         },
         {
-          "start": 96,
-          "end": 97
+          "start": 97,
+          "end": 98
         },
         {
-          "start": 100,
-          "end": 127
+          "start": 101,
+          "end": 128
         },
         {
-          "start": 129,
-          "end": 129
+          "start": 130,
+          "end": 130
         },
         {
-          "start": 132,
-          "end": 136
+          "start": 133,
+          "end": 137
         },
         {
-          "start": 138,
-          "end": 192
+          "start": 139,
+          "end": 193
         },
         {
-          "start": 195,
-          "end": 195
+          "start": 196,
+          "end": 196
         },
         {
-          "start": 199,
-          "end": 212
+          "start": 200,
+          "end": 213
         },
         {
-          "start": 214,
-          "end": 255
+          "start": 215,
+          "end": 256
         },
         {
-          "start": 269,
-          "end": 269
+          "start": 270,
+          "end": 270
         },
         {
-          "start": 292,
-          "end": 292
+          "start": 293,
+          "end": 293
         },
         {
-          "start": 296,
-          "end": 300
+          "start": 297,
+          "end": 301
         },
         {
-          "start": 312,
-          "end": 318
+          "start": 313,
+          "end": 319
         },
         {
-          "start": 320,
-          "end": 321
+          "start": 321,
+          "end": 322
         },
         {
-          "start": 324,
-          "end": 336
+          "start": 325,
+          "end": 337
         },
         {
-          "start": 340,
-          "end": 345
+          "start": 341,
+          "end": 346
         },
         {
-          "start": 347,
-          "end": 347
+          "start": 348,
+          "end": 348
+        },
+        {
+          "start": 388,
+          "end": 407
         }
       ],
       "scripts/audit-shipped.ts": [
@@ -5741,6 +6320,20 @@
           "end": 213
         }
       ],
+      "scripts/ci-packaged.spec.ts": [
+        {
+          "start": 9,
+          "end": 9
+        },
+        {
+          "start": 474,
+          "end": 483
+        },
+        {
+          "start": 486,
+          "end": 509
+        }
+      ],
       "scripts/lockfile.spec.ts": [
         {
           "start": 5,
@@ -5766,99 +6359,107 @@
         },
         {
           "start": 7,
-          "end": 8
+          "end": 9
         },
         {
-          "start": 30,
-          "end": 30
+          "start": 31,
+          "end": 31
         },
         {
-          "start": 241,
-          "end": 243
+          "start": 238,
+          "end": 242
         },
         {
-          "start": 245,
-          "end": 245
+          "start": 246,
+          "end": 248
         },
         {
-          "start": 247,
-          "end": 247
+          "start": 250,
+          "end": 250
         },
         {
-          "start": 249,
-          "end": 260
+          "start": 252,
+          "end": 252
         },
         {
-          "start": 262,
-          "end": 286
+          "start": 254,
+          "end": 265
         },
         {
-          "start": 642,
-          "end": 642
+          "start": 267,
+          "end": 291
         },
         {
-          "start": 851,
-          "end": 907
+          "start": 647,
+          "end": 647
+        },
+        {
+          "start": 856,
+          "end": 912
         }
       ],
       "scripts/package-desktop.ts": [
         {
-          "start": 13,
-          "end": 16
+          "start": 12,
+          "end": 18
         },
         {
-          "start": 30,
-          "end": 33
+          "start": 32,
+          "end": 35
         },
         {
-          "start": 37,
-          "end": 37
+          "start": 39,
+          "end": 39
         },
         {
-          "start": 121,
-          "end": 124
+          "start": 123,
+          "end": 126
         },
         {
-          "start": 126,
-          "end": 129
+          "start": 128,
+          "end": 131
         },
         {
-          "start": 221,
-          "end": 222
+          "start": 223,
+          "end": 224
         },
         {
-          "start": 292,
-          "end": 293
+          "start": 253,
+          "end": 256
         },
         {
-          "start": 296,
-          "end": 301
+          "start": 297,
+          "end": 298
         },
         {
-          "start": 322,
-          "end": 324
+          "start": 301,
+          "end": 306
         },
         {
-          "start": 326,
-          "end": 331
+          "start": 327,
+          "end": 329
         },
         {
-          "start": 415,
-          "end": 415
+          "start": 331,
+          "end": 336
+        },
+        {
+          "start": 420,
+          "end": 420
         }
       ],
       "scripts/readme.spec.ts": [
         {
           "start": 3,
-          "end": 5
+          "end": 6
         },
         {
-          "start": 90,
-          "end": 150
+          "start": 91,
+          "end": 170
         },
         {
-          "start": 203,
-          "end": 278
+          "start": 223,
+          "end": 361
         }
       ],
       "scripts/release-age.spec.ts": [
@@ -5876,13 +6477,43 @@
       "scripts/release-checklist.spec.ts": [
         {
           "start": 1,
-          "end": 536
+          "end": 610
         }
       ],
       "scripts/release-tag.spec.ts": [
         {
           "start": 91,
           "end": 118
+        }
+      ],
+      "scripts/release-workflow.spec.ts": [
+        {
+          "start": 9,
+          "end": 11
+        },
+        {
+          "start": 36,
+          "end": 44
+        },
+        {
+          "start": 99,
+          "end": 134
+        },
+        {
+          "start": 368,
+          "end": 368
+        },
+        {
+          "start": 381,
+          "end": 382
+        },
+        {
+          "start": 387,
+          "end": 409
+        },
+        {
+          "start": 818,
+          "end": 833
         }
       ],
       "scripts/verify-packaged.spec.ts": [
@@ -6444,29 +7075,167 @@
         },
         {
           "start": 540,
-          "end": 873
+          "end": 1071
         }
       ],
       "src/desktop/login-item.ts": [
         {
-          "start": 12,
-          "end": 17
+          "start": 4,
+          "end": 9
         },
         {
-          "start": 27,
-          "end": 38
+          "start": 15,
+          "end": 20
         },
         {
-          "start": 74,
-          "end": 77
+          "start": 30,
+          "end": 41
         },
         {
-          "start": 134,
-          "end": 238
+          "start": 77,
+          "end": 80
         },
         {
-          "start": 270,
-          "end": 280
+          "start": 86,
+          "end": 90
+        },
+        {
+          "start": 141,
+          "end": 254
+        },
+        {
+          "start": 277,
+          "end": 284
+        },
+        {
+          "start": 290,
+          "end": 294
+        },
+        {
+          "start": 298,
+          "end": 308
+        },
+        {
+          "start": 310,
+          "end": 310
+        },
+        {
+          "start": 314,
+          "end": 315
+        },
+        {
+          "start": 338,
+          "end": 359
+        }
+      ],
+      "src/desktop/main.spec.ts": [
+        {
+          "start": 42,
+          "end": 45
+        },
+        {
+          "start": 88,
+          "end": 88
+        },
+        {
+          "start": 139,
+          "end": 140
+        },
+        {
+          "start": 161,
+          "end": 171
+        },
+        {
+          "start": 275,
+          "end": 275
+        },
+        {
+          "start": 302,
+          "end": 305
+        },
+        {
+          "start": 308,
+          "end": 308
+        },
+        {
+          "start": 317,
+          "end": 317
+        },
+        {
+          "start": 326,
+          "end": 326
+        },
+        {
+          "start": 328,
+          "end": 329
+        },
+        {
+          "start": 383,
+          "end": 383
+        },
+        {
+          "start": 438,
+          "end": 438
+        },
+        {
+          "start": 474,
+          "end": 475
+        },
+        {
+          "start": 480,
+          "end": 485
+        },
+        {
+          "start": 573,
+          "end": 574
+        },
+        {
+          "start": 609,
+          "end": 611
+        },
+        {
+          "start": 626,
+          "end": 626
+        },
+        {
+          "start": 721,
+          "end": 722
+        },
+        {
+          "start": 732,
+          "end": 732
+        },
+        {
+          "start": 1004,
+          "end": 1006
+        },
+        {
+          "start": 1010,
+          "end": 1010
+        },
+        {
+          "start": 1077,
+          "end": 1104
+        },
+        {
+          "start": 1699,
+          "end": 1870
+        },
+        {
+          "start": 2033,
+          "end": 2033
+        },
+        {
+          "start": 2042,
+          "end": 2110
+        },
+        {
+          "start": 2149,
+          "end": 2149
+        },
+        {
+          "start": 2166,
+          "end": 2166
         }
       ],
       "src/desktop/main.ts": [
@@ -6475,8 +7244,72 @@
           "end": 20
         },
         {
-          "start": 212,
-          "end": 212
+          "start": 141,
+          "end": 148
+        },
+        {
+          "start": 175,
+          "end": 175
+        },
+        {
+          "start": 204,
+          "end": 204
+        },
+        {
+          "start": 207,
+          "end": 207
+        },
+        {
+          "start": 220,
+          "end": 220
+        },
+        {
+          "start": 373,
+          "end": 375
+        },
+        {
+          "start": 388,
+          "end": 394
+        },
+        {
+          "start": 449,
+          "end": 454
+        },
+        {
+          "start": 457,
+          "end": 476
+        },
+        {
+          "start": 478,
+          "end": 479
+        },
+        {
+          "start": 483,
+          "end": 484
+        },
+        {
+          "start": 510,
+          "end": 517
+        },
+        {
+          "start": 530,
+          "end": 531
+        },
+        {
+          "start": 534,
+          "end": 534
+        },
+        {
+          "start": 554,
+          "end": 562
+        },
+        {
+          "start": 836,
+          "end": 838
+        },
+        {
+          "start": 843,
+          "end": 843
         }
       ],
       "src/desktop/private-dir.spec.ts": [
@@ -6494,15 +7327,15 @@
       "src/desktop/server-env.spec.ts": [
         {
           "start": 31,
-          "end": 48
+          "end": 50
         },
         {
-          "start": 71,
-          "end": 75
-        },
-        {
-          "start": 77,
+          "start": 73,
           "end": 77
+        },
+        {
+          "start": 79,
+          "end": 79
         }
       ],
       "src/desktop/server-env.ts": [
@@ -6512,7 +7345,51 @@
         },
         {
           "start": 14,
-          "end": 29
+          "end": 31
+        }
+      ],
+      "src/desktop/server.spec.ts": [
+        {
+          "start": 17,
+          "end": 17
+        },
+        {
+          "start": 671,
+          "end": 671
+        },
+        {
+          "start": 698,
+          "end": 698
+        },
+        {
+          "start": 796,
+          "end": 796
+        },
+        {
+          "start": 819,
+          "end": 844
+        }
+      ],
+      "src/desktop/server.ts": [
+        {
+          "start": 25,
+          "end": 30
+        },
+        {
+          "start": 190,
+          "end": 191
+        },
+        {
+          "start": 210,
+          "end": 210
+        },
+        {
+          "start": 221,
+          "end": 221
+        },
+        {
+          "start": 230,
+          "end": 231
         }
       ],
       "src/desktop/tray.spec.ts": [
@@ -6553,6 +7430,58 @@
         {
           "start": 118,
           "end": 118
+        }
+      ],
+      "src/lib/components/SandboxNotice.svelte": [
+        {
+          "start": 1,
+          "end": 35
+        }
+      ],
+      "src/lib/components/SandboxNotice.svelte.spec.ts": [
+        {
+          "start": 1,
+          "end": 32
+        }
+      ],
+      "src/lib/server/alerts/captcha-notice.spec.ts": [
+        {
+          "start": 3,
+          "end": 3
+        },
+        {
+          "start": 16,
+          "end": 16
+        },
+        {
+          "start": 41,
+          "end": 41
+        },
+        {
+          "start": 121,
+          "end": 134
+        },
+        {
+          "start": 139,
+          "end": 141
+        },
+        {
+          "start": 262,
+          "end": 262
+        }
+      ],
+      "src/lib/server/alerts/captcha-notice.ts": [
+        {
+          "start": 9,
+          "end": 9
+        },
+        {
+          "start": 49,
+          "end": 50
+        },
+        {
+          "start": 72,
+          "end": 75
         }
       ],
       "src/lib/server/alerts/smtp.spec.ts": [
@@ -6599,6 +7528,56 @@
           "end": 278
         }
       ],
+      "src/lib/server/browser-bridge.spec.ts": [
+        {
+          "start": 6,
+          "end": 6
+        },
+        {
+          "start": 9,
+          "end": 9
+        },
+        {
+          "start": 47,
+          "end": 47
+        },
+        {
+          "start": 127,
+          "end": 146
+        }
+      ],
+      "src/lib/server/browser-bridge.ts": [
+        {
+          "start": 9,
+          "end": 9
+        },
+        {
+          "start": 62,
+          "end": 69
+        },
+        {
+          "start": 77,
+          "end": 78
+        },
+        {
+          "start": 84,
+          "end": 93
+        }
+      ],
+      "src/lib/server/captcha/page-state.ts": [
+        {
+          "start": 2,
+          "end": 3
+        },
+        {
+          "start": 5,
+          "end": 5
+        },
+        {
+          "start": 15,
+          "end": 21
+        }
+      ],
       "src/lib/server/captcha/solve-window.spec.ts": [
         {
           "start": 1,
@@ -6625,6 +7604,28 @@
         {
           "start": 72,
           "end": 72
+        }
+      ],
+      "src/lib/server/captcha/wait.spec.ts": [
+        {
+          "start": 2,
+          "end": 2
+        },
+        {
+          "start": 5,
+          "end": 6
+        },
+        {
+          "start": 12,
+          "end": 12
+        },
+        {
+          "start": 51,
+          "end": 51
+        },
+        {
+          "start": 262,
+          "end": 320
         }
       ],
       "src/lib/server/check-record.ts": [
@@ -6715,6 +7716,12 @@
         {
           "start": 1,
           "end": 112
+        }
+      ],
+      "src/lib/server/scheduler.spec.ts": [
+        {
+          "start": 649,
+          "end": 687
         }
       ],
       "src/lib/server/shops/amazon/adapter.spec.ts": [
@@ -7006,7 +8013,7 @@
         },
         {
           "start": 879,
-          "end": 1809
+          "end": 1834
         }
       ],
       "src/lib/server/watches.ts": [
@@ -7105,6 +8112,10 @@
       ],
       "src/routes/+page.server.ts": [
         {
+          "start": 6,
+          "end": 6
+        },
+        {
           "start": 11,
           "end": 11
         },
@@ -7117,48 +8128,166 @@
           "end": 29
         },
         {
-          "start": 71,
-          "end": 73
+          "start": 46,
+          "end": 46
+        },
+        {
+          "start": 49,
+          "end": 49
+        },
+        {
+          "start": 53,
+          "end": 54
+        },
+        {
+          "start": 74,
+          "end": 76
+        }
+      ],
+      "src/routes/+page.svelte": [
+        {
+          "start": 6,
+          "end": 6
+        },
+        {
+          "start": 35,
+          "end": 37
         }
       ],
       "src/routes/page.server.spec.ts": [
         {
-          "start": 7,
-          "end": 7
+          "start": 4,
+          "end": 5
         },
         {
-          "start": 10,
-          "end": 10
-        },
-        {
-          "start": 13,
+          "start": 8,
           "end": 13
         },
         {
+          "start": 16,
+          "end": 16
+        },
+        {
           "start": 19,
-          "end": 19
+          "end": 20
         },
         {
-          "start": 34,
-          "end": 34
+          "start": 26,
+          "end": 26
         },
         {
-          "start": 118,
-          "end": 118
+          "start": 41,
+          "end": 41
         },
         {
-          "start": 345,
-          "end": 346
+          "start": 90,
+          "end": 90
         },
         {
-          "start": 359,
-          "end": 467
+          "start": 126,
+          "end": 126
+        },
+        {
+          "start": 131,
+          "end": 131
+        },
+        {
+          "start": 138,
+          "end": 142
+        },
+        {
+          "start": 162,
+          "end": 162
+        },
+        {
+          "start": 225,
+          "end": 239
+        },
+        {
+          "start": 278,
+          "end": 310
+        },
+        {
+          "start": 406,
+          "end": 407
+        },
+        {
+          "start": 420,
+          "end": 528
         }
       ],
       "src/routes/page.svelte.spec.ts": [
         {
-          "start": 80,
-          "end": 85
+          "start": 46,
+          "end": 58
+        },
+        {
+          "start": 93,
+          "end": 98
+        }
+      ],
+      "src/routes/watches/[id]/+page.server.ts": [
+        {
+          "start": 4,
+          "end": 4
+        },
+        {
+          "start": 23,
+          "end": 23
+        },
+        {
+          "start": 26,
+          "end": 28
+        }
+      ],
+      "src/routes/watches/[id]/+page.svelte": [
+        {
+          "start": 6,
+          "end": 6
+        },
+        {
+          "start": 38,
+          "end": 40
+        }
+      ],
+      "src/routes/watches/[id]/page.server.spec.ts": [
+        {
+          "start": 5,
+          "end": 6
+        },
+        {
+          "start": 9,
+          "end": 13
+        },
+        {
+          "start": 20,
+          "end": 20
+        },
+        {
+          "start": 86,
+          "end": 86
+        },
+        {
+          "start": 139,
+          "end": 139
+        },
+        {
+          "start": 147,
+          "end": 147
+        },
+        {
+          "start": 175,
+          "end": 175
+        },
+        {
+          "start": 408,
+          "end": 465
+        }
+      ],
+      "src/routes/watches/[id]/page.svelte.spec.ts": [
+        {
+          "start": 101,
+          "end": 113
         }
       ]
     },
@@ -7166,6 +8295,6 @@
     "source": "git+changes"
   },
   "measured_on": "local",
-  "measured_commit": "f185790c72a06272029feee7c273f95dffc2ebef",
-  "measured_tree": "714148458b5b7acdcd70d1e95ea70a0eb7c834bb"
+  "measured_commit": "829d92da504c8e7a35092d77945d0f22776a1795",
+  "measured_tree": "42e152c62f88fc13b04c8c78daf6f6c4f59b3025"
 }
