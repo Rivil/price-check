@@ -426,6 +426,43 @@
         }
       ]
     },
+    "t-31": {
+      "files": [
+        "src/desktop/login-item.ts",
+        "src/desktop/login-item.spec.ts"
+      ],
+      "commit": "bfed75a",
+      "completed_at": "2026-12-25T13:24:39.753726Z",
+      "landmarks": [
+        {
+          "feature": "start at login",
+          "symbol": "createLoginItem",
+          "loc": "src/desktop/login-item.ts:254",
+          "what": "never on without the marker; the user's choice is recorded too"
+        }
+      ]
+    },
+    "t-32": {
+      "files": [
+        "scripts/audit-shipped.spec.ts",
+        "scripts/readme.spec.ts",
+        "src/desktop/main.spec.ts",
+        "src/desktop/server-env.spec.ts",
+        "src/desktop/server-env.ts",
+        "src/lib/server/scheduler.spec.ts",
+        "src/lib/server/watches.spec.ts"
+      ],
+      "commit": "4a7f87b",
+      "completed_at": "2026-12-25T13:33:15.140113Z",
+      "landmarks": [
+        {
+          "feature": "server environment",
+          "symbol": "DROPPED",
+          "loc": "src/desktop/server-env.ts:15",
+          "what": "NODE_USE_SYSTEM_CA is dropped with the other TLS variables"
+        }
+      ]
+    },
     "t-4": {
       "files": [
         "src/lib/server/first-check.ts",
@@ -1221,6 +1258,71 @@
           "severity": "NOTE",
           "criterion": "c-7",
           "text": "Several existing exact-report tests in scripts/workflow-policy.spec.ts now go through besidesForms, which drops the new line-form messages. Those tests no longer pin the full report for their fixtures; the new 'line forms' suite covers the dropped messages separately.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-31": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "spec",
+          "severity": "BLOCKING",
+          "criterion": "c-1",
+          "text": "The task description says 'Never leave the login entry on without the marker: write the marker first'. In src/desktop/login-item.ts:335-346, setEnabled(true) catches a writeMarker() failure and still calls osSet(true), leaving the entry on with no marker. A later opt-out in the OS settings is then undone by the next launch whose marker write succeeds, which is the bug this task is meant to fix. No code enforces the invariant on the turn-on path, and the spec case 'setEnabled(true) reaches the OS when the marker cannot be written' asserts the opposite. Turning on should fail, and clean up any partial marker, when the marker can't be written; only turning off should go ahead regardless.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-1",
+          "text": "src/desktop/login-item.ts:338-343: when setEnabled(false) can't write the marker, the turn-off rightly still reaches the OS, but the marker failure is not logged or surfaced. If the marker is writable on the next launch, start at login is turned on again against the user's choice. The catch comment explains why it continues but not this consequence; consider reporting the failure after osSet succeeds.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The first-launch tests cover a missing and a half-written marker, retry on the next launch, write order and rollback on darwin, win32 and linux, and a half-written Linux autostart entry is also cleaned up.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-1",
+          "text": "src/desktop/login-item.ts:309-316 and 343-346: if a login entry is already on while the marker is missing (the state the old bug left behind), a failed marker write or a failed osSet(true) returns or throws with the entry still on and no marker. That is the combination the description says never to leave. If the user then opts out in the OS settings, a later launch registers again. The spec 'an entry that was already there is not removed when writing it fails' pins the Linux osSet case, so it looks deliberate, but the header comment ('if it fails nothing is registered') does not mention it. Consider keeping the marker when the entry already reads as on, or documenting the exception.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/login-item.ts:310-311: a crash or power cut between writeMarker() and osSet(true) leaves a marker with nothing registered, so start at login is never turned on automatically. This follows from the marker-first order the task asks for, and it fails on the side of staying off.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/login-item.ts:350-357: turning off when the marker cannot be written still goes to the OS, but a later launch that can write the marker registers again. The code comment states this limit.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-32": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The audit.yml test pins the audit step's exact name/run keys and script lines, so any legitimate edit to that step must update scripts/audit-shipped.spec.ts too; this strictness is what makes the || true and if/continue-on-error breaks detectable.",
           "resolution": "non-blocking, left"
         }
       ]

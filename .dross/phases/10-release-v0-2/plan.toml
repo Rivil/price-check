@@ -1,4 +1,4 @@
-task_seq = 30
+task_seq = 33
 [phase]
   id = "10-release-v0-2"
 
@@ -416,3 +416,36 @@ task_seq = 30
   test_contract = ["a line that only looks like a block value does not hide the lines below it", "a quoted or bracketed value that does not close on its line is refused", "the four shipped workflows pass unchanged"]
   status = "done"
   depends_on = ["t-29"]
+
+[[task]]
+  id = "t-31"
+  wave = 11
+  title = "Remember that start at login was turned off"
+  files = ["src/desktop/login-item.ts", "src/desktop/login-item.spec.ts"]
+  description = "If the app registers start at login but can't write its marker file, a later launch registers it again, even after the user turned it off. Never leave the login entry on without the marker: write the marker first and take it back if registering fails. Turning it on or off in the app also writes the marker, so the user's choice counts as the registration. A failure is still reported, never thrown, from ensureRegisteredOnce."
+  covers = ["c-1"]
+  test_contract = ["if the marker can't be written on the first launch, start at login is not left on, on each OS", "if the user turns start at login off while the marker is missing, the next launch does not turn it on, on each OS", "if registering fails, no marker is left and the next launch tries again"]
+  status = "done"
+  depends_on = ["t-27"]
+
+[[task]]
+  id = "t-32"
+  wave = 11
+  title = "Close the last test gaps from the second verify"
+  files = ["src/lib/server/scheduler.spec.ts", "src/desktop/main.spec.ts", "src/desktop/server-env.ts", "src/desktop/server-env.spec.ts", "src/lib/server/watches.spec.ts", "scripts/audit-shipped.spec.ts", "scripts/readme.spec.ts"]
+  description = "Tests for connections the unit specs skip. The only production change: NODE_USE_SYSTEM_CA joins the dropped TLS variables in server-env.ts. Each new test must be seen to fail on the break named in its contract, made by hand and then undone."
+  covers = ["c-2", "c-4", "c-5", "c-6", "c-8", "c-11"]
+  test_contract = ["if startScheduler passes the startup time, or the latest time ever seen, to the due check, a scheduler test that sets the clock back fails", "if main.ts passes the full environment around serverEnv, a main.spec test fails", "if the audit step or job in audit.yml gets an if or continue-on-error, or the audit-shipped.ts line ends in || true, a test fails", "if the same short link added again while the first is still queued gets its own check, a watches test fails", "if the README drops the line saying the change lasts until a restart, or gives a sudo command outside the steps that warn about it, a readme test fails", "NODE_USE_SYSTEM_CA never reaches the server's environment"]
+  status = "done"
+  depends_on = ["t-27"]
+
+[[task]]
+  id = "t-33"
+  wave = 12
+  title = "Audit the last fixes"
+  files = ["docs/release-checklist-v0.2.5.md"]
+  description = "As t-27, on the code after t-31 and t-32: green CI, both package audits, a fresh /dross-secure run by the coordinator, and the checklist line updated with the new date, commit and count."
+  covers = ["c-9", "c-4"]
+  test_contract = ["if the report has a new medium, high or critical finding, c-9 is not met and the task stays open", "if anything but .dross/ or the checklist changed after the audited commit, the audit is stale and runs again", "if the recorded line carries any finding detail, the review of this diff refuses it"]
+  status = "pending"
+  depends_on = ["t-31", "t-32"]
