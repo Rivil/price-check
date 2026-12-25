@@ -135,10 +135,6 @@
   reason = "parseAudit: with this guard or its text changed, the same input is still refused by a later guard or a TypeError that exits non-zero; only the message changes. Checked by a 6,000-input differential run of each mutant against the original: none turned a refusal into a pass."
 
 [[category]]
-  name = "audit-root-path"
-  reason = "pathRoot: both lockfiles have the single importer '.', so every path pnpm audit prints starts at '.'; the mutants differ only for a path that does not. No difference in a 6,000-input differential run."
-
-[[category]]
   name = "sign-text"
   reason = "Wording or presence of a sign:mac log line; the exit code does not depend on it."
 
@@ -2561,15 +2557,6 @@
   reason = "Equivalent for the shipped patterns (both mutants): every APP_FILES entry ends in exactly one trailing /**/*, so dropping $ or making (/*) mandatory strips the same suffix."
 
 [[accepted]]
-  key = "5ec40f13308b2f85"
-  file = "scripts/verify-packaged.ts"
-  op = "Regex"
-  text = "const UNPACK_ROOTS = ASAR_UNPACK.map((pattern) => pattern.replace(/\\/\\*\\*(\\/\\*)?$/, ''));"
-  line = 314
-  accepted_in = "05-release"
-  reason = "Equivalent for the shipped patterns (both mutants): every ASAR_UNPACK entry ends in exactly one trailing /**/*, so dropping $ or making (/*) mandatory strips the same suffix."
-
-[[accepted]]
   key = "6b702c7105468e26"
   file = "scripts/process-probe.ts"
   op = "ConditionalExpression"
@@ -4064,15 +4051,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "244285e79fed1494"
-  file = "scripts/workflow-policy.ts"
-  op = "ConditionalExpression"
-  text = "if (words.length) commands.push(words);"
-  line = 339
-  category = "wp-equivalent-06"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "22d717b78e41a860"
   file = "scripts/workflow-policy.ts"
   op = "ConditionalExpression"
@@ -4388,15 +4366,6 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "b806003c27575f4e"
-  file = "scripts/audit-shipped.ts"
-  op = "StringLiteral"
-  text = "tree === 'signing' ? paths : paths.filter((path) => shipped.has(pathRoot(path) ?? ''));"
-  line = 96
-  category = "audit-redundant-pair"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "633a76d3885eb5fa"
   file = "scripts/audit-shipped.ts"
   op = "ConditionalExpression"
@@ -4421,15 +4390,6 @@
   text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
   line = 139
   category = "entry-argv-fallback"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "45b2d1785648ffad"
-  file = "scripts/audit-shipped.ts"
-  op = "MethodExpression"
-  text = "const [rootFile, signingFile] = process.argv.slice(2);"
-  line = 141
-  category = "audit-cli-fails-red"
   accepted_in = "06-remediate-security"
 
 [[accepted]]
@@ -4500,9 +4460,9 @@
   file = "scripts/audit-shipped.ts"
   op = "StringLiteral"
   text = "{ tree: 'root', text: read(rootFile) },"
-  line = 153
-  category = "audit-cli-fails-red"
-  accepted_in = "06-remediate-security"
+  line = 210
+  accepted_in = "10-release-v0-2"
+  reason = "Runs in the script's own process, where the mutation tool cannot switch a mutant on. With an empty tree name no record matches, so a recorded advisory fails the audit: the safe direction, and audit-shipped.spec.ts catches it."
 
 [[accepted]]
   key = "16d3a4223b8ba9de"
@@ -4622,92 +4582,11 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "6084e1afa5f9a484"
-  file = "scripts/audit-shipped.ts"
-  op = "ConditionalExpression"
-  text = "return parts[0] === '.' && parts[1] ? parts[1] : null;"
-  line = 76
-  category = "audit-root-path"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "67b2856616e769fa"
-  file = "scripts/audit-shipped.ts"
-  op = "LogicalOperator"
-  text = "return parts[0] === '.' && parts[1] ? parts[1] : null;"
-  line = 76
-  category = "audit-root-path"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "4d0ee29e2fa76115"
   file = "scripts/audit-shipped.ts"
   op = "ArrayDeclaration"
   text = "const verdict: Verdict = { fatal: [], notes: [] };"
   line = 90
-  category = "audit-note-text"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "520f3c9c836b6cc1"
-  file = "scripts/audit-shipped.ts"
-  op = "ConditionalExpression"
-  text = "tree === 'signing' ? paths : paths.filter((path) => shipped.has(pathRoot(path) ?? ''));"
-  line = 96
-  category = "audit-redundant-pair"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "193c57c3f2a16437"
-  file = "scripts/audit-shipped.ts"
-  op = "ConditionalExpression"
-  text = "const ships = tree === 'signing' || paths.length === 0 || shippingPaths.length > 0;"
-  line = 98
-  category = "audit-redundant-pair"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "dbb4132c363e484c"
-  file = "scripts/audit-shipped.ts"
-  op = "StringLiteral"
-  text = "const ships = tree === 'signing' || paths.length === 0 || shippingPaths.length > 0;"
-  line = 98
-  category = "audit-redundant-pair"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "330dc1f26d6a09e8"
-  file = "scripts/audit-shipped.ts"
-  op = "MethodExpression"
-  text = "const via = (shippingPaths.length > 0 ? shippingPaths : paths).slice(0, 3).join(', ');"
-  line = 99
-  category = "audit-note-text"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "4c2429fff24ff52b"
-  file = "scripts/audit-shipped.ts"
-  op = "ConditionalExpression"
-  text = "const via = (shippingPaths.length > 0 ? shippingPaths : paths).slice(0, 3).join(', ');"
-  line = 99
-  category = "audit-note-text"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "5d760619c38d043a"
-  file = "scripts/audit-shipped.ts"
-  op = "EqualityOperator"
-  text = "const via = (shippingPaths.length > 0 ? shippingPaths : paths).slice(0, 3).join(', ');"
-  line = 99
-  category = "audit-note-text"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "1250eac6f83bedee"
-  file = "scripts/audit-shipped.ts"
-  op = "StringLiteral"
-  text = "const via = (shippingPaths.length > 0 ? shippingPaths : paths).slice(0, 3).join(', ');"
-  line = 99
   category = "audit-note-text"
   accepted_in = "06-remediate-security"
 
@@ -4730,39 +4609,12 @@
   accepted_in = "06-remediate-security"
 
 [[accepted]]
-  key = "3a00b495be38704c"
-  file = "scripts/audit-shipped.ts"
-  op = "StringLiteral"
-  text = "log(`audit-shipped: ${failed ? 'failed' : 'nothing shipped has a high or critical advisory'}`);"
-  line = 132
-  category = "audit-note-text"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
   key = "9d0cf8df3d5f8c8c"
   file = "scripts/audit-shipped.ts"
   op = "LogicalOperator"
   text = "import.meta.main ??"
   line = 138
   category = "entry-argv-fallback"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "0e024dd78648cb6e"
-  file = "scripts/audit-shipped.ts"
-  op = "ArrayDeclaration"
-  text = "export const FATAL = new Set(['high', 'critical']);"
-  line = 34
-  category = "audit-redundant-pair"
-  accepted_in = "06-remediate-security"
-
-[[accepted]]
-  key = "0eefcfbe67ce2b2e"
-  file = "scripts/audit-shipped.ts"
-  op = "StringLiteral"
-  text = "export const FATAL = new Set(['high', 'critical']);"
-  line = 34
-  category = "audit-redundant-pair"
   accepted_in = "06-remediate-security"
 
 [[accepted]]
@@ -6462,9 +6314,9 @@
   file = "scripts/audit-shipped.ts"
   op = "ArrayDeclaration"
   text = "const paths = (advisory.findings ?? []).flatMap((finding) => finding.paths ?? []);"
-  line = 93
-  category = "audit-findings-default"
-  accepted_in = "06-remediate-security"
+  line = 141
+  accepted_in = "10-release-v0-2"
+  reason = "The paths are only printed. An advisory is judged by its severity and its record, so the result is the same; one variant can print a dummy path."
 
 [[accepted]]
   key = "ac7c4d7600bff24c"
@@ -10130,15 +9982,6 @@
   reason = "Equivalent: the other target kinds carry no asin, and undefined never equals the requested one."
 
 [[accepted]]
-  key = "34acda58998f50ff"
-  file = "src/lib/server/shops/amazon/adapter.ts"
-  op = "StringLiteral"
-  text = "return parsePage(response, response.body ?? '', guard, () =>"
-  line = 162
-  accepted_in = "08-browser-fallback"
-  reason = "Unreachable: fetchPage never passes readBody false, so a product fetch's body is never null."
-
-[[accepted]]
   key = "e7e2659074bbe483"
   file = "src/lib/server/shops/amazon/browser-mode.ts"
   op = "ConditionalExpression"
@@ -11775,3 +11618,714 @@
   line = 51
   accepted_in = "09-captcha-solving"
   reason = "Equivalent: only the lower limits survive. An image with no columns or no rows, or one column wide, holds no ink or one part at most, and six are needed, so it is unreadable either way. Dropping either upper limit fails solve.spec 'size: one column more' or 'size: one row more'."
+
+[[accepted]]
+  key = "a441c17f795e3af6"
+  file = "scripts/audit-shipped.ts"
+  op = "MethodExpression"
+  text = "const [rootFile, signingFile, recordsFile = RECORDS] = process.argv.slice(2);"
+  line = 198
+  accepted_in = "10-release-v0-2"
+  reason = "The command line runs only in a child process, which the mutation tool cannot measure; with the change made by hand, audit-shipped.spec \"as a process\" fails."
+
+[[accepted]]
+  key = "d9843a7c05dc9c99"
+  file = "scripts/audit-shipped.ts"
+  op = "Regex"
+  text = "if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(text)) return false;"
+  line = 86
+  accepted_in = "10-release-v0-2"
+  reason = "The date is read back and compared with the text just after, which refuses the same strings."
+
+[[accepted]]
+  key = "258cc2176dfa7d75"
+  file = "scripts/audit-shipped.ts"
+  op = "ConditionalExpression"
+  text = "if (typeof value !== 'object' || value === null || Array.isArray(value)) return 'not an object';"
+  line = 94
+  accepted_in = "10-release-v0-2"
+  reason = "A value that is not an object is still refused, with other wording."
+
+[[accepted]]
+  key = "d341b57ad917f382"
+  file = "scripts/audit-shipped.ts"
+  op = "MethodExpression"
+  text = "if (text.trim() === '') return 'record file is missing or empty';"
+  line = 113
+  accepted_in = "10-release-v0-2"
+  reason = "A blank file is still refused as unreadable JSON, with other wording."
+
+[[accepted]]
+  key = "eee60ac11f67f689"
+  file = "scripts/audit-shipped.ts"
+  op = "ArrayDeclaration"
+  text = "const records = typeof parsed === 'string' ? [] : parsed;"
+  line = 174
+  accepted_in = "10-release-v0-2"
+  reason = "The dummy record matches no advisory and no tree, and the run has already failed at this point."
+
+[[accepted]]
+  key = "fccce97c2b59f88c"
+  file = "scripts/audit-shipped.ts"
+  op = "StringLiteral"
+  text = "const RECORDS = resolve(ROOT, 'scripts/accepted-advisories.json');"
+  line = 28
+  accepted_in = "10-release-v0-2"
+  reason = "Read only by the command line in a child process, which the mutation tool cannot measure; with the change made by hand, audit-shipped.spec \"as a process\" fails."
+
+[[accepted]]
+  key = "4f2bc6b82d8480dc"
+  file = "scripts/release-age.ts"
+  op = "ConditionalExpression"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 609
+  accepted_in = "10-release-v0-2"
+  reason = "This fallback runs only on Node before 24.2, which has no import.meta.main; the repo pins Node 24.14.0."
+
+[[accepted]]
+  key = "9bfc972a2ea12c66"
+  file = "scripts/release-age.ts"
+  op = "LogicalOperator"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 609
+  accepted_in = "10-release-v0-2"
+  reason = "This fallback runs only on Node before 24.2, which has no import.meta.main; the repo pins Node 24.14.0."
+
+[[accepted]]
+  key = "f8e83bb5f735ebb4"
+  file = "scripts/release-age.ts"
+  op = "EqualityOperator"
+  text = "(process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url));"
+  line = 609
+  accepted_in = "10-release-v0-2"
+  reason = "This fallback runs only on Node before 24.2, which has no import.meta.main; the repo pins Node 24.14.0."
+
+[[accepted]]
+  key = "bc0b245fc9961065"
+  file = "scripts/release-age.ts"
+  op = "MethodExpression"
+  text = "if (isEntry) process.exitCode = await main(process.argv.slice(2), (line) => console.log(line));"
+  line = 610
+  accepted_in = "10-release-v0-2"
+  reason = "The command line runs only in a child process, which the mutation tool cannot measure; with the change made by hand, release-age.spec \"the command\" fails."
+
+[[accepted]]
+  key = "4b9b873e4296edef"
+  file = "scripts/release-age.ts"
+  op = "ArrowFunction"
+  text = "if (isEntry) process.exitCode = await main(process.argv.slice(2), (line) => console.log(line));"
+  line = 610
+  accepted_in = "10-release-v0-2"
+  reason = "The command line runs only in a child process, which the mutation tool cannot measure; with the change made by hand, release-age.spec \"the command\" fails."
+
+[[accepted]]
+  key = "e0a5a34ddf29338a"
+  file = "scripts/release-age.ts"
+  op = "LogicalOperator"
+  text = "import.meta.main ??"
+  line = 608
+  accepted_in = "10-release-v0-2"
+  reason = "This fallback runs only on Node before 24.2, which has no import.meta.main; the repo pins Node 24.14.0."
+
+[[accepted]]
+  key = "8636aa1d85a3d76f"
+  file = "scripts/release-age.ts"
+  op = "ConditionalExpression"
+  text = "if (isEntry) process.exitCode = await main(process.argv.slice(2), (line) => console.log(line));"
+  line = 610
+  accepted_in = "10-release-v0-2"
+  reason = "The command line runs only in a child process, which the mutation tool cannot measure; with the change made by hand, release-age.spec \"the command\" fails."
+
+[[accepted]]
+  key = "07061414bc4a21fe"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (words.length) commands.push({ words, loose });"
+  line = 502
+  accepted_in = "10-release-v0-2"
+  reason = "Adds a command with no words, which every later check passes over."
+
+[[accepted]]
+  key = "bbcaa0e43120a9c1"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "} else if (key === 'run' && last === 'defaults' && valueOf(entry).trim() === '') {"
+  line = 757
+  accepted_in = "10-release-v0-2"
+  reason = "The rule for job defaults already refuses the same line; only a second message changes."
+
+[[accepted]]
+  key = "3d858cd2d7eb27ad"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (p.length === depth + 1 && key === 'run' && valueOf(e) === '') {"
+  line = 997
+  accepted_in = "10-release-v0-2"
+  reason = "Another check already refuses the same workflow; only a repeated or differently worded message changes."
+
+[[accepted]]
+  key = "622ddebc09b7a2ab"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "p.length === depth + 2 &&"
+  line = 1001
+  accepted_in = "10-release-v0-2"
+  reason = "Differs only for a key nested under a plain value, which is not valid YAML."
+
+[[accepted]]
+  key = "201fe7b9605ebee0"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "key !== null &&"
+  line = 1003
+  accepted_in = "10-release-v0-2"
+  reason = "A line without a key fails another test in the same condition, so the answer is the same."
+
+[[accepted]]
+  key = "f830252f767f0be4"
+  file = "scripts/workflow-policy.ts"
+  op = "Regex"
+  text = "if (key === null && !/^[\\]}]+$/.test(entry.text))"
+  line = 1038
+  accepted_in = "10-release-v0-2"
+  reason = "Differs only for a line that closes a flow value and goes on, and valid YAML cannot start a job key there."
+
+[[accepted]]
+  key = "8784c9fade0714f4"
+  file = "scripts/workflow-policy.ts"
+  op = "ArrayDeclaration"
+  text = "if (!starts(p)) return [];"
+  line = 1090
+  accepted_in = "10-release-v0-2"
+  reason = "The dummy entry holds no line numbers, so it matches no line."
+
+[[accepted]]
+  key = "62add0d400dcd667"
+  file = "scripts/workflow-policy.ts"
+  op = "EqualityOperator"
+  text = "const inJob = (line: number) => jobs.some((j) => line >= j.first && line <= j.last);"
+  line = 1129
+  accepted_in = "10-release-v0-2"
+  reason = "Differs only for a secret on the job heading itself, which is refused for its form or is only a comment."
+
+[[accepted]]
+  key = "994f41b12044b741"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "!(key === 'working-directory' && SECRET_JOB_DIRECTORIES.includes(unquote(valueOf(entry))));"
+  line = 1138
+  accepted_in = "10-release-v0-2"
+  reason = "The list of directories such a job may set is empty and a test pins it empty, so the answer is the same."
+
+[[accepted]]
+  key = "c058ab40af027966"
+  file = "scripts/workflow-policy.ts"
+  op = "EqualityOperator"
+  text = "!(key === 'working-directory' && SECRET_JOB_DIRECTORIES.includes(unquote(valueOf(entry))));"
+  line = 1138
+  accepted_in = "10-release-v0-2"
+  reason = "The list of directories such a job may set is empty and a test pins it empty, so the answer is the same."
+
+[[accepted]]
+  key = "8ad44b400cbac390"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "!(key === 'working-directory' && SECRET_JOB_DIRECTORIES.includes(unquote(valueOf(entry))));"
+  line = 1138
+  accepted_in = "10-release-v0-2"
+  reason = "The list of directories such a job may set is empty and a test pins it empty, so the answer is the same."
+
+[[accepted]]
+  key = "eb896f4ae7571884"
+  file = "scripts/workflow-policy.ts"
+  op = "EqualityOperator"
+  text = "[...uses].some((line) => line >= job.first && line <= job.last && !stepAt(line));"
+  line = 1148
+  accepted_in = "10-release-v0-2"
+  reason = "Differs only for a secret on the job heading itself, which is refused for its form or is only a comment."
+
+[[accepted]]
+  key = "44efad0b94a2a6ca"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (!step && (key === 'defaults' || path[2] === 'defaults')) return;"
+  line = 1162
+  accepted_in = "10-release-v0-2"
+  reason = "Another check already refuses the same workflow; only a repeated or differently worded message changes."
+
+[[accepted]]
+  key = "5bc187a55c2733d1"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "if (!step && (key === 'defaults' || path[2] === 'defaults')) return;"
+  line = 1162
+  accepted_in = "10-release-v0-2"
+  reason = "Another check already refuses the same workflow; only a repeated or differently worded message changes."
+
+[[accepted]]
+  key = "6d4381b7efdf0e16"
+  file = "scripts/workflow-policy.ts"
+  op = "LogicalOperator"
+  text = "if (p.path[0] === 'jobs' || inJob(p.entry.line)) continue;"
+  line = 1173
+  accepted_in = "10-release-v0-2"
+  reason = "Differs only if jobs: holds a list, which GitHub rejects as invalid."
+
+[[accepted]]
+  key = "0201420ac9dbc849"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (p.path[0] === 'jobs' || inJob(p.entry.line)) continue;"
+  line = 1173
+  accepted_in = "10-release-v0-2"
+  reason = "Differs only if jobs: holds a list, which GitHub rejects as invalid."
+
+[[accepted]]
+  key = "58b75a623af3a9fe"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "if (p.path[0] === 'jobs' || inJob(p.entry.line)) continue;"
+  line = 1173
+  accepted_in = "10-release-v0-2"
+  reason = "Differs only if jobs: holds a list, which GitHub rejects as invalid."
+
+[[accepted]]
+  key = "2cbd40d7506ee075"
+  file = "scripts/workflow-policy.ts"
+  op = "StringLiteral"
+  text = "`^(?:/dev/null|(?:\\\\$RUNNER_TEMP|\\\\$\\\\{RUNNER_TEMP\\\\}|${UNPACK_DIRECTORIES.join('|')})(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)+)$`"
+  line = 398
+  accepted_in = "10-release-v0-2"
+  reason = "The list of unpack directories has one name, pinned by a test, so the separator is never used."
+
+[[accepted]]
+  key = "ef7dd32d876e8d29"
+  file = "scripts/workflow-policy.ts"
+  op = "Regex"
+  text = "const LETTER_ESCAPE = /\\\\(?:[xuU][0-9A-Fa-f]{2}|$)/;"
+  line = 1067
+  accepted_in = "10-release-v0-2"
+  reason = "Only refuses more: a backslash escape followed by a single hex digit."
+
+[[accepted]]
+  key = "9a05c07344094866"
+  file = "scripts/workflow-policy.ts"
+  op = "Regex"
+  text = "const QUOTED_ESCAPE = /(?:^|[:?-]\\s+|[[{,]\\s*)\"(?:[^\"\\\\]|\\\\.)*?\\\\(?:[xuU][0-9A-Fa-f]{2}|$)/;"
+  line = 1068
+  accepted_in = "10-release-v0-2"
+  reason = "A quoted key at the start of a line is caught by another test on the same line. / Only refuses more: a backslash escape followed by a single hex digit."
+
+[[accepted]]
+  key = "496a3ce5790a68fe"
+  file = "src/desktop/lifecycle.ts"
+  op = "StringLiteral"
+  text = "const code = (error as NodeJS.ErrnoException | undefined)?.code ?? 'unknown error';"
+  line = 253
+  accepted_in = "10-release-v0-2"
+  reason = "Every error that gets here comes from the file system and carries a code."
+
+[[accepted]]
+  key = "d3c525a3beb9585a"
+  file = "src/desktop/lifecycle.ts"
+  op = "OptionalChaining"
+  text = "const code = (error as NodeJS.ErrnoException | undefined)?.code ?? 'unknown error';"
+  line = 253
+  accepted_in = "10-release-v0-2"
+  reason = "Every error that gets here comes from the file system and carries a code."
+
+[[accepted]]
+  key = "9c68604de601e2a5"
+  file = "src/desktop/lifecycle.ts"
+  op = "BlockStatement"
+  text = "} catch (error) {"
+  line = 525
+  accepted_in = "10-release-v0-2"
+  reason = "The catch only writes a log line; the failure is still swallowed."
+
+[[accepted]]
+  key = "ad9d1bdae2b7d431"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "BlockStatement"
+  text = "} catch {"
+  line = 306
+  accepted_in = "10-release-v0-2"
+  reason = "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
+
+[[accepted]]
+  key = "383ecba44680f283"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "ObjectLiteral"
+  text = "result = { ok: false, reason: 'refused' };"
+  line = 308
+  accepted_in = "10-release-v0-2"
+  reason = "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
+
+[[accepted]]
+  key = "c19e1bf3c3ca19ab"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "BooleanLiteral"
+  text = "result = { ok: false, reason: 'refused' };"
+  line = 308
+  accepted_in = "10-release-v0-2"
+  reason = "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
+
+[[accepted]]
+  key = "e05ea91fa287678b"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "StringLiteral"
+  text = "result = { ok: false, reason: 'refused' };"
+  line = 308
+  accepted_in = "10-release-v0-2"
+  reason = "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
+
+[[accepted]]
+  key = "02e4bc8871eb4bc7"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "ObjectLiteral"
+  text = "let result: SendResult = { ok: false, reason: 'refused' };"
+  line = 273
+  accepted_in = "10-release-v0-2"
+  reason = "The value is always overwritten before it is read."
+
+[[accepted]]
+  key = "0fe27daf497bd33e"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "BooleanLiteral"
+  text = "let result: SendResult = { ok: false, reason: 'refused' };"
+  line = 273
+  accepted_in = "10-release-v0-2"
+  reason = "The value is always overwritten before it is read."
+
+[[accepted]]
+  key = "f664482f78c136fc"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "StringLiteral"
+  text = "let result: SendResult = { ok: false, reason: 'refused' };"
+  line = 273
+  accepted_in = "10-release-v0-2"
+  reason = "The value is always overwritten before it is read."
+
+[[accepted]]
+  key = "01e4ae8432c4bb94"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "ConditionalExpression"
+  text = "tls: { rejectUnauthorized: true, ...(tlsCa === undefined ? {} : { ca: tlsCa }) },"
+  line = 281
+  accepted_in = "10-release-v0-2"
+  reason = "A ca option that is undefined is the same as none."
+
+[[accepted]]
+  key = "4578ff93e1f4fd3e"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "BooleanLiteral"
+  text = "disableFileAccess: true,"
+  line = 295
+  accepted_in = "10-release-v0-2"
+  reason = "The message holds only plain text, never a file path to read."
+
+[[accepted]]
+  key = "84ff114f90423983"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "BooleanLiteral"
+  text = "disableUrlAccess: true"
+  line = 296
+  accepted_in = "10-release-v0-2"
+  reason = "The message holds only plain text, never an address to fetch."
+
+[[accepted]]
+  key = "4420c46315f044be"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "OptionalChaining"
+  text = "connection?.close();"
+  line = 311
+  accepted_in = "10-release-v0-2"
+  reason = "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
+
+[[accepted]]
+  key = "82e3cf5df5691987"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "ConditionalExpression"
+  text = "if (!result.ok) {"
+  line = 313
+  accepted_in = "10-release-v0-2"
+  reason = "After a sent mail this only closes a connection that has already finished."
+
+[[accepted]]
+  key = "c6372e1aac4d11e7"
+  file = "src/lib/server/alerts/smtp.ts"
+  op = "OptionalChaining"
+  text = "message?.destroy();"
+  line = 315
+  accepted_in = "10-release-v0-2"
+  reason = "Reached only if building the mail connection or message throws, which it does not for the plain values passed here."
+
+[[accepted]]
+  key = "ca36fe12e944bfad"
+  file = "src/lib/server/shops/amazon/adapter.ts"
+  op = "StringLiteral"
+  text = "return readPage(response, response.body ?? '', asin, guard, () =>"
+  line = 185
+  accepted_in = "10-release-v0-2"
+  reason = "A product request always reads its body, so the body is never null here."
+
+[[accepted]]
+  key = "1a21db149735cae1"
+  file = "scripts/verify-packaged.ts"
+  op = "StringLiteral"
+  text = "(path) => path.startsWith(`node_modules/@libsql/${name}/`) && path.endsWith('.node')"
+  line = 591
+  accepted_in = "10-release-v0-2"
+  reason = "The same file is already refused for being outside the folders that may be unpacked."
+
+[[accepted]]
+  key = "2c7f8e8c9c93c315"
+  file = "src/desktop/login-item.ts"
+  op = "OptionalChaining"
+  text = "const quoted = chars[0]?.char === '\"';"
+  line = 153
+  accepted_in = "10-release-v0-2"
+  reason = "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+
+[[accepted]]
+  key = "e5093332a6ab3640"
+  file = "src/desktop/login-item.ts"
+  op = "OptionalChaining"
+  text = "if (chars[++at]?.char !== '%') return null;"
+  line = 160
+  accepted_in = "10-release-v0-2"
+  reason = "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+
+[[accepted]]
+  key = "ea8be6a107cc28bf"
+  file = "src/desktop/login-item.ts"
+  op = "OptionalChaining"
+  text = "char = chars[++at]?.char;"
+  line = 162
+  accepted_in = "10-release-v0-2"
+  reason = "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+
+[[accepted]]
+  key = "bbd84efa5825aa5a"
+  file = "src/desktop/login-item.ts"
+  op = "ConditionalExpression"
+  text = "if (char === undefined || !'\"`$\\\\'.includes(char)) return null;"
+  line = 163
+  accepted_in = "10-release-v0-2"
+  reason = "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+
+[[accepted]]
+  key = "5a214045370314ea"
+  file = "src/desktop/login-item.ts"
+  op = "ConditionalExpression"
+  text = "if (at === chars.length) return null;"
+  line = 171
+  accepted_in = "10-release-v0-2"
+  reason = "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+
+[[accepted]]
+  key = "38a2cf1a57f97687"
+  file = "src/desktop/login-item.ts"
+  op = "ConditionalExpression"
+  text = "return program === '' ? null : { program, end: chars[at - 1].end };"
+  line = 175
+  accepted_in = "10-release-v0-2"
+  reason = "An empty program is not an absolute path, so the caller refuses it just after."
+
+[[accepted]]
+  key = "6b854d87dcad3c73"
+  file = "src/desktop/login-item.ts"
+  op = "StringLiteral"
+  text = "return program === '' ? null : { program, end: chars[at - 1].end };"
+  line = 175
+  accepted_in = "10-release-v0-2"
+  reason = "An empty program is not an absolute path, so the caller refuses it just after."
+
+[[accepted]]
+  key = "ca09abcad7b7776c"
+  file = "src/desktop/login-item.ts"
+  op = "EqualityOperator"
+  text = "const match = i > start && i < end ? /^(Exec[ \\t]*=[ \\t]*)(.*?)(\\s*)$/.exec(line) : null;"
+  line = 191
+  accepted_in = "10-release-v0-2"
+  reason = "The two lines at the edges are group headings, which never match an Exec line."
+
+[[accepted]]
+  key = "8c9367d8bee6c753"
+  file = "src/desktop/login-item.ts"
+  op = "ConditionalExpression"
+  text = "if (parsed === null || !isAbsolute(parsed.program)) return null;"
+  line = 199
+  accepted_in = "10-release-v0-2"
+  reason = "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+
+[[accepted]]
+  key = "2f695f9cebe0ba40"
+  file = "src/desktop/login-item.ts"
+  op = "ConditionalExpression"
+  text = "if (!existsSync(autostartFile)) return;"
+  line = 215
+  accepted_in = "10-release-v0-2"
+  reason = "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+
+[[accepted]]
+  key = "5b07e939beea13e4"
+  file = "src/desktop/login-item.ts"
+  op = "StringLiteral"
+  text = "if (!Buffer.from(contents, 'utf8').equals(bytes)) return;"
+  line = 221
+  accepted_in = "10-release-v0-2"
+  reason = "An empty encoding name means UTF-8 in Node, the same as here."
+
+[[accepted]]
+  key = "27e0b9c292affa6f"
+  file = "src/desktop/login-item.ts"
+  op = "ConditionalExpression"
+  text = "if (repointed === null) return;"
+  line = 224
+  accepted_in = "10-release-v0-2"
+  reason = "The error is swallowed or null is returned a step later, and the autostart entry is left alone either way."
+
+[[accepted]]
+  key = "43da9632d88fecc4"
+  file = "src/desktop/login-item.ts"
+  op = "ObjectLiteral"
+  text = "rmSync(temp, { force: true });"
+  line = 234
+  accepted_in = "10-release-v0-2"
+  reason = "The error thrown for a missing temp file is swallowed, and the autostart entry is left alone."
+
+[[accepted]]
+  key = "92c6768d7b7d17ac"
+  file = "src/desktop/login-item.ts"
+  op = "ObjectLiteral"
+  text = "writeFileSync(temp, repointed, { encoding: 'utf8', flush: true });"
+  line = 230
+  accepted_in = "10-release-v0-2"
+  reason = "UTF-8 is the default, and flushing to disk shows only after a power cut."
+
+[[accepted]]
+  key = "b8a8c8012cb7ff02"
+  file = "src/desktop/login-item.ts"
+  op = "StringLiteral"
+  text = "writeFileSync(temp, repointed, { encoding: 'utf8', flush: true });"
+  line = 230
+  accepted_in = "10-release-v0-2"
+  reason = "An empty encoding name means UTF-8 in Node, the same as here."
+
+[[accepted]]
+  key = "3022b03b474536c3"
+  file = "src/desktop/login-item.ts"
+  op = "BooleanLiteral"
+  text = "writeFileSync(temp, repointed, { encoding: 'utf8', flush: true });"
+  line = 230
+  accepted_in = "10-release-v0-2"
+  reason = "Flushing to disk shows only after a power cut."
+
+[[accepted]]
+  key = "eed95f8655b16562"
+  file = "src/desktop/login-item.ts"
+  op = "BooleanLiteral"
+  text = "rmSync(temp, { force: true });"
+  line = 234
+  accepted_in = "10-release-v0-2"
+  reason = "The error thrown for a missing temp file is swallowed, and the autostart entry is left alone."
+
+[[accepted]]
+  key = "32e6612027abafeb"
+  file = "src/lib/server/db/migrate.ts"
+  op = "Regex"
+  text = "const packaged = /^(.*([\\\\/])app\\.asar)\\.unpacked$/s.exec(cwd);"
+  line = 15
+  accepted_in = "10-release-v0-2"
+  reason = "The pattern starts with .*, which begins at the first character anyway."
+
+[[accepted]]
+  key = "91102513eded1c2c"
+  file = "src/lib/server/first-check.ts"
+  op = "StringLiteral"
+  text = "let state: 'queued' | 'running' | 'dropped' = 'queued';"
+  line = 55
+  accepted_in = "10-release-v0-2"
+  reason = "The starting state is only ever compared with the two other states."
+
+[[accepted]]
+  key = "b385d8fe0f86d45a"
+  file = "src/lib/server/shops/registry.ts"
+  op = "ObjectLiteral"
+  text = "const stop = { asked: false, error: undefined as unknown };"
+  line = 83
+  accepted_in = "10-release-v0-2"
+  reason = "The missing flag is undefined, which reads as false just the same, and the error is set before it is read."
+
+[[accepted]]
+  key = "b419ffa6c40ec801"
+  file = "src/lib/server/watches.ts"
+  op = "ConditionalExpression"
+  text = "if (add.answer !== null && add.answer !== given) {"
+  line = 223
+  accepted_in = "10-release-v0-2"
+  reason = "The answer is always set before this line, so the null check is always true."
+
+[[accepted]]
+  key = "a266399e0ad132a0"
+  file = "src/lib/server/watches.ts"
+  op = "ConditionalExpression"
+  text = "if (add.answer !== null) return null;"
+  line = 271
+  accepted_in = "10-release-v0-2"
+  reason = "The check runner turns away an add whose time ran out in the queue, so nothing is asked either way."
+
+[[accepted]]
+  key = "d5e2d01831b9e233"
+  file = "src/lib/server/watches.ts"
+  op = "ConditionalExpression"
+  text = "if (add.joined !== null) {"
+  line = 314
+  accepted_in = "10-release-v0-2"
+  reason = "With nothing joined the answer is always set already, so waiting for null changes nothing."
+
+[[accepted]]
+  key = "500a39a0e216d4a0"
+  file = "src/lib/server/watches.ts"
+  op = "StringLiteral"
+  text = "const STOPPED = new Error('the product is already watched or being added');"
+  line = 233
+  accepted_in = "10-release-v0-2"
+  reason = "Only the text of a marker error that never leaves this module and is compared by identity."
+
+[[accepted]]
+  key = "6b793d7057588f80"
+  file = "scripts/package-desktop.ts"
+  op = "MethodExpression"
+  text = "const code = await runCli(process.argv.slice(2), {"
+  line = 408
+  accepted_in = "10-release-v0-2"
+  reason = "Runs only when the script is started as its own process, which the mutation tool cannot measure; with the change made by hand, a normal package:desktop command exits 1 at once, so the packaging steps in CI fail."
+
+[[accepted]]
+  key = "e2c7d8d2c7442b91"
+  file = "scripts/package-desktop.ts"
+  op = "ObjectLiteral"
+  text = "const code = await runCli(process.argv.slice(2), {"
+  line = 408
+  accepted_in = "10-release-v0-2"
+  reason = "Runs only when the script is started as its own process, which the mutation tool cannot measure; with the change made by hand, a normal package:desktop command exits 1 at once, so the packaging steps in CI fail."
+
+[[accepted]]
+  key = "79124080dd330ac1"
+  file = "scripts/release-age.ts"
+  op = "StringLiteral"
+  text = "const whole = (source: string, flags = '') => new RegExp(`^(?:${source})$`, flags);"
+  line = 59
+  accepted_in = "10-release-v0-2"
+  reason = "The mutation tool misses that the spec file cannot load; with the change made by hand, every release-age test fails with \"Invalid flags supplied to RegExp constructor\"."
+
+[[accepted]]
+  key = "e412c6a070751e04"
+  file = "scripts/workflow-policy.ts"
+  op = "ConditionalExpression"
+  text = "if (target && word === null) return null;"
+  line = 555
+  category = "wp-bash-refuses"
+  accepted_in = "10-release-v0-2"

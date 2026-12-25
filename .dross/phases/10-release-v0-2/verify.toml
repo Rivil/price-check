@@ -1,109 +1,109 @@
 [verify]
   phase = "10-release-v0-2"
-  generated_at = 2026-12-25T08:45:20.981161Z
-  verdict = "fail"
+  generated_at = 2026-12-25T13:06:00.108234Z
+  verdict = "partial"
   finalized = true
-  finalized_at = 2026-12-25T09:04:15.416347Z
-  measured_commit = "c8a4d75f0e70827224d7193be68f6d7e83651356"
-  measured_tree = "1467a7c94ab813d058d5c61d5df038376151ed23"
+  finalized_at = 2026-12-25T13:16:16.155035Z
+  measured_commit = "f185790c72a06272029feee7c273f95dffc2ebef"
+  measured_tree = "714148458b5b7acdcd70d1e95ea70a0eb7c834bb"
 
 [summary]
   mutation_status = "measured"
   measured_on = "local"
-  mutation_score = 0.8733459357277883
-  mutants_killed = 2310
-  mutants_survived = 327
-  mutants_not_covered = 48
+  mutation_score = 0.94598190526876
+  mutants_killed = 3555
+  mutants_survived = 184
+  mutants_not_covered = 44
   mutants_no_block = 0
   mutants_test_gap = 0
-  mutants_in_scope = 2645
-  unclassified_in_scope = 256
+  mutants_in_scope = 3758
+  unclassified_in_scope = 0
   criteria_total = 12
-  criteria_covered = 4
-  criteria_uncovered = 8
+  criteria_covered = 6
+  criteria_uncovered = 6
 
   [[summary.leg]]
     language = "typescript"
     tool = "stryker"
-    killed = 2310
-    survived = 327
-    timeout = 8
-    in_scope = 2645
-    score = 0.8733459357277883
-    file_count = 22
+    killed = 3555
+    survived = 184
+    timeout = 19
+    in_scope = 3758
+    score = 0.94598190526876
+    file_count = 28
     measured_on = "local"
-    ranges = ["e2e/packaged/update.packaged.ts:107-107 (ImportDeclaration)", "e2e/packaged/update.packaged.ts:390-841 (ExpressionStatement)", "e2e/packaged/update.packaged.ts:44-47 (hunk)", "e2e/packaged/update.packaged.ts:79-79 (ImportDeclaration)", "e2e/packaged/update.packaged.ts:80-80 (ImportDeclaration)", "scripts/audit-shipped.ts:1-4 (hunk)", "scripts/audit-shipped.ts:11-11 (hunk)", "scripts/audit-shipped.ts:110-111 (hunk)", "scripts/audit-shipped.ts:112-126 (FunctionDeclaration parseRecords)", "scripts/audit-shipped.ts:13-19 (hunk)", "scripts/audit-shipped.ts:130-130 (hunk)", "scripts/audit-shipped.ts:131-160 (FunctionDeclaration classify)", "scripts/audit-shipped.ts:162-162 (hunk)", "scripts/audit-shipped.ts:163-191 (FunctionDeclaration runAudit)", "scripts/audit-shipped.ts:197-216 (IfStatement)", "scripts/audit-shipped.ts:28-28 (VariableDeclaration RECORDS)", "scripts/audit-shipped.ts:30-30 (hunk)", "scripts/audit-shipped.ts:31-31 (VariableDeclaration REPORTED)", "scripts/audit-shipped.ts:34-42 (TSTypeAliasDeclaration Advisory)", "scripts/audit-shipped.ts:46-46 (VariableDeclaration TREES)", "scripts/audit-shipped.ts:47-47 (hunk)", "scripts/audit-shipped.ts:48-48 (TSTypeAliasDeclaration TreeName)", "scripts/audit-shipped.ts:49-50 (hunk)", "scripts/audit-shipped.ts:51-57 (TSTypeAliasDeclaration AcceptedAdvisory)", "scripts/audit-shipped.ts:6-9 (hunk)", "scripts/audit-shipped.ts:82-82 (VariableDeclaration RECORD_FIELDS)", "scripts/audit-shipped.ts:83-84 (hunk)", "scripts/audit-shipped.ts:85-90 (FunctionDeclaration isDay)", "scripts/audit-shipped.ts:91-92 (hunk)", "scripts/audit-shipped.ts:93-109 (FunctionDeclaration recordProblem)", "scripts/package-desktop.ts:117-120 (hunk)", "scripts/package-desktop.ts:121-126 (VariableDeclaration ASAR_UNPACK)", "scripts/package-desktop.ts:13-16 (hunk)", "scripts/package-desktop.ts:208-250 (FunctionDeclaration builderConfig)", "scripts/release-age.ts:1-15 (hunk)", "scripts/release-age.ts:135-136 (hunk)", "scripts/release-age.ts:137-137 (TSTypeAliasDeclaration TreeFiles)", "scripts/release-age.ts:138-139 (hunk)", "scripts/release-age.ts:140-145 (FunctionDeclaration added)", "scripts/release-age.ts:146-146 (hunk)", "scripts/release-age.ts:147-148 (VariableDeclaration isObject)", "scripts/release-age.ts:149-150 (hunk)", "scripts/release-age.ts:151-175 (FunctionDeclaration lookUp)", "scripts/release-age.ts:16-16 (ImportDeclaration)", "scripts/release-age.ts:17-17 (ImportDeclaration)", "scripts/release-age.ts:176-177 (hunk)", "scripts/release-age.ts:178-183 (FunctionDeclaration messageOf)", "scripts/release-age.ts:18-18 (ImportDeclaration)", "scripts/release-age.ts:184-184 (hunk)", "scripts/release-age.ts:185-185 (TSTypeAliasDeclaration Options)", "scripts/release-age.ts:186-187 (hunk)", "scripts/release-age.ts:188-248 (FunctionDeclaration checkAges)", "scripts/release-age.ts:19-19 (ImportDeclaration)", "scripts/release-age.ts:20-20 (ImportDeclaration)", "scripts/release-age.ts:21-21 (hunk)", "scripts/release-age.ts:22-22 (VariableDeclaration ROOT)", "scripts/release-age.ts:23-23 (VariableDeclaration REGISTRY)", "scripts/release-age.ts:24-24 (VariableDeclaration WEEK)", "scripts/release-age.ts:249-250 (hunk)", "scripts/release-age.ts:25-25 (hunk)", "scripts/release-age.ts:251-271 (FunctionDeclaration readTrees)", "scripts/release-age.ts:26-26 (VariableDeclaration CONCURRENCY)", "scripts/release-age.ts:27-27 (VariableDeclaration LOOKUP_TIMEOUT)", "scripts/release-age.ts:272-273 (hunk)", "scripts/release-age.ts:274-276 (VariableDeclaration isEntry)", "scripts/release-age.ts:277-283 (IfStatement)", "scripts/release-age.ts:28-28 (hunk)", "scripts/release-age.ts:29-32 (VariableDeclaration FILES)", "scripts/release-age.ts:33-38 (hunk)", "scripts/release-age.ts:39-69 (FunctionDeclaration exceptions)", "scripts/release-age.ts:70-70 (hunk)", "scripts/release-age.ts:71-71 (TSTypeAliasDeclaration Locked)", "scripts/release-age.ts:72-76 (hunk)", "scripts/release-age.ts:77-81 (FunctionDeclaration entryOf)", "scripts/release-age.ts:82-87 (hunk)", "scripts/release-age.ts:88-134 (FunctionDeclaration lockedPackages)", "scripts/verify-packaged.ts:14-16 (hunk)", "scripts/verify-packaged.ts:507-507 (hunk)", "scripts/verify-packaged.ts:508-508 (VariableDeclaration UNPACK_DIRS)", "scripts/verify-packaged.ts:509-510 (hunk)", "scripts/verify-packaged.ts:511-515 (FunctionDeclaration mayBeUnpacked)", "scripts/verify-packaged.ts:516-517 (hunk)", "scripts/verify-packaged.ts:518-518 (VariableDeclaration INSIDE_ASAR)", "scripts/verify-packaged.ts:546-549 (hunk)", "scripts/verify-packaged.ts:550-602 (FunctionDeclaration verifyAppFiles)", "scripts/workflow-policy.ts:1062-1062 (hunk)", "scripts/workflow-policy.ts:1064-1124 (FunctionDeclaration checkWorkflow)", "scripts/workflow-policy.ts:16-20 (hunk)", "scripts/workflow-policy.ts:230-230 (hunk)", "scripts/workflow-policy.ts:231-231 (VariableDeclaration UNPACK_DIRECTORIES)", "scripts/workflow-policy.ts:232-233 (hunk)", "scripts/workflow-policy.ts:234-234 (VariableDeclaration SECRET_JOB_DIRECTORIES)", "scripts/workflow-policy.ts:235-235 (hunk)", "scripts/workflow-policy.ts:306-310 (hunk)", "scripts/workflow-policy.ts:311-311 (VariableDeclaration OTHER_EXPANSION)", "scripts/workflow-policy.ts:312-313 (VariableDeclaration expandsMore)", "scripts/workflow-policy.ts:314-314 (hunk)", "scripts/workflow-policy.ts:41-56 (hunk)", "scripts/workflow-policy.ts:500-557 (FunctionDeclaration allowedInSecretJob)", "scripts/workflow-policy.ts:577-577 (TSTypeAliasDeclaration JobRange)", "scripts/workflow-policy.ts:578-578 (hunk)", "scripts/workflow-policy.ts:580-594 (FunctionDeclaration jobRanges)", "scripts/workflow-policy.ts:596-596 (hunk)", "scripts/workflow-policy.ts:597-601 (VariableDeclaration isSecretBearing)", "scripts/workflow-policy.ts:602-602 (hunk)", "scripts/workflow-policy.ts:604-673 (FunctionDeclaration checkSecretJobs)", "scripts/workflow-policy.ts:706-739 (FunctionDeclaration checkSecretRun)", "scripts/workflow-policy.ts:847-849 (hunk)", "scripts/workflow-policy.ts:850-857 (VariableDeclaration ODD_BREAKS)", "scripts/workflow-policy.ts:858-859 (hunk)", "scripts/workflow-policy.ts:860-870 (FunctionDeclaration checkLineBreaks)", "scripts/workflow-policy.ts:871-872 (hunk)", "scripts/workflow-policy.ts:873-873 (VariableDeclaration PLAIN_VALUE)", "scripts/workflow-policy.ts:874-878 (hunk)", "scripts/workflow-policy.ts:879-900 (FunctionDeclaration oddDefaultsLine)", "scripts/workflow-policy.ts:901-902 (hunk)", "scripts/workflow-policy.ts:903-930 (FunctionDeclaration checkJobDefaults)", "scripts/workflow-policy.ts:931-938 (hunk)", "scripts/workflow-policy.ts:939-939 (VariableDeclaration SECRETS_USE)", "scripts/workflow-policy.ts:940-940 (hunk)", "scripts/workflow-policy.ts:941-941 (VariableDeclaration CONTAINER_KEY)", "scripts/workflow-policy.ts:942-942 (VariableDeclaration DIRECTORY_KEY)", "scripts/workflow-policy.ts:943-943 (hunk)", "scripts/workflow-policy.ts:944-944 (VariableDeclaration ALIAS)", "scripts/workflow-policy.ts:945-945 (VariableDeclaration EXPLICIT_KEY)", "scripts/workflow-policy.ts:946-946 (hunk)", "scripts/workflow-policy.ts:947-947 (VariableDeclaration LETTER_ESCAPE)", "scripts/workflow-policy.ts:948-948 (VariableDeclaration QUOTED_ESCAPE)", "scripts/workflow-policy.ts:949-950 (hunk)", "scripts/workflow-policy.ts:951-952 (VariableDeclaration hasEscape)", "scripts/workflow-policy.ts:953-954 (hunk)", "scripts/workflow-policy.ts:955-962 (VariableDeclaration escapesSecret)", "scripts/workflow-policy.ts:963-964 (hunk)", "scripts/workflow-policy.ts:965-974 (FunctionDeclaration stepRanges)", "scripts/workflow-policy.ts:975-976 (hunk)", "scripts/workflow-policy.ts:977-991 (FunctionDeclaration checkGivenRun)", "scripts/workflow-policy.ts:992-993 (hunk)", "scripts/workflow-policy.ts:994-1061 (FunctionDeclaration checkSecretReaders)", "src/desktop/app-paths.ts:41-42 (hunk)", "src/desktop/app-paths.ts:44-45 (hunk)", "src/desktop/lifecycle.ts:13-16 (hunk)", "src/desktop/lifecycle.ts:161-206 (TSTypeAliasDeclaration LifecycleDeps)", "src/desktop/lifecycle.ts:22-23 (hunk)", "src/desktop/lifecycle.ts:245-248 (hunk)", "src/desktop/lifecycle.ts:249-256 (FunctionDeclaration protectUserData)", "src/desktop/lifecycle.ts:257-257 (hunk)", "src/desktop/lifecycle.ts:4-7 (hunk)", "src/desktop/lifecycle.ts:412-553 (FunctionDeclaration runDesktop)", "src/desktop/lifecycle.ts:79-79 (ImportDeclaration)", "src/desktop/login-item.ts:12-17 (hunk)", "src/desktop/login-item.ts:134-139 (hunk)", "src/desktop/login-item.ts:140-176 (FunctionDeclaration execProgram)", "src/desktop/login-item.ts:177-182 (hunk)", "src/desktop/login-item.ts:183-207 (FunctionDeclaration repointedEntry)", "src/desktop/login-item.ts:208-213 (hunk)", "src/desktop/login-item.ts:214-237 (FunctionDeclaration repointStaleEntry)", "src/desktop/login-item.ts:238-238 (hunk)", "src/desktop/login-item.ts:239-312 (FunctionDeclaration createLoginItem)", "src/desktop/login-item.ts:27-37 (ImportDeclaration)", "src/desktop/login-item.ts:38-38 (ImportDeclaration)", "src/desktop/login-item.ts:73-85 (TSTypeAliasDeclaration LoginItem)", "src/desktop/main.ts:18-20 (hunk)", "src/desktop/main.ts:212-212 (hunk)", "src/desktop/private-dir.ts:1-5 (hunk)", "src/desktop/private-dir.ts:18-23 (FunctionDeclaration makeDirPrivate)", "src/desktop/private-dir.ts:6-6 (ImportDeclaration)", "src/desktop/private-dir.ts:7-7 (hunk)", "src/desktop/private-dir.ts:8-8 (VariableDeclaration DIR_MODE)", "src/desktop/private-dir.ts:9-17 (hunk)", "src/desktop/server-env.ts:14-14 (hunk)", "src/desktop/server-env.ts:15-29 (VariableDeclaration DROPPED)", "src/desktop/server-env.ts:6-7 (hunk)", "src/desktop/tray.ts:105-133 (FunctionDeclaration createTray)", "src/desktop/tray.ts:68-68 (hunk)", "src/desktop/tray.ts:69-76 (FunctionDeclaration loginEnabled)", "src/desktop/tray.ts:77-77 (hunk)", "src/desktop/tray.ts:82-102 (FunctionDeclaration trayMenuTemplate)", "src/desktop/tray.ts:9-10 (hunk)", "src/lib/server/alerts/smtp.ts:242-320 (VariableDeclaration smtpDriver)", "src/lib/server/alerts/smtp.ts:37-40 (hunk)", "src/lib/server/alerts/smtp.ts:41-41 (VariableDeclaration SMTP_CLIENT_NAME)", "src/lib/server/alerts/smtp.ts:42-42 (hunk)", "src/lib/server/check-record.ts:1-2 (hunk)", "src/lib/server/check-record.ts:23-67 (FunctionDeclaration recordCheck)", "src/lib/server/check-record.ts:3-3 (ImportDeclaration)", "src/lib/server/check-record.ts:4-4 (ImportDeclaration)", "src/lib/server/check-record.ts:5-5 (ImportDeclaration)", "src/lib/server/check-record.ts:6-6 (ImportDeclaration)", "src/lib/server/check-record.ts:7-22 (hunk)", "src/lib/server/checks.ts:1-6 (hunk)", "src/lib/server/checks.ts:11-11 (ImportDeclaration)", "src/lib/server/checks.ts:18-18 (ExportNamedDeclaration)", "src/lib/server/checks.ts:19-19 (hunk)", "src/lib/server/checks.ts:273-277 (hunk)", "src/lib/server/checks.ts:66-69 (hunk)", "src/lib/server/checks.ts:7-7 (ImportDeclaration)", "src/lib/server/checks.ts:70-72 (FunctionDeclaration checkedInFuture)", "src/lib/server/checks.ts:73-73 (hunk)", "src/lib/server/checks.ts:76-80 (hunk)", "src/lib/server/checks.ts:82-91 (FunctionDeclaration dueAt)", "src/lib/server/db/migrate.ts:10-13 (hunk)", "src/lib/server/db/migrate.ts:14-18 (FunctionDeclaration migrationsFolder)", "src/lib/server/db/migrate.ts:4-5 (hunk)", "src/lib/server/first-check.ts:1-4 (hunk)", "src/lib/server/first-check.ts:14-14 (TSTypeAliasDeclaration Begin)", "src/lib/server/first-check.ts:15-20 (hunk)", "src/lib/server/first-check.ts:21-21 (TSTypeAliasDeclaration FirstCheckWork)", "src/lib/server/first-check.ts:22-28 (hunk)", "src/lib/server/first-check.ts:29-31 (TSTypeAliasDeclaration FirstCheckAnswer)", "src/lib/server/first-check.ts:32-32 (hunk)", "src/lib/server/first-check.ts:33-42 (TSTypeAliasDeclaration FirstChecks)", "src/lib/server/first-check.ts:43-43 (hunk)", "src/lib/server/first-check.ts:44-44 (TSTypeAliasDeclaration Settled)", "src/lib/server/first-check.ts:45-45 (hunk)", "src/lib/server/first-check.ts:46-112 (FunctionDeclaration createFirstChecks)", "src/lib/server/first-check.ts:5-5 (ImportDeclaration)", "src/lib/server/first-check.ts:6-7 (hunk)", "src/lib/server/first-check.ts:8-8 (VariableDeclaration ADD_ANSWER_MS)", "src/lib/server/first-check.ts:9-13 (hunk)", "src/lib/server/testing/smtp-server.ts:114-203 (FunctionDeclaration startSmtpServer)", "src/lib/server/testing/smtp-server.ts:64-85 (TSInterfaceDeclaration FakeSmtpServer)", "src/lib/server/watches.ts:103-103 (hunk)", "src/lib/server/watches.ts:104-104 (TSTypeAliasDeclaration Claimed)", "src/lib/server/watches.ts:105-106 (hunk)", "src/lib/server/watches.ts:107-117 (TSTypeAliasDeclaration OpenAdd)", "src/lib/server/watches.ts:118-118 (hunk)", "src/lib/server/watches.ts:119-119 (TSTypeAliasDeclaration OpenAdds)", "src/lib/server/watches.ts:12-12 (ImportDeclaration)", "src/lib/server/watches.ts:120-124 (hunk)", "src/lib/server/watches.ts:125-125 (VariableDeclaration adding)", "src/lib/server/watches.ts:126-126 (hunk)", "src/lib/server/watches.ts:127-136 (FunctionDeclaration openAdds)", "src/lib/server/watches.ts:137-138 (hunk)", "src/lib/server/watches.ts:139-176 (FunctionDeclaration firstAdd)", "src/lib/server/watches.ts:15-15 (ImportDeclaration)", "src/lib/server/watches.ts:177-183 (hunk)", "src/lib/server/watches.ts:184-204 (FunctionDeclaration joinAnswer)", "src/lib/server/watches.ts:205-206 (hunk)", "src/lib/server/watches.ts:207-253 (FunctionDeclaration checkAndAnswer)", "src/lib/server/watches.ts:255-255 (hunk)", "src/lib/server/watches.ts:256-263 (FunctionDeclaration answerHeld)", "src/lib/server/watches.ts:264-265 (hunk)", "src/lib/server/watches.ts:266-268 (FunctionDeclaration answerAtLimit)", "src/lib/server/watches.ts:269-270 (hunk)", "src/lib/server/watches.ts:271-271 (TSTypeAliasDeclaration Product)", "src/lib/server/watches.ts:272-277 (hunk)", "src/lib/server/watches.ts:278-294 (FunctionDeclaration saveQueued)", "src/lib/server/watches.ts:296-296 (hunk)", "src/lib/server/watches.ts:297-302 (FunctionDeclaration unchecked)", "src/lib/server/watches.ts:303-304 (hunk)", "src/lib/server/watches.ts:305-311 (FunctionDeclaration settle)", "src/lib/server/watches.ts:312-317 (hunk)", "src/lib/server/watches.ts:318-339 (FunctionDeclaration settleLate)", "src/lib/server/watches.ts:36-40 (hunk)", "src/lib/server/watches.ts:41-43 (TSTypeAliasDeclaration AddResult)", "src/lib/server/watches.ts:45-45 (hunk)", "src/lib/server/watches.ts:46-52 (FunctionDeclaration uncheckedReason)", "src/lib/server/watches.ts:5-6 (hunk)", "src/lib/server/watches.ts:53-53 (hunk)", "src/lib/server/watches.ts:58-59 (VariableDeclaration SHORT_LINK_TOO_LATE)", "src/lib/server/watches.ts:84-102 (FunctionDeclaration addWatch)", "src/lib/watch-view.ts:88-91 (hunk)", "src/lib/watch-view.ts:93-131 (FunctionDeclaration checkStatus)", "src/routes/+page.server.ts:11-11 (ImportDeclaration)", "src/routes/+page.server.ts:23-23 (hunk)", "src/routes/+page.server.ts:24-28 (VariableDeclaration CHECKED_LATER)", "src/routes/+page.server.ts:29-29 (hunk)", "src/routes/+page.server.ts:60-82 (VariableDeclaration actions)"]
+    ranges = ["e2e/packaged/update.packaged.ts:107-107 (ImportDeclaration)", "e2e/packaged/update.packaged.ts:390-841 (ExpressionStatement)", "e2e/packaged/update.packaged.ts:44-47 (hunk)", "e2e/packaged/update.packaged.ts:79-79 (ImportDeclaration)", "e2e/packaged/update.packaged.ts:80-80 (ImportDeclaration)", "scripts/audit-shipped.ts:1-4 (hunk)", "scripts/audit-shipped.ts:11-11 (hunk)", "scripts/audit-shipped.ts:110-111 (hunk)", "scripts/audit-shipped.ts:112-126 (FunctionDeclaration parseRecords)", "scripts/audit-shipped.ts:13-19 (hunk)", "scripts/audit-shipped.ts:130-130 (hunk)", "scripts/audit-shipped.ts:131-160 (FunctionDeclaration classify)", "scripts/audit-shipped.ts:162-162 (hunk)", "scripts/audit-shipped.ts:163-191 (FunctionDeclaration runAudit)", "scripts/audit-shipped.ts:197-216 (IfStatement)", "scripts/audit-shipped.ts:28-28 (VariableDeclaration RECORDS)", "scripts/audit-shipped.ts:30-30 (hunk)", "scripts/audit-shipped.ts:31-31 (VariableDeclaration REPORTED)", "scripts/audit-shipped.ts:34-42 (TSTypeAliasDeclaration Advisory)", "scripts/audit-shipped.ts:46-46 (VariableDeclaration TREES)", "scripts/audit-shipped.ts:47-47 (hunk)", "scripts/audit-shipped.ts:48-48 (TSTypeAliasDeclaration TreeName)", "scripts/audit-shipped.ts:49-50 (hunk)", "scripts/audit-shipped.ts:51-57 (TSTypeAliasDeclaration AcceptedAdvisory)", "scripts/audit-shipped.ts:6-9 (hunk)", "scripts/audit-shipped.ts:82-82 (VariableDeclaration RECORD_FIELDS)", "scripts/audit-shipped.ts:83-84 (hunk)", "scripts/audit-shipped.ts:85-90 (FunctionDeclaration isDay)", "scripts/audit-shipped.ts:91-92 (hunk)", "scripts/audit-shipped.ts:93-109 (FunctionDeclaration recordProblem)", "scripts/package-desktop.ts:121-124 (hunk)", "scripts/package-desktop.ts:125-130 (VariableDeclaration ASAR_UNPACK)", "scripts/package-desktop.ts:13-16 (hunk)", "scripts/package-desktop.ts:212-254 (FunctionDeclaration builderConfig)", "scripts/package-desktop.ts:283-294 (TSTypeAliasDeclaration PackageDeps)", "scripts/package-desktop.ts:296-296 (hunk)", "scripts/package-desktop.ts:297-300 (FunctionDeclaration electronChecksums)", "scripts/package-desktop.ts:30-33 (hunk)", "scripts/package-desktop.ts:301-301 (hunk)", "scripts/package-desktop.ts:303-332 (FunctionDeclaration packageDesktop)", "scripts/package-desktop.ts:37-37 (ImportDeclaration)", "scripts/package-desktop.ts:406-420 (IfStatement)", "scripts/release-age.ts:1-20 (hunk)", "scripts/release-age.ts:102-164 (FunctionDeclaration readYaml)", "scripts/release-age.ts:165-166 (hunk)", "scripts/release-age.ts:167-167 (VariableDeclaration NAME)", "scripts/release-age.ts:168-168 (VariableDeclaration VERSION)", "scripts/release-age.ts:169-169 (hunk)", "scripts/release-age.ts:170-170 (VariableDeclaration PEERS)", "scripts/release-age.ts:171-171 (hunk)", "scripts/release-age.ts:172-172 (VariableDeclaration PACKAGE_NAME)", "scripts/release-age.ts:173-173 (VariableDeclaration NAME_ITEM)", "scripts/release-age.ts:174-174 (VariableDeclaration WORD_ITEM)", "scripts/release-age.ts:175-175 (hunk)", "scripts/release-age.ts:176-176 (VariableDeclaration PLAIN)", "scripts/release-age.ts:177-177 (VariableDeclaration TEXT)", "scripts/release-age.ts:178-179 (hunk)", "scripts/release-age.ts:180-180 (VariableDeclaration BOUND)", "scripts/release-age.ts:181-181 (VariableDeclaration RANGE)", "scripts/release-age.ts:182-182 (VariableDeclaration VERSION_RANGE)", "scripts/release-age.ts:183-183 (VariableDeclaration OVERRIDES)", "scripts/release-age.ts:184-185 (hunk)", "scripts/release-age.ts:186-186 (VariableDeclaration EXCEPTION)", "scripts/release-age.ts:187-187 (VariableDeclaration REASON)", "scripts/release-age.ts:188-188 (VariableDeclaration YAML_EXCEPTION)", "scripts/release-age.ts:189-189 (hunk)", "scripts/release-age.ts:190-190 (VariableDeclaration NPMRC_EXCEPTION)", "scripts/release-age.ts:191-192 (hunk)", "scripts/release-age.ts:193-203 (VariableDeclaration SETTINGS)", "scripts/release-age.ts:204-205 (hunk)", "scripts/release-age.ts:206-209 (VariableDeclaration NPMRC)", "scripts/release-age.ts:21-21 (ImportDeclaration)", "scripts/release-age.ts:210-214 (hunk)", "scripts/release-age.ts:215-221 (FunctionDeclaration npmrcLines)", "scripts/release-age.ts:22-22 (ImportDeclaration)", "scripts/release-age.ts:222-223 (hunk)", "scripts/release-age.ts:224-234 (FunctionDeclaration exceptions)", "scripts/release-age.ts:23-23 (ImportDeclaration)", "scripts/release-age.ts:235-235 (hunk)", "scripts/release-age.ts:236-236 (VariableDeclaration LOCKED)", "scripts/release-age.ts:237-237 (VariableDeclaration SNAPSHOT)", "scripts/release-age.ts:238-238 (hunk)", "scripts/release-age.ts:239-239 (VariableDeclaration REFERENCE)", "scripts/release-age.ts:24-24 (ImportDeclaration)", "scripts/release-age.ts:240-240 (VariableDeclaration RESOLUTION)", "scripts/release-age.ts:241-241 (VariableDeclaration PLATFORM)", "scripts/release-age.ts:242-242 (VariableDeclaration PLATFORMS)", "scripts/release-age.ts:243-243 (VariableDeclaration ENGINE)", "scripts/release-age.ts:244-244 (VariableDeclaration ENGINES)", "scripts/release-age.ts:245-245 (hunk)", "scripts/release-age.ts:246-246 (VariableDeclaration dependencies)", "scripts/release-age.ts:247-247 (VariableDeclaration direct)", "scripts/release-age.ts:248-254 (hunk)", "scripts/release-age.ts:25-25 (ImportDeclaration)", "scripts/release-age.ts:255-292 (VariableDeclaration LOCKFILE)", "scripts/release-age.ts:26-26 (hunk)", "scripts/release-age.ts:27-27 (VariableDeclaration ROOT)", "scripts/release-age.ts:28-28 (VariableDeclaration REGISTRY)", "scripts/release-age.ts:29-29 (VariableDeclaration WEEK)", "scripts/release-age.ts:293-293 (hunk)", "scripts/release-age.ts:294-294 (TSTypeAliasDeclaration Locked)", "scripts/release-age.ts:295-296 (hunk)", "scripts/release-age.ts:297-316 (FunctionDeclaration lockedPackages)", "scripts/release-age.ts:30-30 (hunk)", "scripts/release-age.ts:31-31 (VariableDeclaration CONCURRENCY)", "scripts/release-age.ts:317-318 (hunk)", "scripts/release-age.ts:319-332 (TSTypeAliasDeclaration TreeFiles)", "scripts/release-age.ts:32-32 (VariableDeclaration LOOKUP_TIMEOUT)", "scripts/release-age.ts:33-33 (hunk)", "scripts/release-age.ts:333-334 (hunk)", "scripts/release-age.ts:335-340 (FunctionDeclaration added)", "scripts/release-age.ts:34-50 (VariableDeclaration FILES)", "scripts/release-age.ts:341-345 (hunk)", "scripts/release-age.ts:346-349 (VariableDeclaration PACKAGE_FILE)", "scripts/release-age.ts:350-350 (hunk)", "scripts/release-age.ts:351-351 (VariableDeclaration INSTALLED)", "scripts/release-age.ts:352-356 (hunk)", "scripts/release-age.ts:357-362 (FunctionDeclaration refuseOtherFiles)", "scripts/release-age.ts:363-363 (hunk)", "scripts/release-age.ts:364-365 (VariableDeclaration isObject)", "scripts/release-age.ts:366-370 (hunk)", "scripts/release-age.ts:371-380 (VariableDeclaration MANIFEST_KEYS)", "scripts/release-age.ts:381-381 (hunk)", "scripts/release-age.ts:382-386 (FunctionDeclaration parseManifest)", "scripts/release-age.ts:387-388 (hunk)", "scripts/release-age.ts:389-397 (FunctionDeclaration refuseOtherKeys)", "scripts/release-age.ts:398-398 (hunk)", "scripts/release-age.ts:399-399 (VariableDeclaration PNPM_PIN)", "scripts/release-age.ts:400-404 (hunk)", "scripts/release-age.ts:405-418 (FunctionDeclaration changedPnpm)", "scripts/release-age.ts:419-420 (hunk)", "scripts/release-age.ts:421-421 (TSTypeAliasDeclaration Added)", "scripts/release-age.ts:422-426 (hunk)", "scripts/release-age.ts:427-436 (FunctionDeclaration readTree)", "scripts/release-age.ts:437-437 (hunk)", "scripts/release-age.ts:438-438 (TSTypeAliasDeclaration Release)", "scripts/release-age.ts:439-440 (hunk)", "scripts/release-age.ts:441-469 (FunctionDeclaration lookUp)", "scripts/release-age.ts:470-471 (hunk)", "scripts/release-age.ts:472-477 (FunctionDeclaration messageOf)", "scripts/release-age.ts:478-479 (hunk)", "scripts/release-age.ts:480-484 (FunctionDeclaration publishedAt)", "scripts/release-age.ts:485-486 (hunk)", "scripts/release-age.ts:487-487 (TSTypeAliasDeclaration Wanted)", "scripts/release-age.ts:488-488 (hunk)", "scripts/release-age.ts:489-489 (TSTypeAliasDeclaration Options)", "scripts/release-age.ts:490-491 (hunk)", "scripts/release-age.ts:492-550 (FunctionDeclaration checkAges)", "scripts/release-age.ts:51-52 (hunk)", "scripts/release-age.ts:53-56 (FunctionDeclaration linesOf)", "scripts/release-age.ts:551-552 (hunk)", "scripts/release-age.ts:553-590 (FunctionDeclaration readTrees)", "scripts/release-age.ts:57-58 (hunk)", "scripts/release-age.ts:59-59 (VariableDeclaration whole)", "scripts/release-age.ts:591-592 (hunk)", "scripts/release-age.ts:593-604 (FunctionDeclaration main)", "scripts/release-age.ts:60-60 (hunk)", "scripts/release-age.ts:605-606 (hunk)", "scripts/release-age.ts:607-609 (VariableDeclaration isEntry)", "scripts/release-age.ts:61-61 (TSTypeAliasDeclaration Form)", "scripts/release-age.ts:610-610 (IfStatement)", "scripts/release-age.ts:62-63 (VariableDeclaration fits)", "scripts/release-age.ts:64-65 (hunk)", "scripts/release-age.ts:66-66 (TSTypeAliasDeclaration Value)", "scripts/release-age.ts:67-67 (TSTypeAliasDeclaration Tree)", "scripts/release-age.ts:68-72 (hunk)", "scripts/release-age.ts:73-80 (TSTypeAliasDeclaration Shape)", "scripts/release-age.ts:81-81 (TSTypeAliasDeclaration Keys)", "scripts/release-age.ts:82-83 (hunk)", "scripts/release-age.ts:84-86 (VariableDeclaration only)", "scripts/release-age.ts:87-87 (hunk)", "scripts/release-age.ts:88-90 (VariableDeclaration each)", "scripts/release-age.ts:91-92 (hunk)", "scripts/release-age.ts:93-93 (VariableDeclaration KEY_LINE)", "scripts/release-age.ts:94-94 (hunk)", "scripts/release-age.ts:95-95 (VariableDeclaration BLOCK)", "scripts/release-age.ts:96-101 (hunk)", "scripts/verify-packaged.ts:14-16 (hunk)", "scripts/verify-packaged.ts:507-507 (hunk)", "scripts/verify-packaged.ts:508-508 (VariableDeclaration UNPACK_DIRS)", "scripts/verify-packaged.ts:509-510 (hunk)", "scripts/verify-packaged.ts:511-515 (FunctionDeclaration mayBeUnpacked)", "scripts/verify-packaged.ts:516-517 (hunk)", "scripts/verify-packaged.ts:518-518 (VariableDeclaration INSIDE_ASAR)", "scripts/verify-packaged.ts:546-549 (hunk)", "scripts/verify-packaged.ts:550-602 (FunctionDeclaration verifyAppFiles)", "scripts/workflow-policy.ts:100-100 (VariableDeclaration BLOCK_HEAD)", "scripts/workflow-policy.ts:101-101 (VariableDeclaration QUOTED)", "scripts/workflow-policy.ts:1011-1015 (hunk)", "scripts/workflow-policy.ts:1016-1016 (VariableDeclaration MAY_SPELL_JOBS)", "scripts/workflow-policy.ts:1017-1018 (hunk)", "scripts/workflow-policy.ts:1019-1050 (FunctionDeclaration checkJobDefaults)", "scripts/workflow-policy.ts:102-102 (hunk)", "scripts/workflow-policy.ts:103-103 (VariableDeclaration PLAIN)", "scripts/workflow-policy.ts:104-104 (hunk)", "scripts/workflow-policy.ts:105-105 (VariableDeclaration LIST_ITEM)", "scripts/workflow-policy.ts:1051-1058 (hunk)", "scripts/workflow-policy.ts:1059-1059 (VariableDeclaration SECRETS_USE)", "scripts/workflow-policy.ts:106-106 (VariableDeclaration LIST)", "scripts/workflow-policy.ts:1060-1060 (hunk)", "scripts/workflow-policy.ts:1061-1061 (VariableDeclaration CONTAINER_KEY)", "scripts/workflow-policy.ts:1062-1062 (VariableDeclaration DIRECTORY_KEY)", "scripts/workflow-policy.ts:1063-1063 (hunk)", "scripts/workflow-policy.ts:1064-1064 (VariableDeclaration ALIAS)", "scripts/workflow-policy.ts:1065-1065 (VariableDeclaration EXPLICIT_KEY)", "scripts/workflow-policy.ts:1066-1066 (hunk)", "scripts/workflow-policy.ts:1067-1067 (VariableDeclaration LETTER_ESCAPE)", "scripts/workflow-policy.ts:1068-1068 (VariableDeclaration QUOTED_ESCAPE)", "scripts/workflow-policy.ts:1069-1070 (hunk)", "scripts/workflow-policy.ts:107-107 (VariableDeclaration VALUE)", "scripts/workflow-policy.ts:1071-1072 (VariableDeclaration hasEscape)", "scripts/workflow-policy.ts:1073-1074 (hunk)", "scripts/workflow-policy.ts:1075-1082 (VariableDeclaration escapesSecret)", "scripts/workflow-policy.ts:108-108 (VariableDeclaration PLAIN_KEY)", "scripts/workflow-policy.ts:1083-1084 (hunk)", "scripts/workflow-policy.ts:1085-1094 (FunctionDeclaration stepRanges)", "scripts/workflow-policy.ts:109-109 (hunk)", "scripts/workflow-policy.ts:1095-1096 (hunk)", "scripts/workflow-policy.ts:1097-1114 (FunctionDeclaration checkGivenRun)", "scripts/workflow-policy.ts:110-110 (VariableDeclaration QUOTED_KEY)", "scripts/workflow-policy.ts:111-116 (hunk)", "scripts/workflow-policy.ts:1115-1116 (hunk)", "scripts/workflow-policy.ts:1117-1184 (FunctionDeclaration checkSecretReaders)", "scripts/workflow-policy.ts:117-119 (VariableDeclaration LINE)", "scripts/workflow-policy.ts:1185-1185 (hunk)", "scripts/workflow-policy.ts:1187-1250 (FunctionDeclaration checkWorkflow)", "scripts/workflow-policy.ts:125-126 (VariableDeclaration NOT_A_FORM)", "scripts/workflow-policy.ts:127-127 (VariableDeclaration CARRIES_ON)", "scripts/workflow-policy.ts:128-129 (hunk)", "scripts/workflow-policy.ts:130-130 (VariableDeclaration stripComment)", "scripts/workflow-policy.ts:138-141 (hunk)", "scripts/workflow-policy.ts:142-175 (FunctionDeclaration entries)", "scripts/workflow-policy.ts:16-20 (hunk)", "scripts/workflow-policy.ts:282-282 (hunk)", "scripts/workflow-policy.ts:283-283 (VariableDeclaration UNPACK_DIRECTORIES)", "scripts/workflow-policy.ts:284-285 (hunk)", "scripts/workflow-policy.ts:286-286 (VariableDeclaration SECRET_JOB_DIRECTORIES)", "scripts/workflow-policy.ts:287-287 (hunk)", "scripts/workflow-policy.ts:29-32 (hunk)", "scripts/workflow-policy.ts:308-322 (VariableDeclaration LOADER_VARIABLES)", "scripts/workflow-policy.ts:325-328 (VariableDeclaration setsLoader)", "scripts/workflow-policy.ts:362-366 (hunk)", "scripts/workflow-policy.ts:367-367 (VariableDeclaration OTHER_EXPANSION)", "scripts/workflow-policy.ts:368-369 (VariableDeclaration expandsMore)", "scripts/workflow-policy.ts:370-371 (hunk)", "scripts/workflow-policy.ts:372-372 (VariableDeclaration INERT_TEXT)", "scripts/workflow-policy.ts:373-377 (hunk)", "scripts/workflow-policy.ts:378-378 (VariableDeclaration WORD_EXPANSION)", "scripts/workflow-policy.ts:379-379 (hunk)", "scripts/workflow-policy.ts:380-380 (VariableDeclaration RUNNER_TEMP_FILES)", "scripts/workflow-policy.ts:381-385 (hunk)", "scripts/workflow-policy.ts:386-391 (FunctionDeclaration expansionReason)", "scripts/workflow-policy.ts:392-396 (hunk)", "scripts/workflow-policy.ts:397-399 (VariableDeclaration REDIRECT_TARGET)", "scripts/workflow-policy.ts:400-400 (hunk)", "scripts/workflow-policy.ts:411-430 (FunctionDeclaration runScript)", "scripts/workflow-policy.ts:44-68 (hunk)", "scripts/workflow-policy.ts:470-470 (hunk)", "scripts/workflow-policy.ts:471-471 (TSTypeAliasDeclaration Command)", "scripts/workflow-policy.ts:472-472 (hunk)", "scripts/workflow-policy.ts:473-473 (TSTypeAliasDeclaration ShellLine)", "scripts/workflow-policy.ts:474-474 (hunk)", "scripts/workflow-policy.ts:477-477 (hunk)", "scripts/workflow-policy.ts:482-558 (FunctionDeclaration shellCommands)", "scripts/workflow-policy.ts:600-662 (FunctionDeclaration allowedInSecretJob)", "scripts/workflow-policy.ts:682-682 (TSTypeAliasDeclaration JobRange)", "scripts/workflow-policy.ts:683-683 (hunk)", "scripts/workflow-policy.ts:685-699 (FunctionDeclaration jobRanges)", "scripts/workflow-policy.ts:701-701 (hunk)", "scripts/workflow-policy.ts:702-706 (VariableDeclaration isSecretBearing)", "scripts/workflow-policy.ts:707-707 (hunk)", "scripts/workflow-policy.ts:709-778 (FunctionDeclaration checkSecretJobs)", "scripts/workflow-policy.ts:71-71 (hunk)", "scripts/workflow-policy.ts:811-849 (FunctionDeclaration checkSecretRun)", "scripts/workflow-policy.ts:95-96 (hunk)", "scripts/workflow-policy.ts:957-959 (hunk)", "scripts/workflow-policy.ts:960-967 (VariableDeclaration ODD_BREAKS)", "scripts/workflow-policy.ts:968-969 (hunk)", "scripts/workflow-policy.ts:97-97 (VariableDeclaration whole)", "scripts/workflow-policy.ts:970-980 (FunctionDeclaration checkLineBreaks)", "scripts/workflow-policy.ts:98-98 (hunk)", "scripts/workflow-policy.ts:981-982 (hunk)", "scripts/workflow-policy.ts:983-983 (VariableDeclaration PLAIN_VALUE)", "scripts/workflow-policy.ts:984-988 (hunk)", "scripts/workflow-policy.ts:989-1010 (FunctionDeclaration oddDefaultsLine)", "scripts/workflow-policy.ts:99-99 (VariableDeclaration HEAD)", "src/desktop/app-paths.ts:41-42 (hunk)", "src/desktop/app-paths.ts:44-45 (hunk)", "src/desktop/lifecycle.ts:13-16 (hunk)", "src/desktop/lifecycle.ts:161-206 (TSTypeAliasDeclaration LifecycleDeps)", "src/desktop/lifecycle.ts:22-23 (hunk)", "src/desktop/lifecycle.ts:245-248 (hunk)", "src/desktop/lifecycle.ts:249-256 (FunctionDeclaration protectUserData)", "src/desktop/lifecycle.ts:257-257 (hunk)", "src/desktop/lifecycle.ts:4-7 (hunk)", "src/desktop/lifecycle.ts:412-553 (FunctionDeclaration runDesktop)", "src/desktop/lifecycle.ts:79-79 (ImportDeclaration)", "src/desktop/login-item.ts:12-17 (hunk)", "src/desktop/login-item.ts:134-139 (hunk)", "src/desktop/login-item.ts:140-176 (FunctionDeclaration execProgram)", "src/desktop/login-item.ts:177-182 (hunk)", "src/desktop/login-item.ts:183-207 (FunctionDeclaration repointedEntry)", "src/desktop/login-item.ts:208-213 (hunk)", "src/desktop/login-item.ts:214-237 (FunctionDeclaration repointStaleEntry)", "src/desktop/login-item.ts:238-238 (hunk)", "src/desktop/login-item.ts:239-312 (FunctionDeclaration createLoginItem)", "src/desktop/login-item.ts:27-37 (ImportDeclaration)", "src/desktop/login-item.ts:38-38 (ImportDeclaration)", "src/desktop/login-item.ts:73-85 (TSTypeAliasDeclaration LoginItem)", "src/desktop/main.ts:18-20 (hunk)", "src/desktop/main.ts:212-212 (hunk)", "src/desktop/private-dir.ts:1-5 (hunk)", "src/desktop/private-dir.ts:18-23 (FunctionDeclaration makeDirPrivate)", "src/desktop/private-dir.ts:6-6 (ImportDeclaration)", "src/desktop/private-dir.ts:7-7 (hunk)", "src/desktop/private-dir.ts:8-8 (VariableDeclaration DIR_MODE)", "src/desktop/private-dir.ts:9-17 (hunk)", "src/desktop/server-env.ts:14-14 (hunk)", "src/desktop/server-env.ts:15-29 (VariableDeclaration DROPPED)", "src/desktop/server-env.ts:6-7 (hunk)", "src/desktop/tray.ts:105-133 (FunctionDeclaration createTray)", "src/desktop/tray.ts:68-68 (hunk)", "src/desktop/tray.ts:69-76 (FunctionDeclaration loginEnabled)", "src/desktop/tray.ts:77-77 (hunk)", "src/desktop/tray.ts:82-102 (FunctionDeclaration trayMenuTemplate)", "src/desktop/tray.ts:9-10 (hunk)", "src/lib/server/alerts/smtp.ts:242-320 (VariableDeclaration smtpDriver)", "src/lib/server/alerts/smtp.ts:37-40 (hunk)", "src/lib/server/alerts/smtp.ts:41-41 (VariableDeclaration SMTP_CLIENT_NAME)", "src/lib/server/alerts/smtp.ts:42-42 (hunk)", "src/lib/server/captcha/solve-window.ts:25-25 (hunk)", "src/lib/server/captcha/solve-window.ts:26-37 (FunctionDeclaration look)", "src/lib/server/captcha/solve-window.ts:40-85 (FunctionDeclaration createSolveJudge)", "src/lib/server/check-record.ts:1-2 (hunk)", "src/lib/server/check-record.ts:23-67 (FunctionDeclaration recordCheck)", "src/lib/server/check-record.ts:3-3 (ImportDeclaration)", "src/lib/server/check-record.ts:4-4 (ImportDeclaration)", "src/lib/server/check-record.ts:5-5 (ImportDeclaration)", "src/lib/server/check-record.ts:6-6 (ImportDeclaration)", "src/lib/server/check-record.ts:7-22 (hunk)", "src/lib/server/checks.ts:1-6 (hunk)", "src/lib/server/checks.ts:11-11 (ImportDeclaration)", "src/lib/server/checks.ts:18-18 (ExportNamedDeclaration)", "src/lib/server/checks.ts:19-19 (hunk)", "src/lib/server/checks.ts:273-277 (hunk)", "src/lib/server/checks.ts:66-69 (hunk)", "src/lib/server/checks.ts:7-7 (ImportDeclaration)", "src/lib/server/checks.ts:70-72 (FunctionDeclaration checkedInFuture)", "src/lib/server/checks.ts:73-73 (hunk)", "src/lib/server/checks.ts:76-80 (hunk)", "src/lib/server/checks.ts:82-91 (FunctionDeclaration dueAt)", "src/lib/server/db/migrate.ts:10-13 (hunk)", "src/lib/server/db/migrate.ts:14-18 (FunctionDeclaration migrationsFolder)", "src/lib/server/db/migrate.ts:4-5 (hunk)", "src/lib/server/first-check.ts:1-4 (hunk)", "src/lib/server/first-check.ts:14-14 (TSTypeAliasDeclaration Begin)", "src/lib/server/first-check.ts:15-20 (hunk)", "src/lib/server/first-check.ts:21-21 (TSTypeAliasDeclaration FirstCheckWork)", "src/lib/server/first-check.ts:22-28 (hunk)", "src/lib/server/first-check.ts:29-31 (TSTypeAliasDeclaration FirstCheckAnswer)", "src/lib/server/first-check.ts:32-32 (hunk)", "src/lib/server/first-check.ts:33-42 (TSTypeAliasDeclaration FirstChecks)", "src/lib/server/first-check.ts:43-43 (hunk)", "src/lib/server/first-check.ts:44-44 (TSTypeAliasDeclaration Settled)", "src/lib/server/first-check.ts:45-45 (hunk)", "src/lib/server/first-check.ts:46-112 (FunctionDeclaration createFirstChecks)", "src/lib/server/first-check.ts:5-5 (ImportDeclaration)", "src/lib/server/first-check.ts:6-7 (hunk)", "src/lib/server/first-check.ts:8-8 (VariableDeclaration ADD_ANSWER_MS)", "src/lib/server/first-check.ts:9-13 (hunk)", "src/lib/server/shops/amazon/adapter.ts:124-127 (hunk)", "src/lib/server/shops/amazon/adapter.ts:128-137 (TSTypeAliasDeclaration FetchedPage)", "src/lib/server/shops/amazon/adapter.ts:140-141 (hunk)", "src/lib/server/shops/amazon/adapter.ts:144-170 (FunctionDeclaration readPage)", "src/lib/server/shops/amazon/adapter.ts:173-188 (FunctionDeclaration loadPage)", "src/lib/server/shops/amazon/adapter.ts:231-231 (hunk)", "src/lib/server/shops/amazon/adapter.ts:234-255 (FunctionDeclaration loadInBrowser)", "src/lib/server/shops/amazon/adapter.ts:26-26 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:285-320 (FunctionDeclaration checkProduct)", "src/lib/server/shops/amazon/adapter.ts:29-29 (ImportDeclaration)", "src/lib/server/shops/amazon/adapter.ts:366-417 (FunctionDeclaration reachProduct)", "src/lib/server/shops/amazon/adapter.ts:425-443 (FunctionDeclaration checkInBrowser)", "src/lib/server/shops/amazon/adapter.ts:446-476 (FunctionDeclaration readProduct)", "src/lib/server/shops/amazon/adapter.ts:478-483 (TSTypeAliasDeclaration AmazonAdapterOptions)", "src/lib/server/shops/amazon/adapter.ts:489-550 (FunctionDeclaration createAmazonAdapter)", "src/lib/server/shops/index.ts:40-47 (FunctionDeclaration checkUrl)", "src/lib/server/shops/parse-guard.ts:1-3 (hunk)", "src/lib/server/shops/parse-guard.ts:17-17 (hunk)", "src/lib/server/shops/registry.ts:27-36 (TSTypeAliasDeclaration ShopRegistry)", "src/lib/server/shops/registry.ts:57-130 (FunctionDeclaration createShopRegistry)", "src/lib/server/shops/types.ts:165-165 (hunk)", "src/lib/server/shops/types.ts:166-166 (TSTypeAliasDeclaration ProductIdentity)", "src/lib/server/shops/types.ts:167-168 (hunk)", "src/lib/server/shops/types.ts:169-169 (TSTypeAliasDeclaration FoundProduct)", "src/lib/server/shops/types.ts:170-170 (hunk)", "src/lib/server/shops/types.ts:171-183 (TSTypeAliasDeclaration CheckDeps)", "src/lib/server/testing/smtp-server.ts:114-203 (FunctionDeclaration startSmtpServer)", "src/lib/server/testing/smtp-server.ts:64-85 (TSInterfaceDeclaration FakeSmtpServer)", "src/lib/server/watches.ts:116-116 (hunk)", "src/lib/server/watches.ts:117-117 (TSTypeAliasDeclaration Claimed)", "src/lib/server/watches.ts:118-119 (hunk)", "src/lib/server/watches.ts:120-135 (TSTypeAliasDeclaration OpenAdd)", "src/lib/server/watches.ts:136-136 (hunk)", "src/lib/server/watches.ts:137-137 (TSTypeAliasDeclaration OpenAdds)", "src/lib/server/watches.ts:138-142 (hunk)", "src/lib/server/watches.ts:14-14 (ImportDeclaration)", "src/lib/server/watches.ts:143-143 (VariableDeclaration adding)", "src/lib/server/watches.ts:144-144 (hunk)", "src/lib/server/watches.ts:145-154 (FunctionDeclaration openAdds)", "src/lib/server/watches.ts:155-155 (hunk)", "src/lib/server/watches.ts:156-156 (VariableDeclaration productKey)", "src/lib/server/watches.ts:157-158 (hunk)", "src/lib/server/watches.ts:159-202 (FunctionDeclaration firstAdd)", "src/lib/server/watches.ts:17-17 (ImportDeclaration)", "src/lib/server/watches.ts:203-209 (hunk)", "src/lib/server/watches.ts:21-28 (ImportDeclaration)", "src/lib/server/watches.ts:210-230 (FunctionDeclaration joinAnswer)", "src/lib/server/watches.ts:231-232 (hunk)", "src/lib/server/watches.ts:233-233 (VariableDeclaration STOPPED)", "src/lib/server/watches.ts:234-238 (hunk)", "src/lib/server/watches.ts:239-258 (FunctionDeclaration stopIfKnown)", "src/lib/server/watches.ts:259-260 (hunk)", "src/lib/server/watches.ts:261-320 (FunctionDeclaration checkAndAnswer)", "src/lib/server/watches.ts:32-45 (TSTypeAliasDeclaration WatchDeps)", "src/lib/server/watches.ts:322-322 (hunk)", "src/lib/server/watches.ts:323-330 (FunctionDeclaration answerHeld)", "src/lib/server/watches.ts:331-332 (hunk)", "src/lib/server/watches.ts:333-335 (FunctionDeclaration answerAtLimit)", "src/lib/server/watches.ts:336-337 (hunk)", "src/lib/server/watches.ts:338-338 (TSTypeAliasDeclaration Product)", "src/lib/server/watches.ts:339-344 (hunk)", "src/lib/server/watches.ts:345-361 (FunctionDeclaration saveQueued)", "src/lib/server/watches.ts:363-363 (hunk)", "src/lib/server/watches.ts:364-369 (FunctionDeclaration unchecked)", "src/lib/server/watches.ts:370-371 (hunk)", "src/lib/server/watches.ts:372-378 (FunctionDeclaration settle)", "src/lib/server/watches.ts:379-384 (hunk)", "src/lib/server/watches.ts:385-406 (FunctionDeclaration settleLate)", "src/lib/server/watches.ts:49-53 (hunk)", "src/lib/server/watches.ts:5-8 (hunk)", "src/lib/server/watches.ts:54-56 (TSTypeAliasDeclaration AddResult)", "src/lib/server/watches.ts:58-58 (hunk)", "src/lib/server/watches.ts:59-65 (FunctionDeclaration uncheckedReason)", "src/lib/server/watches.ts:66-66 (hunk)", "src/lib/server/watches.ts:71-72 (VariableDeclaration SHORT_LINK_TOO_LATE)", "src/lib/server/watches.ts:97-115 (FunctionDeclaration addWatch)", "src/lib/watch-view.ts:88-91 (hunk)", "src/lib/watch-view.ts:93-131 (FunctionDeclaration checkStatus)", "src/routes/+page.server.ts:11-11 (ImportDeclaration)", "src/routes/+page.server.ts:16-21 (VariableDeclaration shop)", "src/routes/+page.server.ts:23-23 (hunk)", "src/routes/+page.server.ts:24-28 (VariableDeclaration CHECKED_LATER)", "src/routes/+page.server.ts:29-29 (hunk)", "src/routes/+page.server.ts:60-82 (VariableDeclaration actions)"]
 
 [[criterion]]
   id = "c-1"
   status = "weak"
-  tests = ["src/desktop/login-item.spec.ts:576 'points the entry at the new file, paths with %s'", "src/desktop/login-item.spec.ts:604 'the entry is missing: none is created'", "e2e/packaged/update.packaged.ts:707 'login entry follows the update' (Linux CI)"]
-  notes = "Weak: breaks survive in how the entry is read, for example a missing program with no arguments that should be repointed. Breaks if the entry keeps the old path, or an entry that is off or missing is turned on. The real rename of a versioned AppImage is a hands-on row in the checklist."
+  tests = ["src/desktop/login-item.spec.ts:576 'points the entry at the new file, paths with %s'", "src/desktop/login-item.spec.ts:253 'linux: marker present and the entry gone: no file written'", "src/desktop/login-item.spec.ts:638 '%s: no byte changes'", "e2e/packaged/update.packaged.ts:707 'login entry follows the update' (Linux CI)"]
+  notes = "The repoint is covered. One hole in the code: if registering works but the marker can't be written, turning start at login off isn't remembered, and the next launch turns it on again. Needs a fix and a test."
 
 [[criterion]]
   id = "c-2"
-  status = "covered"
-  tests = ["src/lib/server/checks.spec.ts:338 'clock set back'", "src/lib/server/checks.spec.ts:349 'boundary'"]
-  notes = "Known exception, deferred 862eafe3ff7ec502: a check whose save throws is caught up only after a restart."
+  status = "weak"
+  tests = ["src/lib/server/checks.spec.ts:338 'clock set back'", "src/lib/server/checks.spec.ts:349 'boundary'", "src/lib/server/checks.spec.ts:871 'held after a clock change'"]
+  notes = "The due rule is covered. No test runs startScheduler with the clock set back, so a break in the time it passes on goes unnoticed. Known exception, deferred 862eafe3ff7ec502."
 
 [[criterion]]
   id = "c-3"
-  status = "weak"
-  tests = ["src/lib/server/watches.spec.ts:960 'saved at the limit'", "src/lib/server/watches.spec.ts:978 'saved at the limit, with 20 adds queued'", "src/lib/server/watches.spec.ts:1023 'short link at the limit, %s'", "src/routes/page.svelte.spec.ts:83 '%s: says the product is saved...'"]
-  notes = "Every claim has a test, but survivors in watches.ts show two misses: a retry of a dropped short link, and the default clock that the app itself uses."
+  status = "covered"
+  tests = ["src/lib/server/watches.spec.ts:977 'saved at the limit'", "src/lib/server/watches.spec.ts:995 'saved at the limit, with 20 adds queued'", "src/lib/server/watches.spec.ts:1040 'short link at the limit, %s'", "src/lib/server/watches.spec.ts:1064 'one first check'", "src/routes/page.svelte.spec.ts:80 '%s: says the product is saved and checked later'"]
+  notes = "Breaks if the limit is longer, a dropped check still runs, or the form stops saying so. The save itself, after the 50 s limit, has no time limit of its own."
 
 [[criterion]]
   id = "c-4"
   status = "weak"
-  tests = ["scripts/audit-shipped.spec.ts:112 'fails in either tree: %s'", "scripts/audit-shipped.spec.ts:159 'fails on %s'", "scripts/lockfile.spec.ts:214 '$file: no copy of $name...'"]
-  notes = "Weak: breaks survive in how a record's date and advisory id are checked. Fresh audits of both trees were clean on 2026-12-25. The release-day run is checklist row 3.1."
+  tests = ["scripts/audit-shipped.spec.ts:112 'fails in either tree: %s'", "scripts/audit-shipped.spec.ts:191 'a record never covers a high: %s'", "scripts/audit-shipped.spec.ts:172 'fails on %s'"]
+  notes = "The rule is covered. No test fails if the audit step in audit.yml is switched off or its result ignored. The release-day run is checklist row 3.1."
 
 [[criterion]]
   id = "c-5"
   status = "weak"
-  tests = ["scripts/release-age.spec.ts:244 'root waits 7 days'", "scripts/release-age.spec.ts:246 'signing waits 7 days'", "scripts/release-age.spec.ts:250 'exceptions only: %s'", "scripts/workflow-reader.spec.ts:326 'reads the real ci.yml and audit.yml'"]
-  notes = "The install rule and the audit trigger are covered. The lockfile check has survivors in how it reads a lockfile, and no test runs its command to success."
+  tests = ["scripts/release-age.spec.ts:280 'root waits 7 days'", "scripts/release-age.spec.ts:282 'signing waits 7 days'", "scripts/release-age.spec.ts:285 'exceptions only: %s'", "scripts/release-age.spec.ts:461 'refuses 6 days 23 hours, takes 7 days 1 hour'", "scripts/workflow-reader.spec.ts:326 'reads the real ci.yml and audit.yml'"]
+  notes = "The age rule and the audit trigger are covered. The same gap as c-4: nothing pins that the audit step runs and can fail."
 
 [[criterion]]
   id = "c-6"
   status = "weak"
-  tests = ["src/lib/server/alerts/smtp.spec.ts:181 'fixed client name'", "src/desktop/server-env.spec.ts:42 'TLS and body size never pass: %s'", "scripts/package-desktop.spec.ts:249 'native binaries only...'", "src/desktop/private-dir.spec.ts:43 'only the user: ...'", "src/desktop/lifecycle.spec.ts:415 'private before the key...'", "src/desktop/tray.spec.ts:276 'still sets the menu...'"]
-  notes = "Weak in (c): a break survives in the rule that only names ending in index.node may be unpacked. One test or more per fix, each failing on the old behaviour. No packaged test reads the real folder's mode: deferred 3d49f9079b455d96."
+  tests = ["src/lib/server/alerts/smtp.spec.ts:185 'fixed client name'", "src/desktop/server-env.spec.ts:42 'TLS and body size never pass: %s'", "scripts/package-desktop.spec.ts:251 'native binaries only: nothing else is unpacked'", "src/desktop/private-dir.spec.ts:43", "src/desktop/lifecycle.spec.ts:415 'private before the key...'", "src/desktop/tray.spec.ts:276"]
+  notes = "(a), (c), (d) and (e) are covered. (b): the filter is covered, but no test fails if main.ts passes the full environment around it."
 
 [[criterion]]
   id = "c-7"
-  status = "weak"
-  tests = ["scripts/workflow-policy.spec.ts:1906 'refuses %s'", "scripts/workflow-policy.spec.ts:1795", "scripts/workflow-policy.spec.ts:2007 'a signing run may not hold: %s'", "scripts/workflow-policy.spec.ts:2205 'refuses %s'"]
-  notes = "Four written forms still get past the checker, confirmed by running it, and it has the most survivors of any file. The shipped workflows hold none of these forms."
+  status = "covered"
+  tests = ["scripts/workflow-policy.spec.ts:1957 'defaults.run in the plain form only: refuses %s'", "scripts/workflow-policy.spec.ts:1846 'is refused at its line in %s'", "scripts/workflow-policy.spec.ts:2475 'refuses %s'", "scripts/workflow-policy.spec.ts:2496 'allows none'", "scripts/workflow-policy.spec.ts:2126 'a signing run may not hold: %s'", "scripts/workflow-policy.spec.ts:2136", "scripts/workflow-policy.spec.ts:2543 'refuses %s'"]
+  notes = "Each refusal was turned off in turn, and its tests failed."
 
 [[criterion]]
   id = "c-8"
-  status = "weak"
-  tests = ["scripts/readme.spec.ts:176 'temporary fix first...'", "scripts/readme.spec.ts:182 'warned before...'", "scripts/readme.spec.ts:190 'how to undo...'", "scripts/readme.spec.ts:197 'start at login...'", "scripts/readme.spec.ts:206 'no stale packaging note'"]
-  notes = "The packaging note test looks for one exact phrase, so a reworded note would pass. The README has no such note today."
+  status = "covered"
+  tests = ["scripts/readme.spec.ts:203 'temporary fix first: ...'", "scripts/readme.spec.ts:209 'warned before: ...'", "scripts/readme.spec.ts:217 'how to undo: ...'", "scripts/readme.spec.ts:224 'start at login: ...'", "scripts/readme.spec.ts:233 'no stale packaging note'"]
+  notes = "Breaks if the permanent command comes first, or a warning or the undo goes. Not pinned: the sentence saying the change lasts until a restart. Whether the steps work on a real Ubuntu is checklist row 2.8."
 
 [[criterion]]
   id = "c-9"
   status = "covered"
-  tests = ["docs/release-checklist-v0.2.5.md:15 (process)", "scripts/repo-hygiene.spec.ts:127 'nothing under .dross/security/ is tracked'"]
-  notes = "Shown by the audit itself, finished 2026-12-25 on 77797f5: no new medium or higher finding. Fixing this verdict's gaps changes code, so the audit runs again."
+  tests = ["docs/release-checklist-v0.2.5.md:15 (process)"]
+  notes = "Shown by the audit itself, finished 2026-12-25 on 4144033: no new medium or higher finding. Fixing this verdict's gaps changes files, so the audit runs again."
 
 [[criterion]]
   id = "c-10"
   status = "covered"
-  tests = ["scripts/release-checklist.spec.ts:294 'every check has a row'", "scripts/release-checklist.spec.ts:299 'every check has a row: a missing one is named'", "scripts/release-checklist.spec.ts:316 'fillable...'"]
-  notes = "Every row the criterion names must exist and be fillable. The steps under the server limits row are not pinned."
+  tests = ["scripts/release-checklist.spec.ts:356 'every check has a row'", "scripts/release-checklist.spec.ts:361", "scripts/release-checklist.spec.ts:424 'fillable: ...'"]
+  notes = "Every row the criterion names must exist and be fillable. The step details under the rows are mostly not pinned."
 
 [[criterion]]
   id = "c-11"
   status = "weak"
-  tests = ["src/lib/server/watches.spec.ts:1205 'same product twice: %s'", "src/lib/server/watches.spec.ts:1237 'already kept'", "src/lib/server/first-check.spec.ts:55 'one check per key'"]
-  notes = "Never a second watch: covered. A full link followed by a short link for the same product still checks the product a second time, and no test covers it."
+  tests = ["src/lib/server/watches.spec.ts:1222 'same product twice: %s'", "src/lib/server/watches.spec.ts:1443 'queued, full link first'", "src/lib/server/watches.spec.ts:1468 'running'", "src/lib/server/watches.spec.ts:1254 'already kept'", "src/lib/server/watches.spec.ts:1643"]
+  notes = "Right in the desktop app for every mix of link forms. One mix has no test: the same short link added twice while the first is still queued."
 
 [[criterion]]
   id = "c-12"
   status = "covered"
-  tests = ["src/lib/server/checks.spec.ts:366 'one catch-up, then the interval: %s'", "src/lib/server/checks.spec.ts:416 'the catch-up keeps the gap'", "src/lib/server/shops/http-client.spec.ts:1296"]
+  tests = ["src/lib/server/checks.spec.ts:366 'one catch-up, then the interval: %s'", "src/lib/server/checks.spec.ts:394 'no second check beside a running one: %s'", "src/lib/server/checks.spec.ts:416 'the catch-up keeps the gap'", "src/lib/server/shops/http-client.spec.ts:1296 'a clock set back does not stretch the gap'"]
   notes = "Breaks if a watch is checked twice after the clock change, or two requests come closer than the gap."
 
 [[finding]]
@@ -120,1031 +120,15 @@
 
 [[finding]]
   severity = "FLAG"
+  text = "stryker did not measure src/lib/server/shops/parse-guard.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
+  text = "stryker did not measure src/lib/server/shops/types.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
+
+[[finding]]
+  severity = "FLAG"
   text = "stryker did not measure src/lib/server/testing/smtp-server.ts: it has no result there, so the score leaves the file out and any survivors in it are unknown"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:64:32 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:119:34 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:119:63 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:276:3 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:276:3 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:276:3 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:276:3 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:276:3 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:276:36 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:276:36 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:277:14 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:278:17 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:279:6 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:279:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:279:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:279:13 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:280:17 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:282:61 (ArrowFunction)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:42:13 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:42:13 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:42:13 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:42:13 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:42:13 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:42:13 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:42:13 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:43:4 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:47:34 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:49:15 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:55:52 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:53:18 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:53:18 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:60:59 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:61:21 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:63:18 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:63:18 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:64:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:79:26 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:79:56 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:79:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:90:29 (ArrayDeclaration)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:95:20 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:99:7 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:102:16 (OptionalChaining)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:102:16 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:102:16 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:103:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:104:21 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:105:48 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:112:49 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:118:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:118:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:119:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:130:48 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:132:39 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:158:12 (ObjectLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:158:22 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:179:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:205:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:205:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:205:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:205:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:205:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:205:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:205:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:206:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:206:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:231:10 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:243:24 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:245:70 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:245:113 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:256:15 (ArithmeticOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:256:15 (ArithmeticOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:257:11 (ArrayDeclaration)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:257:12 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:257:22 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:257:30 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:263:18 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:23:18 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:22:44 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:275:2 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:277:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/release-age.ts:277:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:334:46 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:334:46 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:151:58 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:151:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:172:12 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:174:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:197:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:174:7 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:217:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:288:28 (ArrowFunction)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:249:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:328:64 (ArrowFunction)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:332:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:333:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:334:13 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/watches.ts:158:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/db/migrate.ts:15:19 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/first-check.ts:55:49 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:516:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:519:19 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:522:43 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:522:43 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:522:76 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:652:32 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:652:55 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:652:15 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:652:15 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:885:23 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:885:23 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:887:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:891:4 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:893:4 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:907:10 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:918:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:918:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:918:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:952:37 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:952:37 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:952:37 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:967:3 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:967:3 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:968:4 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:968:5 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:968:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:968:51 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:968:26 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:968:51 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:968:72 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:970:26 (ArrayDeclaration)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:971:64 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:978:6 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:978:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:978:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:978:23 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:981:16 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:981:16 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:997:56 (ArrowFunction)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:999:58 (ArithmeticOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1006:51 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1006:70 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1006:70 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1015:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1015:5 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1015:5 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1015:13 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1025:4 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1025:29 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1025:50 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1029:9 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1035:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1039:18 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1039:18 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1039:18 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1039:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1039:18 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1039:8 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1039:26 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1039:8 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1039:40 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1039:40 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1039:52 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1050:8 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1050:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:1050:22 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:311:25 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:873:21 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:873:21 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:873:21 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:939:21 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:944:15 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:944:15 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:944:15 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:944:15 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:944:15 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:944:15 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:945:22 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:945:22 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:945:22 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:945:22 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:947:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:947:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:947:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:947:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:948:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:948:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:948:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:948:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:948:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/workflow-policy.ts:948:23 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:143:57 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:143:65 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:143:74 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:143:83 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:144:18 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:153:17 (OptionalChaining)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:158:31 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:158:40 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:160:8 (OptionalChaining)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:162:11 (OptionalChaining)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:163:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:171:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:173:7 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:173:7 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:175:9 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:175:21 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:186:42 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:187:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:191:17 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:191:17 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:191:30 (EqualityOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:199:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:215:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:221:29 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:224:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:230:34 (ObjectLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:234:16 (ObjectLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:234:25 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:230:46 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/login-item.ts:230:61 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:306:11 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:308:13 (ObjectLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:308:19 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:308:34 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:273:34 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:273:28 (ObjectLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:273:49 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:281:42 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:295:24 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:296:23 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:311:4 (OptionalChaining)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:313:8 (BooleanLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:313:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:313:20 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:313:8 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/lib/server/alerts/smtp.ts:315:5 (OptionalChaining)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:198:57 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:86:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:86:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:86:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:94:6 (ConditionalExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:106:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:106:7 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:113:6 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:141:51 (ArrowFunction)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:141:64 (LogicalOperator)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:143:15 (MethodExpression)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:143:38 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:174:47 (ArrayDeclaration)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/audit-shipped.ts:28:31 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/lifecycle.ts:253:70 (StringLiteral)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/lifecycle.ts:253:16 (OptionalChaining)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: src/desktop/lifecycle.ts:525:19 (BlockStatement)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/verify-packaged.ts:513:36 (Regex)"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stryker mutant survived: scripts/verify-packaged.ts:591:80 (StringLiteral)"
 
 [[finding]]
   severity = "NOTE"
@@ -1264,6 +248,10 @@
 
 [[finding]]
   severity = "NOTE"
+  text = "skipped src/lib/server/captcha/solve-window.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
   text = "skipped src/lib/server/checks.spec.ts: test file"
 
 [[finding]]
@@ -1273,6 +261,18 @@
 [[finding]]
   severity = "NOTE"
   text = "skipped src/lib/server/first-check.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/shops/amazon/adapter.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/shops/parse-guard.spec.ts: test file"
+
+[[finding]]
+  severity = "NOTE"
+  text = "skipped src/lib/server/shops/registry.spec.ts: test file"
 
 [[finding]]
   severity = "NOTE"
@@ -1291,85 +291,21 @@
   text = "skipped src/routes/page.svelte.spec.ts: test file"
 
 [[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/verify-packaged.ts (5ec40f13308b2f85) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 5ec40f13308b2f85"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/workflow-policy.ts (ee51d8648e816a0f) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire ee51d8648e816a0f"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (b806003c27575f4e) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire b806003c27575f4e"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (45b2d1785648ffad) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 45b2d1785648ffad"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (6084e1afa5f9a484) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 6084e1afa5f9a484"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (67b2856616e769fa) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 67b2856616e769fa"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (520f3c9c836b6cc1) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 520f3c9c836b6cc1"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (193c57c3f2a16437) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 193c57c3f2a16437"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (dbb4132c363e484c) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire dbb4132c363e484c"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (330dc1f26d6a09e8) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 330dc1f26d6a09e8"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (4c2429fff24ff52b) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 4c2429fff24ff52b"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (5d760619c38d043a) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 5d760619c38d043a"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (1250eac6f83bedee) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 1250eac6f83bedee"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (3a00b495be38704c) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 3a00b495be38704c"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (0e024dd78648cb6e) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 0e024dd78648cb6e"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "stale acceptance: scripts/audit-shipped.ts (0eefcfbe67ce2b2e) — mutant no longer produced — it suppresses nothing and no run can revive it; retire it: dross survivor retire 0eefcfbe67ce2b2e"
-
-[[finding]]
-  severity = "BLOCKING"
-  text = "c-11: adding a full link and then a short link for the same product checks that product twice (watches.ts). It needs a code fix and a test."
+  severity = "FLAG"
+  text = "c-1: start at login can come back on after the user turned it off, if the marker could not be written when it was first registered (login-item.ts). Needs a fix and a test."
 
 [[finding]]
   severity = "FLAG"
-  text = "c-7: four written forms get past ci:policy. They need a fix and a test each. No shipped workflow uses them."
-
-[[finding]]
-  severity = "FLAG"
-  text = "c-3, c-5, c-7 and other files: of the 256 open survivors, 123 were judged real test gaps, 128 equivalent or not worth killing, and 5 artefacts caught in replay. The gaps go into remediation tasks in this phase. The rest are accepted with their reasons at the re-verify, once their lines stop moving."
+  text = "c-2, c-4, c-5, c-6 (b) and c-11 each lack one test: the scheduler with the clock set back, the audit step in audit.yml, the environment main.ts passes on, and the same short link added twice while queued."
 
 [[finding]]
   severity = "NOTE"
-  text = "r-05: src/desktop/main.ts and src/desktop/app-paths.ts changed only in comments (compiled output identical to milestone/v0.2). smtp-server.ts and update.packaged.ts are test code. Their 'did not measure' FLAGs don't count in the verdict."
+  text = "r-05: main.ts, app-paths.ts, shops/types.ts and shops/parse-guard.ts compile to the same code as on milestone/v0.2, so nothing this phase changed in them can be mutated. smtp-server.ts and update.packaged.ts are test code. Their 'did not measure' FLAGs don't count in the verdict."
 
 [[finding]]
   severity = "NOTE"
-  text = "Stryker ran directly on this phase's production ranges, then dross read the report, because plain dross verify can't copy dist-packaged. All 256 survivors and 8 timeouts were replayed by hand; the timeouts hang and count as detected."
+  text = "Outside the desktop app, a full link added while a short link's check is past its first request, or two different short links for one product, can fetch the product page twice. There is still one watch. The shipped app runs one check at a time, so it isn't affected."
+
+[[finding]]
+  severity = "NOTE"
+  text = "The mutation report was measured on 4144033 and reused; only the release checklist and .dross/ changed since."
