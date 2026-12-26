@@ -1,0 +1,1 @@
+ALTER TABLE `check_failure` ADD `stage` text;

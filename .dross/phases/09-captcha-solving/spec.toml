@@ -1,0 +1,86 @@
+[phase]
+  id = "09-captcha-solving"
+  title = "Solve Amazon captchas on the device, or hand them to the user"
+  milestone = "v0.2"
+
+[[criteria]]
+  id = "c-1"
+  text = "When the hidden browser lands on Amazon's type-the-characters captcha, the app reads the image on the user's own device, submits its answer, and if the product page follows, records the price as a normal successful check. The image is sent to no other service. Proven against captcha fixtures."
+  deferred = ["b72dbd5ec631f7f4"]
+
+[[criteria]]
+  id = "c-2"
+  text = "When the app can't solve a captcha, or the captcha is a kind it doesn't recognise, the user gets one desktop notification saying Amazon needs them to solve it. Further watches that hit the same waiting captcha send no more notifications."
+
+[[criteria]]
+  id = "c-3"
+  text = "Clicking the captcha notification opens Amazon's captcha page in an app window, where the user can see the image, type and submit. The window opens only when the user asks for it, never by itself, and it can open only amazon.co.uk pages, though a puzzle on such a page may load parts from other https sites."
+
+[[criteria]]
+  id = "c-4"
+  text = "When the user solves the captcha, its window closes by itself and every watch that was waiting on it is checked again straight away, without waiting for its next scheduled check. The window loads a fresh page each time it opens, also after an app restart. If Amazon no longer asks for a captcha, that counts as solved."
+
+[[criteria]]
+  id = "c-5"
+  text = "In the desktop app, a watch shows 'blocked' only while a captcha waits for the user, and the app then shows a 'Solve captcha' button that opens the same window. Once no captcha is waiting, no watch shows 'blocked'."
+
+[[criteria]]
+  id = "c-6"
+  text = "While a captcha waits for the user, no check of any kind sends a request to Amazon, except one try in the hidden browser every 24 hours. Check now answers that Amazon is waiting for a captcha and shows the Solve button. A watch added meanwhile with a full product link is saved, and is checked once the captcha is cleared. A short link is refused with the reason, because finding its product needs a request to Amazon."
+
+[[criteria]]
+  id = "c-7"
+  text = "Captcha images, answers and page contents never appear in error reports, saved diagnostics or logs. Those record only that a captcha was met and whether the app solved it."
+
+[[criteria]]
+  id = "c-8"
+  text = "The app never types into or submits any form except Amazon's recognised type-the-characters captcha and the button-only wall. A robot check in any other form goes to the user. Tested with a sign-in page, a puzzle page and a changed captcha form."
+
+[[decisions]]
+  key = "ignored_captcha"
+  choice = "While a captcha waits, the app makes one check in the hidden browser every 24 hours. If Amazon has dropped the captcha, checks resume. If not, it keeps waiting, with no new notification."
+  why = "Michal, 2026-12-23: one missed notification must not stop all price alerts for good."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "captcha_solver"
+  choice = "A small matcher in the app's own code, using letter shapes copied from the MIT-licensed amazoncaptcha project (github.com/a-maliarov/amazoncaptcha), with its licence and credit kept. No new package."
+  why = "Michal, 2026-12-23: made for this captcha and about 2.6 MB of data, against about 30 MB for a general text reader."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "solve_tries"
+  choice = "The app tries at most two captcha images by itself, then hands the captcha to the user. An image it can't read uses up a try and nothing is submitted for it."
+  why = "Michal, 2026-12-23: one misread should not bother the user, and repeated wrong answers look like a bot."
+  locked = true
+  reversibility = "reversible"
+
+[[decisions]]
+  key = "captcha_notice_switch"
+  choice = "The captcha notification is sent whenever the Desktop card is on, whatever its failed-checks box says. Turning Desktop off silences it; the Solve button still shows in the app."
+  why = "Michal, 2026-12-23: failed checks are off by default, and a waiting captcha stops every price alert."
+  locked = true
+  reversibility = "reversible"
+
+[[edges]]
+  class = "concurrency"
+  outcome = "covered"
+  criteria = ["c-6"]
+
+[[edges]]
+  class = "boundary"
+  outcome = "covered"
+  criteria = ["c-4"]
+
+[[edges]]
+  class = "adjacency"
+  outcome = "covered"
+  criteria = ["c-8"]
+
+[[deferred]]
+  id = "01fcc520bf9089f9"
+  text = "Hands-on release checklist: when a real Amazon captcha appears, note whether the app solved it and whether the solve window worked"
+  why = "The repo has no recorded real captcha and tests never touch live Amazon, so phase 09 proves only the flow and accuracy on sample images"
+  target = "10-release-v0-2"

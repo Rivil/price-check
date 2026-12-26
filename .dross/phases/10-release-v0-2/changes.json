@@ -1,0 +1,1649 @@
+{
+  "phase": "10-release-v0-2",
+  "pr": 24,
+  "base": "milestone/v0.2",
+  "base_commit": "1e2828298491a2d4efac7f731e90b8027bf98158",
+  "status": "complete",
+  "tasks": {
+    "t-1": {
+      "files": [
+        ".gitleaks.toml",
+        "package.json",
+        "scripts/release-tag.spec.ts"
+      ],
+      "commit": "6dfda3c",
+      "completed_at": "2026-12-24T15:19:39.791541Z",
+      "landmarks": [
+        {
+          "feature": "Release publishing",
+          "symbol": "package.json version check",
+          "loc": "scripts/release-tag.spec.ts:93",
+          "what": "pins package.json at 0.2.5 or later and accepts its v and -rc.1 tags"
+        }
+      ]
+    },
+    "t-10": {
+      "files": [
+        "src/lib/server/db/migrate.ts",
+        "src/lib/server/db/migrate.spec.ts",
+        "src/desktop/app-paths.ts",
+        "src/desktop/app-paths.spec.ts"
+      ],
+      "commit": "1f6f859",
+      "completed_at": "2026-12-24T16:11:33.642264Z",
+      "landmarks": [
+        {
+          "feature": "Desktop packaging",
+          "symbol": "migrationsFolder",
+          "loc": "src/lib/server/db/migrate.ts:14",
+          "what": "the packaged server reads its database migrations from inside app.asar"
+        }
+      ]
+    },
+    "t-11": {
+      "files": [
+        "scripts/workflow-policy.ts",
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "b167174",
+      "completed_at": "2026-12-24T16:18:40.398896Z",
+      "landmarks": [
+        {
+          "feature": "Continuous integration",
+          "symbol": "checkJobDefaults",
+          "loc": "scripts/workflow-policy.ts:870",
+          "what": "the workflow checker refuses unusual line breaks and any job defaults not in the plain block form"
+        }
+      ]
+    },
+    "t-12": {
+      "files": [
+        "README.md",
+        "scripts/readme.spec.ts"
+      ],
+      "commit": "d652228",
+      "completed_at": "2026-12-24T16:21:03.507193Z",
+      "landmarks": [
+        {
+          "feature": "Docs checks",
+          "symbol": "Start at login",
+          "loc": "README.md:80",
+          "what": "the README leads with the until-restart Ubuntu fix with warnings and undo steps and explains start at login"
+        }
+      ]
+    },
+    "t-13": {
+      "files": [
+        "docs/release-checklist-v0.2.5.md",
+        "scripts/release-checklist.spec.ts"
+      ],
+      "commit": "69fb09e",
+      "completed_at": "2026-12-24T16:32:34.647386Z",
+      "landmarks": [
+        {
+          "feature": "Release publishing",
+          "symbol": "v0.2.5 release checklist",
+          "loc": "docs/release-checklist-v0.2.5.md:1",
+          "what": "ordered hands-on checks with a result and date before the tags and on the test release and on v0.2.5"
+        }
+      ]
+    },
+    "t-14": {
+      "files": [
+        "scripts/package-desktop.ts",
+        "scripts/package-desktop.spec.ts",
+        "scripts/verify-packaged.ts",
+        "scripts/verify-packaged.spec.ts",
+        "src/desktop/main.ts"
+      ],
+      "commit": "9c12e01",
+      "completed_at": "2026-12-24T16:36:59.493243Z",
+      "landmarks": [
+        {
+          "feature": "Desktop packaging",
+          "symbol": "ASAR_UNPACK",
+          "loc": "scripts/package-desktop.ts:121",
+          "what": "only the libsql native binaries sit outside the app archive and the verifier refuses any other unpacked file"
+        }
+      ]
+    },
+    "t-15": {
+      "files": [
+        "scripts/workflow-policy.ts",
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "5140882",
+      "completed_at": "2026-12-24T16:45:39.232043Z",
+      "landmarks": [
+        {
+          "feature": "Continuous integration",
+          "symbol": "checkSecretReaders",
+          "loc": "scripts/workflow-policy.ts:994",
+          "what": "jobs that read a secret get no containers or services or working folders and steps given one may only read plain variables"
+        }
+      ]
+    },
+    "t-16": {
+      "files": [
+        "src/lib/server/check-record.ts",
+        "src/lib/server/checks.ts",
+        "src/lib/server/watches.ts",
+        "src/lib/server/watches.spec.ts"
+      ],
+      "commit": "9fdb9b5",
+      "completed_at": "2026-12-24T17:07:27.786789Z",
+      "landmarks": [
+        {
+          "feature": "Adding a watch",
+          "symbol": "addWatch",
+          "loc": "src/lib/server/watches.ts:84",
+          "what": "every add is answered within 60 seconds and a late first check lands once on the saved watch"
+        }
+      ]
+    },
+    "t-17": {
+      "files": [
+        "ARCHITECTURE.md",
+        "package.json",
+        "pnpm-lock.yaml",
+        "pnpm-workspace.yaml",
+        "scripts/lockfile.spec.ts",
+        "signing/package.json",
+        "signing/pnpm-lock.yaml"
+      ],
+      "commit": "8f1b735",
+      "completed_at": "2026-12-24T17:16:23.872794Z",
+      "landmarks": [
+        {
+          "feature": "Dependency checks",
+          "symbol": "overrides",
+          "loc": "pnpm-workspace.yaml:28",
+          "what": "both package trees resolve past every open advisory and the lockfile spec holds the fixed versions as floors"
+        }
+      ]
+    },
+    "t-18": {
+      "files": [
+        "scripts/release-age.ts",
+        "scripts/release-age.spec.ts",
+        ".github/workflows/audit.yml",
+        "scripts/workflow-reader.spec.ts"
+      ],
+      "commit": "bc1eb0a",
+      "completed_at": "2026-12-24T17:24:11.358693Z",
+      "landmarks": [
+        {
+          "feature": "Dependency checks",
+          "symbol": "checkAges",
+          "loc": "scripts/release-age.ts:188",
+          "what": "a pull request that adds a package version published less than 7 days ago fails unless it is on the exception list"
+        }
+      ]
+    },
+    "t-19": {
+      "files": [
+        "src/routes/+page.server.ts",
+        "src/routes/page.server.spec.ts",
+        "src/routes/page.svelte.spec.ts"
+      ],
+      "commit": "8615eb8",
+      "completed_at": "2026-12-24T17:27:46.616723Z",
+      "landmarks": [
+        {
+          "feature": "Adding a watch",
+          "symbol": "CHECKED_LATER",
+          "loc": "src/routes/+page.server.ts:24",
+          "what": "the add form says whether a saved watch waits for a captcha or for its turn"
+        }
+      ]
+    },
+    "t-2": {
+      "files": [
+        "src/desktop/login-item.ts",
+        "src/desktop/login-item.spec.ts",
+        "e2e/packaged/update.packaged.ts"
+      ],
+      "commit": "faf6dc8",
+      "completed_at": "2026-12-24T15:26:27.640942Z",
+      "landmarks": [
+        {
+          "feature": "Start at login",
+          "symbol": "repointStaleEntry",
+          "loc": "src/desktop/login-item.ts:214",
+          "what": "a launch points an enabled Linux entry at the renamed AppImage when the old file is gone"
+        }
+      ]
+    },
+    "t-20": {
+      "files": [
+        "docs/release-checklist-v0.2.5.md"
+      ],
+      "commit": "ccb0b8c",
+      "completed_at": "2026-12-25T08:24:48.747172Z",
+      "landmarks": [
+        {
+          "feature": "release checklist",
+          "symbol": "Security audit line",
+          "loc": "docs/release-checklist-v0.2.5.md:15",
+          "what": "records the date and commit of the release audit and its count of new findings"
+        }
+      ]
+    },
+    "t-21": {
+      "files": [
+        "src/lib/server/checks.ts",
+        "src/lib/server/checks.spec.ts"
+      ],
+      "commit": "43f1ce4",
+      "completed_at": "2026-12-24T16:00:00.215716Z",
+      "landmarks": [
+        {
+          "feature": "Check now",
+          "symbol": "checkNow",
+          "loc": "src/lib/server/checks.ts:337",
+          "what": "a last check in the future still counts as cooldown and the scheduler catches it up"
+        }
+      ]
+    },
+    "t-22": {
+      "files": [
+        "src/lib/server/watches.ts",
+        "src/lib/server/watches.spec.ts",
+        "src/lib/server/shops/types.ts",
+        "src/lib/server/shops/registry.ts",
+        "src/lib/server/shops/registry.spec.ts",
+        "src/lib/server/shops/index.ts",
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts",
+        "src/routes/+page.server.ts",
+        "src/routes/page.server.spec.ts"
+      ],
+      "commit": "d8e7ec6",
+      "completed_at": "2026-12-25T09:16:56.107912Z",
+      "landmarks": [
+        {
+          "feature": "watchlist adds",
+          "symbol": "stopIfKnown",
+          "loc": "src/lib/server/watches.ts:239",
+          "what": "a short link's check stops before the product page when that product is already watched or being added"
+        }
+      ]
+    },
+    "t-23": {
+      "files": [
+        "src/lib/server/shops/amazon/adapter.ts",
+        "src/lib/server/shops/amazon/adapter.spec.ts",
+        "src/lib/server/shops/parse-guard.ts",
+        "src/lib/server/shops/parse-guard.spec.ts",
+        "src/lib/server/captcha/solve-window.ts",
+        "src/lib/server/captcha/solve-window.spec.ts"
+      ],
+      "commit": "d371eb9",
+      "completed_at": "2026-12-25T09:25:16.226307Z",
+      "landmarks": [
+        {
+          "feature": "shop page reading",
+          "symbol": "guardedParse",
+          "loc": "src/lib/server/shops/amazon/adapter.ts:162",
+          "what": "one time limit covers parsing a shop page and everything read from it"
+        }
+      ]
+    },
+    "t-24": {
+      "files": [
+        "scripts/release-age.ts",
+        "scripts/release-age.spec.ts"
+      ],
+      "commit": "d1272c7",
+      "completed_at": "2026-12-25T09:39:32.552073Z",
+      "landmarks": [
+        {
+          "feature": "Dependency checks",
+          "symbol": "checkAges",
+          "loc": "scripts/release-age.ts:300",
+          "what": "a pull request fails if a lockfile entry has an unknown field or an integrity that is not the registry's or if pnpm itself is pinned to a version published less than 7 days ago"
+        }
+      ]
+    },
+    "t-25": {
+      "files": [
+        "scripts/workflow-policy.ts",
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "77ac0b2",
+      "completed_at": "2026-12-25T10:05:36.783248Z",
+      "landmarks": [
+        {
+          "feature": "workflow policy check",
+          "symbol": "checkJobDefaults",
+          "loc": "scripts/workflow-policy.ts:975",
+          "what": "refuses a second jobs key and the shell forms that expand or redirect past the allowed ones"
+        }
+      ]
+    },
+    "t-26": {
+      "files": [
+        "src/desktop/login-item.spec.ts",
+        "src/lib/server/alerts/smtp.spec.ts",
+        "scripts/audit-shipped.spec.ts",
+        "scripts/verify-packaged.spec.ts",
+        "scripts/readme.spec.ts",
+        "scripts/release-checklist.spec.ts",
+        "scripts/workflow-reader.spec.ts",
+        "docs/release-checklist-v0.2.5.md",
+        ".github/workflows/audit.yml"
+      ],
+      "commit": "435cc26",
+      "completed_at": "2026-12-25T10:16:29.304099Z",
+      "landmarks": [
+        {
+          "feature": "release checklist",
+          "symbol": "row 3.8",
+          "loc": "docs/release-checklist-v0.2.5.md:320",
+          "what": "copied app data is deleted once the self-update checks have passed"
+        }
+      ]
+    },
+    "t-27": {
+      "files": [
+        "docs/release-checklist-v0.2.5.md"
+      ],
+      "commit": "c598a47",
+      "completed_at": "2026-12-25T13:05:41.987657Z",
+      "landmarks": [
+        {
+          "feature": "release checklist",
+          "symbol": "security audit line",
+          "loc": "docs/release-checklist-v0.2.5.md:15",
+          "what": "date, commit and count of the latest audit"
+        }
+      ]
+    },
+    "t-28": {
+      "files": [
+        "scripts/release-age.spec.ts",
+        "scripts/workflow-policy.spec.ts",
+        "src/lib/server/watches.spec.ts"
+      ],
+      "commit": "1905f85",
+      "completed_at": "2026-12-25T11:17:28.320511Z",
+      "landmarks": [
+        {
+          "feature": "add-a-watch tests",
+          "symbol": "addWatch",
+          "loc": "src/lib/server/watches.spec.ts:59",
+          "what": "a short link is checked once and other check errors are passed on"
+        }
+      ]
+    },
+    "t-29": {
+      "files": [
+        "scripts/release-age.ts",
+        "scripts/release-age.spec.ts",
+        "scripts/package-desktop.ts",
+        "scripts/package-desktop.spec.ts"
+      ],
+      "commit": "d181215",
+      "completed_at": "2026-12-25T12:17:20.298888Z",
+      "landmarks": [
+        {
+          "feature": "package check",
+          "symbol": "readTree",
+          "loc": "scripts/release-age.ts:427",
+          "what": "accepts only the lockfile form, settings and package.json keys this repo uses"
+        }
+      ]
+    },
+    "t-3": {
+      "files": [
+        "src/lib/server/checks.ts",
+        "src/lib/server/checks.spec.ts",
+        "src/lib/watch-view.ts",
+        "src/lib/watch-view.spec.ts"
+      ],
+      "commit": "ac6a088",
+      "completed_at": "2026-12-24T15:37:46.219277Z",
+      "landmarks": [
+        {
+          "feature": "Watch check scheduling",
+          "symbol": "checkedInFuture",
+          "loc": "src/lib/server/checks.ts:128",
+          "what": "a last check later than now counts as due so a clock set back costs one catch-up check"
+        }
+      ]
+    },
+    "t-30": {
+      "files": [
+        "scripts/workflow-policy.ts",
+        "scripts/workflow-policy.spec.ts"
+      ],
+      "commit": "67a066e",
+      "completed_at": "2026-12-25T12:36:41.541629Z",
+      "landmarks": [
+        {
+          "feature": "workflow policy check",
+          "symbol": "LINE",
+          "loc": "scripts/workflow-policy.ts:117",
+          "what": "the line forms a workflow may use; any other line is refused"
+        }
+      ]
+    },
+    "t-31": {
+      "files": [
+        "src/desktop/login-item.ts",
+        "src/desktop/login-item.spec.ts"
+      ],
+      "commit": "bfed75a",
+      "completed_at": "2026-12-25T13:24:39.753726Z",
+      "landmarks": [
+        {
+          "feature": "start at login",
+          "symbol": "createLoginItem",
+          "loc": "src/desktop/login-item.ts:254",
+          "what": "never on without the marker; the user's choice is recorded too"
+        }
+      ]
+    },
+    "t-32": {
+      "files": [
+        "scripts/audit-shipped.spec.ts",
+        "scripts/readme.spec.ts",
+        "src/desktop/main.spec.ts",
+        "src/desktop/server-env.spec.ts",
+        "src/desktop/server-env.ts",
+        "src/lib/server/scheduler.spec.ts",
+        "src/lib/server/watches.spec.ts"
+      ],
+      "commit": "4a7f87b",
+      "completed_at": "2026-12-25T13:33:15.140113Z",
+      "landmarks": [
+        {
+          "feature": "server environment",
+          "symbol": "DROPPED",
+          "loc": "src/desktop/server-env.ts:15",
+          "what": "NODE_USE_SYSTEM_CA is dropped with the other TLS variables"
+        }
+      ]
+    },
+    "t-33": {
+      "files": [
+        "docs/release-checklist-v0.2.5.md"
+      ],
+      "commit": "1da8292",
+      "completed_at": "2026-12-25T17:32:42.270685Z",
+      "notes": "Audit of 238cbc0; CI green on all three systems."
+    },
+    "t-34": {
+      "files": [
+        "src/desktop/main.spec.ts",
+        "src/desktop/main.ts",
+        "src/desktop/server.spec.ts",
+        "src/desktop/server.ts",
+        "src/lib/components/SandboxNotice.svelte",
+        "src/lib/components/SandboxNotice.svelte.spec.ts",
+        "src/lib/server/alerts/captcha-notice.spec.ts",
+        "src/lib/server/alerts/captcha-notice.ts",
+        "src/lib/server/browser-bridge.spec.ts",
+        "src/lib/server/browser-bridge.ts",
+        "src/lib/server/captcha/page-state.ts",
+        "src/lib/server/captcha/wait.spec.ts",
+        "src/routes/+page.server.ts",
+        "src/routes/+page.svelte",
+        "src/routes/page.server.spec.ts",
+        "src/routes/page.svelte.spec.ts",
+        "src/routes/watches/[id]/+page.server.ts",
+        "src/routes/watches/[id]/+page.svelte",
+        "src/routes/watches/[id]/page.server.spec.ts",
+        "src/routes/watches/[id]/page.svelte.spec.ts"
+      ],
+      "commit": "6de1bad",
+      "completed_at": "2026-12-25T15:55:04.066972Z",
+      "notes": "Without Chromium's sandbox main builds no shop window and publishes the reason; the pages show SandboxNotice."
+    },
+    "t-35": {
+      "files": [
+        "README.md",
+        "docs/release-checklist-v0.2.5.md",
+        "e2e/packaged/launch-packaged.ts",
+        "e2e/packaged/smoke.packaged.ts",
+        "scripts/ci-packaged.spec.ts",
+        "scripts/package-desktop.spec.ts",
+        "scripts/package-desktop.ts",
+        "scripts/readme.spec.ts",
+        "scripts/release-checklist.spec.ts"
+      ],
+      "commit": "f9f0ae9",
+      "completed_at": "2026-12-25T16:07:28.694916Z",
+      "notes": "The packaged smoke test for the notice has its first run on CI."
+    },
+    "t-37": {
+      "files": [
+        "src/lib/components/SandboxNotice.svelte",
+        "src/lib/components/SandboxNotice.svelte.spec.ts",
+        "src/routes/+page.server.ts",
+        "src/routes/page.server.spec.ts",
+        "src/routes/watches/[id]/+page.server.ts",
+        "src/routes/watches/[id]/page.server.spec.ts"
+      ],
+      "commit": "96bc499",
+      "completed_at": "2026-12-25T16:56:43.166664Z",
+      "notes": "The load functions drop the image address when the sandbox is off."
+    },
+    "t-38": {
+      "files": [
+        ".github/workflows/release.yml",
+        "README.md",
+        "scripts/readme.spec.ts",
+        "scripts/release-workflow.spec.ts"
+      ],
+      "commit": "d648ea4",
+      "completed_at": "2026-12-25T17:03:04.122336Z",
+      "notes": "The new order first runs on GitHub with the v0.2.5-rc.1 tag."
+    },
+    "t-39": {
+      "files": [
+        "src/desktop/login-item.spec.ts",
+        "src/desktop/main.spec.ts",
+        "src/lib/server/alerts/captcha-notice.spec.ts"
+      ],
+      "commit": "9269743",
+      "completed_at": "2026-12-25T17:57:07.924943Z",
+      "notes": "Mutation run: 21 of 25 breaks caught; the other four are equivalent."
+    },
+    "t-4": {
+      "files": [
+        "src/lib/server/first-check.ts",
+        "src/lib/server/first-check.spec.ts"
+      ],
+      "commit": "c4714a2",
+      "completed_at": "2026-12-24T15:42:54.289838Z",
+      "landmarks": [
+        {
+          "feature": "Adding a watch",
+          "symbol": "createFirstChecks",
+          "loc": "src/lib/server/first-check.ts:46",
+          "what": "callers adding the same product share one first check and each gets its outcome or a late answer at 50 seconds"
+        }
+      ]
+    },
+    "t-5": {
+      "files": [
+        "pnpm-workspace.yaml",
+        "signing/.npmrc",
+        "scripts/release-age.spec.ts"
+      ],
+      "commit": "efa7ba0",
+      "completed_at": "2026-12-24T15:47:06.625Z",
+      "landmarks": [
+        {
+          "feature": "Dependency checks",
+          "symbol": "minimumReleaseAge",
+          "loc": "pnpm-workspace.yaml:8",
+          "what": "neither package tree resolves a version published less than 7 days ago unless it is on the exception list"
+        }
+      ]
+    },
+    "t-6": {
+      "files": [
+        ".github/workflows/audit.yml",
+        "scripts/audit-shipped.spec.ts",
+        "scripts/audit-shipped.ts",
+        "scripts/workflow-reader.spec.ts",
+        "scripts/accepted-advisories.json"
+      ],
+      "commit": "90f370f",
+      "completed_at": "2026-12-24T15:50:47.887103Z",
+      "landmarks": [
+        {
+          "feature": "Dependency checks",
+          "symbol": "classify",
+          "loc": "scripts/audit-shipped.ts:131",
+          "what": "high and critical and unknown advisories fail in both trees and a moderate passes only with a recorded reason"
+        }
+      ]
+    },
+    "t-7": {
+      "files": [
+        "src/lib/server/alerts/smtp.ts",
+        "src/lib/server/alerts/smtp.spec.ts",
+        "src/lib/server/testing/smtp-server.ts"
+      ],
+      "commit": "cf2e813",
+      "completed_at": "2026-12-24T15:55:45.942307Z",
+      "landmarks": [
+        {
+          "feature": "Alert channel drivers",
+          "symbol": "SMTP_CLIENT_NAME",
+          "loc": "src/lib/server/alerts/smtp.ts:41",
+          "what": "mail servers are greeted with one fixed name and never the computer's own"
+        }
+      ]
+    },
+    "t-8": {
+      "files": [
+        "src/desktop/server-env.ts",
+        "src/desktop/server-env.spec.ts",
+        "src/desktop/tray.ts",
+        "src/desktop/tray.spec.ts"
+      ],
+      "commit": "668ef38",
+      "completed_at": "2026-12-24T16:03:09.165Z",
+      "landmarks": [
+        {
+          "feature": "Desktop background running",
+          "symbol": "serverEnv",
+          "loc": "src/desktop/server-env.ts:15",
+          "what": "TLS and body-size variables never reach the server and the tray appears even when the login entry can't be read"
+        }
+      ]
+    },
+    "t-9": {
+      "files": [
+        "src/desktop/private-dir.ts",
+        "src/desktop/private-dir.spec.ts",
+        "src/desktop/lifecycle.ts",
+        "src/desktop/lifecycle.spec.ts"
+      ],
+      "commit": "14dc4a9",
+      "completed_at": "2026-12-24T16:07:44.584114Z",
+      "landmarks": [
+        {
+          "feature": "Private data folder",
+          "symbol": "makeDirPrivate",
+          "loc": "src/desktop/private-dir.ts:18",
+          "what": "on macOS and Linux only the user can open the app's data folder and it is set before the key loads"
+        }
+      ]
+    }
+  },
+  "reviews": {
+    "t-1": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-10",
+          "text": "The draft PR into milestone/v0.2 cannot be evidenced by this diff. ci.yml runs on pull_request for main and milestone/**, so confirm after pushing that `gh pr checks` lists the ci.yml jobs before marking the task done.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-10": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "Comments outside the diff still describe the old lookup: src/desktop/main.ts:17-19 and :211 say drizzle/ ships in, and is resolved against, app.asar.unpacked, and scripts/package-desktop.ts:15 says the migrator needs drizzle/ unpacked. The files are still unpacked today, but the packaged server no longer looks there; update these when drizzle/ stops being unpacked.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-11": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "scripts/workflow-policy.ts checkJobDefaults counts only bare `jobs:` keys, so a quoted \"jobs\": key beside one bare jobs: block is not reported, although the header comment says `jobs:` must be bare. A YAML reader that rejects duplicate keys would refuse such a file, so this is a gap against the comment rather than a likely bypass.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/workflow-policy.spec.ts:133 'a flow-style jobs map' only asserts that some violation exists. The new 'exactly one bare jobs: block' rule now satisfies it alone, so that row no longer shows that the flow-style permissions check works.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-12": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-8",
+          "text": "WHOLE_COMPUTER_WARNING and the start-at-login regexes in scripts/readme.spec.ts use '.' without the s flag, so they only match within one line; hard-wrapping those README paragraphs would fail the tests even with correct content",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-13": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "criterion": "c-10",
+          "text": "The spec rejects the captcha state the page tells people to record. docs/release-checklist-v0.2.5.md (section '2.9 and 2.10') says that if no captcha has come up, write `not seen yet` and the date you last looked, and leave the rows open. It does not mention Computer, and those cells start blank. fillProblems in scripts/release-checklist.spec.ts reports 'a result without a real or virtual computer' for any non-empty Result whose Computer is neither n/a nor real/virtual. Following the page and committing it therefore fails the 'fillable' test, although the task description explicitly allows that row to say 'not seen yet' and stay open. No test covers this state. Fix: exempt `not seen yet` from the computer rule (still requiring a date) or have the page ask for a Computer value, and add a test that fills row 2.9 this way.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "privateDetails drops any bare name ending in a FILE_ENDINGS suffix, and .app, .zip and .md are also real top-level domains. A bare host such as reports.example.app would pass 'no private details'. Names starting with digits and a dot are skipped too. Hosts written with http(s):// are still caught.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "addressLeaks only inspects commands that contain a search tool or the literal PRICE_CHECK_REPORT_ADDRESS. The count_files function copies the address into $a and $h, so a line such as `echo \"$h\"` would print part of it and still pass. The current page does not do this.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Section 3.2 requires row 2.7 to say `passed`, but section 2.7 tells Michal to write `window opened` or `window stayed closed` in Result. The wording could be aligned.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-10",
+          "text": "scripts/release-checklist.spec.ts orderProblems recognises rc rows only by 'rc.1' in the Check text. Rows 2.7 (macOS login launch) and 2.8 (Ubuntu steps) are done on the test release and row 3.2 requires them before the tag, but their Check text does not mention rc.1, so moving either below 'Tag v0.2.5' would not fail 'order'. The hand-install, address and rehearsal rows are covered.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-10",
+          "text": "The negative test for 'every check has a row' does not remove the 'Checks resume after' row, the four report-address rows or the release-day audit row. missingRows does look for each of them, so deleting one from the page still fails the positive test by name; only the self-check of the checker is partial.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "FILE_NAMES in the 'no private details' check is an exact allow-list, so any new dotted file name added to the page will fail the test until it is listed. This fails closed and is explained in the comment.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-14": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/verify-packaged.ts UNPACK_DIRS slices a fixed '*.node' suffix off every ASAR_UNPACK pattern without checking that the pattern ends that way. All four current patterns do, and the package-desktop and verify-packaged specs cover them, but a future pattern of another shape would give a wrong directory.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "That Electron reads drizzle/ from inside app.asar is shown only by the packaged smoke test 'persists' in CI, not by any unit test in the diff. Confirm that job passes on all three OSes, as the test_contract asks.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-15": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "scripts/workflow-policy.ts:512-518: `tar -xf $X -C dist-packaged` with an unquoted archive passes, because shellCommands drops quotes and notFlag only checks for a leading dash. The adjacent comment refuses members since an unquoted $X could expand to a second -C; the archive word can split the same way (X='a.tar --to-command=... -C signing'). Consider refusing an unquoted variable there, and adding a test row.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The report address suite's report() helper now filters out every 'reads a secret' violation, so those tests no longer show overlap with the new rules; the new describe block and the shipped-workflows test cover the rules instead.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-16": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-11",
+          "text": "src/lib/server/watches.ts:148: a re-add is answered from the open add's cached answer without checking that the watch still exists. If a watch saved at the limit (or one whose alert hook hangs) is deleted while its check or hook still runs, adding the product again returns 'already on your watchlist' with the deleted watch's id. This lasts until the check or hook ends, and forever if it never does. Consider confirming the row with getWatch before returning joined(). No test covers a re-add after a delete.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-3",
+          "text": "src/routes/+page.server.ts:65 still treats lastCheckedAt === null as 'held by a captcha', so an add dropped from the queue at the limit tells the user it will be checked 'once the captcha is solved'. An add saved while running shows as a normal add. The route is not in this task's files and the record claims only AddResult, so this is not a spec gap, but the form must switch to uncheckedReason() before release.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-3",
+          "text": "src/lib/server/watches.spec.ts, 'short link at the limit' covers only a held lane in the desktop app. The contract's 'the same with a short link' can be read to include the 20-queued and outside-the-app variants, and neither is driven for a short link. The code path is shared and ignores running, so the risk is low.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/watches.ts:883 decides who joined from the open map rather than the registry's own outcome.joined. In the few microtasks between close() and the registry freeing its key, a new caller could join the finishing check yet be treated as the first adder, leaving an open entry behind until the next add of that key. Using outcome.joined as well would remove the dependence on ordering. (Line 883 is in the review context; it is line 163 in the file.)",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/server/watches.spec.ts, start() ignores a rejected add with an empty handler. The rejection still surfaces, because the original promise is returned and the seen assertions fail without an answer, but a short comment saying so would help.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-3",
+          "text": "src/routes/+page.server.ts:65 still treats any saved watch with a null lastCheckedAt as held by a captcha. An add saved at the limit while queued is therefore told 'It will be checked once the captcha is solved', and one saved while running is reported as plainly added. uncheckedReason exists but no production code uses it yet. The form is outside this task's files, so whichever task owns it must land before release.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "src/lib/server/watches.ts:306-328: if the limit's save rejects, or the watch is deleted between getWatch and recordCheck, settle rejects inside the gate. A late 'blocked' result then never reaches startWait, so the captcha wait is not started and the next queued check goes to the shop. This is rare, and the error is logged by first-check.ts.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The full-link case outside the desktop app is tested with 2 adds, not 20. The 20-add case is covered on the held lane, and for short links both inside and outside the app.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "If a check throws after the limit, the saved watch keeps its claim until the next interval or launch. checkDue and checkNow already behave the same way when a check throws.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-17": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "Not verifiable from the diff or by read-only review: audit-shipped.ts exiting 0 on fresh output of both trees, frozen installs in both trees, `pnpm db:generate` reporting no change, and the packaging steps on each OS. The empty scripts/accepted-advisories.json is only right if the fresh audit shows no open medium advisory.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "minimumReleaseAgeExclude stays empty in pnpm-workspace.yaml, which is right only if every newly resolved version (e.g. vite 8.3.8, minimatch 11.0.13, qs 6.17.2, semver 7.8.6) is at least 7 days old. Publish dates could not be checked here.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/lockfile.spec.ts:154 treats minimatch below 7.0.0 as clear, but the comments only say 3.x and 5.x are unaffected. A 6.x copy would pass the floor unremarked; neither lockfile has one today.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-18": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": ".github/workflows/audit.yml:20-26: the pull_request paths list scripts/audit-shipped.ts and scripts/accepted-advisories.json but not scripts/release-age.ts. A pull request that changes only the new checker never runs it against the real registry, although the workflow header says it runs when 'the audit's own rules' change.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": "scripts/release-age.ts lockedPackages reads only the packages: section and never cross-checks snapshots:. The doc comment claims an entry can't be written in a form pnpm reads and this skips, but a hand-edited lockfile with a snapshots entry (carrying its own resolution) and no packages entry passes with 0 added. I did not verify whether pnpm would install such an entry. Requiring every snapshots key, without its peer suffix, to exist in packages would close the question.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/release-age.ts messageOf prints only error.message, so a network failure shows as 'fetch failed' without the underlying cause (DNS, TLS, refused redirect). It still fails closed; including error.cause would make CI failures easier to diagnose.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": "scripts/release-age.spec.ts, 'reads the packages section alone, not overrides', hard-codes electron-builder@26.18.0 and the '  minimatch@9: ^11.0.8' override against the committed lockfiles. The next routine bump of either one fails this test with nothing wrong in the reader. Checking for any electron-builder version, or for a non-empty map, would avoid that.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "text": "readTrees in scripts/release-age.ts runs git with the inherited environment. The spec strips GIT_* for its own fixture commands because a git hook points them at the real repo, but readTrees('HEAD', repo) does not strip them. With GIT_DIR set, that test would read the real repo and fail.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The header comment in scripts/release-age.spec.ts has one overlong, unwrapped line ('The first half runs the pinned pnpm on copies...').",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-19": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-3",
+          "text": "CHECKED_LATER in src/routes/+page.server.ts is keyed by uncheckedReason's non-null return type, so a new reason without a message becomes a type error instead of a silent fallback",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-2": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-1",
+          "text": "src/desktop/login-item.ts:275: a failed repoint is swallowed with an adjacent comment giving the reason, so it is not blocking. Nothing is logged, though, so a permanently read-only autostart folder would leave start at login broken with no trace; a console.error would help diagnosis.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'Linux AppImage only' test hooks existsSync, readFileSync, realpathSync, renameSync, statSync and writeFileSync, but not chmodSync, mkdirSync or rmSync. The byte and directory-listing check partly covers those, and the current code cannot reach them off Linux.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-20": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "docs/release-checklist-v0.2.5.md:15 records only the date, commit 77797f5, the count of 27 and that none is medium or higher. It carries no finding detail. The report is gitignored and outside this review, so the severity claim rests on the coordinator's run.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "Not verifiable from the diff: green CI on 77797f5 and audit-shipped.ts exiting 0 on that day's output for both trees. scripts/accepted-advisories.json is unchanged and is an empty list, which is only right if neither tree has an open moderate advisory.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-21": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-2",
+          "text": "After a clock set back, Check now answers 'Checked less than 15 minutes ago' (src/lib/server/checks.ts:22) for a watch whose last check is in the future, which is not literally true. The task asks for this and it lasts only until the next scheduler round catches the watch up.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The 'future' case added to the cooldown loop in the 'check now' test overlaps the new dedicated test 'a future last check is still in cooldown'; harmless, as they use different offsets (1 hour and 24 hours).",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-22": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-11",
+          "text": "src/lib/server/watches.ts stopIfKnown looks only once, before the product page is requested. Outside the desktop app, where there is no lane, a full link added after the short link has passed that look still makes its own page request, so the page is asked for twice. The unique index still keeps one row. The task record only claims the case where the product is already watched or being added when the short link resolves, so this is not a spec gap.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In src/lib/server/watches.ts, a short link that has joined a full link's add and then hits its own limit is refused, but the joined firstAdd keeps running. If the full link's watch is deleted between that add's answer and joinAnswer's getWatch, the product would be saved again for an add already refused. The window is very small.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-23": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The slow-to-read tests in src/lib/server/shops/amazon/adapter.spec.ts and src/lib/server/shops/parse-guard.spec.ts first require the parse alone to finish within 200 ms of wall time; on a heavily loaded CI machine that precondition could time out and fail the test spuriously.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "clickThroughFrom in src/lib/server/shops/amazon/wall.ts is no longer used by the adapter; its remaining callers are clickThroughUrl in the same file and wall.spec.ts.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-24": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": "scripts/release-age.ts FILES reads only pnpm-workspace.yaml as the root tree's settings and only .npmrc as signing's. A config-dependencies line in the root .npmrc is never inspected, although the same line is refused in signing/.npmrc. I did not confirm whether pnpm 10 honours that key from .npmrc; if it does, the root .npmrc is a gap, and if not, a comment saying so would help.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "The last test_contract line (each release-age.ts row of the gap list has a test that fails on that mutant) could not be checked row by row, because gaps.md is outside the review context. The diff does add tests for regex anchors, multi-digit versions, the maxBuffer limit, the default registry, the default root and the entry-point guard.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "changedPnpm compares only the version, so a changed or added packageManager hash with the same version is reported as 0 added and never compared with the registry. This fits the task record, which asks only for the age of a changed version, and a test pins the behaviour.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "readTrees passes the caller's GIT_* variables to git, while the gitRepo fixture strips them. The in-process tests that call readTrees or main on a fixture repo could read the real repo if run from a git hook that sets GIT_DIR. The readTrees case existed before this diff.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": "scripts/release-age.ts now reads the root .npmrc and refuses configDependencies there, but the pull_request paths in .github/workflows/audit.yml (lines 20-28) do not list .npmrc. A pull request that changes only the root .npmrc never runs this check. Consider adding .npmrc to the paths, and to the paths assertion in the spec.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": "refuseConfigDependencies (scripts/release-age.ts:57) matches the raw text of an .npmrc line. The ini format allows quoted keys with JSON escapes, so a line such as \"config\\u002ddependencies[]\"=a@1.0.0 may be read by an ini parser as config-dependencies[] while passing this regex. The YAML side refuses escaped keys and tests them; the .npmrc side has no equivalent. Refusing any .npmrc key that is not plain [\\w-]+(\\[\\])? would close it. Not confirmed against pnpm's own parser.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-5",
+          "text": "The signing tree is checked through signing/.npmrc and signing/package.json only. No signing/pnpm-workspace.yaml exists today and installs use --ignore-workspace, but if one were added with configDependencies this script would neither read nor refuse it. Consider failing when that file exists.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The test_contract line about each release-age.ts row of the gap list could not be checked against the list itself: gaps.md is not in the review context. The diff does add targeted tests for regex anchors, multi-digit versions, the default registry, the maxBuffer size, GIT_* handling and the entry point.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "Excepted versions are now looked up too, so an exception no longer lets a version through when the registry is unreachable or has no integrity for it. This matches the header comment and fails closed.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-25": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "BLOCKING",
+          "criterion": "c-7",
+          "text": "scripts/workflow-policy.ts:977-988: a second top-level jobs key written with a value still passes. Example: a normal bare `jobs:` block plus a top-level line `jobs: { a: { runs-on: x, defaults: { run: { shell: sh } } } }`. `blocks` counts only entries whose value is empty, so its length stays 1 and the 'exactly one bare jobs: block' check is satisfied. The new check exempts it because `key !== 'jobs'` is false, and the entry's empty path returns before any job check. Its defaults.run and steps are therefore never examined. The task says a second jobs key in another spelling must be refused, and the file header says jobs: is bare. The new rows cover only quoted, escaped, tagged, anchored, alias, merge, ? and case spellings, and the HIDDEN row 'flow jobs' tests the flow form only when it is the sole jobs key. Refuse any top-level `jobs` key with a non-empty value, and add rows for the one-line flow map (also `jobs: *shared`) beside a bare block.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "scripts/workflow-policy.ts:570-583: `loose` covers only unquoted variables, so a quoted variable as a `tar -cf` member still passes notFlag, which sees the literal text `$X`. `X=--use-compress-program=./x; tar -cf a.tar \"$X\" b` is accepted in a signing job, although tar can take the expanded word as an option. The task names only unquoted variables, so this is outside its stated form, but it reaches the same program-running option.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "The redirect rule limits only shell redirects. Allowed commands can still write elsewhere through arguments: `tar -cf scripts/sign-mac.ts ...`, or `base64 -o \u003cfile\u003e` on macOS (PLAIN_SHELL accepts any arguments). This existed before the diff and is outside the task's stated forms.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "The third test_contract line depends on the gap list in gaps.md, which is not in the review context. Many added rows look aimed at those mutants, but one-to-one coverage could not be confirmed here.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-7",
+          "text": "scripts/workflow-policy.ts:334 WORD_EXPANSION does not match extended globs. In a non-signing step given a secret, 'shopt -s extglob' on one line and 'echo @(a|b)' or 'echo +(a)' on a later one is a file pattern that passes. Signing jobs are not affected, because shopt there only allows nullglob and dotglob. Consider refusing [@+!] directly before an unquoted (, or shopt -s extglob.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/workflow-policy.spec.ts: the 'cannot classify a printf with %s' test derives its expected violations from a regex over the command, instead of stating them per row. An explicit expectation per row would be easier to audit.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "The third test_contract line refers to the workflow-policy.ts rows of gaps.md, which are not reproduced in the review context. The diff adds many targeted boundary tests, but a one-to-one match with that list could not be confirmed here.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-26": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-10",
+          "text": "Row 3.8 is done on test computers and its steps ask for them under Computer, but COMPUTER_ROW in scripts/release-checklist.spec.ts only matches checks that start with an OS name. A 3.8 result with a blank Computer cell would therefore pass fillProblems.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The gap list itself is not in the review context, so one-to-one coverage of its rows could not be confirmed. The added tests were only checked against the branches and regex anchors they target in login-item.ts, smtp.ts, audit-shipped.ts and verify-packaged.ts.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-27": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "The green CI run, both package audits and the claim of 10 new findings with none medium or higher are not evidenced in the diff, so this review could not confirm them; it checked only the recorded line in docs/release-checklist-v0.2.5.md:15.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-28": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The task record does not list the 13 breaks, so the one-test-per-break mapping was inferred from the patterns and branches each new case depends on. It was not confirmed by a mutation run.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "In scripts/workflow-policy.spec.ts, the '[*y]' and '[*y,b]' cases appear to catch the same break in ALIAS's trailing character class. The overlap is harmless.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-29": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/release-age.ts refuseOtherFiles always adds 'signing' to the used names, so an entry called signing inside signing/ is accepted too, though only the root has that folder. No install effect seen.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The base lockfile is read with the same strict rules as the head (added() in scripts/release-age.ts), so a later tightening of LOCKFILE can fail a pull request because of its base commit. It fails loudly, not silently.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/release-age.ts added(): the base commit's lockfile goes through the same strict LOCKFILE shape as the new one. If the shape is later narrowed, or a pull request's base holds a form it refuses, the check fails with a message that does not say the base file is the cause.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/package-desktop.ts: the comment that the builder drops checksums when mirrorOptions is set matches createDownloadOpts in app-builder-lib 26.18.0. The spec exercises buildElectronArtifactConfig but not createDownloadOpts, so only the exact toEqual on electronDownload guards that behaviour.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-3": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-2",
+          "text": "src/lib/server/checks.ts:129 treats any non-null check_started_at as a running check. If deps.check or recordCheck throws (for example a failed DB write), the claim is never cleared in that process; only settleUnfinishedChecks at launch clears it. If the clock is then set back, that watch is not caught up until the app restarts or the clock passes the old claim plus the interval. This is a rare path and matches the existing 'blocked' branch, but it is neither commented nor tested.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "checkStatus does not receive checkStartedAt, so while a check claimed before the clock change is still running, the card says due now although dueWatches omits the watch. This is brief and only affects display.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-30": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-7",
+          "text": "Several existing exact-report tests in scripts/workflow-policy.spec.ts now go through besidesForms, which drops the new line-form messages. Those tests no longer pin the full report for their fixtures; the new 'line forms' suite covers the dropped messages separately.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-31": {
+      "outcome": "pass",
+      "rounds": 2,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "spec",
+          "severity": "BLOCKING",
+          "criterion": "c-1",
+          "text": "The task description says 'Never leave the login entry on without the marker: write the marker first'. In src/desktop/login-item.ts:335-346, setEnabled(true) catches a writeMarker() failure and still calls osSet(true), leaving the entry on with no marker. A later opt-out in the OS settings is then undone by the next launch whose marker write succeeds, which is the bug this task is meant to fix. No code enforces the invariant on the turn-on path, and the spec case 'setEnabled(true) reaches the OS when the marker cannot be written' asserts the opposite. Turning on should fail, and clean up any partial marker, when the marker can't be written; only turning off should go ahead regardless.",
+          "resolution": "fixed in the fix round"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-1",
+          "text": "src/desktop/login-item.ts:338-343: when setEnabled(false) can't write the marker, the turn-off rightly still reaches the OS, but the marker failure is not logged or surfaced. If the marker is writable on the next launch, start at login is turned on again against the user's choice. The catch comment explains why it continues but not this consequence; consider reporting the failure after osSet succeeds.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The first-launch tests cover a missing and a half-written marker, retry on the next launch, write order and rollback on darwin, win32 and linux, and a half-written Linux autostart entry is also cleaned up.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "FLAG",
+          "criterion": "c-1",
+          "text": "src/desktop/login-item.ts:309-316 and 343-346: if a login entry is already on while the marker is missing (the state the old bug left behind), a failed marker write or a failed osSet(true) returns or throws with the entry still on and no marker. That is the combination the description says never to leave. If the user then opts out in the OS settings, a later launch registers again. The spec 'an entry that was already there is not removed when writing it fails' pins the Linux osSet case, so it looks deliberate, but the header comment ('if it fails nothing is registered') does not mention it. Consider keeping the marker when the entry already reads as on, or documenting the exception.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/login-item.ts:310-311: a crash or power cut between writeMarker() and osSet(true) leaves a marker with nothing registered, so start at login is never turned on automatically. This follows from the marker-first order the task asks for, and it fails on the side of staying off.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 2,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/desktop/login-item.ts:350-357: turning off when the marker cannot be written still goes to the OS, but a later launch that can write the marker registers again. The code comment states this limit.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-32": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "The audit.yml test pins the audit step's exact name/run keys and script lines, so any legitimate edit to that step must update scripts/audit-shipped.spec.ts too; this strictness is what makes the || true and if/continue-on-error breaks detectable.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-33": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "The count of 5 findings with none medium or higher, the green CI on all three systems and both package audit results are not evidenced in the diff or review context. They rest on the coordinator's own runs and were not verified by this review.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-34": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "src/lib/components/SandboxNotice.svelte links to README's Linux section on every platform. That section describes the app closing straight away on Ubuntu 24.04+, not the limited mode this notice describes, so a user who lands there must infer that the same AppArmor step applies. On macOS or Windows started with the switch, the steps do not apply.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "BrowserOff has one value, 'no_sandbox', and isSandboxOff compares against exactly that value, so the set is fully handled today. A second reason added later would show no notice unless page-state.ts is extended.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-35": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/ci-packaged.spec.ts:264: the edited header comment line is much longer than the wrapped lines around it; re-wrap it.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "e2e/packaged/smoke.packaged.ts:121 and scripts/release-checklist.spec.ts:97 hard-code the notice title, while scripts/readme.spec.ts reads it from SandboxNotice.svelte. If the title changes, the checklist spec would keep passing with the old text, and the smoke test would only fail on Linux CI.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-37": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "Both load functions repeat the same `sandboxOff ? { ...row, imageUrl: null } : row` expression (src/routes/+page.server.ts and src/routes/watches/[id]/+page.server.ts). A future page that shows watches would have to remember it; a shared helper would hold the rule in one place.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-38": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "On Windows the silent install still executes the built installer between verify layout and the upload (.github/workflows/release.yml:284-288). It is part of the existing verify sequence and is pinned line by line in VERIFY_STEPS, so it fits the task, but layout is not re-checked after the installer has run.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-9",
+          "text": "A job whose smoke test fails now leaves its release-* artifact on the workflow run for 7 days. publish needs all three jobs, so it is never released, but anyone taking files from a failed run by hand should know they did not pass the smoke test.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-39": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The task record lists src/desktop/server.spec.ts, but the diff does not touch it. No description or test_contract line depends on it, so nothing claimed is missing.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The main.spec.ts test 'an error box that fails is logged by type and code' checks only main's own log line. In the same path, src/desktop/startup-error.ts:114 logs the raw dialog error, message included, and the test does not check that MARKER is absent as its sibling test does. That production behaviour was there before this diff.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-4": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-11",
+          "text": "In src/lib/server/first-check.ts, the late flag and the state variable are both set in the timer callback. Late-with-running and dropped are kept apart correctly, and free() guards a dropped entry from deleting its successor's key, which the 'after a drop' test covers.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-5": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "scripts/release-age.spec.ts run() drops the exec error's message, so a pnpm timeout or spawn failure shows only as code 1 with whatever output was captured. Tests still fail in that case, since they also check resolved versions or the ERR_PNPM_NO_MATURE_MATCHING_VERSION text, but the cause would be harder to diagnose.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-5",
+          "text": "The spec tests the 7-day boundary on both sides (one hour under and one hour over), so a wrong unit or value in either settings file would be caught.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-6": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-4",
+          "text": "scripts/audit-shipped.ts: the script sees only the advisories pnpm prints. A future auditConfig ignore list in pnpm-workspace.yaml or package.json could hide a high advisory without a record. None is set today, and nothing guards against one being added.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": ".github/workflows/audit.yml: the pull_request paths include the audit script and the record file but not .github/workflows/audit.yml itself, so a pull request that changes only the workflow does not run it. The task did not ask for this.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "scripts/audit-shipped.ts classify: a record whose advisory is now rated low, info or high counts as open, so it is not printed as stale although it no longer does anything. This is harmless to the gate.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-7": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "src/lib/server/testing/smtp-server.ts records greetings by matching smtp-server's internal debug log format ('C:' plus the command line). This works with the pinned 3.21.3, but a dependency upgrade that changes the log shape would leave clientNames empty. The exact-array assertions in 'fixed client name' would then fail loudly rather than pass silently.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "'no computer name in the mail' also passes without the smtp.ts change, because MailComposer already takes the Message-ID domain from the sender. It is a regression guard; 'fixed client name' is the test that fails on the old behaviour.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-8": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "NODE_EXTRA_CA_CERTS is read by Node at process startup, so dropping it in src/desktop/server-env.ts removes it from the server's environment but does not undo a CA already loaded in the same process. The code comment says so, and the task only claims the variable is dropped from serverEnv's result.",
+          "resolution": "non-blocking, left"
+        },
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "text": "The adapter-node source was not found at node_modules/@sveltejs/adapter-node/files, so this review did not confirm its variable list or the 512K default stated in the server-env.ts comment.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    },
+    "t-9": {
+      "outcome": "pass",
+      "rounds": 1,
+      "findings": [
+        {
+          "round": 1,
+          "kind": "quality",
+          "severity": "NOTE",
+          "criterion": "c-6",
+          "text": "private-dir.spec.ts checks modes on real folders, while lifecycle.spec.ts mocks the module and checks only call order, arguments and failure handling. No single test runs the real folder change through runDesktop, but the two halves together cover the contract.",
+          "resolution": "non-blocking, left"
+        }
+      ]
+    }
+  }
+}

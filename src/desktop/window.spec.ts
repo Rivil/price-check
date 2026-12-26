@@ -33,6 +33,7 @@ class FakeWindow implements MainWindow {
 	readonly webListeners = new Map<string, NavigationListener[]>();
 	openHandler: OpenHandler | null = null;
 	destroyed = false;
+	pageDestroyed = false;
 	minimized = false;
 	restore = vi.fn(() => {
 		this.minimized = false;
@@ -46,7 +47,8 @@ class FakeWindow implements MainWindow {
 		},
 		on: (event: string, listener: NavigationListener) => {
 			this.webListeners.set(event, [...(this.webListeners.get(event) ?? []), listener]);
-		}
+		},
+		isDestroyed: () => this.destroyed || this.pageDestroyed
 	};
 
 	constructor(options: BrowserWindowConstructorOptions) {
@@ -346,6 +348,23 @@ describe('showWindow with a path', () => {
 
 		expect(FakeWindow.instances).toHaveLength(2);
 		expect(second.loaded).toEqual([TARGET]);
+	});
+
+	// Electron destroys a closing window's page before the window itself.
+	it('replaces a window whose page is already destroyed', () => {
+		const { deps } = makeDeps();
+		const state = createWindowState(deps, ORIGIN);
+		const closing = showWindow(state) as FakeWindow;
+		closing.pageDestroyed = true;
+
+		const second = showWindow(state, PATH) as FakeWindow;
+
+		expect(FakeWindow.instances).toEqual([closing, second]);
+		expect(closing.loaded).toEqual([ORIGIN]);
+		expect(second.loaded).toEqual([TARGET]);
+		// The old window's late 'closed' leaves the new one in place.
+		closing.close();
+		expect(showWindow(state)).toBe(second);
 	});
 
 	it('restores a minimised window, loads the path once, then shows and focuses it', () => {

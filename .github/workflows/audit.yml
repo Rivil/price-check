@@ -1,14 +1,39 @@
 # Dependency advisory scan (supply-chain checklist N3). Advisory only: not a
 # required check, because a new upstream advisory must not block unrelated PRs.
-# Runs when dependencies change, and weekly to catch new advisories.
+# Runs when a pull request changes either tree's packages, pnpm's settings (the root
+# .npmrc included) or the checks' own files, weekly to catch new advisories, and by hand
+# on release day.
+#
+# Audits both trees in full (c-4), build and test tools included: the app's, and the
+# signing/ one the release signing job installs. scripts/audit-shipped.ts fails on a
+# high or critical advisory, and on a moderate one without a record in
+# scripts/accepted-advisories.json. pnpm audit reads the lockfiles: no install runs.
+# Its own exit code is ignored (it is non-zero on any advisory); audit-shipped.ts
+# fails closed on output it cannot read.
+#
+# On a pull request, scripts/release-age.ts also looks up on the npm registry each version
+# the lockfiles add, and a changed pnpm version in package.json (c-5). It refuses one under
+# 7 days old that isn't on its tree's exception list, one that isn't a plain registry
+# package, and one whose integrity isn't the registry's. It also refuses
+# configDependencies and devEngines.packageManager, whose packages no lockfile lists.
 name: audit
 
 on:
   pull_request:
     branches: [main, 'milestone/**']
-    paths: [pnpm-lock.yaml, package.json]
+    paths:
+      - pnpm-lock.yaml
+      - package.json
+      - pnpm-workspace.yaml
+      - .npmrc
+      - 'signing/**'
+      - scripts/audit-shipped.ts
+      - scripts/accepted-advisories.json
+      - scripts/release-age.ts
+      - .github/workflows/audit.yml
   schedule:
     - cron: '17 6 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,9 +51,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # A pull request checks out its merge commit; depth 2 adds the base, HEAD^1.
+          fetch-depth: 2
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
-      - name: audit production dependencies
-        run: pnpm audit --audit-level=high --prod
+      - name: audit both dependency trees
+        run: |
+          pnpm audit --json > "$RUNNER_TEMP/audit-root.json" || true
+          pnpm --dir signing audit --ignore-workspace --json > "$RUNNER_TEMP/audit-signing.json" || true
+          node scripts/audit-shipped.ts "$RUNNER_TEMP/audit-root.json" "$RUNNER_TEMP/audit-signing.json"
+      - name: refuse added versions under 7 days old
+        # Only a pull request has a base. Runs after a failed audit too, to report both.
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: node scripts/release-age.ts 'HEAD^1'

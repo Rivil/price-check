@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { VARIANT_MESSAGE, classifyProductPage, isBotWall } from './classify.ts';
+import { parse } from 'node-html-parser';
+import {
+	BOT_WALL_TEXT,
+	VARIANT_MESSAGE,
+	classifyParsedPage,
+	classifyProductPage,
+	isBotWall,
+	isBotWallRoot,
+	provesNoCaptcha
+} from './classify.ts';
 import { FIXTURES } from './fixtures/manifest.ts';
 
 // Every fixture page, keyed by name without .html; recorded pages join automatically.
@@ -62,14 +71,19 @@ describe('classifyProductPage', () => {
 			const result = classifyProductPage(page(name));
 			expect(result.ok, name).toBe(false);
 			expect('pricePence' in result, name).toBe(false);
-			expect(Object.keys(result), name).toEqual(['ok', 'reason', 'message']);
+			expect(Object.keys(result), name).toEqual(['ok', 'reason', 'message', 'stage']);
 		}
 	});
 
 	it('no buy-box', () => {
 		const result = classifyProductPage(page('synthetic-no-buy-box'));
 
-		expect(result).toStrictEqual({ ok: false, reason: 'unavailable', message: 'no buy-box offer' });
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'unavailable',
+			message: 'no buy-box offer',
+			stage: 'offer'
+		});
 		expect(JSON.stringify(result)).not.toContain('offer-listing');
 	});
 
@@ -79,7 +93,8 @@ describe('classifyProductPage', () => {
 		expect(result).toStrictEqual({
 			ok: false,
 			reason: 'variant_required',
-			message: VARIANT_MESSAGE
+			message: VARIANT_MESSAGE,
+			stage: 'offer'
 		});
 		expect(VARIANT_MESSAGE).toMatch(/size/);
 		expect(VARIANT_MESSAGE).toMatch(/colour/);
@@ -107,7 +122,8 @@ describe('classifyProductPage', () => {
 		expect(classifyProductPage(inject('synthetic-unavailable', SELECTED_TWISTER))).toStrictEqual({
 			ok: false,
 			reason: 'unavailable',
-			message: 'currently unavailable'
+			message: 'currently unavailable',
+			stage: 'offer'
 		});
 
 		// A chosen variant leaves an in-stock page ok.
@@ -135,7 +151,12 @@ describe('classifyProductPage', () => {
 		'<div id="corePrice_feature_div"><span class="a-price priceToPay"><span class="a-offscreen">£5.00</span></span></div>';
 	const twister = (inner: string) => `<form id="twister">${inner}</form>`;
 	const OK = { ok: true, title: 'Thing', pricePence: 500, imageUrl: null };
-	const VARIANT = { ok: false, reason: 'variant_required', message: VARIANT_MESSAGE };
+	const VARIANT = {
+		ok: false,
+		reason: 'variant_required',
+		message: VARIANT_MESSAGE,
+		stage: 'offer'
+	};
 
 	it('swatch variants', () => {
 		const unpicked = twister(
@@ -162,7 +183,12 @@ describe('classifyProductPage', () => {
 	});
 
 	it('unavailable signals', () => {
-		const outOfStock = { ok: false, reason: 'unavailable', message: 'currently unavailable' };
+		const outOfStock = {
+			ok: false,
+			reason: 'unavailable',
+			message: 'currently unavailable',
+			stage: 'offer'
+		};
 		expect(classifyProductPage(TITLE + PRICE + '<div id="outOfStock">Gone</div>')).toStrictEqual(
 			outOfStock
 		);
@@ -172,7 +198,12 @@ describe('classifyProductPage', () => {
 			)
 		).toStrictEqual(outOfStock);
 
-		const noOffer = { ok: false, reason: 'unavailable', message: 'no buy-box offer' };
+		const noOffer = {
+			ok: false,
+			reason: 'unavailable',
+			message: 'no buy-box offer',
+			stage: 'offer'
+		};
 		expect(
 			classifyProductPage(TITLE + '<div id="buybox-see-all-buying-choices"><a>Other</a></div>')
 		).toStrictEqual(noOffer);
@@ -196,7 +227,24 @@ describe('classifyProductPage', () => {
 			expect(classifyProductPage(html), html).toStrictEqual({
 				ok: false,
 				reason: 'parse_failed',
-				message
+				message,
+				stage: 'parse'
+			});
+		}
+	});
+
+	it('robot check', () => {
+		for (const name of [
+			'synthetic-captcha',
+			'synthetic-captcha-changed',
+			'synthetic-puzzle',
+			'recorded-captcha-continue'
+		]) {
+			expect(classifyProductPage(page(name)), name).toStrictEqual({
+				ok: false,
+				reason: 'blocked',
+				message: 'Amazon served a robot-check (captcha) page',
+				stage: 'wall'
 			});
 		}
 	});
@@ -225,5 +273,174 @@ describe('isBotWall', () => {
 		}
 		expect(isBotWall('')).toBe(false);
 		expect(isBotWall('Service Unavailable')).toBe(false);
+	});
+});
+
+describe('wall phrases on product pages', () => {
+	/** One sample of each BOT_WALL_TEXT phrase, in the same order. */
+	const PHRASES = [
+		"Sorry, we just need to make sure you're not a robot.",
+		'Enter the characters you see below',
+		'Type the characters you see in this image:',
+		'Click the button below to continue shopping'
+	];
+
+	it('samples cover every phrase', () => {
+		expect(PHRASES).toHaveLength(BOT_WALL_TEXT.length);
+		PHRASES.forEach((phrase, i) => expect(BOT_WALL_TEXT[i].test(phrase), phrase).toBe(true));
+	});
+
+	/** recorded-plain.html with `phrase` appended to the first element matching `selector`. */
+	function plainWith(selector: string, phrase: string): string {
+		const root = parse(page('recorded-plain'));
+		const target = root.querySelector(selector);
+		expect(target, selector).not.toBeNull();
+		target!.insertAdjacentHTML('beforeend', `<span>${phrase}</span>`);
+		const html = root.toString();
+		expect(html).toContain(phrase);
+		return html;
+	}
+
+	const plain = FIXTURES['recorded-plain'].expect;
+
+	for (const [where, selector] of [
+		['review', '[data-hook="review"]'],
+		['bullet', '#feature-bullets li']
+	] as const) {
+		it(`${where} phrase is not a wall`, () => {
+			expect(plain.ok).toBe(true);
+			for (const phrase of PHRASES) {
+				const html = plainWith(selector, phrase);
+				expect(isBotWall(html), phrase).toBe(false);
+				expect(classifyProductPage(html), phrase).toMatchObject({
+					ok: true,
+					title: plain.ok ? plain.title : undefined,
+					pricePence: plain.ok ? plain.pricePence : undefined
+				});
+			}
+		});
+	}
+
+	it('captcha in a review or a script URL is not a wall', () => {
+		const html = plainWith('[data-hook="review"]', 'The captcha on their site is awful').replace(
+			'</body>',
+			'<script src="https://m.media-amazon.com/captcha/loader.js"></script></body>'
+		);
+		expect(html).toContain('/captcha/loader.js');
+		expect(isBotWall(html)).toBe(false);
+		expect(classifyProductPage(html)).toMatchObject({
+			ok: true,
+			pricePence: plain.ok ? plain.pricePence : undefined
+		});
+	});
+
+	it('phrase-only wall still blocked', () => {
+		const root = parse(page('synthetic-captcha'));
+		for (const form of root.querySelectorAll('form')) form.remove();
+		const html = root.toString();
+		expect(html).not.toContain('validateCaptcha');
+		expect(root.querySelector('#productTitle')).toBeNull();
+
+		expect(isBotWall(html)).toBe(true);
+		expect(classifyProductPage(html)).toMatchObject({ ok: false, reason: 'blocked' });
+	});
+
+	it('a validateCaptcha form is a wall even on a product page', () => {
+		const html = inject('recorded-plain', '<form action="/errors/validateCaptcha"></form>');
+		expect(isBotWall(html)).toBe(true);
+		expect(classifyProductPage(html)).toMatchObject({ ok: false, reason: 'blocked' });
+	});
+});
+
+describe('parsed-root variants', () => {
+	it('classifyParsedPage gives every fixture its manifest outcome', () => {
+		for (const [name, { expect: expected }] of Object.entries(FIXTURES)) {
+			const result = classifyParsedPage(parse(page(name)));
+			if (expected.ok) {
+				expect(result, name).toEqual(expected);
+			} else {
+				expect(result, name).toMatchObject({ ok: false, reason: expected.reason });
+				if (expected.message !== undefined) {
+					expect(result.ok === false && result.message, name).toBe(expected.message);
+				}
+			}
+			expect(result, name).toStrictEqual(classifyProductPage(page(name)));
+		}
+	});
+
+	it('isBotWallRoot agrees with isBotWall', () => {
+		const samples = [
+			...Object.values(pages),
+			'<p>Sorry, we just need to make sure you&#39;re not a robot.</p>',
+			'<form action="/errors/validateCaptcha"></form>',
+			'<a href="/">Continue shopping</a>',
+			''
+		];
+		for (const html of samples) {
+			expect(isBotWallRoot(parse(html)), html.slice(0, 60)).toBe(isBotWall(html));
+		}
+		expect(isBotWallRoot(parse(page('synthetic-captcha')))).toBe(true);
+		expect(isBotWallRoot(parse(page('recorded-plain')))).toBe(false);
+	});
+
+	it('reads the root it is given, not the page it came from', () => {
+		const root = parse(page('recorded-plain'));
+		root.querySelector('#productTitle')?.remove();
+		expect(classifyParsedPage(root)).toStrictEqual({
+			ok: false,
+			reason: 'parse_failed',
+			message: 'no product title found',
+			stage: 'parse'
+		});
+
+		const wall = parse(page('synthetic-captcha'));
+		for (const form of wall.querySelectorAll('form')) form.remove();
+		wall.querySelector('body')?.set_content('<p>nothing here</p>');
+		expect(isBotWallRoot(wall)).toBe(false);
+	});
+});
+
+describe('proof that the captcha is gone', () => {
+	const ASIN = 'B0TESTPLN1';
+	const REQUESTED = `https://www.amazon.co.uk/dp/${ASIN}?psc=1`;
+	const OTHER = 'https://www.amazon.co.uk/Some-Thing/dp/B0TESTOTHR';
+	const proves = (url: string, status: number, name: string) =>
+		provesNoCaptcha({ url, status }, parse(page(name)), ASIN);
+
+	it.each([
+		['the requested product', REQUESTED, 200, 'synthetic-plain'],
+		['the last 2xx status', REQUESTED, 299, 'synthetic-plain'],
+		["another product's page", OTHER, 200, 'synthetic-plain'],
+		['a product with no price', REQUESTED, 200, 'synthetic-no-price'],
+		['an unavailable product', REQUESTED, 200, 'synthetic-unavailable'],
+		["a 404 on the requested product's URL", REQUESTED, 404, 'synthetic-sign-in']
+	])('%s is proof', (_name, url, status, name) => {
+		expect(proves(url, status, name)).toBe(true);
+	});
+
+	it.each([
+		['the home page', 'https://www.amazon.co.uk/', 200, 'synthetic-plain'],
+		['a help page', 'https://www.amazon.co.uk/gp/help/x', 200, 'synthetic-plain'],
+		['another site', `https://www.amazon.com/dp/${ASIN}`, 200, 'synthetic-plain'],
+		['a browser error page', 'chrome-error://chromewebdata/', 200, 'synthetic-plain'],
+		['a 503', REQUESTED, 503, 'synthetic-plain'],
+		['a redirect status', REQUESTED, 300, 'synthetic-plain'],
+		['a status under 200', REQUESTED, 199, 'synthetic-plain'],
+		['a 404 on another product', OTHER, 404, 'synthetic-plain'],
+		['a 404 on the home page', 'https://www.amazon.co.uk/', 404, 'synthetic-plain'],
+		['a sign-in page', 'https://www.amazon.co.uk/ap/signin', 200, 'synthetic-sign-in'],
+		['a sign-in page on the product URL', REQUESTED, 200, 'synthetic-sign-in'],
+		['the captcha', REQUESTED, 200, 'synthetic-captcha'],
+		['the captcha as a 404', REQUESTED, 404, 'synthetic-captcha'],
+		['a changed captcha', REQUESTED, 200, 'synthetic-captcha-changed'],
+		['a puzzle', REQUESTED, 200, 'synthetic-puzzle'],
+		['the button-only wall', REQUESTED, 200, 'recorded-captcha-continue']
+	])('%s is no proof', (_name, url, status, name) => {
+		expect(proves(url, status, name)).toBe(false);
+	});
+
+	it('a product page with a captcha form on it is no proof', () => {
+		const html = inject('synthetic-plain', '<form action="/errors/validateCaptcha"></form>');
+		expect(provesNoCaptcha({ url: REQUESTED, status: 200 }, parse(html), ASIN)).toBe(false);
 	});
 });

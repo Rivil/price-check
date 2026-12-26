@@ -4,19 +4,38 @@
 // suite has its own Playwright config that the web suite never collects. Spec 05's
 // packaging toolchain is pinned too: electron-updater ships, the builder does not,
 // and both darwin libsql binaries are installed for the universal app.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+//
+// Spec 07 c-12 and c-13: how the report address gets into a bundle, and that no output
+// of the build ever holds it. Every address here is invented and joined at run time, so
+// neither repo-hygiene.spec nor gitleaks finds one in this file.
+import { spawnSync } from 'node:child_process';
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	writeFileSync
+} from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import type { PlaywrightTestConfig } from '@playwright/test';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import webConfig from '../playwright.config.ts';
 import desktopConfig from '../playwright.desktop.config.ts';
+import { REPORT_ADDRESS_DEFINE, REPORT_ADDRESS_ENV } from '../src/desktop/report-address.ts';
 import {
+	ADDRESS_STAND_IN,
 	buildDesktop,
 	DEFAULT_ENTRY,
 	desktopBuildOptions,
 	OUTFILE,
-	ROOT
+	ROOT,
+	runCli,
+	USAGE
 } from './build-desktop.ts';
 
 type PackageJson = {
@@ -264,6 +283,229 @@ describe('desktop bundle', () => {
 		const at = lines.findIndex((l) => l === '/dist-desktop' || l === '/dist-desktop/');
 		expect(at).toBeGreaterThanOrEqual(0);
 		expect(lines.slice(at + 1).filter((l) => /^!\/?dist-desktop/.test(l))).toEqual([]);
+	});
+});
+
+describe('report address', () => {
+	const SCRIPT = join(ROOT, 'scripts', 'build-desktop.ts');
+	const KEY = '0f'.repeat(16);
+	const HOST = '127.0.0.1:48123';
+	const ADDRESS = ['http', '://', KEY, '@', HOST, '/a-prefix/4242'].join('');
+	/** No output may hold any of these, so a message cannot quote even a part. */
+	const PARTS = [KEY, KEY.slice(0, 8), HOST, '127.0.0.1', '48123', 'a-prefix', '4242'];
+
+	const D = REPORT_ADDRESS_DEFINE;
+	const DECLARE = `declare const ${D}: string;\n`;
+	/** Prints what the bundle holds; main.ts reads the define the same way. */
+	const PRINTS = `${DECLARE}console.log(JSON.stringify(${D}));\n`;
+
+	const NOT_SET = `build:desktop: ${REPORT_ADDRESS_ENV} is not set, and --require-address needs it\n`;
+	const MALFORMED = `build:desktop: ${REPORT_ADDRESS_ENV} is set, but not to a valid report address\n`;
+
+	let dir: string;
+	let entry: string;
+	let outfile: string;
+	beforeEach(() => {
+		dir = realpathSync(mkdtempSync(join(tmpdir(), 'build-desktop-')));
+		entry = join(dir, 'entry.ts');
+		outfile = join(dir, 'out.mjs');
+		writeFileSync(entry, PRINTS);
+	});
+	afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+	function node(args: string[], address?: string) {
+		const env = { ...process.env };
+		delete env[REPORT_ADDRESS_ENV];
+		if (address !== undefined) env[REPORT_ADDRESS_ENV] = address;
+		const { status, stdout, stderr, error } = spawnSync(process.execPath, args, {
+			encoding: 'utf8',
+			cwd: dir,
+			env
+		});
+		if (error) throw error;
+		return { status, stdout, stderr };
+	}
+	/** The real CLI on the temp entry and outfile. */
+	const cli = (flags: string[], address?: string) =>
+		node([SCRIPT, entry, '--outfile', outfile, ...flags], address);
+	const done = (suffix = '') => ({
+		status: 0,
+		stdout: `build:desktop: ${entry} -> ${outfile}${suffix}\n`,
+		stderr: ''
+	});
+	const refused = (stderr: string) => ({ status: 1, stdout: '', stderr });
+	/** The address as the built bundle sees it. */
+	const baked = () => JSON.parse(node([outfile]).stdout) as unknown;
+
+	function expectNoPart(run: { stdout: string; stderr: string }) {
+		for (const part of PARTS) expect(run.stdout + run.stderr).not.toContain(part);
+	}
+
+	it('always sets the define, to an empty string without an address', () => {
+		expect(desktopBuildOptions().define).toEqual({ [D]: '""' });
+		expect(desktopBuildOptions({ address: ADDRESS }).define).toEqual({
+			[D]: JSON.stringify(ADDRESS)
+		});
+	});
+
+	it.each([
+		['unset', undefined],
+		['empty', ''],
+		['blank', ' \t\r\n']
+	])('a release build needs the address: %s', (_name, value) => {
+		// An earlier build's bundle must not pass for this one's.
+		writeFileSync(outfile, 'stale');
+		expect(cli(['--require-address'], value)).toEqual(refused(NOT_SET));
+		expect(existsSync(outfile)).toBe(false);
+
+		// Control: the same build without the flag goes through, with no address.
+		expect(cli([], value)).toEqual(done());
+		expect(baked()).toBe('');
+		const bundle = readFileSync(outfile, 'utf8');
+		expect(bundle).not.toContain(D);
+		expect(bundle).not.toContain('://');
+	});
+
+	it.each([
+		['no project', ['http://', KEY, '@', HOST, '/a-prefix/']],
+		['a short key', ['http://', KEY.slice(1), '@', HOST, '/4242']],
+		['plain http off loopback', ['http://', KEY, '@48123.invalid/a-prefix/4242']],
+		['text around it', ['a-prefix ', ADDRESS]],
+		['two addresses', [ADDRESS, '\n', ADDRESS]],
+		['only a key', [KEY]]
+	])('names only the variable: %s', (_name, parts) => {
+		for (const flags of [[], ['--require-address']]) {
+			writeFileSync(outfile, 'stale');
+			const run = cli(flags, parts.join(''));
+			expect(run).toEqual(refused(MALFORMED));
+			expectNoPart(run);
+			expect(existsSync(outfile)).toBe(false);
+		}
+	});
+
+	it('bakes in the trimmed address and prints none of it', () => {
+		for (const flags of [[], ['--require-address']]) {
+			rmSync(outfile, { force: true });
+			const run = cli(flags, ` ${ADDRESS}\r\n`);
+			expect(run).toEqual(done(', with a report address'));
+			expectNoPart(run);
+			expect(baked()).toBe(ADDRESS);
+		}
+		// Nothing else is written: a source map would be one more file to keep private.
+		expect(readdirSync(dir).sort()).toEqual(['entry.ts', 'out.mjs']);
+		expect(readFileSync(outfile, 'utf8')).not.toContain('sourceMappingURL');
+	});
+
+	// esbuild quotes a define's value in some of its messages.
+	const WARNS = `${DECLARE}console.log(typeof process === ${D}, { [${D}]: 1, [${D}]: 2 });\n`;
+	const FAILS = `${DECLARE}declare const require: (id: string) => unknown;\nrequire('./' + ${D});\n`;
+
+	it("esbuild's own messages would quote the address", async () => {
+		// Control for the next three tests: these entries do provoke it.
+		const stdin = (contents: string) => ({ contents, resolveDir: dir, loader: 'ts' as const });
+		const warned = await buildDesktop({ stdin: stdin(WARNS), write: false, address: ADDRESS });
+		expect(warned.warnings.filter((w) => w.text.includes(ADDRESS))).toHaveLength(2);
+		await expect(
+			buildDesktop({ stdin: stdin(FAILS), write: false, address: ADDRESS })
+		).rejects.toThrow(KEY);
+	});
+
+	it('never lets esbuild print with the address in, whatever log level is asked for', () => {
+		expect(desktopBuildOptions({ logLevel: 'warning' }).logLevel).toBe('warning');
+		expect(desktopBuildOptions({ logLevel: 'warning', address: ADDRESS }).logLevel).toBe('silent');
+	});
+
+	it('shows a warning without the address', () => {
+		writeFileSync(entry, WARNS);
+		const run = cli(['--require-address'], ADDRESS);
+		expect(run).toMatchObject({ ...done(', with a report address'), stderr: expect.any(String) });
+		expect(run.stderr).toContain(`will never evaluate to "${ADDRESS_STAND_IN}"`);
+		expect(run.stderr).toContain(`Duplicate key "${ADDRESS_STAND_IN}"`);
+		expectNoPart(run);
+		const bundle = readFileSync(outfile, 'utf8');
+		expect(bundle).toContain(ADDRESS);
+		expect(bundle).not.toContain(ADDRESS_STAND_IN);
+	});
+
+	it('shows an error without the address, and leaves no bundle', () => {
+		writeFileSync(entry, FAILS);
+		writeFileSync(outfile, 'stale');
+		const run = cli(['--require-address'], ADDRESS);
+		expect(run).toMatchObject({ status: 1, stdout: '' });
+		expect(run.stderr).toContain(`Could not resolve "./${ADDRESS_STAND_IN}"`);
+		expectNoPart(run);
+		expect(existsSync(outfile)).toBe(false);
+	});
+
+	it('withholds the details of an error that only the real address causes', () => {
+		writeFileSync(entry, FAILS.replace('require(', `if (${D} !== '${ADDRESS_STAND_IN}') require(`));
+		writeFileSync(outfile, 'stale');
+		const run = cli(['--require-address'], ADDRESS);
+		expect(run).toEqual(
+			refused(
+				`build:desktop: the build failed with ${REPORT_ADDRESS_ENV} filled in; esbuild's message is withheld because it can quote the value\n`
+			)
+		);
+		expect(existsSync(outfile)).toBe(false);
+	});
+
+	it('a failing build without an address prints esbuild errors and leaves the old bundle', () => {
+		writeFileSync(entry, "import './missing.ts';\n");
+		writeFileSync(outfile, 'stale');
+		const run = cli([]);
+		expect(run).toMatchObject({ status: 1, stdout: '' });
+		expect(run.stderr).toContain('Could not resolve "./missing.ts"');
+		expect(readFileSync(outfile, 'utf8')).toBe('stale');
+	});
+
+	it.each([
+		['--address=<value>', [`--address=${ADDRESS}`]],
+		['--address <value>', ['--address', ADDRESS]],
+		['--report-address=<value>', [`--report-address=${ADDRESS}`]],
+		['--require-address=<value>', [`--require-address=${ADDRESS}`]],
+		['--outfile=<value>', [`--outfile=${ADDRESS}`]],
+		['VARIABLE=<value>', [`${REPORT_ADDRESS_ENV}=${ADDRESS}`]],
+		['a second positional', [KEY]],
+		['an unknown flag', ['--nope']]
+	])('takes no address as an argument, and repeats none: %s', (_name, args) => {
+		writeFileSync(outfile, 'stale');
+		const run = cli(args);
+		expect(run).toEqual(refused(`${USAGE}\n`));
+		expectNoPart(run);
+		expect(readFileSync(outfile, 'utf8')).toBe('stale');
+	});
+
+	it('refuses an address in place of the entry', () => {
+		const run = node([SCRIPT, ADDRESS, '--outfile', outfile]);
+		expect(run).toEqual(refused(`${USAGE}\n`));
+		expect(existsSync(outfile)).toBe(false);
+	});
+
+	it('takes the flags before the entry too', () => {
+		const run = node([SCRIPT, '--require-address', '--outfile', outfile, entry], ADDRESS);
+		expect(run).toEqual(done(', with a report address'));
+		expect(baked()).toBe(ADDRESS);
+	});
+
+	it('never deletes or overwrites its own entry', () => {
+		const run = node([SCRIPT, entry, '--outfile', entry, '--require-address']);
+		expect(run).toEqual(refused(`${USAGE}\n`));
+		expect(readFileSync(entry, 'utf8')).toBe(PRINTS);
+	});
+
+	it('fails when the old bundle cannot be removed', () => {
+		mkdirSync(outfile);
+		const run = cli(['--require-address'], ADDRESS);
+		expect(run).toMatchObject({ status: 1, stdout: '' });
+		expect(run.stderr).toContain(`build:desktop: cannot replace ${outfile}: `);
+		expectNoPart(run);
+	});
+
+	it('takes the variable out of the environment before esbuild starts', async () => {
+		// esbuild runs as a child process, which would inherit it.
+		const env = { [REPORT_ADDRESS_ENV]: ADDRESS, OTHER: 'kept' };
+		expect(await runCli(['--nope'], env)).toBe(1);
+		expect(env).toEqual({ OTHER: 'kept' });
 	});
 });
 

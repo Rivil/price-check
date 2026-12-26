@@ -26,6 +26,7 @@ export type MainWebContents = {
 	setWindowOpenHandler(handler: (details: { url: string }) => WindowOpenHandlerResponse): void;
 	on(event: 'will-navigate', listener: (event: NavigationEvent) => void): unknown;
 	on(event: 'will-redirect', listener: (event: NavigationEvent) => void): unknown;
+	isDestroyed(): boolean;
 };
 
 /** The slice of Electron's BrowserWindow this module uses. */
@@ -156,7 +157,8 @@ export function appUrl(origin: string, path: string): string {
 /**
  * Brings the app window up: recreates it if it was never created or has been
  * closed, restores it if minimised, then shows and focuses it. Never opens a
- * second window while one is alive.
+ * second window while one is alive; one whose page is already destroyed is closing
+ * (Electron destroys the page first), so it counts as closed.
  *
  * With a `path` (a notification click), the window shows that app page: a new
  * window loads it as its first page, a live one navigates to it. Without one (tray
@@ -165,7 +167,7 @@ export function appUrl(origin: string, path: string): string {
 export function showWindow(state: WindowState, path?: string): MainWindow {
 	const target = path === undefined ? undefined : appUrl(state.origin, path);
 	let window = state.window;
-	if (window === null || window.isDestroyed()) {
+	if (window === null || window.isDestroyed() || window.webContents.isDestroyed()) {
 		const created = createMainWindow(state.deps, state.origin, target);
 		created.on('closed', () => {
 			if (state.window === created) state.window = null;

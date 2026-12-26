@@ -3,15 +3,32 @@
 // shell (or a self-hosted .env habit) can never point the app at another DB or key.
 // The wrapper (decision desktop_server_wrapper) sets X-Forwarded-Proto: http on every
 // request, so PROTOCOL_HEADER makes adapter-node build an http origin on the live
-// port; ORIGIN and the other proxy headers would override that and are dropped.
+// port; ORIGIN and the other proxy headers would override that and are dropped, as are
+// the variables that change TLS trust or the request size limit.
 // Everything else (SCHEDULER_DISABLED, CHECK_INTERVAL_HOURS, PATH...) passes through.
 //
 // Runs in the Electron main bundle: no $app/* imports, no electron import, and no
 // #lib/server/db/* import (the server bundle owns the only libsql client).
 import { resolve } from 'node:path';
 
-/** Inherited variables that would override the wrapper's origin handling. */
-const DROPPED = new Set(['ORIGIN', 'HOST_HEADER', 'PORT_HEADER', 'ADDRESS_HEADER']);
+/** Inherited variables the server must not see, upper case. */
+const DROPPED = new Set([
+	// Would override the wrapper's origin handling.
+	'ORIGIN',
+	'HOST_HEADER',
+	'PORT_HEADER',
+	'ADDRESS_HEADER',
+	// TLS trust. Node reads NODE_EXTRA_CA_CERTS and NODE_USE_SYSTEM_CA at startup, so
+	// dropping them here removes them from the server's environment but doesn't undo a CA
+	// already trusted.
+	'NODE_TLS_REJECT_UNAUTHORIZED',
+	'NODE_EXTRA_CA_CERTS',
+	'NODE_USE_SYSTEM_CA',
+	'SSL_CERT_FILE',
+	'SSL_CERT_DIR',
+	// adapter-node's request size limit; without it the 512K default holds.
+	'BODY_SIZE_LIMIT'
+]);
 
 export type ServerEnvInput = { dbFile: string; key: Buffer };
 

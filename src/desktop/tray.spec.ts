@@ -64,10 +64,15 @@ class FakeTray implements AppTray<FakeMenu> {
 
 /** A login item backed by a fake OS registration. */
 function fakeLoginItem(initial: boolean) {
-	const os = { enabled: initial, failNext: false };
+	const os = { enabled: initial, failNext: false, unreadable: false };
 	return {
 		os,
-		isEnabled: vi.fn(() => os.enabled),
+		isEnabled: vi.fn(() => {
+			if (os.unreadable) {
+				throw Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+			}
+			return os.enabled;
+		}),
 		setEnabled: vi.fn((enabled: boolean) => {
 			if (os.failNext) {
 				os.failNext = false;
@@ -78,8 +83,11 @@ function fakeLoginItem(initial: boolean) {
 	};
 }
 
-function setup(opts: { platform?: NodeJS.Platform; loginEnabled?: boolean } = {}) {
+function setup(
+	opts: { platform?: NodeJS.Platform; loginEnabled?: boolean; unreadable?: boolean } = {}
+) {
 	const loginItem = fakeLoginItem(opts.loginEnabled ?? true);
+	loginItem.os.unreadable = opts.unreadable ?? false;
 	const actions = {
 		showWindow: vi.fn(),
 		quitApp: vi.fn(),
@@ -255,6 +263,47 @@ describe('Start at login toggle', () => {
 		tray.click('Start at login');
 		tray.click('Start at login');
 		expect(loginItem.setEnabled.mock.calls).toEqual([[false], [true]]);
+		expect(loginCheckbox(tray)?.checked).toBe(true);
+	});
+});
+
+describe('unreadable login entry', () => {
+	function setupUnreadable() {
+		const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+		return { error, ...setup({ loginEnabled: true, unreadable: true }) };
+	}
+
+	it('still sets the menu, with Start at login unchecked, and logs the failure', () => {
+		const { tray, error } = setupUnreadable();
+		expect(labels(tray.menu)).toEqual(['Open', 'Start at login', 'Quit']);
+		expect(loginCheckbox(tray)?.checked).toBe(false);
+		expect(error).toHaveBeenCalledWith(
+			'desktop tray: reading start at login failed',
+			expect.objectContaining({ code: 'EACCES' })
+		);
+	});
+
+	it('a click on Start at login asks for on, as the box showed off, and keeps the menu', () => {
+		const { tray, loginItem } = setupUnreadable();
+		const menusBefore = tray.menus.length;
+		expect(() => tray.click('Start at login')).not.toThrow();
+		expect(loginItem.setEnabled.mock.calls).toEqual([[true]]);
+		expect(tray.menus).toHaveLength(menusBefore + 1);
+		expect(labels(tray.menu)).toEqual(['Open', 'Start at login', 'Quit']);
+		expect(loginCheckbox(tray)?.checked).toBe(false);
+	});
+
+	it('setUpdateReady(true) still adds Restart to update', () => {
+		const { tray, handle } = setupUnreadable();
+		expect(() => handle.setUpdateReady(true)).not.toThrow();
+		expect(labels(tray.menu)).toEqual(['Open', 'Start at login', RESTART_TO_UPDATE_LABEL, 'Quit']);
+	});
+
+	it('recovers: a rebuild shows the OS state once it can be read again', () => {
+		const { tray, handle, loginItem } = setupUnreadable();
+		expect(loginCheckbox(tray)?.checked).toBe(false);
+		loginItem.os.unreadable = false;
+		handle.rebuildMenu();
 		expect(loginCheckbox(tray)?.checked).toBe(true);
 	});
 });

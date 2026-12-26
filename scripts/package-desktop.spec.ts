@@ -1,8 +1,12 @@
 // Pins spec 05's packaging config (c-1..c-5): one universal mac app, per-user NSIS,
-// an x64 AppImage with the sandbox kept, libsql unpacked and never rebuilt, appId
+// an x64 AppImage with the sandbox kept, libsql's binaries unpacked and never rebuilt, appId
 // read from APP_ID, artefact names GitHub keeps as-is, and a CLI that only ever
 // packages the host OS, never publishes, and refuses a --sign run that is missing a
-// credential while naming only the missing variables.
+// credential while naming only the missing variables. 06-remediate-security c-8 adds
+// the Electron fuses and the allow-jit-only macOS entitlements, signed or not.
+// 10-release-v0-2 c-6: only the native binaries are unpacked. c-9: the builder checks its
+// Electron download against the checksums in the locked electron package, and the AppImage's
+// menu entry passes no switches.
 //
 // File patterns are matched the way electron-builder 26 does (app-builder-lib's
 // util/filter.js and fileMatcher.js): minimatch with dot:true, patterns applied in
@@ -12,8 +16,9 @@ import { spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { FuseV1Options } from '@electron/fuses';
 import type { CliOptions, Configuration } from 'electron-builder';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { APP_ID } from '../src/desktop/app-id.ts';
@@ -22,6 +27,9 @@ import {
 	BUILD_RESOURCES,
 	builderConfig,
 	DEFAULT_OUT,
+	ELECTRON_FUSES,
+	electronChecksums,
+	ENTITLEMENTS_PLIST,
 	fileSize,
 	ICON_PNG,
 	ICON_SIZE,
@@ -38,6 +46,7 @@ import {
 	type BuilderConfigInput,
 	type CliDeps
 } from './package-desktop.ts';
+import { REQUIRED_FUSES } from './verify-packaged.ts';
 
 type MinimatchClass = new (
 	pattern: string,
@@ -56,6 +65,13 @@ const { Minimatch, minimatch } = requireLib('minimatch') as {
 	Minimatch: MinimatchClass;
 	minimatch: (path: string, pattern: string, options?: { matchBase?: boolean }) => boolean;
 };
+const plist = requireLib('plist') as { parse(xml: string): unknown };
+
+/** electron-builder's fallback entitlements, used for any path the config leaves unset. */
+const DEFAULT_ENTITLEMENTS = join(
+	dirname(requireBuilder.resolve('app-builder-lib/package.json')),
+	'templates/entitlements.mac.plist'
+);
 
 const asArray = <T>(v: T | T[] | null | undefined): T[] =>
 	v == null ? [] : Array.isArray(v) ? v : [v];
@@ -217,39 +233,62 @@ describe('builderConfig: identity and targets', () => {
 	it('builds only an x64 AppImage and keeps the Chromium sandbox', () => {
 		const linux = unsigned().linux;
 		expect(linux?.target).toEqual([{ target: 'AppImage', arch: ['x64'] }]);
-		expect(asArray(linux?.executableArgs)).not.toContain('--no-sandbox');
 		expect(JSON.stringify(unsigned())).not.toContain('no-sandbox');
+	});
+
+	it('passes an empty executableArgs: left out, the builder puts --no-sandbox in the menu entry', () => {
+		// Exactly [], as undefined and null both get the builder's default.
+		expect(unsigned().linux?.executableArgs).toEqual([]);
 	});
 });
 
 describe('builderConfig: what goes into the app', () => {
-	const drizzle = [
-		...readdirSync(join(ROOT, 'drizzle'))
-			.filter((f) => f.endsWith('.sql'))
-			.map((f) => `drizzle/${f}`),
-		'drizzle/meta/_journal.json'
-	];
+	const drizzle = readdirSync(join(ROOT, 'drizzle'), { recursive: true, encoding: 'utf8' })
+		.map((f) => `drizzle/${f.replaceAll('\\', '/')}`)
+		.filter((f) => /\.(sql|json)$/.test(f));
 
-	it('packs into asar, unpacks libsql and drizzle, and never rebuilds', () => {
+	it('packs into asar and never rebuilds', () => {
 		const config = unsigned();
-		expect(config.asar).toBe(true);
+		expect(config.asar).toBeTruthy();
 		expect(config.npmRebuild).toBe(false);
-		const patterns = asArray(config.asarUnpack as string[]);
-		for (const path of [
-			'node_modules/libsql/index.js',
-			'node_modules/@libsql/linux-x64-gnu/index.node',
-			'node_modules/@libsql/win32-x64-msvc/index.node',
-			'node_modules/@libsql/darwin-x64/index.node',
-			'node_modules/@libsql/darwin-arm64/index.node',
-			'drizzle/0000_little_dreaming_celestial.sql',
-			'drizzle/0011_drop_auth.sql',
-			'drizzle/meta/_journal.json'
-		]) {
-			expect(matchesAll(path, patterns), path).toBe(true);
-		}
+	});
+
+	it('native binaries only: nothing else is unpacked', () => {
+		const config = unsigned();
+		// With smartUnpack left on, the builder unpacks every file of a package holding a binary.
+		expect(config.asar).toEqual({ smartUnpack: false });
+
+		const natives: Record<PlatformKey, string[]> = {
+			mac: ['darwin-x64', 'darwin-arm64'],
+			win: ['win32-x64-msvc'],
+			linux: ['linux-x64-gnu']
+		};
 		expect(drizzle).toContain('drizzle/0011_drop_auth.sql');
-		for (const path of drizzle) expect(matchesAll(path, patterns), path).toBe(true);
-		expect(matchesAll('dist-desktop/main.js', patterns)).toBe(false);
+		expect(drizzle).toContain('drizzle/meta/_journal.json');
+		for (const platform of ['mac', 'win', 'linux'] as const) {
+			// A platform's own asar options would replace the shared ones.
+			expect(config[platform] && 'asar' in config[platform], platform).toBe(false);
+			for (const name of natives[platform]) {
+				const dir = `node_modules/@libsql/${name}`;
+				expect(unpacked(config, platform, `${dir}/index.node`), `${platform} ${name}`).toBe(true);
+				for (const file of ['package.json', 'README.md', 'index.js']) {
+					expect(packed(config, platform, `${dir}/${file}`), `${dir}/${file}`).toBe(true);
+					expect(unpacked(config, platform, `${dir}/${file}`), `${dir}/${file}`).toBe(false);
+				}
+			}
+			for (const path of [
+				...drizzle,
+				'node_modules/libsql/index.js',
+				'node_modules/libsql/package.json',
+				'node_modules/@libsql/client/package.json',
+				'dist-desktop/main.js',
+				'build/handler.js',
+				'package.json'
+			]) {
+				expect(packed(config, platform, path), `${platform} packs ${path}`).toBe(true);
+				expect(unpacked(config, platform, path), `${platform} unpacks ${path}`).toBe(false);
+			}
+		}
 	});
 
 	it('keeps buildResources off build/, which holds the adapter-node server', () => {
@@ -312,7 +351,11 @@ describe('builderConfig: what goes into the app', () => {
 				'scripts/package-desktop.ts',
 				'test-results/x',
 				'pnpm-lock.yaml',
-				'dist-packaged/latest-mac.yml'
+				'dist-packaged/latest-mac.yml',
+				ENTITLEMENTS_PLIST,
+				'build-resources/icon.png',
+				'signing/x',
+				'signing/package.json'
 			]) {
 				expect(packed(config, platform, path), path).toBe(false);
 			}
@@ -514,6 +557,69 @@ describe('builderConfig: signing', () => {
 	});
 });
 
+// 06-remediate-security c-8 (SEC-03): the fuses and entitlements every build ships with.
+describe('builderConfig: hardening', () => {
+	const OFF = [
+		'runAsNode',
+		'enableNodeOptionsEnvironmentVariable',
+		'enableNodeCliInspectArguments',
+		'grantFileProtocolExtraPrivileges'
+	] as const;
+	const ON = ['enableEmbeddedAsarIntegrityValidation', 'onlyLoadAppFromAsar'] as const;
+	const entitlementsPath = join(ROOT, ENTITLEMENTS_PLIST);
+	const DLV = 'com.apple.security.cs.disable-library-validation';
+
+	it.each([false, true])('fuses: four off, two on, ad-hoc re-signed (sign: %s)', (sign) => {
+		const fuses = builderConfig({ version: '0.1.5', sign }).electronFuses;
+		for (const name of OFF) expect(fuses?.[name], name).toBe(false);
+		for (const name of ON) expect(fuses?.[name], name).toBe(true);
+		// An unsigned arm64 slice whose flipped binary keeps its old signature never starts.
+		expect(fuses?.resetAdHocDarwinSignature).toBe(true);
+		expect(Object.keys(fuses ?? {}).sort()).toEqual(
+			[...OFF, ...ON, 'resetAdHocDarwinSignature'].sort()
+		);
+		expect(fuses).toEqual(ELECTRON_FUSES);
+	});
+
+	it('fuses: flips exactly what verify-packaged reads back from the binary', () => {
+		const fuses = unsigned().electronFuses as Record<string, unknown>;
+		expect(REQUIRED_FUSES).toHaveLength(OFF.length + ON.length);
+		for (const [fuse, on] of REQUIRED_FUSES) {
+			// FuseV1Options.RunAsNode is the config's runAsNode, and so on.
+			const name = FuseV1Options[fuse];
+			const key = `${name[0].toLowerCase()}${name.slice(1)}`;
+			expect(fuses[key], key).toBe(on);
+		}
+	});
+
+	it.each([false, true])(
+		'signs the app and every helper with the build-resources plist (sign: %s)',
+		(sign) => {
+			const mac = builderConfig({ version: '0.1.5', sign }).mac;
+			expect(ENTITLEMENTS_PLIST).toBe('build-resources/entitlements.mac.plist');
+			expect(mac?.entitlements).toBe(entitlementsPath);
+			expect(mac?.entitlementsInherit).toBe(entitlementsPath);
+			expect(existsSync(entitlementsPath)).toBe(true);
+		}
+	);
+
+	it("must name both: electron-builder's fallback grants disable-library-validation", () => {
+		expect(plist.parse(readFileSync(DEFAULT_ENTITLEMENTS, 'utf8'))).toHaveProperty([DLV], true);
+	});
+
+	it('grants allow-jit and nothing else', () => {
+		const xml = readFileSync(entitlementsPath, 'utf8');
+		expect(plist.parse(xml)).toEqual({ 'com.apple.security.cs.allow-jit': true });
+		for (const name of [
+			DLV,
+			'com.apple.security.cs.allow-dyld-environment-variables',
+			'com.apple.security.cs.allow-unsigned-executable-memory'
+		]) {
+			expect(xml).not.toContain(name);
+		}
+	});
+});
+
 const SENTINELS = Object.fromEntries(
 	SIGNING_VARIABLES.map((name) => [name, `sentinel-${name.toLowerCase()}-9f2c71`])
 ) as Record<(typeof SIGNING_VARIABLES)[number], string>;
@@ -538,6 +644,7 @@ function harness(over: Partial<CliDeps> = {}, files: Record<string, number> = {}
 		env,
 		exists: () => true,
 		fileSize: (path) => (path in files ? files[path] : null),
+		electronChecksums: () => ({ 'electron.zip': 'aa' }),
 		build: async (options) => {
 			calls.push({ options, env: { ...env } });
 			return ['/repo/dist-packaged/price-check-0.1.5-mac-universal.dmg'];
@@ -744,6 +851,63 @@ describe('package:desktop CLI', () => {
 				'package:desktop: --sign is macOS-only: Windows and Linux are never signed'
 			]);
 		}
+	});
+
+	it.each([
+		['darwin', false],
+		['darwin', true],
+		['win32', false],
+		['linux', false]
+	] as const)(
+		'hands the builder the locked Electron checksums: %s, sign %s',
+		async (platform, sign) => {
+			const h = harness({ platform, env: signingEnvVars(), electronChecksums }, KEY_FILES);
+			expect(await runCli(['--version', '0.1.5', ...(sign ? ['--sign'] : [])], h)).toBe(0);
+			const { electronDownload } = h.calls[0].options.config as Configuration;
+			// Nothing else: a mirror or a switched-off check would undo them.
+			expect(electronDownload).toEqual({ checksums: electronChecksums() });
+		}
+	);
+
+	it('has a checksum for every Electron download the three systems need', () => {
+		const read = (path: string) => JSON.parse(readFileSync(join(ROOT, path), 'utf8')) as unknown;
+		const { devDependencies } = read('package.json') as { devDependencies: { electron: string } };
+		const checksums = electronChecksums();
+		expect(checksums).toEqual(read('node_modules/electron/checksums.json'));
+		// The Mac app is made of both.
+		for (const system of ['darwin-x64', 'darwin-arm64', 'win32-x64', 'linux-x64'])
+			expect(checksums[`electron-v${devDependencies.electron}-${system}.zip`], system).toMatch(
+				/^[\da-f]{64}$/
+			);
+	});
+
+	it("reaches the builder's download, whatever mirror is set", async () => {
+		const { buildElectronArtifactConfig } = requireLib('./util/electronGet') as {
+			buildElectronArtifactConfig(options: object): Promise<Record<string, unknown>>;
+		};
+		vi.stubEnv('ELECTRON_MIRROR', 'http://127.0.0.1:9/');
+		try {
+			const h = harness({ electronChecksums });
+			await packageDesktop({ version: '0.1.5', sign: false }, h);
+			const { electronDownload } = h.calls[0].options.config as Configuration;
+			const download = { platformName: 'darwin', arch: 'x64', version: '1.0.0' };
+			const config = await buildElectronArtifactConfig({
+				...download,
+				artifactName: 'electron',
+				electronDownload
+			});
+			expect(config.checksums).toEqual(electronChecksums());
+			expect(config.unsafelyDisableChecksums).toBeUndefined();
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
+	it('builds nothing without the checksums', async () => {
+		const h = harness({ electronChecksums: () => electronChecksums('/no-such-folder') });
+		expect(await runCli(['--version', '0.1.5'], h)).toBe(1);
+		expect(h.calls).toEqual([]);
+		expect(h.err.join('\n')).toContain('checksums.json');
 	});
 
 	it('runs electron-builder in-process only through the injected build()', async () => {

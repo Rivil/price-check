@@ -3,7 +3,7 @@
  * without rendering the layout.
  */
 
-export type NavHref = '/' | '/account/alerts';
+export type NavHref = '/' | '/account/alerts' | '/settings';
 
 export type NavItem = {
 	label: string;
@@ -14,12 +14,19 @@ export type NavItem = {
 
 const ITEMS: { label: string; href: NavHref }[] = [
 	{ label: 'Watchlist', href: '/' },
-	{ label: 'Alerts', href: '/account/alerts' }
+	{ label: 'Alerts', href: '/account/alerts' },
+	{ label: 'Settings', href: '/settings' }
 ];
 
-/** Drop trailing slashes so '/account/alerts/' marks the same link; '/' stays '/'. */
-function normalise(pathname: string): string {
-	return pathname.replace(/\/+$/, '') || '/';
+/**
+ * Drop trailing slashes so '/account/alerts/' marks the same link; '/' stays '/'.
+ * A backward scan, not /\/+$/: that regex retries from every slash of a long run,
+ * so a path of many slashes costs quadratic time (SEC-16).
+ */
+export function normalise(pathname: string): string {
+	let end = pathname.length;
+	while (end > 0 && pathname.charCodeAt(end - 1) === 47 /* '/' */) end--;
+	return end === 0 ? '/' : pathname.slice(0, end);
 }
 
 /**

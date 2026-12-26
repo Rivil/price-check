@@ -68,6 +68,8 @@ export interface FakeSmtpServer {
 	readonly cert: SmtpCert;
 	/** SMTP_TEST_CA, for DriverDeps.tlsCa. */
 	readonly ca: string;
+	/** The name in every EHLO or HELO, in order: a STARTTLS session greets before and after the upgrade. */
+	readonly clientNames: string[];
 	/** Every AUTH attempt that reached the server, accepted or not. */
 	readonly auths: RecordedAuth[];
 	readonly messages: RecordedMessage[];
@@ -114,6 +116,7 @@ export async function startSmtpServer(options: SmtpServerOptions = {}): Promise<
 	const cert = options.cert ?? 'trusted';
 	let mode = options.mode ?? 'ok';
 	let authRejectText = options.authRejectText ?? DEFAULT_AUTH_REJECT_TEXT;
+	const clientNames: string[] = [];
 	const auths: RecordedAuth[] = [];
 	const messages: RecordedMessage[] = [];
 	const errors: Error[] = [];
@@ -127,7 +130,15 @@ export async function startSmtpServer(options: SmtpServerOptions = {}): Promise<
 		name: 'localhost',
 		authMethods: ['PLAIN', 'LOGIN'],
 		disableReverseLookup: true,
-		logger: false,
+		// Prints nothing. The command log is the one place that shows the greeting sent before
+		// STARTTLS: the upgrade wipes it from the session before any handler runs.
+		logger: {
+			debug(_entry: unknown, message: unknown, line: unknown) {
+				if (message !== 'C:') return;
+				const greeting = /^(?:EHLO|HELO)\s+(.+)$/i.exec(String(line).trim());
+				if (greeting) clientNames.push(greeting[1]);
+			}
+		},
 		closeTimeout: CLOSE_TIMEOUT_MS,
 		onConnect(_session, callback) {
 			// silent: hold the session before the 220 greeting, forever.
@@ -174,6 +185,7 @@ export async function startSmtpServer(options: SmtpServerOptions = {}): Promise<
 		transport,
 		cert,
 		ca: SMTP_TEST_CA,
+		clientNames,
 		auths,
 		messages,
 		connections,

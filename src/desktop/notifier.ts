@@ -18,7 +18,8 @@
 //
 // A click resolves the notice's clickPath() and hands it to the click handler. A path
 // that rejects, or is not a single-slash path ('//host' and '/\host' are
-// protocol-relative), opens '/' instead. A click before setClickHandler is kept and
+// protocol-relative), opens '/' instead. Null means the notice handled the click itself:
+// the click handler is not called, so the app window does not open. A click before setClickHandler is kept and
 // delivered when the handler arrives.
 //
 // Runs in the Electron main bundle: Electron is injected, types via `import type` only.
@@ -57,9 +58,10 @@ function isAppPath(path: unknown): path is string {
 	);
 }
 
-async function resolveClickPath(notice: DesktopNotice): Promise<string> {
+async function resolveClickPath(notice: DesktopNotice): Promise<string | null> {
 	try {
 		const path = await notice.clickPath();
+		if (path === null) return null;
 		return isAppPath(path) ? path : FALLBACK_PATH;
 	} catch (error) {
 		console.error('desktop notification: resolving the click path failed', error);
@@ -95,7 +97,8 @@ export function createNotifier({ Notification, settleMs }: NotifierInput): Notif
 	}
 
 	async function onClick(notice: DesktopNotice): Promise<void> {
-		deliverClick(await resolveClickPath(notice));
+		const path = await resolveClickPath(notice);
+		if (path !== null) deliverClick(path);
 	}
 
 	const notifier: DesktopNotifier = {

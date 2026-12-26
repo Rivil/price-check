@@ -1,9 +1,25 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import CaptchaNotice from '#lib/components/CaptchaNotice.svelte';
+	import SandboxNotice from '#lib/components/SandboxNotice.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+
+	// A refused action reloads nothing by itself, and an add refused because of a captcha
+	// this page has not heard of yet must bring up the notice with its Solve button.
+	const add: SubmitFunction =
+		() =>
+		async ({ result, update }) => {
+			try {
+				if (result.type === 'failure') await refreshAll();
+			} finally {
+				// Also when the reload failed: the answer to the press is still shown.
+				await update();
+			}
+		};
 </script>
 
 <svelte:head>
@@ -13,9 +29,16 @@
 <main>
 	<h1>Your watchlist</h1>
 
+	{#if data.captchaWaiting}
+		<CaptchaNotice message={form?.solveMessage} />
+	{/if}
+	{#if data.sandboxOff}
+		<SandboxNotice />
+	{/if}
+
 	<h2>Add a product</h2>
 	<!-- defaultValue, not value: hydration must not wipe what was typed before it finished -->
-	<form method="post" action="?/add" use:enhance>
+	<form method="post" action="?/add" use:enhance={add}>
 		<label>
 			Product link
 			<input
@@ -43,6 +66,8 @@
 			<p role="alert">{form.message}</p>
 		{:else if form?.added}
 			<p role="status">Added {form.added}.</p>
+		{:else if form?.saved}
+			<p role="status">{form.saved}</p>
 		{/if}
 		<button>Add to watchlist</button>
 	</form>

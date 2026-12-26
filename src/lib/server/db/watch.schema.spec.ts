@@ -67,6 +67,36 @@ describe('watch table', () => {
 		expect(stored.createdAt).toBeInstanceOf(Date);
 	});
 
+	describe('check_started_at', () => {
+		// Nullable with no default: a watch no check has claimed reads back null.
+		it('starts null', async () => {
+			await h.db.insert(watch).values(row('w1'));
+
+			const [stored] = await h.db.select().from(watch).where(eq(watch.id, 'w1'));
+			expect(stored.checkStartedAt).toBeNull();
+		});
+
+		it('round trip', async () => {
+			// An odd millisecond, so a column that kept seconds would lose it.
+			const claimed = new Date(1_797_110_838_907);
+			await h.db.insert(watch).values({ ...row('w1'), checkStartedAt: claimed });
+
+			const read = async () =>
+				(await h.db.select().from(watch).where(eq(watch.id, 'w1')))[0].checkStartedAt;
+			const stored = await read();
+			expect(stored).toBeInstanceOf(Date);
+			expect(stored!.getTime()).toBe(claimed.getTime());
+			const raw = await h.db.$client.execute(
+				"select check_started_at as v from watch where id = 'w1'"
+			);
+			expect(Number(raw.rows[0].v)).toBe(1_797_110_838_907);
+
+			// Cleared when the check's result is recorded.
+			await h.db.update(watch).set({ checkStartedAt: null }).where(eq(watch.id, 'w1'));
+			expect(await read()).toBeNull();
+		});
+	});
+
 	it('deleting a watch deletes its history and deliveries', async () => {
 		await h.db.insert(watch).values([row('w1'), row('w2', 'B0OTHERASN')]);
 		await h.db.insert(notifyChannel).values({ kind: 'ntfy', configEnc: 'v1:x' });

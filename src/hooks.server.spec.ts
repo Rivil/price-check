@@ -3,8 +3,17 @@ import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { channelKinds } from '#lib/server/alerts/channels.ts';
 import type { DesktopDeps } from '#lib/server/alerts/desktop.ts';
-import { notifyChannel, watch } from '#lib/server/db/schema.ts';
-import { publishNotifier, type DesktopNotifier } from '#lib/server/notify-bridge.ts';
+import { publishBrowserBridge } from '#lib/server/browser-bridge.ts';
+import { captchaGate } from '#lib/server/captcha/wait.ts';
+import { captchaWait, checkFailure, notifyChannel, watch } from '#lib/server/db/schema.ts';
+import {
+	publishNotifier,
+	type DesktopNotice,
+	type DesktopNotifier
+} from '#lib/server/notify-bridge.ts';
+import { publishReportBridge, type ReportBridge } from '#lib/server/report-bridge.ts';
+import type { StartOptions } from '#lib/server/scheduler.ts';
+import { failure } from '#lib/server/shops/types.ts';
 import { createTestDb, type TestDb } from '#lib/server/testing/test-db.ts';
 import hooksSource from './hooks.server.ts?raw';
 
@@ -16,6 +25,8 @@ const VALID_KEY = Buffer.alloc(32, 7).toString('base64');
 
 const RUNTIME_KEY = Symbol.for('price-check.runtime');
 const NOTIFIER_KEY = Symbol.for('price-check.notifier');
+const BROWSER_KEY = Symbol.for('price-check.browser');
+const REPORTS_KEY = Symbol.for('price-check.reports');
 
 const mocks = vi.hoisted(() => ({
 	db: { name: 'the app db', $client: { close: vi.fn() } },
@@ -29,6 +40,7 @@ const mocks = vi.hoisted(() => ({
 	installErrors: [] as unknown[],
 	order: [] as string[],
 	migrateDb: vi.fn(),
+	settleUnfinishedChecks: vi.fn(),
 	startScheduler: vi.fn(),
 	publishRuntime: vi.fn(),
 	checkUrl: vi.fn(async (url: string) => ({ ok: false, reason: 'blocked', message: url }))
@@ -39,6 +51,11 @@ vi.mock('$app/env', () => ({
 	}
 }));
 vi.mock('#lib/server/db/migrate.ts', () => ({ migrateDb: mocks.migrateDb }));
+// The real module but for settling, which records its step (a test can run the real one).
+vi.mock('#lib/server/checks.ts', async (importOriginal) => {
+	const real = await importOriginal<typeof import('#lib/server/checks.ts')>();
+	return { ...real, settleUnfinishedChecks: mocks.settleUnfinishedChecks };
+});
 vi.mock('$app/env/private', () => ({
 	CHECK_INTERVAL_HOURS: '12',
 	SCHEDULER_DISABLED: '',
@@ -105,6 +122,13 @@ beforeEach(() => {
 		await new Promise((done) => setTimeout(done, 5));
 		mocks.order.push('migrated');
 	});
+	mocks.settleUnfinishedChecks.mockReset().mockImplementation(async () => {
+		// Sooner than migrateDb's tick, so settling alongside or ahead of it shows in the
+		// order; still a later tick, so a scheduler started without waiting for it shows too.
+		await new Promise((done) => setTimeout(done, 1));
+		mocks.order.push('settled');
+		return 0;
+	});
 	mocks.startScheduler.mockReset().mockImplementation(() => {
 		mocks.order.push('scheduler');
 		return null;
@@ -114,6 +138,7 @@ beforeEach(() => {
 	mocks.db.$client.close.mockReset();
 	delete (globalThis as { [RUNTIME_KEY]?: unknown })[RUNTIME_KEY];
 	delete (globalThis as { [NOTIFIER_KEY]?: unknown })[NOTIFIER_KEY];
+	delete (globalThis as { [BROWSER_KEY]?: unknown })[BROWSER_KEY];
 });
 afterEach(() => {
 	for (const undo of mocks.installed.splice(0).reverse()) undo();
@@ -131,15 +156,17 @@ describe('hooks.server', () => {
 		await hooks.init();
 
 		expect(mocks.migrateDb).toHaveBeenCalledExactlyOnceWith(mocks.db);
-		expect(mocks.order).toEqual(['key', 'migrated', 'scheduler', 'published']);
+		expect(mocks.order).toEqual(['key', 'migrated', 'settled', 'scheduler', 'published']);
 	});
 
 	it('order', async () => {
 		const hooks = await import('./hooks.server.ts');
 		await hooks.init();
 
-		// No legacy-channel backfill step any more: key, migrate, scheduler, then publish.
-		expect(mocks.order).toEqual(['key', 'migrated', 'scheduler', 'published']);
+		// No legacy-channel backfill step any more: key, migrate, settle what the last run
+		// left unfinished, scheduler, then publish.
+		expect(mocks.order).toEqual(['key', 'migrated', 'settled', 'scheduler', 'published']);
+		expect(mocks.settleUnfinishedChecks).toHaveBeenCalledExactlyOnceWith(mocks.db);
 		expect(mocks.setAlertsKey).toHaveBeenCalledOnce();
 		const [key] = mocks.setAlertsKey.mock.calls[0] as [Buffer];
 		expect(Buffer.isBuffer(key)).toBe(true);
@@ -166,6 +193,7 @@ describe('hooks.server', () => {
 			if (key) expect(error!.message, key).not.toContain(key);
 			expect(mocks.setAlertsKey).not.toHaveBeenCalled();
 			expect(mocks.migrateDb).not.toHaveBeenCalled();
+			expect(mocks.settleUnfinishedChecks).not.toHaveBeenCalled();
 			expect(mocks.startScheduler).not.toHaveBeenCalled();
 			expect(mocks.publishRuntime).not.toHaveBeenCalled();
 			expect(mocks.order).toEqual([]);
@@ -180,6 +208,7 @@ describe('hooks.server', () => {
 		await expect(hooks.init()).resolves.toBeUndefined();
 		expect(mocks.setAlertsKey).not.toHaveBeenCalled();
 		expect(mocks.migrateDb).not.toHaveBeenCalled();
+		expect(mocks.settleUnfinishedChecks).not.toHaveBeenCalled();
 	});
 
 	it('init does not migrate while building', async () => {
@@ -197,6 +226,7 @@ describe('hooks.server', () => {
 		const hooks = await import('./hooks.server.ts');
 
 		await expect(hooks.init()).rejects.toThrow('migration broke');
+		expect(mocks.settleUnfinishedChecks).not.toHaveBeenCalled();
 		expect(mocks.startScheduler).not.toHaveBeenCalled();
 		expect(mocks.publishRuntime).not.toHaveBeenCalled();
 	});
@@ -298,7 +328,14 @@ describe('hooks.server desktop alerts', () => {
 		const hooks = await import('./hooks.server.ts');
 		await hooks.init();
 
-		expect(mocks.order).toEqual(['key', 'migrated', 'desktop', 'scheduler', 'published']);
+		expect(mocks.order).toEqual([
+			'key',
+			'migrated',
+			'settled',
+			'desktop',
+			'scheduler',
+			'published'
+		]);
 		expect(mocks.installDesktop).toHaveBeenCalledOnce();
 		const [db, key, given] = mocks.installDesktop.mock.calls[0] as unknown[];
 		expect(db).toBe(h.db);
@@ -316,7 +353,32 @@ describe('hooks.server desktop alerts', () => {
 		expect(mocks.installDesktop).not.toHaveBeenCalled();
 		expect(channelKinds()).not.toContain('desktop');
 		expect(await storedKinds()).toEqual([]);
-		expect(mocks.order).toEqual(['key', 'migrated', 'scheduler', 'published']);
+		expect(mocks.order).toEqual(['key', 'migrated', 'settled', 'scheduler', 'published']);
+	});
+
+	it('init settles a check the last run left unfinished', async () => {
+		const real =
+			await vi.importActual<typeof import('#lib/server/checks.ts')>('#lib/server/checks.ts');
+		mocks.settleUnfinishedChecks.mockImplementationOnce(real.settleUnfinishedChecks);
+		const claimedAt = new Date('2026-11-02T12:00:00.000Z');
+		await h.db.insert(watch).values({
+			id: 'w1',
+			shop: 'amazon-uk',
+			productId: 'B0W1000000',
+			canonicalUrl: 'https://www.amazon.co.uk/dp/B0W1000000',
+			lastCheckedAt: claimedAt,
+			checkStartedAt: claimedAt
+		});
+		const hooks = await import('./hooks.server.ts');
+		await hooks.init();
+
+		expect(mocks.settleUnfinishedChecks).toHaveBeenCalledExactlyOnceWith(h.db);
+		expect(await h.db.select().from(watch)).toMatchObject([
+			{ id: 'w1', checkStartedAt: null, lastCheckReason: 'fetch_failed' }
+		]);
+		expect(await h.db.select().from(checkFailure)).toMatchObject([
+			{ watchId: 'w1', reason: 'fetch_failed', checkedAt: claimedAt, stage: null }
+		]);
 	});
 
 	it('watchExists answers from the watch table', async () => {
@@ -343,6 +405,131 @@ describe('hooks.server desktop alerts', () => {
 		expect(await deps.watchExists('no-such-watch')).toBe(false);
 	});
 
+	describe('captcha', () => {
+		const PAGE = 'https://www.amazon.co.uk/dp/B0TESTAAAA';
+		const TITLE = 'Amazon needs you to solve a captcha';
+		const load = vi.fn(() => Promise.reject(new Error('no page is loaded here')));
+		const openSolveWindow = vi.fn(async () => true);
+		const solveWindowOpenedAt = vi.fn((): number | null => 1234);
+		const show = vi.fn<DesktopNotifier['show']>();
+
+		beforeEach(() => {
+			for (const mock of [load, openSolveWindow, solveWindowOpenedAt]) mock.mockClear();
+			show.mockReset().mockResolvedValue({ ok: true });
+			publishNotifier({ show });
+			publishBrowserBridge({ load, openSolveWindow, solveWindowOpenedAt });
+		});
+
+		const seedWait = (notifiedAt: Date | null = null) =>
+			h.db
+				.insert(captchaWait)
+				.values({ shop: 'amazon-uk', pageUrl: PAGE, startedAt: new Date(), notifiedAt });
+		const notifiedAt = async () => (await h.db.select().from(captchaWait))[0]?.notifiedAt;
+		const start = async (): Promise<StartOptions> => {
+			const hooks = await import('./hooks.server.ts');
+			await hooks.init();
+			return mocks.startScheduler.mock.calls[0][0] as StartOptions;
+		};
+		/** A check that meets a captcha, through the app's own gate. */
+		const meetCaptcha = () =>
+			captchaGate(h.db).run(
+				'amazon-uk',
+				() => PAGE,
+				async () => failure('blocked', 'Amazon showed a robot check', 'captcha')
+			);
+
+		it('no repeat: an already notified wait shows nothing', async () => {
+			await seedWait(new Date());
+			const { retryNotice } = await start();
+			await retryNotice?.();
+			expect(retryNotice).toBeTypeOf('function');
+			expect(show).not.toHaveBeenCalled();
+		});
+
+		// The default startScheduler mock starts none, as with the scheduler off.
+		it('a lost notice is sent, once, and never by itself opens the window', async () => {
+			await seedWait();
+			const { retryNotice } = await start();
+			await vi.waitFor(async () => expect(await notifiedAt()).toBeInstanceOf(Date));
+			await retryNotice?.();
+			expect(show).toHaveBeenCalledTimes(1);
+			const [notice] = show.mock.calls[0] as [DesktopNotice];
+			expect(notice.title).toBe(TITLE);
+			expect(openSolveWindow).not.toHaveBeenCalled();
+			expect(load).not.toHaveBeenCalled();
+			expect(mocks.checkUrl).not.toHaveBeenCalled();
+
+			expect(await notice.clickPath()).toBeNull();
+			expect(openSolveWindow).toHaveBeenCalledExactlyOnceWith(PAGE, expect.any(Function));
+		});
+
+		it('startup does not wait for the OS to show it', async () => {
+			await seedWait();
+			show.mockReturnValue(new Promise(() => {}));
+			await start();
+			expect(mocks.order).toContain('published');
+		});
+
+		it("listener first: a captcha met by the scheduler's first pass is told", async () => {
+			const onWait = vi.spyOn(captchaGate(h.db), 'onWait');
+			let pass: Promise<unknown> | undefined;
+			mocks.startScheduler.mockImplementation(() => {
+				// Now, not merely before this pass gets as far as its captcha.
+				expect(onWait).toHaveBeenCalledTimes(1);
+				pass = meetCaptcha();
+				return null;
+			});
+			await start();
+			await pass;
+			await vi.waitFor(() => expect(show).toHaveBeenCalledTimes(1));
+		});
+
+		it('mode reaches checkUrl', async () => {
+			const { check } = await start();
+			await check(PAGE, { mode: 'probe' });
+			expect(mocks.checkUrl).toHaveBeenCalledExactlyOnceWith(PAGE, { mode: 'probe' });
+		});
+
+		it('the scheduler can ask when the solve window was opened', async () => {
+			const options = await start();
+			expect(options.solveWindowOpenedAt?.()).toBe(1234);
+			solveWindowOpenedAt.mockReturnValueOnce(null);
+			expect(options.solveWindowOpenedAt?.()).toBeNull();
+			// A bridge without a solve window has none open.
+			publishBrowserBridge({ load });
+			expect(options.solveWindowOpenedAt?.()).toBeNull();
+		});
+
+		it('desktop only: without a browser bridge nothing is set up', async () => {
+			delete (globalThis as { [BROWSER_KEY]?: unknown })[BROWSER_KEY];
+			await seedWait();
+			const options = await start();
+			expect(options).not.toHaveProperty('retryNotice');
+			expect(options).not.toHaveProperty('solveWindowOpenedAt');
+			publishBrowserBridge({ load });
+			await h.db.delete(captchaWait);
+			await meetCaptcha();
+			await new Promise((resolve) => setTimeout(resolve, 30));
+			expect(show).not.toHaveBeenCalled();
+		});
+
+		it('a notice that fails neither stops startup nor logs what it said', async () => {
+			await seedWait();
+			const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+			try {
+				show.mockRejectedValue(new TypeError(`private text ${PAGE}`));
+				await start();
+				await vi.waitFor(() => expect(logged).toHaveBeenCalledTimes(1));
+				expect(mocks.order).toContain('published');
+				expect(String(logged.mock.calls[0])).toContain('TypeError');
+				expect(String(logged.mock.calls[0])).not.toMatch(/private text|amazon\.co\.uk/);
+				expect(await notifiedAt()).toBeNull();
+			} finally {
+				logged.mockRestore();
+			}
+		});
+	});
+
 	it('a failed desktop seed is logged and startup goes on', async () => {
 		// ensureChannel's insert fails for real: the table is gone.
 		await h.db.run(sql`drop table notify_channel`);
@@ -363,7 +550,7 @@ describe('hooks.server desktop alerts', () => {
 		}
 
 		// The scheduler still starts and main still gets its controls.
-		expect(mocks.order).toEqual(['key', 'migrated', 'scheduler', 'published']);
+		expect(mocks.order).toEqual(['key', 'migrated', 'settled', 'scheduler', 'published']);
 		expect((await published()).requestPass).toBe(controls.requestPass);
 		// installDesktop undid its registration, so no driver without a row.
 		expect(channelKinds()).not.toContain('desktop');
@@ -498,5 +685,62 @@ describe('handleError', () => {
 		const { calls } = await run({ kind: 'unknown', error });
 
 		expect(calls).toEqual([['[server] error on route /watches/[id]: TypeError']]);
+	});
+
+	describe('reports', () => {
+		afterEach(() => {
+			delete (globalThis as { [REPORTS_KEY]?: unknown })[REPORTS_KEY];
+		});
+
+		/** Publishes a fake bridge, as main does before it loads the server. */
+		function publishFake(reportError: ReportBridge['reportError'] = () => {}) {
+			const bridge = {
+				status: vi.fn(() => ({ available: true, answer: 'yes' as const })),
+				setAnswer: vi.fn(async () => true),
+				reportError: vi.fn(reportError),
+				checkSettled: vi.fn(),
+				diagnostics: vi.fn(() => '{}')
+			} satisfies ReportBridge;
+			publishReportBridge(bridge);
+			return bridge;
+		}
+
+		it('an unexpected error is reported once, as a server error', async () => {
+			const bridge = publishFake();
+			const error = new TypeError('boom');
+
+			const { result, calls } = await run({ kind: 'unknown', error });
+
+			expect(bridge.reportError.mock.calls).toEqual([['server', error]]);
+			// The error itself, not a copy: main reads its type, code and frames.
+			expect(bridge.reportError.mock.calls[0][1]).toBe(error);
+			expect(bridge.checkSettled).not.toHaveBeenCalled();
+			// The log line and the response are the ones from before reports existed.
+			expect(calls).toEqual([
+				[expect.stringMatching(/^\[server\] error on route \/watches\/\[id\]: TypeError\n {4}at /)]
+			]);
+			expect(result).toBeUndefined();
+		});
+
+		it('expected errors are not reported', async () => {
+			const bridge = publishFake();
+
+			for (const kind of ['app', 'framework', 'validation']) {
+				await run({ kind, error: { status: 404, message: 'Not Found' } });
+				expect(bridge.reportError, kind).not.toHaveBeenCalled();
+			}
+		});
+
+		it('a bridge that throws changes neither the log nor the response', async () => {
+			const bridge = publishFake(() => {
+				throw new Error('bridge broke');
+			});
+
+			const { result, calls } = await run({ kind: 'unknown', error: new Error('boom') });
+
+			expect(bridge.reportError).toHaveBeenCalledOnce();
+			expect(calls).toEqual([[expect.stringMatching(/^\[server\] error on route .+: Error\n/)]]);
+			expect(result).toBeUndefined();
+		});
 	});
 });

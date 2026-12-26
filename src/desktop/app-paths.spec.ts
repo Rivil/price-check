@@ -62,13 +62,16 @@ describe('resolveUserDataDir', () => {
 });
 
 describe('desktopPaths', () => {
-	it('puts the DB and the key in userData', () => {
+	it('puts the DB, the key and the report files directly in userData', () => {
 		const userData = join(APP_DATA, 'price-check');
 
 		expect(desktopPaths(userData)).toEqual({
 			userData,
 			dbFile: join(userData, 'price-check.db'),
-			keyFile: join(userData, 'alerts.key')
+			keyFile: join(userData, 'alerts.key'),
+			reportConsentFile: join(userData, 'report-consent.json'),
+			reportLimitsFile: join(userData, 'report-limits.json'),
+			reportLogFile: join(userData, 'report-log.json')
 		});
 	});
 });
@@ -98,13 +101,11 @@ describe('serverCwdFor', () => {
 		expect(serverCwdFor(root)).toBe(root);
 	});
 
-	it('puts the packaged migrations in app.asar.unpacked/drizzle', () => {
+	it('puts the packaged migrations in app.asar/drizzle', () => {
 		// Built with this OS's separators, as APP_ROOT is (resolve()).
 		const resources = join(resolve('/A'), 'Price Check.app', 'Contents', 'Resources');
 		const packagedRoot = join(resources, 'app.asar');
-		expect(migrationsFolder(serverCwdFor(packagedRoot))).toBe(
-			join(resources, 'app.asar.unpacked', 'drizzle')
-		);
+		expect(migrationsFolder(serverCwdFor(packagedRoot))).toBe(join(packagedRoot, 'drizzle'));
 	});
 });
 

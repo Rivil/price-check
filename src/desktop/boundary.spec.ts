@@ -2,7 +2,8 @@
 // imports electron's values: everything else takes Electron injected, so it runs
 // under vitest. The SvelteKit app never reaches into Electron or src/desktop. The
 // desktop main modules never import SvelteKit's virtual modules or a libsql client:
-// a second client would hold its own handle on the DB file (locked on Windows).
+// a second client would hold its own handle on the DB file (locked on Windows). And no
+// shipped module imports the test helpers in src/desktop/testing.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -238,6 +239,242 @@ describe('desktop import boundary', () => {
 			})
 		);
 		expect(violations).toEqual([]);
+	});
+});
+
+// 07-error-reporting c-1, c-13: src/desktop/testing holds what the tests use to stand in
+// for the real world, the fake report server among them. Code that ships must never
+// reach it: an app that could start a report server of its own could send to it.
+const SRC = join(ROOT, 'src');
+
+/** Why `specifier` in `fromFile` reaches src/desktop/testing, or null. */
+function testingViolation(specifier: string, fromFile: string): string | null {
+	const target = localTarget(specifier, fromFile);
+	return target !== null && within(target, TESTING) ? 'imports src/desktop/testing' : null;
+}
+
+/** Every shipped module's imports of src/desktop/testing, as "file why (specifier)". */
+function testingImports(files: string[], refs: (file: string) => ModuleRef[]): string[] {
+	return files.flatMap((file) =>
+		refs(file).flatMap((r) => {
+			const why = testingViolation(r.specifier, file);
+			return why ? [`${rel(file)} ${why} (${r.specifier})`] : [];
+		})
+	);
+}
+
+describe('test helpers', () => {
+	it('flags an import of src/desktop/testing however it is written', () => {
+		const fromMain = MAIN;
+		const fromLib = join(LIB, 'server', 'x.ts');
+		expect(testingViolation('./testing/report-server.ts', fromMain)).toBe(
+			'imports src/desktop/testing'
+		);
+		expect(testingViolation('./testing', fromMain)).not.toBeNull();
+		expect(testingViolation('../../desktop/testing/fake-handler.ts', fromLib)).not.toBeNull();
+		expect(testingViolation('$lib/../desktop/testing/report-server.ts', fromLib)).not.toBeNull();
+		expect(testingViolation('/src/desktop/testing/report-server.ts', fromLib)).not.toBeNull();
+		expect(testingViolation('./testing-notes.ts', fromMain)).toBeNull();
+		expect(testingViolation('#lib/server/testing/test-db.ts', fromMain)).toBeNull();
+		expect(testingViolation('node:test', fromMain)).toBeNull();
+	});
+
+	it('finds a planted import, in a module and in a .svelte file', () => {
+		const planted = new Map([
+			[MAIN, "import { startReportServer } from './testing/report-server.ts';"],
+			[
+				join(ROUTES, '+page.svelte'),
+				'<script lang="ts">\n\tconst s = await import(\'$lib/../desktop/testing/report-server.ts\');\n</script>'
+			]
+		]);
+		const refs = (file: string) => moduleRefs(scriptSource(file, planted.get(file)!), file);
+		expect(testingImports([...planted.keys()], refs)).toEqual([
+			'src/desktop/main.ts imports src/desktop/testing (./testing/report-server.ts)',
+			'src/routes/+page.svelte imports src/desktop/testing ($lib/../desktop/testing/report-server.ts)'
+		]);
+	});
+
+	it('test helpers never ship: no module under src imports src/desktop/testing', () => {
+		const files = walk(SRC).filter(
+			(f) => (CODE.test(f) || f.endsWith('.svelte')) && !SPEC.test(f) && !within(f, TESTING)
+		);
+		expect(files).toContain(MAIN);
+		expect(files.some((f) => within(f, ROUTES) && f.endsWith('.svelte'))).toBe(true);
+		expect(testingImports(files, refsOf)).toEqual([]);
+	});
+});
+
+// 08-browser-fallback c-4, c-5 and 09-captcha-solving c-1, c-3: the fallback browser, its
+// policy and its e2e seam, the shop session, the solve window and the captcha matcher live
+// in Electron main only. main.ts hands the server the fetcher through the browser bridge
+// (#lib/server/browser-bridge.ts); nothing that ships outside src/desktop, the SvelteKit
+// app and the build scripts included, may reach the modules themselves, so the retry
+// exists only where main wires it, and nothing else can point the browser at an origin.
+// The e2e harnesses (e2e/) are test code and may name the seam's variable.
+const SCRIPTS = join(ROOT, 'scripts');
+const BROWSER_MODULES = [
+	'browser-fetcher.ts',
+	'browser-policy.ts',
+	'browser-seam.ts',
+	'shop-session.ts',
+	'solve-window.ts',
+	'captcha/solve.ts'
+].map((name) => join(DESKTOP, name));
+
+/** Why `specifier` in `fromFile` reaches a fallback browser module, or null. */
+function browserModuleViolation(specifier: string, fromFile: string): string | null {
+	const target = localTarget(specifier, fromFile);
+	if (target === null) return null;
+	const reached = BROWSER_MODULES.find((module) => target === module);
+	return reached === undefined ? null : `imports ${rel(reached)}`;
+}
+
+/** Every import of a fallback browser module in `files`, as "file why (specifier)". */
+function browserModuleImports(files: string[], refs: (file: string) => ModuleRef[]): string[] {
+	return files.flatMap((file) =>
+		refs(file).flatMap((r) => {
+			const why = browserModuleViolation(r.specifier, file);
+			return why ? [`${rel(file)} ${why} (${r.specifier})`] : [];
+		})
+	);
+}
+
+describe('fallback browser modules', () => {
+	it('flags an import of each module however it is written, type-only included', () => {
+		const fromLib = join(LIB, 'server', 'shops', 'amazon.ts');
+		const fromScript = join(SCRIPTS, 'build-desktop.ts');
+		expect(browserModuleViolation('../../../desktop/browser-fetcher.ts', fromLib)).toBe(
+			'imports src/desktop/browser-fetcher.ts'
+		);
+		expect(browserModuleViolation('$lib/../desktop/browser-policy.ts', fromLib)).toBe(
+			'imports src/desktop/browser-policy.ts'
+		);
+		expect(browserModuleViolation('/src/desktop/browser-seam.ts', fromLib)).toBe(
+			'imports src/desktop/browser-seam.ts'
+		);
+		expect(browserModuleViolation('../src/desktop/browser-seam.ts', fromScript)).toBe(
+			'imports src/desktop/browser-seam.ts'
+		);
+		for (const module of ['shop-session.ts', 'solve-window.ts', 'captcha/solve.ts']) {
+			expect(browserModuleViolation(`$lib/../desktop/${module}`, fromLib)).toBe(
+				`imports src/desktop/${module}`
+			);
+		}
+		expect(browserModuleViolation('#lib/server/browser-bridge.ts', fromLib)).toBeNull();
+		expect(browserModuleViolation('../src/desktop/browser-seam.spec.ts', fromScript)).toBeNull();
+		expect(browserModuleViolation('electron', fromLib)).toBeNull();
+	});
+
+	it('finds a planted import, in a module, a script and a .svelte file', () => {
+		const planted = new Map([
+			[
+				join(LIB, 'server', 'shops', 'amazon.ts'),
+				"import { createBrowserFetcher } from '../../../desktop/browser-fetcher.ts';"
+			],
+			[
+				join(SCRIPTS, 'build-desktop.ts'),
+				"import type { BrowserPolicy } from '../src/desktop/browser-policy.ts';"
+			],
+			[
+				join(ROUTES, '+page.svelte'),
+				'<script lang="ts">\n\tconst s = await import(\'/src/desktop/browser-seam.ts\');\n</script>'
+			]
+		]);
+		const refs = (file: string) => moduleRefs(scriptSource(file, planted.get(file)!), file);
+		expect(browserModuleImports([...planted.keys()], refs)).toEqual([
+			'src/lib/server/shops/amazon.ts imports src/desktop/browser-fetcher.ts (../../../desktop/browser-fetcher.ts)',
+			'scripts/build-desktop.ts imports src/desktop/browser-policy.ts (../src/desktop/browser-policy.ts)',
+			'src/routes/+page.svelte imports src/desktop/browser-seam.ts (/src/desktop/browser-seam.ts)'
+		]);
+	});
+
+	it('no non-spec module outside src/desktop imports them', () => {
+		const files = [...walk(SRC), ...walk(SCRIPTS)].filter(
+			(f) => (CODE.test(f) || f.endsWith('.svelte')) && !SPEC.test(f) && !within(f, DESKTOP)
+		);
+		for (const module of BROWSER_MODULES) expect(desktopSources).toContain(module);
+		expect(files.some((f) => within(f, LIB))).toBe(true);
+		expect(files.some((f) => within(f, SCRIPTS))).toBe(true);
+		expect(browserModuleImports(files, refsOf)).toEqual([]);
+	});
+});
+
+// 06-remediate-security c-27: the e2e control channel replaces the Node inspector in
+// the packaged suites, so it must never become one: no network, no code evaluation.
+const E2E_CONTROL = join(DESKTOP, 'e2e-control.ts');
+const E2E_CONTROL_FORBIDDEN = [
+	'net',
+	'http',
+	'https',
+	'http2',
+	'dgram',
+	'tls',
+	'inspector',
+	'inspector/promises',
+	'vm',
+	'child_process',
+	'worker_threads'
+];
+
+/** Why `specifier` is off limits to e2e-control.ts, or null. */
+function controlViolation(specifier: string): string | null {
+	if (isElectron(specifier)) return 'imports electron';
+	const bare = specifier.replace(/^node:/, '');
+	return E2E_CONTROL_FORBIDDEN.includes(bare) ? `imports ${specifier}` : null;
+}
+
+/** Calls that evaluate code: eval(), new Function(), import(...) of anything. */
+function evaluators(source: string): string[] {
+	const sf = ts.createSourceFile('x.ts', source, ts.ScriptTarget.Latest, true);
+	const found: string[] = [];
+	const visit = (node: ts.Node): void => {
+		if (ts.isCallExpression(node)) {
+			if (ts.isIdentifier(node.expression) && node.expression.text === 'eval') found.push('eval(');
+			if (node.expression.kind === ts.SyntaxKind.ImportKeyword) found.push('import(');
+		}
+		if (
+			(ts.isNewExpression(node) || ts.isCallExpression(node)) &&
+			ts.isIdentifier(node.expression) &&
+			node.expression.text === 'Function'
+		) {
+			found.push('Function(');
+		}
+		ts.forEachChild(node, visit);
+	};
+	visit(sf);
+	return found;
+}
+
+describe('e2e control channel', () => {
+	it('flags network, inspector, vm, child_process and electron imports', () => {
+		for (const bad of ['node:net', 'http', 'node:https', 'dgram', 'node:tls', 'node:inspector']) {
+			expect(controlViolation(bad), bad).not.toBeNull();
+		}
+		for (const bad of ['node:vm', 'child_process', 'electron', 'electron/main']) {
+			expect(controlViolation(bad), bad).not.toBeNull();
+		}
+		for (const ok of ['node:fs/promises', 'node:path', '#lib/server/x.ts']) {
+			expect(controlViolation(ok), ok).toBeNull();
+		}
+		expect(evaluators("eval('1'); new Function('x'); Function('y'); await import('z');")).toEqual([
+			'eval(',
+			'Function(',
+			'Function(',
+			'import('
+		]);
+	});
+
+	it('e2e-control.ts imports no network, inspector, vm or electron module', () => {
+		expect(desktopSources).toContain(E2E_CONTROL);
+		const violations = refsOf(E2E_CONTROL).flatMap((r) => {
+			const why = controlViolation(r.specifier);
+			return why ? [why] : [];
+		});
+		expect(violations).toEqual([]);
+	});
+
+	it('e2e-control.ts never evaluates code', () => {
+		expect(evaluators(readFileSync(E2E_CONTROL, 'utf8'))).toEqual([]);
 	});
 });
 

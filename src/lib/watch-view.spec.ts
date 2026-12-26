@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { FailureReason } from './server/shops/types.ts';
 import {
 	checkStatus,
 	failureLabel,
@@ -218,6 +219,22 @@ describe('checkStatus', () => {
 		expect(text).toBe('Checked 24 Oct 2026, 23:00 · next check due 25 Oct 2026, 04:00');
 	});
 
+	it('clock set back', () => {
+		const now = after(-3 * HOUR);
+		expect(checkStatus(row, now, 6 * HOUR)).toStrictEqual({
+			text: 'Checked 1 Nov 2026, 09:30 · next check due 1 Nov 2026, 06:30',
+			overdue: false,
+			failed: false,
+			nextDueAt: now
+		});
+		// Far enough back that the grace has nothing to do with it.
+		expect(checkStatus(row, after(-1000 * HOUR), 6 * HOUR).overdue).toBe(false);
+
+		// The scheduler's edge: 1 ms in the future is due, a check at this moment is not.
+		expect(checkStatus(row, after(-1), 6 * HOUR).nextDueAt).toEqual(after(-1));
+		expect(checkStatus(row, after(0), 6 * HOUR).nextDueAt).toEqual(after(6 * HOUR));
+	});
+
 	it('one argument', () => {
 		expect(toWatchView.length).toBe(1);
 	});
@@ -227,5 +244,132 @@ describe('checkStatus', () => {
 		const status = checkStatus({ lastCheckedAt: odd, lastCheckReason: null }, odd, 6 * HOUR + 7);
 
 		expect(status.nextDueAt?.getTime()).toBe(odd.getTime() + 6 * HOUR + 7);
+	});
+});
+
+describe('while a captcha waits, and after', () => {
+	const HOUR = 60 * 60 * 1000;
+	const checkedAt = new Date('2026-11-01T09:30:00Z');
+	const after = (ms: number) => new Date(checkedAt.getTime() + ms);
+	const GONE = { desktop: true, captchaWaiting: false };
+	const WAITING = { desktop: true, captchaWaiting: true };
+	// A Record, so a new reason must be added here.
+	const REASONS: Record<FailureReason, true> = {
+		unsupported: true,
+		blocked: true,
+		unavailable: true,
+		variant_required: true,
+		parse_failed: true,
+		fetch_failed: true,
+		not_found: true
+	};
+	const reasons = [null, ...(Object.keys(REASONS) as FailureReason[])];
+
+	const rowWith = (lastCheckReason: string | null, lastCheckedAt: Date | null = checkedAt) => ({
+		...base,
+		lastCheckedAt,
+		lastCheckReason,
+		lastCheckMessage: lastCheckReason === 'blocked' ? 'Blocked: robot check' : null
+	});
+
+	it('blocked iff waiting', () => {
+		for (const captchaWaiting of [true, false]) {
+			for (const reason of reasons) {
+				for (const time of [checkedAt, null]) {
+					for (const now of [after(0), after(6 * HOUR), after(100 * HOUR)]) {
+						const row = rowWith(reason, time);
+						const captcha = { desktop: true, captchaWaiting };
+						const name = `${reason}, waiting: ${captchaWaiting}, ${time}, ${now}`;
+						const blocked = reason === 'blocked' && captchaWaiting;
+						expect(/blocked/i.test(JSON.stringify(toWatchView(row, captcha))), name).toBe(blocked);
+						expect(/blocked/i.test(checkStatus(row, now, 6 * HOUR, captcha).text), name).toBe(
+							blocked
+						);
+					}
+				}
+			}
+		}
+	});
+
+	it('outside the desktop app nothing changes, waiting or not', () => {
+		for (const captchaWaiting of [true, false]) {
+			for (const reason of reasons) {
+				for (const time of [checkedAt, null]) {
+					const row = rowWith(reason, time);
+					const captcha = { desktop: false, captchaWaiting };
+					expect(toWatchView(row, captcha)).toStrictEqual(toWatchView(row));
+					for (const now of [after(HOUR), after(100 * HOUR)]) {
+						expect(checkStatus(row, now, 6 * HOUR, captcha)).toStrictEqual(
+							checkStatus(row, now, 6 * HOUR)
+						);
+					}
+				}
+			}
+		}
+	});
+
+	it('a blocked watch whose captcha is gone waits for its next check, due now', () => {
+		const now = after(100 * HOUR);
+		expect(checkStatus(rowWith('blocked'), now, 6 * HOUR, GONE)).toStrictEqual({
+			text: 'Waiting for its next check · Checked 1 Nov 2026, 09:30',
+			overdue: false,
+			failed: false,
+			nextDueAt: now
+		});
+		expect(checkStatus(rowWith('blocked', null), now, 6 * HOUR, GONE).text).toBe(
+			'Waiting for its next check'
+		);
+	});
+
+	it('the price is still the last known one', () => {
+		const row = { ...rowWith('blocked'), pricePence: 1999, targetPence: 2500 };
+		for (const captcha of [GONE, WAITING]) {
+			const view = toWatchView(row, captcha);
+			expect(view.price).toBe('£19.99');
+			// A failure is what makes the pages say 'last known'.
+			expect(view.failure).not.toBeNull();
+			expect(view.atOrBelowTarget).toBe(false);
+		}
+		expect(toWatchView(row, GONE).failure).toStrictEqual({
+			reason: 'waiting',
+			label: 'Waiting for its next check',
+			message: ''
+		});
+	});
+
+	it('paused, not overdue', () => {
+		for (const now of [after(6 * HOUR), after(100 * HOUR)]) {
+			expect(checkStatus(rowWith(null), now, 6 * HOUR, WAITING)).toStrictEqual({
+				text: 'Checked 1 Nov 2026, 09:30 · checks are paused until the captcha is solved',
+				overdue: false,
+				failed: false,
+				nextDueAt: after(6 * HOUR)
+			});
+		}
+		expect(checkStatus(rowWith('blocked'), after(0), 6 * HOUR, WAITING).text).toBe(
+			'Last check failed: Blocked by Amazon · Checked 1 Nov 2026, 09:30 · checks are paused until the captcha is solved'
+		);
+		expect(checkStatus(rowWith(null, null), after(0), 6 * HOUR, WAITING).text).toBe(
+			'Not checked yet · checks are paused until the captcha is solved'
+		);
+	});
+
+	it('clock set back while a captcha waits: paused, as any due watch', () => {
+		expect(checkStatus(rowWith(null), after(-3 * HOUR), 6 * HOUR, WAITING)).toStrictEqual({
+			text: 'Checked 1 Nov 2026, 09:30 · checks are paused until the captcha is solved',
+			overdue: false,
+			failed: false,
+			nextDueAt: after(-3 * HOUR)
+		});
+	});
+
+	it('a watch that is not due yet says when it is', () => {
+		expect(checkStatus(rowWith(null), after(6 * HOUR - 1), 6 * HOUR, WAITING)).toStrictEqual(
+			checkStatus(rowWith(null), after(6 * HOUR - 1), 6 * HOUR)
+		);
+	});
+
+	it('without a wait, a long-due desktop watch still reads overdue', () => {
+		expect(checkStatus(rowWith(null), after(100 * HOUR), 6 * HOUR, GONE).overdue).toBe(true);
 	});
 });

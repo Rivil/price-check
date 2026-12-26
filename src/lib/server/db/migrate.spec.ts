@@ -1,20 +1,21 @@
 import { randomBytes } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
 import { eq, is } from 'drizzle-orm';
 import { getTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { listChannels, saveChannel } from '../alerts/channels.ts';
 import { encryptSecret } from '../alerts/crypto.ts';
-import { priceHistory } from '../checks.ts';
+import { failureHistory, priceHistory } from '../checks.ts';
+import { ADAPTER_STAGES, type FailureReason } from '../shops/types.ts';
 import { MIGRATIONS_FOLDER } from '../testing/test-db.ts';
 import { removeTempDir } from '../testing/temp-dir.ts';
 import { listWatches } from '../watches.ts';
 import { createDb, type Db } from './client.ts';
 import { migrateDb, migrationsFolder } from './migrate.ts';
 import * as schema from './schema.ts';
-import { notifyChannel, pricePoint, priceDropDelivery, watch } from './schema.ts';
+import { checkFailure, notifyChannel, pricePoint, priceDropDelivery, watch } from './schema.ts';
 
 let dir: string;
 let db: Db;
@@ -98,6 +99,81 @@ async function addWatch(id: string, owner: string) {
 	);
 }
 
+// What v0.1.5 stored for each kind of failure. A Record, so a new kind must be added here.
+// Two share a time (the id decides their order) and the messages are ones a careless
+// copy would change: null, empty, quotes, a line break, text beyond ASCII.
+const V015_FAILURES: Record<FailureReason, { id: string; message: string | null; at: number }> = {
+	unsupported: { id: 'f-unsupported', message: 'unsupported URL', at: 1 },
+	blocked: { id: 'f-blocked', message: 'Amazon\'s "robot" check; try later', at: 7 },
+	unavailable: { id: 'f-unavailable', message: 'Currently unavailable — £0.00 café 日本', at: 3 },
+	variant_required: { id: 'f-variant', message: 'pick a size\nor colour', at: 4 },
+	parse_failed: { id: 'f-parse', message: null, at: 5 },
+	not_found: { id: 'f-not-found', message: '', at: 5 },
+	fetch_failed: { id: 'f-fetch', message: 'HTTP 503', at: 2 }
+};
+const V015_AT = 1_794_700_000_000;
+
+/** A v0.1.5 install in use, in the 0011 shape whatever the schema says now. */
+async function seedV015() {
+	for (const row of [
+		// Failing now, with every nullable column set.
+		[
+			'w-failing',
+			'B0FAILING1',
+			'Kettle, 1.7 l – it\'s "quiet"',
+			'https://img.example/k.jpg',
+			2499,
+			2000,
+			V015_AT + 7,
+			'blocked',
+			V015_FAILURES.blocked.message,
+			V015_AT - 9
+		],
+		// Healthy, without a target, but with failures in its past.
+		['w-healthy', 'B0HEALTHY1', 'Toaster', null, 0, null, V015_AT + 8, null, null, V015_AT - 5],
+		// Added and never checked.
+		['w-new', 'B0NEWWATCH', null, null, null, null, null, null, null, V015_AT - 7]
+	]) {
+		await run(
+			`insert into watch (id, shop, product_id, canonical_url, title, image_url, price_pence,
+					target_pence, last_checked_at, last_check_reason, last_check_message, created_at)
+				values (?1, 'amazon-uk', ?2, 'https://www.amazon.co.uk/dp/' || ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`,
+			row
+		);
+	}
+	for (const [id, watchId, pence, at] of [
+		['p3', 'w-failing', 2499, 6],
+		['p1', 'w-failing', 2999, 1],
+		['p2', 'w-failing', 2999, 2],
+		['p4', 'w-healthy', 0, 8]
+	] as const) {
+		await run(
+			'insert into price_point (id, watch_id, price_pence, checked_at) values (?, ?, ?, ?)',
+			[id, watchId, pence, V015_AT + at]
+		);
+	}
+	for (const [reason, { id, message, at }] of Object.entries(V015_FAILURES)) {
+		await run(
+			'insert into check_failure (id, watch_id, reason, message, checked_at) values (?, ?, ?, ?, ?)',
+			[id, 'w-failing', reason, message, V015_AT + at]
+		);
+	}
+	await run(
+		"insert into check_failure (id, watch_id, reason, message, checked_at) values ('f-old', 'w-healthy', 'blocked', 'captcha page', ?)",
+		[V015_AT]
+	);
+	await run(
+		`insert into notify_channel (kind, enabled, price_drops, check_failures, config_enc, updated_at)
+			values ('ntfy', 1, 1, 0, 'v1:sealed', ?1), ('desktop', 0, 0, 1, null, ?1)`,
+		[V015_AT]
+	);
+	await run(
+		`insert into price_drop_delivery (watch_id, kind, target_pence, delivered_at)
+			values ('w-failing', 'ntfy', 2000, ?1), ('w-failing', 'desktop', 2500, ?1)`,
+		[V015_AT]
+	);
+}
+
 beforeEach(() => {
 	dir = mkdtempSync(join(tmpdir(), 'apc-migrate-'));
 	db = createDb(`file:${join(dir, 'app.db')}`);
@@ -116,6 +192,26 @@ describe('migrateDb', () => {
 		// The tests run from the repo root, where the real migrations live.
 		expect(migrationsFolder()).toBe(MIGRATIONS_FOLDER);
 	});
+
+	it.each([
+		[
+			'/A/Price Check.app/Contents/Resources/app.asar.unpacked',
+			'/A/Price Check.app/Contents/Resources/app.asar/drizzle'
+		],
+		[
+			'C:\\Programs\\price-check\\resources\\app.asar.unpacked',
+			'C:\\Programs\\price-check\\resources\\app.asar\\drizzle'
+		]
+	])('packaged migrations: from %s they are read inside app.asar', (cwd, folder) => {
+		expect(migrationsFolder(cwd)).toBe(folder);
+	});
+
+	it.each(['/repo', '/x/app.asar.unpacked/y', '/x/myapp.asar.unpacked'])(
+		'other folders stay: %s keeps its own drizzle/',
+		(cwd) => {
+			expect(migrationsFolder(cwd)).toBe(resolve(cwd, 'drizzle'));
+		}
+	);
 
 	it('creates every table on an empty database, then is a no-op', async () => {
 		expect(await tables()).toEqual([]);
@@ -502,12 +598,214 @@ describe('migrateDb', () => {
 		expect((await run('pragma foreign_key_check')).rows).toEqual([]);
 	});
 
+	// The update every v0.1.5 user gets: its journal ends at 0011. Up to 0012, one column is
+	// added to check_failure; every value in every table stays as it was. 0013 is its own test.
+	it('a v0.1.5 database keeps its failures', async () => {
+		await migrateDb(db, folderUpTo(11));
+		expect(await lastApplied()).toEqual({ count: 12, when: entry(11).when });
+		// As the app opens it: libsql enforces foreign keys unless told otherwise.
+		const enforced = async () => Number((await run('pragma foreign_keys')).rows[0].foreign_keys);
+		expect(await enforced()).toBe(1);
+		await seedV015();
+		const before = await dump();
+		// Not vacuous: every table holds rows, and no failure has a stage yet.
+		for (const [table, rows] of Object.entries(before.data)) {
+			expect(rows.length, table).toBeGreaterThan(0);
+		}
+		expect(before.data.check_failure).toHaveLength(8);
+		expect((await columns('check_failure')).map((c) => c.name)).not.toContain('stage');
+
+		await migrateDb(db, folderUpTo(12));
+
+		expect(entry(12).tag).toBe('0012_check_failure_stage');
+		expect(entry(12).when).toBeGreaterThan(entry(11).when);
+		const after = await dump();
+		const { __drizzle_migrations: appliedBefore, ...rowsBefore } = before.data;
+		const { __drizzle_migrations: appliedAfter, ...rowsAfter } = after.data;
+		expect(rowsAfter).toStrictEqual({
+			...rowsBefore,
+			check_failure: rowsBefore.check_failure.map((row) => ({ ...(row as object), stage: null }))
+		});
+		expect(appliedAfter.slice(0, appliedBefore.length)).toStrictEqual(appliedBefore);
+		expect(appliedAfter).toHaveLength(13);
+
+		// Only check_failure's own definition differs, by one nullable column at the end.
+		const others = (d: typeof before) =>
+			d.schema.filter((row) => !(row.type === 'table' && row.name === 'check_failure'));
+		expect(others(after)).toStrictEqual(others(before));
+		const info = await run("select * from pragma_table_info('check_failure') order by cid");
+		expect({ ...info.rows.at(-1) }).toEqual({
+			cid: 5,
+			name: 'stage',
+			type: 'TEXT',
+			notnull: 0,
+			dflt_value: null,
+			pk: 0
+		});
+		expect(await enforced()).toBe(1);
+		expect((await run('pragma foreign_key_check')).rows).toEqual([]);
+
+		// The watch's history lists them all, newest first, the later id first on a tie.
+		const listed = (reason: FailureReason) => ({
+			reason,
+			message: V015_FAILURES[reason].message,
+			checkedAt: new Date(V015_AT + V015_FAILURES[reason].at)
+		});
+		expect(await failureHistory(db, 'w-failing')).toEqual([
+			listed('blocked'),
+			listed('parse_failed'),
+			listed('not_found'),
+			listed('variant_required'),
+			listed('unavailable'),
+			listed('fetch_failed'),
+			listed('unsupported')
+		]);
+		expect(await failureHistory(db, 'w-healthy')).toEqual([
+			{ reason: 'blocked', message: 'captcha page', checkedAt: new Date(V015_AT) }
+		]);
+		expect(await failureHistory(db, 'w-new')).toEqual([]);
+
+		// The next launch migrates again and finds nothing to do.
+		db.$client.close();
+		db = createDb(`file:${join(dir, 'app.db')}`);
+		await migrateDb(db, folderUpTo(12));
+		expect(await dump()).toStrictEqual(after);
+	});
+
+	// An install updated to 0012 in use: v0.1.5's rows plus a failure at every stage.
+	async function seedAt0012() {
+		await seedV015();
+		await db.insert(checkFailure).values(
+			ADAPTER_STAGES.map((stage, i) => ({
+				id: `s-${stage}`,
+				watchId: 'w-new',
+				reason: 'fetch_failed',
+				checkedAt: new Date(V015_AT + i),
+				stage
+			}))
+		);
+	}
+
+	// One column is added to watch, null on every row (no check was claimed before it
+	// existed); every other value and every other definition stays as it was.
+	it('upgrade 0012->0013', async () => {
+		await migrateDb(db, folderUpTo(12));
+		expect(await lastApplied()).toEqual({ count: 13, when: entry(12).when });
+		await seedAt0012();
+		const before = await dump();
+		// Not vacuous: every table holds rows, and watch has no claim column yet.
+		for (const [table, rows] of Object.entries(before.data)) {
+			expect(rows.length, table).toBeGreaterThan(0);
+		}
+		expect(before.data.watch).toHaveLength(3);
+		expect(before.data.check_failure).toHaveLength(8 + ADAPTER_STAGES.length);
+		expect((await columns('watch')).map((c) => c.name)).not.toContain('check_started_at');
+
+		await migrateDb(db, folderUpTo(13));
+
+		expect(entry(13).tag).toBe('0013_check_started_at');
+		expect(entry(13).when).toBeGreaterThan(entry(12).when);
+		const after = await dump();
+		const { __drizzle_migrations: appliedBefore, ...rowsBefore } = before.data;
+		const { __drizzle_migrations: appliedAfter, ...rowsAfter } = after.data;
+		expect(rowsAfter).toStrictEqual({
+			...rowsBefore,
+			watch: rowsBefore.watch.map((row) => ({ ...(row as object), check_started_at: null }))
+		});
+		expect(appliedAfter.slice(0, appliedBefore.length)).toStrictEqual(appliedBefore);
+		expect(appliedAfter).toHaveLength(14);
+
+		// Only watch's own definition differs, by one nullable column at the end: no
+		// rebuild, so its index and every other table are as they were.
+		const others = (d: typeof before) =>
+			d.schema.filter((row) => !(row.type === 'table' && row.name === 'watch'));
+		expect(others(after)).toStrictEqual(others(before));
+		const info = await run("select * from pragma_table_info('watch') order by cid");
+		expect({ ...info.rows.at(-1) }).toEqual({
+			cid: 12,
+			name: 'check_started_at',
+			type: 'INTEGER',
+			notnull: 0,
+			dflt_value: null,
+			pk: 0
+		});
+		expect(Number((await run('pragma foreign_keys')).rows[0].foreign_keys)).toBe(1);
+		expect((await run('pragma foreign_key_check')).rows).toEqual([]);
+
+		// The next launch migrates again and finds nothing to do.
+		db.$client.close();
+		db = createDb(`file:${join(dir, 'app.db')}`);
+		await migrateDb(db, folderUpTo(13));
+		expect(await dump()).toStrictEqual(after);
+	});
+
+	// One empty table is added; every existing row and definition stays as it was, so a
+	// blocked watch from 0.2.3 does not start a wait.
+	it('upgrade 0013->0014', async () => {
+		await migrateDb(db, folderUpTo(13));
+		expect(await lastApplied()).toEqual({ count: 14, when: entry(13).when });
+		await seedAt0012();
+		await run("update watch set last_check_reason = 'blocked', check_started_at = ?", [V015_AT]);
+		const before = await dump();
+		for (const [table, rows] of Object.entries(before.data)) {
+			expect(rows.length, table).toBeGreaterThan(0);
+		}
+
+		await migrateDb(db, MIGRATIONS_FOLDER);
+
+		expect(entry(14).tag).toBe('0014_captcha_wait');
+		expect(entry(14).when).toBeGreaterThan(entry(13).when);
+		const after = await dump();
+		const { __drizzle_migrations: appliedBefore, ...rowsBefore } = before.data;
+		const { __drizzle_migrations: appliedAfter, ...rowsAfter } = after.data;
+		expect(rowsAfter).toStrictEqual({ ...rowsBefore, captcha_wait: [] });
+		expect(appliedAfter.slice(0, appliedBefore.length)).toStrictEqual(appliedBefore);
+		expect(appliedAfter).toHaveLength(journal.entries.length);
+
+		const old = after.schema.filter((row) => !String(row.name).includes('captcha_wait'));
+		expect(old).toStrictEqual(before.schema);
+		expect((await columns('captcha_wait')).filter((c) => c.pk > 0)).toEqual([
+			{ name: 'shop', pk: 1 }
+		]);
+		expect((await run('pragma foreign_key_check')).rows).toEqual([]);
+
+		// The next launch migrates again and finds nothing to do.
+		db.$client.close();
+		db = createDb(`file:${join(dir, 'app.db')}`);
+		await migrateDb(db, MIGRATIONS_FOLDER);
+		expect(await dump()).toStrictEqual(after);
+	});
+
+	// A new install, or one updated earlier: stages and claims already recorded are kept.
+	it('a database already on 0013 is left as it is', async () => {
+		await migrateDb(db, folderUpTo(13));
+		expect(await lastApplied()).toEqual({ count: 14, when: entry(13).when });
+		await seedAt0012();
+		await db
+			.update(watch)
+			.set({ checkStartedAt: new Date(V015_AT + 11) })
+			.where(eq(watch.id, 'w-failing'));
+		const before = await dump();
+		expect(before.data.check_failure).toHaveLength(8 + ADAPTER_STAGES.length);
+		expect(before.data.watch).toContainEqual(
+			expect.objectContaining({ id: 'w-failing', check_started_at: V015_AT + 11 })
+		);
+
+		for (const launch of ['first', 'second']) {
+			db.$client.close();
+			db = createDb(`file:${join(dir, 'app.db')}`);
+			await migrateDb(db, folderUpTo(13));
+			expect(await dump(), launch).toStrictEqual(before);
+		}
+	});
+
 	// c-3, decision data_scope: the install owns the data; no trace of a user is left.
 	it('install-owned schema', async () => {
 		await migrateDb(db);
 
 		const created = await tables();
 		expect(created.filter((name) => name !== '__drizzle_migrations')).toEqual([
+			'captcha_wait',
 			'check_failure',
 			'notify_channel',
 			'price_drop_delivery',
@@ -531,6 +829,7 @@ describe('migrateDb', () => {
 		expect(indexedColumns.filter((name) => name.endsWith('.user_id'))).toEqual([]);
 
 		expect(Object.keys(schema).sort()).toEqual([
+			'captchaWait',
 			'checkFailure',
 			'notifyChannel',
 			'priceDropDelivery',
@@ -556,6 +855,24 @@ describe('migrateDb', () => {
 			const names = config.columns.map((column) => column.name).sort();
 			expect((await columns(config.name)).map((c) => c.name).sort(), config.name).toEqual(names);
 			expect(Object.keys(snapshot.tables[config.name].columns).sort(), config.name).toEqual(names);
+			// Names alone would miss a column made required, retyped or given a default.
+			const migrated = await run(
+				`select name, lower(type) as type, "notnull" as required, dflt_value is not null as preset
+					from pragma_table_info('${config.name}') order by name`
+			);
+			expect(
+				migrated.rows.map((row) => ({ ...row })),
+				config.name
+			).toEqual(
+				config.columns
+					.map((column) => ({
+						name: column.name,
+						type: column.getSQLType(),
+						required: Number(column.notNull),
+						preset: Number(column.default !== undefined)
+					}))
+					.sort((a, b) => (a.name < b.name ? -1 : 1))
+			);
 		}
 	});
 

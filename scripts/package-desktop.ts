@@ -9,20 +9,34 @@
 //   @libsql/darwin-* binaries ship; they are single-arch and identical in the x64 and
 //   arm64 halves, so x64ArchFiles lets @electron/universal skip lipo for them.
 // - Windows: x64 one-click NSIS installed per user (no UAC prompt), never signed.
-// - Linux: x64 AppImage only, Chromium sandbox kept (no --no-sandbox).
-// libsql's .node files cannot load from inside app.asar, so libsql and the
-// @libsql/<platform> binaries are unpacked, and never rebuilt (prebuilt N-API). The
-// migrator reads drizzle/ as a folder, so it is unpacked too.
+// - Linux: x64 AppImage only. Its menu entry passes no switches, so it never asks for
+//   --no-sandbox. The AppImage's own start script still adds that switch where the system
+//   blocks user namespaces, and src/desktop/main.ts then limits what the app does.
+// libsql's .node files cannot load from inside app.asar, so the @libsql/<platform>
+// binaries are unpacked, and never rebuilt (prebuilt N-API). Nothing else is (10-release-v0-2
+// c-6): asar integrity does not cover app.asar.unpacked, so libsql's JavaScript and the
+// migrations in drizzle/ stay in the archive, where Electron's fs reads them.
 //
 // Signing: an unsigned run (the default; PRs and local) sets
 // CSC_IDENTITY_AUTO_DISCOVERY=false and mac.identity null. --sign is macOS-only and
 // refuses unless the five release_secrets variables are set, naming only the missing
 // ones: electron-builder would otherwise skip notarisation with just a warning.
 //
+// Hardening (06-remediate-security c-8, SEC-03): every build flips the Electron fuses
+// ELECTRON_FUSES names, signed or not, so the app CI tests is the app users get;
+// `verify-packaged.ts fuses` reads them back from each slice. resetAdHocDarwinSignature
+// re-signs ad hoc after the flip, which an unsigned arm64 slice needs to launch at all.
+// The app and every helper are signed with ENTITLEMENTS_PLIST (allow-jit only), never
+// electron-builder's default, which grants disable-library-validation.
+//
+// Electron itself is a download the lockfile doesn't cover. Its checksums do come with the
+// locked electron package, so packageDesktop() hands them to the builder, which otherwise
+// takes them from the same server as the download.
+//
 // The builder is a type-only import here; the CLI loads it at run time, so the spec
 // can drive packageDesktop() with a fake build().
 import type { CliOptions, Configuration } from 'electron-builder';
-import { existsSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -62,6 +76,25 @@ export const ICON_PNG = `${BUILD_RESOURCES}/icon.png`;
 /** ICON_PNG's width and height: the largest size macOS asks for. */
 export const ICON_SIZE = 1024;
 
+/**
+ * The macOS entitlements the app and every helper are signed with: allow-jit only, which
+ * V8 needs under the hardened runtime. Left unset, either falls back to
+ * electron-builder's own template, which also grants disable-library-validation and
+ * allow-unsigned-executable-memory. Never packed: the builder skips buildResources.
+ */
+export const ENTITLEMENTS_PLIST = `${BUILD_RESOURCES}/entitlements.mac.plist`;
+
+/** The Electron fuses every build flips before signing (c-8, SEC-03). */
+export const ELECTRON_FUSES = {
+	runAsNode: false,
+	enableNodeOptionsEnvironmentVariable: false,
+	enableNodeCliInspectArguments: false,
+	grantFileProtocolExtraPrivileges: false,
+	enableEmbeddedAsarIntegrityValidation: true,
+	onlyLoadAppFromAsar: true,
+	resetAdHocDarwinSignature: true
+} as const satisfies NonNullable<Configuration['electronFuses']>;
+
 /** Build outputs the packaged app runs; packaging refuses without them. */
 export const REQUIRED_INPUTS = ['build/handler.js', 'dist-desktop/main.js'] as const;
 
@@ -87,14 +120,15 @@ export const APP_FILES = [
 	'!**/.env.*'
 ] as const;
 
-/** Unpacked out of app.asar: native modules cannot load from inside it. */
+/**
+ * Unpacked out of app.asar: native modules cannot load from inside it. Only the binaries
+ * themselves; verify-packaged.ts refuses any other unpacked file.
+ */
 export const ASAR_UNPACK = [
-	'node_modules/libsql/**/*',
-	'node_modules/@libsql/darwin-x64/**/*',
-	'node_modules/@libsql/darwin-arm64/**/*',
-	'node_modules/@libsql/linux-x64-gnu/**/*',
-	'node_modules/@libsql/win32-x64-msvc/**/*',
-	'drizzle/**/*'
+	'node_modules/@libsql/darwin-x64/*.node',
+	'node_modules/@libsql/darwin-arm64/*.node',
+	'node_modules/@libsql/linux-x64-gnu/*.node',
+	'node_modules/@libsql/win32-x64-msvc/*.node'
 ] as const;
 
 /**
@@ -186,12 +220,14 @@ export function builderConfig({ version, feedUrl, sign, out }: BuilderConfigInpu
 		extraMetadata: { version: stamped },
 		directories: { output: out ?? DEFAULT_OUT, buildResources: BUILD_RESOURCES },
 		icon: ICON_PNG,
-		asar: true,
+		// smartUnpack (on by default) would unpack the whole package around each binary.
+		asar: { smartUnpack: false },
 		asarUnpack: [...ASAR_UNPACK],
 		npmRebuild: false,
 		// An rc version would otherwise write rc*.yml, not the latest*.yml c-4 publishes.
 		detectUpdateChannel: false,
 		publish: publishTo(feedUrl, sign),
+		electronFuses: { ...ELECTRON_FUSES },
 		mac: {
 			target: [
 				{ target: 'dmg', arch: ['universal'] },
@@ -200,6 +236,9 @@ export function builderConfig({ version, feedUrl, sign, out }: BuilderConfigInpu
 			x64ArchFiles: X64_ARCH_FILES,
 			files: [...PLATFORM_FILES.mac],
 			hardenedRuntime: true,
+			// Absolute: electron-builder hands both paths to codesign as given, against the cwd.
+			entitlements: resolve(ROOT, ENTITLEMENTS_PLIST),
+			entitlementsInherit: resolve(ROOT, ENTITLEMENTS_PLIST),
 			notarize: sign,
 			// null skips signing; unset lets CSC_LINK pick the Developer ID identity.
 			...(sign ? {} : { identity: null })
@@ -211,7 +250,10 @@ export function builderConfig({ version, feedUrl, sign, out }: BuilderConfigInpu
 		nsis: { oneClick: true, perMachine: false },
 		linux: {
 			target: [{ target: 'AppImage', arch: ['x64'] }],
-			files: [...PLATFORM_FILES.linux]
+			files: [...PLATFORM_FILES.linux],
+			// Explicitly empty: left out, electron-builder's AppImage target puts --no-sandbox
+			// in the menu entry.
+			executableArgs: []
 		}
 	};
 }
@@ -252,7 +294,15 @@ export type PackageDeps = {
 	root: string;
 	exists: (path: string) => boolean;
 	fileSize: FileSize;
+	/** SHA-256 of each Electron download, by file name. */
+	electronChecksums: () => Record<string, string>;
 };
+
+/** The checksums the installed electron package lists for its own version's downloads. */
+export function electronChecksums(root = ROOT): Record<string, string> {
+	const path = resolve(root, 'node_modules/electron/checksums.json');
+	return JSON.parse(readFileSync(path, 'utf8')) as Record<string, string>;
+}
 
 /** Packages for the host OS. Throws, before build() runs, on anything it refuses. */
 export async function packageDesktop(
@@ -274,8 +324,16 @@ export async function packageDesktop(
 			throw new Error(`--sign needs ${missing.join(', ')}; nothing was built`);
 		}
 	}
+	// Not in builderConfig(): sign-mac.ts uses that too, without electron installed, and
+	// downloads none. Nothing goes next to `checksums`: with mirrorOptions, the builder drops it.
+	const electronDownload = { checksums: deps.electronChecksums() };
 	Object.assign(deps.env, signingEnv(input.sign));
-	return deps.build({ [target]: [], config, publish: 'never', projectDir: deps.root });
+	return deps.build({
+		[target]: [],
+		config: { ...config, electronDownload },
+		publish: 'never',
+		projectDir: deps.root
+	});
 }
 
 /** Parses the CLI arguments; unknown options (--win, --publish, ...) throw. */
@@ -359,6 +417,7 @@ if (isEntry) {
 		root: ROOT,
 		exists: existsSync,
 		fileSize,
+		electronChecksums,
 		stdout: (line) => console.log(line),
 		stderr: (line) => console.error(line)
 	});

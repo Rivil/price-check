@@ -22,21 +22,48 @@
 // with EPERM; seed-child.ts does the DB work in a process that has exited before
 // any rmSync. And app.process() is Playwright's cmd wrapper there, so a kill takes
 // the whole tree (taskkill /T /F), not just the wrapper.
+//
+// Error reports (07-error-reporting c-1, c-13, decision e2e_address_override): a launch
+// with reportAddress sets PRICE_CHECK_REPORT_OVERRIDE, which points the unpackaged app
+// at a fake report server. The launcher refuses any address that is not a report
+// address on 127.0.0.1, so no test can send anywhere else. No test may consent in a
+// build that carries the real address either, so before anything starts the launcher
+// also refuses when PRICE_CHECK_REPORT_ADDRESS is set in its own environment (the
+// suite's build would have baked it in) or when the bundle holds anything of the
+// address's shape (REPORT_ADDRESS_SHAPE, tested as a boolean). Every refusal names
+// the variable or the file and never the value: the CI log is public.
+//
+// The fallback browser (08-browser-fallback c-4, r-01): a launch with browserOrigin sets
+// PRICE_CHECK_E2E_BROWSER_ORIGIN, so the unpackaged app's fallback browser loads only
+// that origin and refuses every Amazon host (src/desktop/browser-seam.ts). The launcher
+// refuses anything but exactly http://127.0.0.1:<port>, through the seam's own check,
+// before anything starts. With it set, the launch also passes Chromium's
+// --host-resolver-rules (HOST_RESOLVER_RULES), so every host but 127.0.0.1 resolves to
+// NOTFOUND: a page's preconnect and DNS prefetch open connections that the policy's
+// onBeforeRequest never sees, and those must not reach a real host either. Without
+// browserOrigin neither the variable nor the switch is passed.
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { request } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { _electron, type ElectronApplication } from '@playwright/test';
+import { _electron, type ElectronApplication, type Page } from '@playwright/test';
 import { defaultRegistry } from '../../src/lib/server/shops/index.ts';
 import { DB_FILE_NAME, KEY_FILE_NAME } from '../../src/desktop/app-paths.ts';
+import { BROWSER_TEST_ORIGIN_ENV, takeBrowserTestOrigin } from '../../src/desktop/browser-seam.ts';
 import {
 	E2E_NOTIFICATIONS_KEY,
 	E2E_NOTIFY_ENV,
 	type ShownNotification
 } from '../../src/desktop/notify-seam.ts';
+import {
+	parseReportAddress,
+	REPORT_ADDRESS_ENV,
+	REPORT_ADDRESS_SHAPE,
+	REPORT_OVERRIDE_ENV
+} from '../../src/desktop/report-address.ts';
 
 // resolve() drops the trailing separator fileURLToPath keeps for a directory URL. On
 // Windows a trailing backslash breaks Playwright's shell quoting of the app path:
@@ -45,7 +72,14 @@ export const REPO_ROOT = resolve(fileURLToPath(new URL('../..', import.meta.url)
 const SEED_CHILD = join(REPO_ROOT, 'e2e', 'desktop', 'seed-child.ts');
 export const MAIN_JS = join(REPO_ROOT, 'dist-desktop', 'main.js');
 export const HANDLER_JS = join(REPO_ROOT, 'build', 'handler.js');
-export { DB_FILE_NAME, E2E_NOTIFY_ENV, KEY_FILE_NAME };
+export {
+	BROWSER_TEST_ORIGIN_ENV,
+	DB_FILE_NAME,
+	E2E_NOTIFY_ENV,
+	KEY_FILE_NAME,
+	REPORT_ADDRESS_ENV,
+	REPORT_OVERRIDE_ENV
+};
 
 /** The only variables taken from this process: enough to run Electron on every OS. */
 export const INHERITED_ENV = [
@@ -65,6 +99,27 @@ export const INHERITED_ENV = [
 /** The command line Electron gets: the app path, then any extra arguments. */
 export function electronArgs(extra: string[] = []): string[] {
 	return [REPO_ROOT, ...extra];
+}
+
+/**
+ * Chromium switches every launch and relaunch adds after electronArgs. On macOS,
+ * --use-mock-keychain gives safeStorage a test keychain (06-remediate-security
+ * c-24): the alerts key is still wrapped, but the login keychain is never touched
+ * and no access prompt can hang a run.
+ */
+export function platformSwitches(platform: NodeJS.Platform = process.platform): string[] {
+	return platform === 'darwin' ? ['--use-mock-keychain'] : [];
+}
+
+/**
+ * Chromium's host resolver rules for a launch with browserOrigin: every host resolves to
+ * NOTFOUND except 127.0.0.1, so nothing a fixture page names can be connected to.
+ */
+export const HOST_RESOLVER_RULES = 'MAP * ~NOTFOUND , EXCLUDE 127.0.0.1';
+
+/** The switches a launch with `browserOrigin` adds after platformSwitches; none without. */
+export function browserSwitches(browserOrigin: string | undefined): string[] {
+	return browserOrigin === undefined ? [] : [`--host-resolver-rules=${HOST_RESOLVER_RULES}`];
 }
 
 /**
@@ -129,18 +184,43 @@ export async function seedWatches(userData: string, urls: string[]): Promise<voi
 	await insertWatches(userData, watches, { migrate: true });
 }
 
+/**
+ * A migrated DB in `userData` holding `watch`, blocked by a captcha met just now, and the
+ * wait for the user on its page, written by a child process. Launch it with the scheduler
+ * off, and start no check in it once the captcha is solved: a check's plain request
+ * would go to the live shop (r-01).
+ */
+export async function seedCaptchaWait(userData: string, watch: SeedWatch): Promise<void> {
+	await runSeedChild(['captcha', userData, JSON.stringify({ watch })]);
+}
+
 /** Sets lastCheckedAt on the given watches, from a child process. */
 export async function ageLastChecks(userData: string, ids: string[], at: Date): Promise<void> {
 	await runSeedChild(['age', userData, JSON.stringify({ ids, at: at.getTime() })]);
+}
+
+/**
+ * A v0.1.5 install in `userData`, written by a child process: a migrated DB with an
+ * SMTP channel sealed under `key` (32 bytes), and alerts.key holding `key` as raw
+ * base64, the form v0.1.5 wrote before keys were wrapped with safeStorage.
+ */
+export async function seedV015(
+	userData: string,
+	key: Buffer,
+	smtp: Record<string, string>
+): Promise<void> {
+	await runSeedChild(['v015', userData, JSON.stringify({ key: key.toString('base64'), smtp })]);
 }
 
 /** Stored rows as JSON (dates as ISO strings, channel config still encrypted). */
 export type DbSnapshot = {
 	watches: Record<string, unknown>[];
 	channels: Record<string, unknown>[];
+	/** The captchas that wait for the user. */
+	waits: Record<string, unknown>[];
 };
 
-/** Every watch and alert channel in the userData DB, read by a child process. */
+/** Every watch, alert channel and waiting captcha in the userData DB, read by a child process. */
 export async function dbSnapshot(userData: string): Promise<DbSnapshot> {
 	return JSON.parse(await runSeedChild(['snapshot', userData])) as DbSnapshot;
 }
@@ -178,15 +258,92 @@ export type DesktopEnvInput = {
 	scheduler?: SchedulerMode;
 	/** Unset by default: the app uses Electron's real Notification class. */
 	notify?: NotifyMode;
+	/**
+	 * A PEM file the app's Node trusts on top of the system CAs (NODE_EXTRA_CA_CERTS),
+	 * so a test SMTP server signed by the test CA verifies. Unset by default.
+	 */
+	caFile?: string;
+	/**
+	 * A fake report server's address on 127.0.0.1, set as REPORT_OVERRIDE_ENV. Unset by
+	 * default: the app then has no report address and never asks.
+	 */
+	reportAddress?: string;
+	/**
+	 * The fallback browser's fixture origin, exactly http://127.0.0.1:<port>, set as
+	 * BROWSER_TEST_ORIGIN_ENV. Unset by default: no browser load may then happen at all.
+	 */
+	browserOrigin?: string;
 };
+
+/**
+ * Throws unless `origin` is exactly http://127.0.0.1:<port>, by the seam's own check, so
+ * the launcher and the app accept the same values. The message never quotes the origin.
+ */
+export function assertLoopbackBrowserOrigin(origin: string): void {
+	try {
+		takeBrowserTestOrigin({ [BROWSER_TEST_ORIGIN_ENV]: origin }, false);
+	} catch {
+		throw new Error(
+			`launchDesktop: refused, browserOrigin (${BROWSER_TEST_ORIGIN_ENV}) is not exactly http://127.0.0.1:<port>`
+		);
+	}
+}
+
+/**
+ * Throws unless `address` is a report address whose reports go to 127.0.0.1. The app
+ * would also take [::1]; the harness takes only the one host its fake server uses.
+ * The message never quotes the address.
+ */
+export function assertLoopbackReportAddress(address: string): void {
+	const parsed = parseReportAddress(address);
+	if (parsed === null || new URL(parsed.endpoint).hostname !== '127.0.0.1') {
+		throw new Error(
+			`launchDesktop: refused, reportAddress (${REPORT_OVERRIDE_ENV}) is not a report address on 127.0.0.1`
+		);
+	}
+}
+
+/**
+ * Throws, before anything starts, when a launch could run a build that carries a real
+ * report address: REPORT_ADDRESS_ENV set in `env` at all, or `bundle` holding text of
+ * the address's shape. A bundle that cannot be read is refused too. The messages name
+ * the variable or the file, never what either holds.
+ */
+export function assertNoRealReportAddress(env: NodeJS.ProcessEnv, bundle: string): void {
+	if (env[REPORT_ADDRESS_ENV] !== undefined) {
+		throw new Error(
+			`launchDesktop: refused, ${REPORT_ADDRESS_ENV} is set in this environment; unset it and rebuild`
+		);
+	}
+	let text: string;
+	try {
+		text = readFileSync(bundle, 'utf8');
+	} catch (error) {
+		// The fs error quotes the path only, never the file's contents.
+		const code = (error as NodeJS.ErrnoException | undefined)?.code ?? 'unknown';
+		throw new Error(`launchDesktop: refused, ${bundle} could not be read (${code})`, {
+			cause: error
+		});
+	}
+	if (REPORT_ADDRESS_SHAPE.test(text)) {
+		throw new Error(
+			`launchDesktop: refused, ${bundle} holds a report address; rebuild it without ${REPORT_ADDRESS_ENV}`
+		);
+	}
+}
 
 /** The launched app's whole environment: the allowlist plus the harness's own settings. */
 export function desktopEnv({
 	userData,
 	configHome,
 	scheduler = 'disabled',
-	notify
+	notify,
+	caFile,
+	reportAddress,
+	browserOrigin
 }: DesktopEnvInput): Record<string, string> {
+	if (reportAddress !== undefined) assertLoopbackReportAddress(reportAddress);
+	if (browserOrigin !== undefined) assertLoopbackBrowserOrigin(browserOrigin);
 	const env: Record<string, string> = {};
 	for (const name of INHERITED_ENV) {
 		const value = process.env[name];
@@ -197,6 +354,9 @@ export function desktopEnv({
 	// A launched app must never check a real shop (r-01).
 	if (scheduler !== 'unsupported-only') env.SCHEDULER_DISABLED = '1';
 	if (notify !== undefined) env[E2E_NOTIFY_ENV] = notify;
+	if (caFile !== undefined) env.NODE_EXTRA_CA_CERTS = caFile;
+	if (reportAddress !== undefined) env[REPORT_OVERRIDE_ENV] = reportAddress;
+	if (browserOrigin !== undefined) env[BROWSER_TEST_ORIGIN_ENV] = browserOrigin;
 	return env;
 }
 
@@ -227,6 +387,18 @@ export type LaunchOptions = {
 	notify?: NotifyMode;
 	/** How long to wait for the listening line. */
 	timeoutMs?: number;
+	/** Extra CA PEM file for the app's TLS (see DesktopEnvInput.caFile). */
+	caFile?: string;
+	/** A fake report server on 127.0.0.1 (see DesktopEnvInput.reportAddress). */
+	reportAddress?: string;
+	/** The fallback browser's fixture origin on 127.0.0.1 (see DesktopEnvInput.browserOrigin). */
+	browserOrigin?: string;
+	/**
+	 * The bundle the report address check reads; MAIN_JS by default. Electron always runs
+	 * MAIN_JS (package.json main): only harness.e2e sets this, to a temp copy built with
+	 * an address, to prove that the check refuses one.
+	 */
+	bundle?: string;
 };
 
 export type DesktopApp = {
@@ -238,14 +410,22 @@ export type DesktopApp = {
 	port: number;
 	/** The environment the app was launched with. */
 	env: Record<string, string>;
-	/** The arguments handed to electron.launch. */
+	/** The arguments handed to electron.launch, before platformSwitches. */
 	args: string[];
+	/** The switches handed to electron.launch after args: platformSwitches, then browserSwitches. */
+	switches: string[];
 	/** Everything the app wrote to stdout and stderr so far. */
 	output(): string;
+	/** CSP violations every window has reported so far, as '<directive> <blocked URI>'. */
+	cspViolations(): string[];
+	/** Forgets the violations seen so far: for a spec that causes them on purpose. */
+	clearCspViolations(): void;
 	/**
 	 * Quits through the app (Playwright's close calls app.quit()), waits for the
 	 * process to exit and removes the temp dirs this launch created. Kills the
-	 * process and throws if it outlives the deadline. Safe to call twice.
+	 * process and throws if it outlives the deadline. Then throws if any window
+	 * reported a CSP violation, so every desktop test gates on zero (c-23). Safe to
+	 * call twice.
 	 */
 	close(): Promise<void>;
 };
@@ -327,9 +507,74 @@ function assertBuilt(): void {
 	}
 }
 
+/** What a window's CSP listener logs: this marker, the directive and the blocked URI. */
+export const CSP_VIOLATION_MARKER = '[e2e-csp-violation]';
+/** Chromium's own console line for a CSP violation. */
+const NATIVE_CSP = /Content Security Policy|Refused to (?:load|execute|apply|connect|frame|run)/;
+
+/**
+ * Logs every securitypolicyviolation in the document through the console, once per
+ * document however often it is installed (the init script and the live-window
+ * install below can both reach the first page).
+ */
+export const CSP_LISTENER = `(() => {
+	if (window.__e2eCspListener) return;
+	window.__e2eCspListener = true;
+	document.addEventListener('securitypolicyviolation', (event) => {
+		console.warn(${JSON.stringify(CSP_VIOLATION_MARKER)} + ' ' + event.effectiveDirective + ' ' + event.blockedURI);
+	}, true);
+})();`;
+
+export type CspRecord = { violations: string[]; native: string[] };
+
+/**
+ * Records CSP violations from every window, from the first page on: an init script
+ * for each new document, the listener added to any window already open, and a
+ * console matcher for Chromium's own violation lines in case a listener missed one.
+ */
+async function recordCsp(app: ElectronApplication): Promise<CspRecord> {
+	const record: CspRecord = { violations: [], native: [] };
+	await app.context().addInitScript({ content: CSP_LISTENER });
+	const attach = (page: Page) => {
+		recordCspConsole(page, record);
+		// A window that loaded before the init script was registered.
+		page.evaluate(CSP_LISTENER).catch(() => {
+			// The page closed or navigated mid-install: its next document gets the init script.
+		});
+	};
+	app.on('window', attach);
+	for (const page of app.windows()) attach(page);
+	return record;
+}
+
+/** Adds `page`'s CSP console lines (the listener's and Chromium's own) to `record`. */
+export function recordCspConsole(page: Page, record: CspRecord): void {
+	page.on('console', (message) => {
+		const text = message.text();
+		if (text.startsWith(CSP_VIOLATION_MARKER)) {
+			record.violations.push(text.slice(CSP_VIOLATION_MARKER.length).trim());
+		} else if (NATIVE_CSP.test(text)) {
+			record.native.push(text);
+		}
+	});
+}
+
+/** Throws naming every CSP violation a launch recorded. */
+function assertNoCspViolations(record: CspRecord): void {
+	// A native line with no listener record means the listener missed it: still a failure.
+	const seen = record.violations.length > 0 ? record.violations : record.native;
+	if (seen.length > 0) {
+		throw new Error(`launchDesktop: CSP violation(s) in the app's windows:\n${seen.join('\n')}`);
+	}
+}
+
 /** Launches the app and waits until its server is listening. */
 export async function launchDesktop(options: LaunchOptions = {}): Promise<DesktopApp> {
 	assertBuilt();
+	// Before any dir is made or anything starts (see the header).
+	assertNoRealReportAddress(process.env, options.bundle ?? MAIN_JS);
+	if (options.reportAddress !== undefined) assertLoopbackReportAddress(options.reportAddress);
+	if (options.browserOrigin !== undefined) assertLoopbackBrowserOrigin(options.browserOrigin);
 	const scheduler = options.scheduler ?? 'disabled';
 	const owned: string[] = [];
 	const own = (prefix: string) => {
@@ -348,11 +593,20 @@ export async function launchDesktop(options: LaunchOptions = {}): Promise<Deskto
 		const configHome = own('xdg-config');
 		// Before anything starts: a refused launch must never reach Electron.
 		if (scheduler === 'unsupported-only') await assertOnlyUnsupportedWatches(userData);
-		const env = desktopEnv({ userData, configHome, scheduler, notify: options.notify });
+		const env = desktopEnv({
+			userData,
+			configHome,
+			scheduler,
+			notify: options.notify,
+			caFile: options.caFile,
+			reportAddress: options.reportAddress,
+			browserOrigin: options.browserOrigin
+		});
 		const args = electronArgs(options.args);
+		const switches = [...platformSwitches(), ...browserSwitches(options.browserOrigin)];
 
 		app = await _electron.launch({
-			args,
+			args: [...args, ...switches],
 			cwd,
 			env,
 			// Keep Chromium's sandbox on Linux too: Playwright would otherwise add --no-sandbox.
@@ -361,6 +615,7 @@ export async function launchDesktop(options: LaunchOptions = {}): Promise<Deskto
 		});
 		const child = app.process();
 		const output = collectOutput(child);
+		const csp = await recordCsp(app);
 		const { origin, port } = await waitForListening(
 			child,
 			output,
@@ -376,10 +631,27 @@ export async function launchDesktop(options: LaunchOptions = {}): Promise<Deskto
 				} finally {
 					removeOwned();
 				}
+				assertNoCspViolations(csp);
 			})();
 			return closing;
 		};
-		return { app: launched, userData, cwd, origin, port, env, args, output, close };
+		return {
+			app: launched,
+			userData,
+			cwd,
+			origin,
+			port,
+			env,
+			args,
+			switches,
+			output,
+			close,
+			cspViolations: () => [...csp.violations],
+			clearCspViolations: () => {
+				csp.violations.length = 0;
+				csp.native.length = 0;
+			}
+		};
 	} catch (error) {
 		if (app) await killTree(app.process());
 		removeOwned();
@@ -464,13 +736,13 @@ export type SecondInstance = {
 };
 
 /**
- * Starts the app again on `first`'s userData and env, outside Playwright, as a user
- * relaunching it would. The single-instance lock should make it exit at once.
+ * Starts the app again on `first`'s userData, env and switches, outside Playwright, as a
+ * user relaunching it would. The single-instance lock should make it exit at once.
  */
 export function spawnSecondInstance(first: DesktopApp, args: string[] = []): SecondInstance {
 	assertBuilt();
 	const binary = createRequire(import.meta.url)('electron') as string;
-	const child = spawn(binary, electronArgs(args), {
+	const child = spawn(binary, [...electronArgs(args), ...first.switches], {
 		cwd: first.cwd,
 		env: first.env,
 		stdio: ['ignore', 'pipe', 'pipe']

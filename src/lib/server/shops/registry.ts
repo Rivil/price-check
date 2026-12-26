@@ -14,21 +14,36 @@ import {
 export type Resolution =
 	{ kind: 'adapter'; adapter: ShopAdapter; url: URL } | { kind: 'unsupported' };
 
-/** What a URL names before any request: a product, something only a check can name, or nothing. */
+/**
+ * What a URL names before any request: a product, something only a check can name, or
+ * nothing. needs_check still names the shop, by the id of the adapter that claimed the
+ * URL; null only when claiming it threw.
+ */
 export type Identification =
 	| { kind: 'product'; shop: string; productId: string; canonicalUrl: string }
-	| { kind: 'needs_check' }
+	| { kind: 'needs_check'; shop: string | null }
 	| { kind: 'unsupported' };
 
 export type ShopRegistry = {
 	resolve(input: string): Resolution;
 	/** Never makes a request and never throws. */
 	identify(input: string): Identification;
-	/** Never rejects: an adapter that throws comes back as fetch_failed. */
+	/**
+	 * An adapter that throws comes back as fetch_failed. Rejects only when the caller's
+	 * own onProduct did, with its error.
+	 */
 	check(input: string, deps: CheckDeps): Promise<CheckResult>;
 };
 
-export const unsupported = (): CheckFailure => failure('unsupported', 'unsupported URL');
+export const unsupported = (): CheckFailure => failure('unsupported', 'unsupported URL', 'url');
+
+/**
+ * The failure for an adapter that threw. Its message may hold raw error text. An
+ * adapter uses it too, when it has to catch its own crash to say which product it was.
+ */
+export function crashed(error: unknown): CheckFailure {
+	return failure('fetch_failed', clipMessage(`check failed: ${describe(error)}`), 'adapter');
+}
 
 function parse(input: string): URL | null {
 	try {
@@ -60,13 +75,33 @@ export function createShopRegistry(adapters: readonly ShopAdapter[]): ShopRegist
 		try {
 			resolution = resolve(input);
 		} catch (error) {
-			return failure('fetch_failed', clipMessage(`check failed: ${describe(error)}`));
+			return crashed(error);
 		}
 		if (resolution.kind === 'unsupported') return unsupported();
+		// Kept apart from an adapter's own throw: the caller stopped the check, the shop
+		// did not fail it.
+		const stop = { asked: false, error: undefined as unknown };
+		const { onProduct } = deps;
+		const watched: CheckDeps =
+			onProduct === undefined
+				? deps
+				: {
+						...deps,
+						async onProduct(product) {
+							try {
+								await onProduct(product);
+							} catch (error) {
+								stop.asked = true;
+								stop.error = error;
+								throw error;
+							}
+						}
+					};
 		try {
-			return await resolution.adapter.check(resolution.url, deps);
+			return await resolution.adapter.check(resolution.url, watched);
 		} catch (error) {
-			return failure('fetch_failed', clipMessage(`check failed: ${describe(error)}`));
+			if (stop.asked) throw stop.error;
+			return crashed(error);
 		}
 	}
 
@@ -76,7 +111,7 @@ export function createShopRegistry(adapters: readonly ShopAdapter[]): ShopRegist
 			resolution = resolve(input);
 		} catch {
 			// A claims() that throws is reported by check(); identity just isn't known.
-			return { kind: 'needs_check' };
+			return { kind: 'needs_check', shop: null };
 		}
 		if (resolution.kind === 'unsupported') return { kind: 'unsupported' };
 		const { adapter, url } = resolution;
@@ -87,7 +122,7 @@ export function createShopRegistry(adapters: readonly ShopAdapter[]): ShopRegist
 			identity = null;
 		}
 		return identity === null
-			? { kind: 'needs_check' }
+			? { kind: 'needs_check', shop: adapter.id }
 			: { kind: 'product', shop: adapter.id, ...identity };
 	}
 

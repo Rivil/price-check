@@ -1,4 +1,5 @@
 import net, { type AddressInfo } from 'node:net';
+import os from 'node:os';
 import { simpleParser } from 'mailparser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -12,10 +13,12 @@ import { channelKinds } from './channels.ts';
 import {
 	HOST_MESSAGE,
 	IMPLICIT_TLS_PORT,
+	NEW_DESTINATION_PASSWORD_MESSAGE,
 	PASSWORD_MESSAGE,
 	PORT_MESSAGE,
 	RECIPIENT_MESSAGE,
 	SENDER_MESSAGE,
+	SMTP_CLIENT_NAME,
 	USERNAME_MESSAGE,
 	classify,
 	smtpDriver,
@@ -50,6 +53,7 @@ const noFetch: DriverDeps['fetch'] = () => Promise.reject(new Error('SMTP never 
 const open: { close(): Promise<void> }[] = [];
 
 afterEach(async () => {
+	vi.restoreAllMocks();
 	await Promise.all(open.splice(0).map((s) => s.close()));
 });
 
@@ -71,11 +75,15 @@ async function closedPort() {
 /**
  * A raw 127.0.0.1 TCP listener (not SMTP-server), each connection handed to `onSocket`.
  * Records whether each client connection has closed; close() destroys whatever is left.
+ * With `allowHalfOpen`, a client that only ends its side leaves the connection open.
  */
-async function rawListener(onSocket: (socket: net.Socket) => void) {
+async function rawListener(
+	onSocket: (socket: net.Socket) => void,
+	options: { allowHalfOpen?: boolean } = {}
+) {
 	const sockets: net.Socket[] = [];
 	const closed: boolean[] = [];
-	const listener = net.createServer((socket) => {
+	const listener = net.createServer(options, (socket) => {
 		const index = sockets.push(socket) - 1;
 		closed[index] = false;
 		socket.on('error', () => {});
@@ -172,6 +180,36 @@ describe('smtp send', () => {
 			ok: false
 		});
 		expect(implicit.messages).toHaveLength(1);
+	});
+
+	it('fixed client name', async () => {
+		// A dotted name: nodemailer only greets with the computer's name when it has a dot.
+		vi.spyOn(os, 'hostname').mockReturnValue('some-laptop.example');
+		expect(SMTP_CLIENT_NAME).toBe('[127.0.0.1]');
+
+		// STARTTLS greets twice: in clear, then again once upgraded.
+		const starttls = await server();
+		expect(await send(starttls.port)).toEqual({ ok: true });
+		expect(starttls.messages.map((m) => m.secure)).toEqual([true]);
+		expect(starttls.clientNames).toEqual([SMTP_CLIENT_NAME, SMTP_CLIENT_NAME]);
+
+		const implicit = await server({ transport: 'implicit' });
+		expect(await send(implicit.port, { port: IMPLICIT_TLS_PORT })).toEqual({ ok: true });
+		expect(implicit.clientNames).toEqual([SMTP_CLIENT_NAME]);
+	});
+
+	it('no computer name in the mail', async () => {
+		vi.spyOn(os, 'hostname').mockReturnValue('some-laptop.example');
+		const s = await server();
+		// An ASCII alert, so the raw message is readable as it is, not base64 or quoted-printable.
+		expect(await send(s.port, {}, TEST_ALERT)).toEqual({ ok: true });
+
+		expect(s.messages).toHaveLength(1);
+		const raw = s.messages[0].raw.toString('latin1');
+		expect(raw).toContain(TEST_ALERT.message);
+		// The Message-ID takes the sender's domain.
+		expect(raw).toMatch(/^Message-ID: <[^@\s]+@example\.com>\r?$/im);
+		expect(raw.toLowerCase()).not.toContain('some-laptop');
 	});
 
 	it('classify', async () => {
@@ -326,6 +364,29 @@ describe('smtp send', () => {
 		expect(Date.now() - started).toBeLessThan(2000);
 		expect(trickle.closed).toHaveLength(1);
 		await vi.waitFor(() => expect(trickle.closed[0]).toBe(true), { timeout: 1000 });
+	});
+
+	it('timeout closes a connection the server never closes itself', async () => {
+		// Greets, keeps sending, and leaves its own side open when the client ends: only
+		// destroying the socket closes this connection.
+		const stubborn = await rawListener(
+			(socket) => {
+				socket.write('220 stubborn ESMTP\r\n');
+				socket.on('data', () => {});
+				const tick = setInterval(() => {
+					if (socket.writable) socket.write('250-still thinking\r\n');
+				}, 25);
+				socket.on('close', () => clearInterval(tick));
+			},
+			{ allowHalfOpen: true }
+		);
+
+		expect(await send(stubborn.port, {}, DROP, { timeoutMs: 300 })).toEqual({
+			ok: false,
+			reason: 'timeout'
+		});
+		expect(stubborn.closed).toHaveLength(1);
+		await vi.waitFor(() => expect(stubborn.closed[0]).toBe(true), { timeout: 1000 });
 	});
 
 	it('closed before greeting', async () => {
@@ -601,6 +662,115 @@ describe('smtp config', () => {
 		});
 		expect(JSON.stringify(view)).not.toContain(PASS);
 		expect(smtpDriver.view({ ...CONFIG, password: '' })).toMatchObject({ passwordSet: false });
+	});
+
+	describe('saved password bound to its login', () => {
+		// Sentinels: neither may ever show up in a refusal.
+		const SAVED = 'saved-sentinel-pw-7f3a';
+		const TYPED = 'typed-sentinel-pw-9c2e';
+		const SAVED_A: SmtpConfig = {
+			host: 'smtp.a.example',
+			port: 587,
+			username: 'u',
+			password: SAVED,
+			from: 's@example.com',
+			to: 'r@example.com'
+		};
+		const formA = (fields: Record<string, string | undefined>) =>
+			form({ host: 'smtp.a.example', port: '587', username: 'u', password: '', ...fields });
+
+		function expectNoSecrets(result: unknown, label: string) {
+			for (const secret of [SAVED, TYPED]) {
+				expect(JSON.stringify(result), label).not.toContain(secret);
+			}
+		}
+
+		it('destination change needs the password', () => {
+			const moves: Record<string, string>[] = [
+				{ host: 'smtp.b.example' },
+				{ port: '465' },
+				{ username: 'U' },
+				{ host: 'smtp.b.example', port: '465', username: 'v' }
+			];
+			for (const move of moves) {
+				for (const password of ['', '   ', undefined]) {
+					const label = JSON.stringify({ ...move, password });
+					const result = smtpDriver.parseConfig(formA({ ...move, password }), SAVED_A);
+					expect(result, label).toEqual({ ok: false, message: NEW_DESTINATION_PASSWORD_MESSAGE });
+					expect(result, label).not.toHaveProperty('config');
+					expectNoSecrets(result, label);
+				}
+				// A password typed for the new login is taken as it is.
+				expect(
+					smtpDriver.parseConfig(formA({ ...move, password: TYPED }), SAVED_A),
+					JSON.stringify(move)
+				).toMatchObject({ ok: true, config: { password: TYPED } });
+			}
+			expect(NEW_DESTINATION_PASSWORD_MESSAGE).toContain('password');
+
+			// A refusal for a typed password on a moved login echoes neither secret.
+			for (const password of [`${TYPED}\r\nQUIT`, `${TYPED}\u0000`]) {
+				const result = smtpDriver.parseConfig(formA({ host: 'smtp.b.example', password }), SAVED_A);
+				expect(result).toEqual({ ok: false, message: PASSWORD_MESSAGE });
+				expectNoSecrets(result, JSON.stringify(password));
+			}
+			// An invalid field on a moved login is refused for that field, still without secrets.
+			const badSender = smtpDriver.parseConfig(
+				formA({ host: 'smtp.b.example', password: TYPED, from: 'x' }),
+				SAVED_A
+			);
+			expect(badSender).toEqual({ ok: false, message: SENDER_MESSAGE });
+			expectNoSecrets(badSender, 'bad sender');
+
+			// Nothing saved, nothing to carry over: blank is simply missing.
+			expect(
+				smtpDriver.parseConfig(formA({ host: 'smtp.b.example' }), { ...SAVED_A, password: '' })
+			).toEqual({ ok: false, message: PASSWORD_MESSAGE });
+		});
+
+		it('no over-refusal', () => {
+			const same: [Record<string, string>, Partial<SmtpConfig>][] = [
+				[{}, {}],
+				[{ host: 'SMTP.A.EXAMPLE' }, { host: 'SMTP.A.EXAMPLE' }],
+				[{ host: ' Smtp.A.Example ' }, { host: 'Smtp.A.Example' }],
+				[{ port: '587' }, {}],
+				[{ port: ' 587 ' }, {}],
+				[{ username: ' u ' }, {}],
+				// The sender and recipient are not part of the login.
+				[
+					{ from: 'other@example.com', to: 'else@example.com' },
+					{
+						from: 'other@example.com',
+						to: 'else@example.com'
+					}
+				]
+			];
+			for (const [fields, changed] of same) {
+				expect(smtpDriver.parseConfig(formA(fields), SAVED_A), JSON.stringify(fields)).toEqual({
+					ok: true,
+					config: { ...SAVED_A, ...changed }
+				});
+			}
+		});
+
+		it('blank re-save still authenticates', async () => {
+			// c-20: the same login re-saved with the password left blank, then Send test.
+			const resaved = smtpDriver.parseConfig(form({ password: '' }), CONFIG);
+			expect(resaved).toEqual({ ok: true, config: CONFIG });
+			if (!resaved.ok) return;
+
+			const s = await server();
+			expect(
+				await smtpDriver.send(resaved.config, TEST_ALERT, {
+					fetch: noFetch,
+					tlsCa: SMTP_TEST_CA,
+					connectPort: s.port,
+					timeoutMs: 5000
+				})
+			).toEqual({ ok: true });
+			expect(s.auths).toEqual([{ username: USER, password: PASS }]);
+			expect(s.messages.map((m) => m.auth)).toEqual([{ username: USER, password: PASS }]);
+		});
 	});
 
 	it('driver', () => {

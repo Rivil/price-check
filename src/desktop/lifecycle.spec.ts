@@ -4,8 +4,10 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BrowserPage } from '#lib/server/browser-bridge.ts';
 import type { ServerRuntime } from '#lib/server/runtime-bridge.ts';
 import {
+	BROWSER_STOP_MS,
 	PREDECESSOR_PID_ENV,
 	PREDECESSOR_POLL_MS,
 	PREDECESSOR_WAIT_MS,
@@ -23,6 +25,13 @@ import {
 	type LifecycleUpdates
 } from './lifecycle.ts';
 import type { ExitMode, UpdaterController } from './updater.ts';
+
+// The paths here are made up, so the data folder step is a fake that each harness logs
+// as 'privateDir'; private-dir.spec.ts runs the real one.
+const privateDir = vi.hoisted(() => ({
+	makeDirPrivate: vi.fn<(dir: string, platform: NodeJS.Platform) => void>()
+}));
+vi.mock('./private-dir.ts', () => privateDir);
 
 // Compile-time only (pnpm check): the real Electron app, powerMonitor, dialog and
 // native autoUpdater must satisfy the structural deps main.ts passes in.
@@ -122,6 +131,8 @@ type HarnessOptions = {
 	platform?: NodeJS.Platform;
 	/** Gives deps.nativeUpdater, a fake Squirrel.Mac. */
 	nativeUpdater?: boolean;
+	/** Gives deps.stopBrowser: it logs 'stopBrowser', then runs this. */
+	stopBrowser?: () => Promise<void> | void;
 };
 
 function harness(options: HarnessOptions = {}): Harness {
@@ -129,6 +140,8 @@ function harness(options: HarnessOptions = {}): Harness {
 	const ready = deferred();
 	if (!options.whenReadyPending) ready.resolve();
 	const locks = [...(options.locks ?? [options.lock ?? true])];
+
+	privateDir.makeDirPrivate.mockReset().mockImplementation(() => void log.push('privateDir'));
 
 	const app = Object.assign(new FakeEmitter(), {
 		setPath: vi.fn((name: string) => void log.push(`setPath:${name}`)),
@@ -243,6 +256,13 @@ function harness(options: HarnessOptions = {}): Harness {
 	if (h.native) h.deps.nativeUpdater = h.native;
 	if (options.predecessorPid !== undefined) h.deps.predecessorPid = options.predecessorPid;
 	if (options.isProcessAlive) h.deps.isProcessAlive = vi.fn(options.isProcessAlive);
+	const { stopBrowser } = options;
+	if (stopBrowser) {
+		h.deps.stopBrowser = vi.fn(() => {
+			log.push('stopBrowser');
+			return stopBrowser();
+		});
+	}
 	return h;
 }
 
@@ -361,6 +381,7 @@ describe('startup', () => {
 		expect(h.log).toEqual([
 			'setPath:userData',
 			'lock',
+			'privateDir',
 			'whenReady',
 			'loadKey',
 			'startServer',
@@ -387,6 +408,43 @@ describe('startup', () => {
 		expect(h.windowsCreated).toBe(1);
 		h.trayActions?.quitApp();
 		expect(h.app.quit).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('data folder (10-release-v0-2 c-6)', () => {
+	it('private before the key: made private once, after the lock and before the key', async () => {
+		const h = harness({ platform: 'darwin' });
+		await expect(runDesktop(h.deps)).resolves.toBe('started');
+		expect(privateDir.makeDirPrivate).toHaveBeenCalledTimes(1);
+		expect(privateDir.makeDirPrivate).toHaveBeenCalledWith(USER_DATA, 'darwin');
+		const made = h.log.indexOf('privateDir');
+		expect(made).toBeGreaterThan(h.log.indexOf('lock'));
+		expect(made).toBeLessThan(h.log.indexOf('loadKey'));
+	});
+
+	it('a second instance leaves the folder alone', async () => {
+		const h = harness({ lock: false });
+		await expect(runDesktop(h.deps)).resolves.toBe('second-instance');
+		expect(privateDir.makeDirPrivate).not.toHaveBeenCalled();
+	});
+
+	it('a refused chmod is logged without the path and startup carries on', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const h = harness();
+		privateDir.makeDirPrivate.mockImplementation(() => {
+			throw Object.assign(new Error(`EPERM: operation not permitted, chmod '${USER_DATA}'`), {
+				code: 'EPERM',
+				path: USER_DATA
+			});
+		});
+		await expect(runDesktop(h.deps)).resolves.toBe('started');
+		expect(logged.mock.calls).toEqual([
+			['desktop startup: making the data folder private failed (EPERM)']
+		]);
+		expect(h.deps.loadKey).toHaveBeenCalledTimes(1);
+		expect(h.deps.showWindow).toHaveBeenCalledWith(ORIGIN);
+		expect(h.app.exit).not.toHaveBeenCalled();
+		expect(h.errorBoxes).toHaveLength(0);
 	});
 });
 
@@ -730,6 +788,252 @@ describe('startup failure', () => {
 		await expect(runDesktop(h.deps)).resolves.toBe('failed');
 		expect(h.app.exit).toHaveBeenCalledWith(1);
 	});
+
+	describe.each(['key', 'server'] as const)('onStartupFailure, %s (07 c-11)', (stage) => {
+		const error = new Error(`${stage} failed; key ${KEY.toString('hex')}`);
+
+		function failing(onStartupFailure: (error: unknown) => void): Harness {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const h = harness();
+			const failingStep = stage === 'key' ? h.deps.loadKey : h.deps.startServer;
+			vi.mocked(failingStep).mockRejectedValue(error);
+			h.deps.onStartupFailure = vi.fn((seen: unknown) => {
+				h.log.push('onStartupFailure');
+				onStartupFailure(seen);
+			});
+			return h;
+		}
+
+		it('is told once, with the error itself, before the error box', async () => {
+			const h = failing(() => {});
+			await expect(runDesktop(h.deps)).resolves.toBe('failed');
+			expect(h.deps.onStartupFailure).toHaveBeenCalledTimes(1);
+			expect(vi.mocked(h.deps.onStartupFailure!).mock.calls[0][0]).toBe(error);
+			expect(h.log.slice(-3)).toEqual(['onStartupFailure', 'showErrorBox', 'exit:1']);
+		});
+
+		it('throwing changes neither the error box nor exit(1)', async () => {
+			const silent = failing(() => {});
+			await runDesktop(silent.deps);
+			const h = failing((seen) => {
+				throw seen;
+			});
+			await expect(runDesktop(h.deps)).resolves.toBe('failed');
+			expect(h.errorBoxes).toHaveLength(1);
+			expect(h.errorBoxes).toEqual(silent.errorBoxes);
+			expect(h.log.slice(-3)).toEqual(['onStartupFailure', 'showErrorBox', 'exit:1']);
+		});
+	});
+
+	it('a throwing onStartupFailure does not put the key in the log', async () => {
+		const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const h = harness();
+		vi.mocked(h.deps.startServer).mockRejectedValue(new Error('listen failed'));
+		h.deps.onStartupFailure = () => {
+			throw new Error(`recording failed ${KEY.toString('hex')}`);
+		};
+		await expect(runDesktop(h.deps)).resolves.toBe('failed');
+		const lines = logged.mock.calls.map((call) => call.map(String).join(' '));
+		expect(lines.some((line) => line.includes('recording failed [redacted]'))).toBe(true);
+		expect(lines.join('\n')).not.toContain(KEY.toString('hex'));
+	});
+
+	it('a launch that works never calls onStartupFailure', async () => {
+		const h = harness();
+		h.deps.onStartupFailure = vi.fn();
+		await expect(runDesktop(h.deps)).resolves.toBe('started');
+		expect(h.deps.onStartupFailure).not.toHaveBeenCalled();
+	});
+});
+
+describe('fallback browser on quit (08-browser-fallback c-8)', () => {
+	const STEPS = [
+		'stopping the browser',
+		'stopping the scheduler',
+		'closing the server',
+		'closing the database'
+	];
+
+	/** Resolves after `ms` on the timers in force when it is called. */
+	function sleep(ms: number): Promise<void> {
+		return new Promise((resolve) => setTimeout(resolve, ms));
+	}
+
+	/**
+	 * A check in flight on `page`, the browser load it waits for. It records
+	 * fetch_failed for a refused page (no price) and 'ok' otherwise. runtime.stop(ms)
+	 * drains it as the scheduler does: it waits for the check, at most `ms`.
+	 */
+	function checkInFlight(h: Harness, page: Promise<BrowserPage>): void {
+		const check = page.then((loaded) => {
+			h.log.push('refused' in loaded ? 'recorded:fetch_failed' : 'recorded:ok');
+		});
+		vi.mocked(h.runtime.stop).mockImplementation(async (ms) => {
+			h.log.push('runtime.stop');
+			await Promise.race([check, sleep(ms ?? SCHEDULER_DRAIN_MS)]);
+		});
+	}
+
+	it('shutdown order: browser, scheduler, server, database, then exit(0)', async () => {
+		const h = harness({
+			stopBrowser: async () => {
+				await Promise.resolve();
+				h.log.push('browser stopped');
+			}
+		});
+		await runDesktop(h.deps);
+		h.log.length = 0;
+		beforeQuit(h);
+		await settle();
+		expect(h.log).toEqual([
+			'stopBrowser',
+			'browser stopped',
+			'runtime.stop',
+			'server.close',
+			'runtime.closeDb',
+			'exit:0'
+		]);
+		expect(h.deps.stopBrowser).toHaveBeenCalledTimes(1);
+	});
+
+	it('shutdown order: each step is logged under its name, in order', async () => {
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const h = harness({
+			stopBrowser: () => {
+				throw new Error('browser');
+			}
+		});
+		vi.mocked(h.runtime.stop).mockRejectedValue(new Error('scheduler'));
+		vi.mocked(h.server.close).mockRejectedValue(new Error('server'));
+		vi.mocked(h.runtime.closeDb).mockRejectedValue(new Error('database'));
+		await runDesktop(h.deps);
+		beforeQuit(h);
+		await settle();
+		const failed = errors.mock.calls
+			.map(([message]) => /^desktop quit: (.+) failed$/.exec(String(message))?.[1])
+			.filter((name) => name !== undefined);
+		expect(failed).toEqual(STEPS);
+		expect(h.app.exit).toHaveBeenCalledWith(0);
+	});
+
+	it('a stuck browser does not hold quit: the scheduler stops BROWSER_STOP_MS in', async () => {
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const h = harness({ stopBrowser: () => new Promise<void>(() => {}) });
+		await runDesktop(h.deps);
+		vi.useFakeTimers();
+		beforeQuit(h);
+		await vi.advanceTimersByTimeAsync(BROWSER_STOP_MS - 1);
+		expect(h.deps.stopBrowser).toHaveBeenCalledTimes(1);
+		expect(h.runtime.stop).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(1);
+		expect(h.runtime.stop).toHaveBeenCalledWith(SCHEDULER_DRAIN_MS);
+		expect(h.app.exit).toHaveBeenCalledTimes(1);
+		expect(h.app.exit).toHaveBeenCalledWith(0);
+		expect(h.log.slice(-4)).toEqual(['runtime.stop', 'server.close', 'runtime.closeDb', 'exit:0']);
+		expect(errors.mock.calls.some(([m]) => String(m).includes('browser did not stop'))).toBe(true);
+	});
+
+	it('a browser that stops in time logs nothing', async () => {
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const h = harness({ stopBrowser: () => sleep(BROWSER_STOP_MS - 1) });
+		await runDesktop(h.deps);
+		vi.useFakeTimers();
+		beforeQuit(h);
+		await vi.advanceTimersByTimeAsync(BROWSER_STOP_MS);
+		expect(h.deps.stopBrowser).toHaveBeenCalledTimes(1);
+		expect(h.app.exit).toHaveBeenCalledWith(0);
+		expect(errors).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[
+			'throws',
+			() => {
+				throw new Error('window gone');
+			}
+		],
+		['rejects', () => Promise.reject(new Error('window gone'))]
+	])(
+		'a stuck browser does not hold quit: a stopBrowser that %s skips no later step',
+		async (_label, stop) => {
+			const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+			const h = harness({ stopBrowser: stop });
+			await runDesktop(h.deps);
+			h.log.length = 0;
+			beforeQuit(h);
+			await settle();
+			expect(h.log).toEqual([
+				'stopBrowser',
+				'runtime.stop',
+				'server.close',
+				'runtime.closeDb',
+				'exit:0'
+			]);
+			expect(errors).toHaveBeenCalledWith(
+				'desktop quit: stopping the browser failed',
+				expect.any(Error)
+			);
+		}
+	);
+
+	it('a stuck browser still records the check before the database closes', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const page = deferred<BrowserPage>();
+		// Refuses the load in flight, as the fetcher's shutdown does, then never returns.
+		const h = harness({
+			stopBrowser: () => {
+				page.resolve({ refused: 'stopped' });
+				return new Promise<void>(() => {});
+			}
+		});
+		await runDesktop(h.deps);
+		checkInFlight(h, page.promise);
+		h.log.length = 0;
+		vi.useFakeTimers();
+		beforeQuit(h);
+		await vi.advanceTimersByTimeAsync(BROWSER_STOP_MS);
+		expect(h.log).toEqual([
+			'stopBrowser',
+			'recorded:fetch_failed',
+			'runtime.stop',
+			'server.close',
+			'runtime.closeDb',
+			'exit:0'
+		]);
+	});
+
+	it('quit during a load reaches exit(0) before SCHEDULER_DRAIN_MS (c-8)', async () => {
+		// The load never settles until the browser is stopped; stopping refuses it.
+		const page = deferred<BrowserPage>();
+		const h = harness({ stopBrowser: () => page.resolve({ refused: 'stopped' }) });
+		await runDesktop(h.deps);
+		checkInFlight(h, page.promise);
+		h.log.length = 0;
+		vi.useFakeTimers();
+		beforeQuit(h);
+		await vi.advanceTimersByTimeAsync(SCHEDULER_DRAIN_MS - 1);
+		expect(h.app.exit).toHaveBeenCalledTimes(1);
+		expect(h.app.exit).toHaveBeenCalledWith(0);
+		// Ended as a failed attempt, no price, recorded while the database was open.
+		expect(h.log).not.toContain('recorded:ok');
+		expect(h.log.indexOf('recorded:fetch_failed')).toBeGreaterThan(-1);
+		expect(h.log.indexOf('recorded:fetch_failed')).toBeLessThan(h.log.indexOf('runtime.closeDb'));
+	});
+
+	it('quit during a load: no stopBrowser leaves the check to the full drain', async () => {
+		// The control for the case above: nothing stops the load, so the drain runs out.
+		const page = deferred<BrowserPage>();
+		const h = harness();
+		await runDesktop(h.deps);
+		checkInFlight(h, page.promise);
+		vi.useFakeTimers();
+		beforeQuit(h);
+		await vi.advanceTimersByTimeAsync(SCHEDULER_DRAIN_MS - 1);
+		expect(h.app.exit).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(1);
+		expect(h.app.exit).toHaveBeenCalledWith(0);
+		expect(h.log).not.toContain('recorded:fetch_failed');
+	});
 });
 
 describe('update install on quit (05-release c-5, c-6)', () => {
@@ -846,6 +1150,26 @@ describe('update install on quit (05-release c-5, c-6)', () => {
 		await settle();
 		expect(h.app.quit).not.toHaveBeenCalled();
 		expect(h.log.slice(-2)).toEqual(['install:quit', 'exit:0']);
+	});
+
+	it('update quit stops the browser before the hand-over', async () => {
+		const h = await started({
+			pending: true,
+			quitEmitsBeforeQuit: true,
+			stopBrowser: () => {}
+		});
+		restartToUpdate(h);
+		await settle();
+		expect(h.log).toEqual([
+			'quit',
+			'stopBrowser',
+			'runtime.stop',
+			'server.close',
+			'runtime.closeDb',
+			'install:restart',
+			'exit:0'
+		]);
+		expect(h.deps.stopBrowser).toHaveBeenCalledTimes(1);
 	});
 
 	it('a quit with no update pending never installs and keeps the env', async () => {
@@ -1160,7 +1484,13 @@ describe('waiting for the version an update replaced (05-release c-6)', () => {
 		expect(h.app.requestSingleInstanceLock).toHaveBeenCalledTimes(2);
 		expect(h.app.quit).not.toHaveBeenCalled();
 		expect(h.deps.startServer).toHaveBeenCalledTimes(1);
-		expect(h.log.slice(0, 4)).toEqual(['setPath:userData', 'lock', 'lock', 'whenReady']);
+		expect(h.log.slice(0, 5)).toEqual([
+			'setPath:userData',
+			'lock',
+			'lock',
+			'privateDir',
+			'whenReady'
+		]);
 	});
 
 	it('gives up after PREDECESSOR_WAIT_MS, retries the lock once and quits if still held', async () => {

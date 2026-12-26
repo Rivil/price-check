@@ -4,6 +4,7 @@ import { createShopRegistry } from './registry.ts';
 import {
 	clientErrorKind,
 	failure,
+	type CheckFailure,
 	type CheckResult,
 	type FailureReason,
 	type ShopAdapter,
@@ -52,24 +53,29 @@ function stubShop(id: string, host: string, result?: Partial<CheckResult>) {
 
 describe('failure', () => {
 	it('failure shape', () => {
-		const result = failure('blocked', 'captcha page');
+		const result = failure('blocked', 'captcha page', 'wall');
 
-		expect(Object.keys(result)).toEqual(['ok', 'reason', 'message']);
-		expect(result).toEqual({ ok: false, reason: 'blocked', message: 'captcha page' });
+		expect(Object.keys(result)).toEqual(['ok', 'reason', 'message', 'stage']);
+		expect(result).toEqual({
+			ok: false,
+			reason: 'blocked',
+			message: 'captcha page',
+			stage: 'wall'
+		});
 		expect('pricePence' in result).toBe(false);
 	});
 
 	it('failure validation', () => {
 		for (const reason of Object.keys(REASONS) as FailureReason[]) {
-			expect(failure(reason, 'why').reason).toBe(reason);
+			expect(failure(reason, 'why', 'request').reason).toBe(reason);
 		}
-		expect(failure('blocked', 'x'.repeat(120)).message).toHaveLength(120);
+		expect(failure('blocked', 'x'.repeat(120), 'wall').message).toHaveLength(120);
 
-		expect(() => failure('blocked', '')).toThrow();
-		expect(() => failure('blocked', '   ')).toThrow();
-		expect(() => failure('blocked', 'x'.repeat(121))).toThrow();
-		expect(() => failure('bogus' as FailureReason, 'why')).toThrow();
-		expect(() => failure('toString' as FailureReason, 'why')).toThrow();
+		expect(() => failure('blocked', '', 'wall')).toThrow();
+		expect(() => failure('blocked', '   ', 'wall')).toThrow();
+		expect(() => failure('blocked', 'x'.repeat(121), 'wall')).toThrow();
+		expect(() => failure('bogus' as FailureReason, 'why', 'request')).toThrow();
+		expect(() => failure('toString' as FailureReason, 'why', 'request')).toThrow();
 	});
 
 	it('client error kind', () => {
@@ -144,7 +150,8 @@ describe('createShopRegistry', () => {
 		expect(result).toStrictEqual({
 			ok: false,
 			reason: 'fetch_failed',
-			message: 'check failed: claims blew up'
+			message: 'check failed: claims blew up',
+			stage: 'adapter'
 		});
 		expect(a.check).not.toHaveBeenCalled();
 		expect(request).not.toHaveBeenCalled();
@@ -172,7 +179,8 @@ describe('createShopRegistry', () => {
 			expect(result).toStrictEqual({
 				ok: false,
 				reason: 'unsupported',
-				message: 'unsupported URL'
+				message: 'unsupported URL',
+				stage: 'url'
 			});
 		}
 		expect(a.check).not.toHaveBeenCalled();
@@ -195,7 +203,10 @@ describe('createShopRegistry', () => {
 			canonicalUrl: 'https://a.example/p/42'
 		});
 		// Claimed, but the adapter cannot name the product offline.
-		expect(registry.identify('https://a.example/short/abc')).toStrictEqual({ kind: 'needs_check' });
+		expect(registry.identify('https://a.example/short/abc')).toStrictEqual({
+			kind: 'needs_check',
+			shop: 'a'
+		});
 		for (const input of ['https://elsewhere.example/p/1', 'garbage', 'ftp://a.example/p/1']) {
 			expect(registry.identify(input), input).toStrictEqual({ kind: 'unsupported' });
 		}
@@ -214,7 +225,10 @@ describe('createShopRegistry', () => {
 			}
 		);
 		for (const input of ['https://amzn.eu/d/abc1234', 'https://amzn.to/3xYzAbc']) {
-			expect(registry.identify(input), input).toStrictEqual({ kind: 'needs_check' });
+			expect(registry.identify(input), input).toStrictEqual({
+				kind: 'needs_check',
+				shop: 'amazon-uk'
+			});
 		}
 		for (const input of [
 			'https://www.amazon.com/dp/B0ABC12345',
@@ -225,12 +239,33 @@ describe('createShopRegistry', () => {
 		}
 	});
 
+	it('needs_check names its shop', () => {
+		const other = stubShop('other', 'other.example');
+		const check = vi.fn(amazonAdapter.check);
+		const registry = createShopRegistry([other.adapter, { ...amazonAdapter, check }]);
+		const fetch = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('no request'));
+		try {
+			expect(registry.identify('https://amzn.eu/d/abc1234')).toStrictEqual({
+				kind: 'needs_check',
+				shop: amazonAdapter.id
+			});
+			expect(amazonAdapter.id).toBe('amazon-uk');
+			expect(check).not.toHaveBeenCalled();
+			expect(fetch).not.toHaveBeenCalled();
+		} finally {
+			fetch.mockRestore();
+		}
+	});
+
 	it('identify optional', () => {
 		const plain = stubShop('plain', 'plain.example');
 		expect(plain.adapter.identify).toBeUndefined();
 		const registry = createShopRegistry([plain.adapter]);
 
-		expect(registry.identify('https://plain.example/p/1')).toStrictEqual({ kind: 'needs_check' });
+		expect(registry.identify('https://plain.example/p/1')).toStrictEqual({
+			kind: 'needs_check',
+			shop: 'plain'
+		});
 		expect(plain.check).not.toHaveBeenCalled();
 	});
 
@@ -245,8 +280,15 @@ describe('createShopRegistry', () => {
 		});
 		const registry = createShopRegistry([a.adapter, b.adapter]);
 
-		expect(registry.identify('https://a.example/p/1')).toStrictEqual({ kind: 'needs_check' });
-		expect(registry.identify('https://b.example/p/1')).toStrictEqual({ kind: 'needs_check' });
+		expect(registry.identify('https://a.example/p/1')).toStrictEqual({
+			kind: 'needs_check',
+			shop: 'a'
+		});
+		// Nothing claimed it, so there is no shop to name.
+		expect(registry.identify('https://b.example/p/1')).toStrictEqual({
+			kind: 'needs_check',
+			shop: null
+		});
 	});
 
 	it('never rejects', async () => {
@@ -257,10 +299,63 @@ describe('createShopRegistry', () => {
 
 		const result = await registry.check('https://broken.example/p/1', { client });
 
-		expect(result).toEqual({ ok: false, reason: 'fetch_failed', message: 'check failed: boom' });
+		expect(result).toStrictEqual({
+			ok: false,
+			reason: 'fetch_failed',
+			message: 'check failed: boom',
+			stage: 'adapter'
+		});
 
 		broken.check.mockRejectedValue(new Error('x'.repeat(500)));
 		const long = await registry.check('https://broken.example/p/1', { client });
+		expect(long).toMatchObject({ ok: false, reason: 'fetch_failed', stage: 'adapter' });
 		expect(long.ok === false && long.message.length).toBeLessThanOrEqual(120);
+	});
+
+	it('rejects only as onProduct does', async () => {
+		const found = { shop: 'a', productId: '42', canonicalUrl: 'https://a.example/p/42' };
+		const a = stubShop('a', 'a.example');
+		a.check.mockImplementation(async (_url, { onProduct }) => {
+			await onProduct?.(found);
+			throw new Error('boom');
+		});
+		const registry = createShopRegistry([a.adapter]);
+		const { client } = fakeClient();
+		const stop = new Error('stop here');
+		const stopping = vi.fn(async () => {
+			throw stop;
+		});
+
+		const check = registry.check('https://a.example/s/1', { client, onProduct: stopping });
+		await expect(check).rejects.toBe(stop);
+		expect(stopping).toHaveBeenCalledExactlyOnceWith(found);
+
+		// Let through, the adapter's own throw is a failure as ever.
+		const passing = vi.fn(async () => {});
+		expect(
+			await registry.check('https://a.example/s/1', { client, onProduct: passing })
+		).toStrictEqual(failure('fetch_failed', 'check failed: boom', 'adapter'));
+		expect(passing).toHaveBeenCalledOnce();
+	});
+
+	it.each<[string, CheckFailure]>([
+		[
+			'with a product',
+			{
+				...failure('blocked', 'captcha page', 'wall'),
+				product: { shop: 'a', productId: '42' }
+			}
+		],
+		['without a product', failure('parse_failed', 'no price found', 'parse')],
+		// The registry's own reasons, from an adapter: its stage still wins.
+		['its own fetch_failed', failure('fetch_failed', 'timed out', 'request')],
+		['its own unsupported', failure('unsupported', 'not sold here', 'offer')]
+	])("an adapter's failure passes through untouched: %s", async (_name, own) => {
+		const a = stubShop('a', 'a.example');
+		a.check.mockResolvedValue(structuredClone(own));
+		const registry = createShopRegistry([a.adapter]);
+		const { client } = fakeClient();
+
+		expect(await registry.check('https://a.example/p/1', { client })).toStrictEqual(own);
 	});
 });

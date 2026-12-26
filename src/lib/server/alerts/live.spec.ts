@@ -183,7 +183,7 @@ describe('liveAfterFailure', () => {
 		await addWatch({ pricePence: null, targetPence: null });
 
 		expect(
-			await liveAfterFailure(h.db)('w1', failure('unavailable', 'currently unavailable'))
+			await liveAfterFailure(h.db)('w1', failure('unavailable', 'currently unavailable', 'offer'))
 		).toEqual({ outcome: 'sent', channels: { ntfy: 'sent' } });
 
 		expect(fetch).toHaveBeenCalledOnce();
@@ -201,7 +201,7 @@ describe('liveAfterFailure', () => {
 
 	it('live resend failure', async () => {
 		await addWatch({ pricePence: null, targetPence: null });
-		const unavailable = failure('unavailable', 'currently unavailable');
+		const unavailable = failure('unavailable', 'currently unavailable', 'offer');
 
 		// A new Resend channel is off for failed checks: nothing is sent.
 		await useResend();
@@ -257,7 +257,7 @@ describe('smtp', () => {
 		// A failed check: ntfy is set for those, SMTP (failed checks off) is not.
 		fetch.mockClear();
 		expect(
-			await liveAfterFailure(h.db)('w1', failure('unavailable', 'currently unavailable'))
+			await liveAfterFailure(h.db)('w1', failure('unavailable', 'currently unavailable', 'offer'))
 		).toEqual({ outcome: 'sent', channels: { ntfy: 'sent' } });
 		expect(fetch).toHaveBeenCalledOnce();
 		expect(smtp.messages).toHaveLength(1);

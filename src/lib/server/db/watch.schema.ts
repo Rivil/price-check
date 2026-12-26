@@ -23,6 +23,9 @@ export const watch = sqliteTable(
 		/** The failure reason of the last check; null when it succeeded. */
 		lastCheckReason: text('last_check_reason'),
 		lastCheckMessage: text('last_check_message'),
+		// Set when a check is claimed, before its page is fetched; cleared when its result
+		// is recorded. Still set after a restart means that check crashed or hung the app.
+		checkStartedAt: integer('check_started_at', { mode: 'timestamp_ms' }),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' })
 			.default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
 			.notNull()
