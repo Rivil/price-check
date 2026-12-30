@@ -601,7 +601,7 @@ describe('added versions', () => {
 		expect([...lockedPackages(lockfile([OLD])).keys()]).toEqual([OLD]);
 		for (const path of ['pnpm-lock.yaml', 'signing/pnpm-lock.yaml']) {
 			const text = read(path);
-			expect(text).toContain('  minimatch@9: ^11.0.8');
+			expect(text).toContain('  minimatch@9: ^11.0.25');
 			const locked = lockedPackages(text);
 			expect(locked.has('electron-builder@26.18.0')).toBe(true);
 			expect([...locked.values()].filter((l) => !/^\d+\.\d+\.\d+/.test(l.version))).toEqual([]);

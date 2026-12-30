@@ -144,14 +144,14 @@ const BOTH: readonly Lockfile[] = ['pnpm-lock.yaml', 'signing/pnpm-lock.yaml'];
  * version are clear: minimatch 3 and 5, semver 5.
  */
 const FLOORS: readonly (readonly [string, string, readonly Lockfile[], string])[] = [
-	['tar', '8.0.2', BOTH, '0.0.0'],
+	['tar', '8.1.9', BOTH, '0.0.0'],
 	['cross-spawn', '7.1.1', BOTH, '0.0.0'],
 	['ws', '8.23.0', ROOT_ONLY, '0.0.0'],
 	['plist', '5.0.1', BOTH, '0.0.0'],
 	['vite', '8.3.7', ROOT_ONLY, '0.0.0'],
 	['domutils', '4.1.0', ROOT_ONLY, '0.0.0'],
 	['esbuild', '0.25.0', ROOT_ONLY, '0.0.0'],
-	['minimatch', '11.0.8', BOTH, '7.0.0'],
+	['minimatch', '11.0.25', BOTH, '7.0.0'],
 	['postcss-selector-parser', '7.1.8', ROOT_ONLY, '0.0.0'],
 	['qs', '6.16.1', ROOT_ONLY, '0.0.0'],
 	['semver', '6.3.2', BOTH, '6.0.0'],
