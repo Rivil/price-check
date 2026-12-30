@@ -243,6 +243,9 @@ const gateProblems = (text: string) =>
 /** The rows Amazon decides about: only these can wait with NOT_SEEN. */
 const CAPTCHA_ROW = /real captcha|captcha is solved/;
 const NOT_SEEN = 'not seen yet';
+/** release_gate, 2026-12-30: no computer to check these on. macOS has no such way out. */
+const OPTIONAL_ROW = /^(?:Windows|Linux|Ubuntu)\b/;
+const NOT_CHECKED = 'not checked, no computer';
 /** Rows done on a test computer. */
 const COMPUTER_ROW = /^(?:macOS|Windows|Linux|Ubuntu)\b/;
 
@@ -263,6 +266,10 @@ function fillProblems(text: string): string[] {
 		// No captcha yet means no computer to name.
 		const captcha = CAPTCHA_ROW.test(check);
 		if (result === '' || (captcha && result === NOT_SEEN)) continue;
+		if (OPTIONAL_ROW.test(check) && result === NOT_CHECKED) {
+			if (computer !== '') problems.push(`${id}: '${NOT_CHECKED}' on '${computer}'`);
+			continue;
+		}
 		// Row 3.2 of the page goes by these words.
 		if (!/^(?:passed|failed)(?:,|$)/.test(result)) problems.push(`${id}: result '${result}'`);
 		// test_devices: the page records which kind of computer was used.
@@ -547,6 +554,33 @@ describe('v0.2.5 release checklist', () => {
 			const text = filledRow(id, 'real', 'not seen yet', '2026-12-31');
 			expect(fillProblems(text), id).toEqual([`${id}: result 'not seen yet'`]);
 		}
+	});
+
+	it('fillable: "not checked, no computer" is for the Windows, Linux and Ubuntu rows alone', () => {
+		const optional = ['1.5', '1.6', '2.5', '2.6', '2.8', '3.4', '3.5'];
+		for (const { id } of rowsOf(page).rows) {
+			const problems = fillProblems(filledRow(id, '', NOT_CHECKED, '2026-12-31'));
+			if (!optional.includes(id)) {
+				expect(problems, id).toContain(`${id}: result '${NOT_CHECKED}'`);
+				continue;
+			}
+			expect(problems, id).toEqual([]);
+			expect(fillProblems(filledRow(id, '', NOT_CHECKED, '')), id).toEqual([
+				`${id}: a result without a date`
+			]);
+			expect(fillProblems(filledRow(id, 'real', NOT_CHECKED, '2026-12-31')), id).toEqual([
+				`${id}: '${NOT_CHECKED}' on 'real'`
+			]);
+		}
+	});
+
+	it('release gate: only the Windows, Linux and Ubuntu rows may go unchecked', () => {
+		const tagRc = stepsUnder(page, /^### 2\.1 /);
+		expect(tagRc).toContain(`Rows 1.5 and 1.6 may say \`${NOT_CHECKED}\``);
+		const tag = stepsUnder(page, /^### 3\.2 /);
+		expect(tag).toMatch(/The result of row 2\.4 starts with `passed`/);
+		expect(tag).toContain(`Rows 2.5, 2.6 and 2.8 start with \`passed\` or say \`${NOT_CHECKED}\``);
+		expect(page).toMatch(/milestone closes only when row 3\.3 has passed/);
 	});
 
 	it('fillable: every row filled as its own steps say is accepted', () => {

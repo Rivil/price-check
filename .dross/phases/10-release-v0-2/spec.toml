@@ -64,8 +64,8 @@ new = ["check-record.ts"]
 
 [[decisions]]
   key = "release_gate"
-  choice = "Before v0.2.5 is tagged, Michal installs v0.2.5-rc.1 by hand over a v0.1.5 that has watches, on macOS, Windows and Linux. Data survives, a price check works and a notification shows. Then v0.2.5 is tagged, and Michal checks the self-update from v0.1.5 on each OS before the milestone closes."
-  why = "Michal, 2026-12-24: v0.1.5 ignores test releases, so its self-update can only be seen once v0.2.5 is public, and every install then takes it by itself."
+  choice = "Before v0.2.5 is tagged, Michal installs v0.2.5-rc.1 by hand over a v0.1.5 that has watches, on macOS, Windows and Linux. Data survives, a price check works and a notification shows. Then v0.2.5 is tagged, and Michal checks the self-update from v0.1.5 on each OS before the milestone closes. Changed 2026-12-30: only macOS is compulsory. Windows and Linux are recorded as not checked when there is no computer for them, and don't hold back the tag or the milestone."
+  why = "Michal, 2026-12-24: v0.1.5 ignores test releases, so its self-update can only be seen once v0.2.5 is public, and every install then takes it by itself. Michal, 2026-12-30: no easy access to a Windows or Linux computer. CI still packages, starts and updates both."
   locked = true
   reversibility = "reversible"
 

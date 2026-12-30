@@ -6,11 +6,13 @@ The test release is `v0.2.5-rc.1`. The release is `v0.2.5`. Work from top to bot
 
 - **Who** does the row: Michal or Claude. The steps for each row are below its table.
 - **Computer**: write `real` or `virtual`, and the system, for example `virtual, Ubuntu 24.04`. A virtual machine with a normal desktop counts. `n/a` means the row needs no test computer.
-- **Result**: start with `passed` or `failed`, then add a comma and a few words if there is more to say. Only the two captcha rows can say `not seen yet` instead.
+- **Result**: start with `passed` or `failed`, then add a comma and a few words if there is more to say. Only the two captcha rows can say `not seen yet` instead, and only the Windows, Linux and Ubuntu rows can say `not checked, no computer`, with Computer left blank.
 - **Date**: write it as `2026-12-31`. A row with a result needs a date.
 - Fill in the page in your copy of the repo. Claude commits it.
 
 **If a row fails**, stop and tell Claude. If the app has to change, Claude tags a new test release (`v0.2.5-rc.2`, then `rc.3`) and every row in table 2 is done again with it. Use the new name wherever this page says `v0.2.5-rc.1`.
+
+**Windows and Linux** (Michal, 2026-12-30): there is no computer to check them on, so their rows say `not checked, no computer` and don't hold back the release. GitHub builds both packages for every pull request, starts them and updates one build to a newer one with its data kept. Nobody has seen v0.1.5 itself update on them, or a notification on a real desktop. If a computer turns up, do the rows and replace the result. If someone reports a failed update on either, go to [If a self-update fails](#if-a-self-update-fails).
 
 **Security audit** (Claude): finished 2026-12-25 on commit `238cbc0`. New findings: 5, none medium or higher.
 
@@ -20,15 +22,15 @@ The test release is `v0.2.5-rc.1`. The release is `v0.2.5`. Work from top to bot
 
 | Row | Check | Who | Computer | Result | Date |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | Create the `REPO_SETTINGS_TOKEN` secret | Michal | n/a | | |
-| 1.2 | The `REPO_SETTINGS_TOKEN` secret exists (name only) | Claude | n/a | | |
-| 1.3 | Error-report server limits are set | Michal | n/a | | |
-| 1.4 | macOS: v0.1.5 has watches, and its data is kept | Michal | | | |
-| 1.5 | Windows: v0.1.5 has watches, and its data is kept | Michal | | | |
-| 1.6 | Linux: v0.1.5 has watches, and its data is kept | Michal | | | |
-| 1.7 | The v0.2 work is merged to main | Claude | n/a | | |
-| 1.8 | The repo-settings run on main is green | Claude | n/a | | |
-| 1.9 | First package audit passes | Claude | n/a | | |
+| 1.1 | Create the `REPO_SETTINGS_TOKEN` secret | Michal | n/a | passed | 2026-12-30 |
+| 1.2 | The `REPO_SETTINGS_TOKEN` secret exists (name only) | Claude | n/a | passed | 2026-12-30 |
+| 1.3 | Error-report server limits are set | Michal | n/a | passed, logs kept about 15 days, backups about 8 months | 2026-12-30 |
+| 1.4 | macOS: v0.1.5 has watches, and its data is kept | Michal | real, macOS 27.3.1 | passed | 2026-12-30 |
+| 1.5 | Windows: v0.1.5 has watches, and its data is kept | Michal | | not checked, no computer | 2026-12-30 |
+| 1.6 | Linux: v0.1.5 has watches, and its data is kept | Michal | | not checked, no computer | 2026-12-30 |
+| 1.7 | The v0.2 work is merged to main | Claude | n/a | passed, #24 and #26 | 2026-12-26 |
+| 1.8 | The repo-settings run on main is green | Claude | n/a | passed, run 52710669269 | 2026-12-30 |
+| 1.9 | First package audit passes | Claude | n/a | passed, again after #27 | 2026-12-30 |
 
 <!-- prettier-ignore-end -->
 
@@ -57,18 +59,18 @@ The app tells people their IP address isn't stored with the report, but that the
 1. In the report project's client key settings, set a rate limit.
 2. In the project's security and privacy settings, turn on **Prevent Storing of IP Addresses**.
 3. In the server's configuration, check that no location database is set up.
-4. On the web server in front of it, check how many days the logs keep IP addresses.
+4. On the web server in front of it, check how many days the logs keep IP addresses, and how long backups of those logs are kept.
 
-Passed: all four are done. Write the number of days in Result too, for example `passed, logs kept 14 days`.
+Passed: all four are done. Write the number of days in Result too, for example `passed, logs kept 14 days`. If the logs or their backups are kept for much longer than several months, the app's text is wrong: tell Claude.
 
 ### 1.4 to 1.6 Set up v0.1.5 and keep its data
 
 Do this once on each system, before the test release goes anywhere near it. You need the kept data again in table 3.
 
 1. Install v0.1.5 from the [v0.1.5 release](https://github.com/Rivil/price-check/releases/tag/v0.1.5). Use the `.dmg` on macOS, the `.exe` on Windows and the `.AppImage` on Linux. On Ubuntu 24.04 and later, run the first command in row 2.8 before you start it.
-2. Add at least two watches, each with a target price. Leave the app running until each has two or more prices under **Price history**. **Check now** adds one, at most every 15 minutes.
+2. Add at least two watches, each with a target price. Leave the app running until each has two or more lines under **Price history**. **Check now** adds one, at most every 15 minutes. A `Failed` line counts too: Amazon can block v0.1.5 with a captcha it can't solve, and then no price ever comes. If no watch on this computer has a price, go on anyway and write `passed, no prices` in Result.
 3. On the **Alerts** page, change one tick on the **Desktop** card and save it.
-4. Write down the watches, their targets, the number of prices in each history, and the tick you changed.
+4. Write down the watches, their targets, the number of prices and `Failed` lines in each history, and the tick you changed.
 5. Choose **Quit** from the tray or menu bar icon. Closing the window isn't enough.
 6. Keep the data. On a virtual machine, take a snapshot now. On a real computer, copy the data folder:
 
@@ -117,10 +119,10 @@ Passed: no line says `FAIL`, and the last line says `no high or critical advisor
 | 2.2 | v0.2.5-rc.1 files: the report address is only in the app's main bundle | Michal | n/a | | |
 | 2.3 | v0.2.5-rc.1 build logs: the report address is in none | Michal | n/a | | |
 | 2.4 | macOS: v0.2.5-rc.1 installed by hand over v0.1.5. Data survives, a price check works, a notification shows | Michal | | | |
-| 2.5 | Windows: v0.2.5-rc.1 installed by hand over v0.1.5. Data survives, a price check works, a notification shows | Michal | | | |
-| 2.6 | Linux: v0.2.5-rc.1 installed by hand over v0.1.5. Data survives, a price check works, a notification shows | Michal | | | |
+| 2.5 | Windows: v0.2.5-rc.1 installed by hand over v0.1.5. Data survives, a price check works, a notification shows | Michal | | not checked, no computer | 2026-12-30 |
+| 2.6 | Linux: v0.2.5-rc.1 installed by hand over v0.1.5. Data survives, a price check works, a notification shows | Michal | | not checked, no computer | 2026-12-30 |
 | 2.7 | macOS: does the window open at a login launch? | Michal | | | |
-| 2.8 | Ubuntu 24.04+: the limited-checks notice before the README's temporary command, gone after it, back after its undo, and start at login | Michal | | | |
+| 2.8 | Ubuntu 24.04+: the limited-checks notice before the README's temporary command, gone after it, back after its undo, and start at login | Michal | | not checked, no computer | 2026-12-30 |
 | 2.9 | A real captcha: its picture loads in the app window, and it can be solved | Michal | | | |
 | 2.10 | Checks resume after the captcha is solved | Michal | | | |
 | 2.11 | Rollback rehearsal: v0.2.5-rc.1 turned into a draft and back | Claude | n/a | | |
@@ -129,7 +131,7 @@ Passed: no line says `FAIL`, and the last line says `no high or critical advisor
 
 ### 2.1 Tag the test release
 
-Start only when every row in table 1 has passed.
+Start only when every row in table 1 has passed. Rows 1.5 and 1.6 may say `not checked, no computer`.
 
 ```sh
 git fetch origin main
@@ -317,15 +319,15 @@ Passed: both steps printed that. If GitHub refuses the draft, the row has failed
 | 3.1 | Release-day package audit passes | Claude | n/a | | |
 | 3.2 | Tag v0.2.5, and the release is published | Claude | n/a | | |
 | 3.3 | macOS: an installed v0.1.5 updates itself to v0.2.5. Watches, price history and settings are intact | Michal | | | |
-| 3.4 | Windows: an installed v0.1.5 updates itself to v0.2.5. Watches, price history and settings are intact | Michal | | | |
-| 3.5 | Linux: an installed v0.1.5 updates itself to v0.2.5. Watches, price history and settings are intact | Michal | | | |
+| 3.4 | Windows: an installed v0.1.5 updates itself to v0.2.5. Watches, price history and settings are intact | Michal | | not checked, no computer | 2026-12-30 |
+| 3.5 | Linux: an installed v0.1.5 updates itself to v0.2.5. Watches, price history and settings are intact | Michal | | not checked, no computer | 2026-12-30 |
 | 3.6 | v0.2.5 files: the report address is only in the app's main bundle | Michal | n/a | | |
 | 3.7 | v0.2.5 build logs: the report address is in none | Michal | n/a | | |
 | 3.8 | Delete the copied app data | Michal | | | |
 
 <!-- prettier-ignore-end -->
 
-The v0.2 milestone closes only when rows 3.3, 3.4 and 3.5 have passed.
+The v0.2 milestone closes only when row 3.3 has passed, and rows 3.4 and 3.5 have passed or say `not checked, no computer`.
 
 ### 3.1 Audit the packages again
 
@@ -346,9 +348,10 @@ Passed: the same as row 1.9. If a package has to change, that is a new test rele
 
 Start only when all of these are true:
 
-- The results of rows 2.4, 2.5 and 2.6 start with `passed`. Michal filled them in.
-- So do rows 2.1 to 2.3, 2.7, 2.8, 2.11 and 3.1. Rows 2.9 and 2.10 may still say `not seen yet`.
-- Michal has time that day for rows 3.3 to 3.5. Every installed app is offered v0.2.5 within about 6 hours.
+- The result of row 2.4 starts with `passed`. Michal filled it in.
+- So do rows 2.1 to 2.3, 2.7, 2.11 and 3.1. Rows 2.9 and 2.10 may still say `not seen yet`.
+- Rows 2.5, 2.6 and 2.8 start with `passed` or say `not checked, no computer`.
+- Michal has time that day for row 3.3, and for 3.4 and 3.5 if there is a computer. Every installed app is offered v0.2.5 within about 6 hours.
 
 Tag the exact commit that was tested:
 
@@ -390,7 +393,7 @@ Do rows 2.2 and 2.3 again, with `V=0.2.5` and the run id of the `v0.2.5` run. Th
 
 ### 3.8 Delete the copied app data
 
-Do this on each computer from rows 1.4 to 1.6, but only when rows 3.3, 3.4 and 3.5 have all passed. After a failure, keep the copies: the next release is tested with them. They have to go in the end, because a copy can unlock your saved alert settings.
+Do this on each computer from rows 1.4 to 1.6, but only when row 3.3 has passed, and so have rows 3.4 and 3.5 if they were checked. After a failure, keep the copies: the next release is tested with them. They have to go in the end, because a copy can unlock your saved alert settings.
 
 On a virtual machine, delete the snapshot from table 1, or the whole machine. On a real computer there are two folders to delete. Run the commands, or use the file manager and then empty the Bin.
 
