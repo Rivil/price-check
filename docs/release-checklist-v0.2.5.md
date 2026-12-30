@@ -118,7 +118,7 @@ Passed: no line says `FAIL`, and the last line says `no high or critical advisor
 | 2.1 | Tag v0.2.5-rc.1, and the test release is published | Claude | n/a | passed, run 52793511668 | 2026-12-30 |
 | 2.2 | v0.2.5-rc.1 files: the report address is only in the app's main bundle | Michal | n/a | | |
 | 2.3 | v0.2.5-rc.1 build logs: the report address is in none | Michal | n/a | | |
-| 2.4 | macOS: v0.2.5-rc.1 installed by hand over v0.1.5. Data survives, a price check works, a notification shows | Michal | | | |
+| 2.4 | macOS: v0.2.5-rc.1 installed by hand over v0.1.5. Data survives, a price check works, a notification shows | Michal | real, macOS 27.3.1 | passed, after allowing notifications in macOS | 2026-12-30 |
 | 2.5 | Windows: v0.2.5-rc.1 installed by hand over v0.1.5. Data survives, a price check works, a notification shows | Michal | | not checked, no computer | 2026-12-30 |
 | 2.6 | Linux: v0.2.5-rc.1 installed by hand over v0.1.5. Data survives, a price check works, a notification shows | Michal | | not checked, no computer | 2026-12-30 |
 | 2.7 | macOS: does the window open at a login launch? | Michal | | | |
