@@ -66,9 +66,9 @@ Passed: all four are done. Write the number of days in Result too, for example `
 Do this once on each system, before the test release goes anywhere near it. You need the kept data again in table 3.
 
 1. Install v0.1.5 from the [v0.1.5 release](https://github.com/Rivil/price-check/releases/tag/v0.1.5). Use the `.dmg` on macOS, the `.exe` on Windows and the `.AppImage` on Linux. On Ubuntu 24.04 and later, run the first command in row 2.8 before you start it.
-2. Add at least two watches, each with a target price. Leave the app running until each has two or more prices under **Price history**. **Check now** adds one, at most every 15 minutes.
+2. Add at least two watches, each with a target price. Leave the app running until each has two or more lines under **Price history**. **Check now** adds one, at most every 15 minutes. A `Failed` line counts too: Amazon can block v0.1.5 with a captcha it can't solve, and then no price ever comes. If no watch on this computer has a price, go on anyway and write `passed, no prices` in Result.
 3. On the **Alerts** page, change one tick on the **Desktop** card and save it.
-4. Write down the watches, their targets, the number of prices in each history, and the tick you changed.
+4. Write down the watches, their targets, the number of prices and `Failed` lines in each history, and the tick you changed.
 5. Choose **Quit** from the tray or menu bar icon. Closing the window isn't enough.
 6. Keep the data. On a virtual machine, take a snapshot now. On a real computer, copy the data folder:
 
