@@ -22,7 +22,7 @@ The test release is `v0.2.5-rc.1`. The release is `v0.2.5`. Work from top to bot
 | --- | --- | --- | --- | --- | --- |
 | 1.1 | Create the `REPO_SETTINGS_TOKEN` secret | Michal | n/a | passed | 2026-12-30 |
 | 1.2 | The `REPO_SETTINGS_TOKEN` secret exists (name only) | Claude | n/a | passed | 2026-12-30 |
-| 1.3 | Error-report server limits are set | Michal | n/a | | |
+| 1.3 | Error-report server limits are set | Michal | n/a | passed, logs kept about 15 days, backups about 8 months | 2026-12-30 |
 | 1.4 | macOS: v0.1.5 has watches, and its data is kept | Michal | | | |
 | 1.5 | Windows: v0.1.5 has watches, and its data is kept | Michal | | | |
 | 1.6 | Linux: v0.1.5 has watches, and its data is kept | Michal | | | |
