@@ -97,7 +97,7 @@ The app downloads new releases in the background and tells you when one is ready
 
 Error reports are off until you say yes. The app asks once, in its window, with two buttons: **Send reports** and **Don't send**. Until you answer, nothing is sent.
 
-If you say yes and something goes wrong, the app sends a report to its developer. It includes what went wrong and where in the app's code, the app version, and your operating system and processor type. For a failed check, it also includes the shop and the product ID, which shows what you're tracking. It never includes your alert settings, passwords or page contents. The developer's server sees your IP address when a report arrives, but is set not to store it. Nothing is sent when nothing goes wrong.
+If you say yes and something goes wrong, the app sends a report to its developer. It includes what went wrong and where in the app's code, the app version, and your operating system and processor type. For a failed check, it also includes the shop and the product ID, which shows what you're tracking. It never includes your alert settings, passwords or page contents. Your IP address isn't stored with the report, but the server's web logs and their backups can keep it for several months. Nothing is sent when nothing goes wrong.
 
 To change your answer, open **Settings**. A copy you build yourself from this source never asks and never sends: its Settings page says reports aren't available in this build.
 

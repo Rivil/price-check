@@ -81,8 +81,8 @@ new = ["report-consent.json", "report-limits.json", "report-log.json", "report-f
 
 [[decisions]]
   key = "consent_wording"
-  choice = "Send error reports? If something goes wrong, Price Check can send a report to its developer. It includes what went wrong and where in the app's code, the app version, and your operating system and processor type. For a failed check, it also includes the shop and the product ID, which shows what you're tracking. It never includes your alert settings, passwords or page contents. The developer's server sees your IP address when a report arrives, but is set not to store it. You can change this in Settings. Buttons: Send reports / Don't send."
-  why = "Michal, 2026-12-11, second version: the first left out the code location, shop and processor type. A change to what is sent must change this text first."
+  choice = "Send error reports? If something goes wrong, Price Check can send a report to its developer. It includes what went wrong and where in the app's code, the app version, and your operating system and processor type. For a failed check, it also includes the shop and the product ID, which shows what you're tracking. It never includes your alert settings, passwords or page contents. Your IP address isn't stored with the report, but the server's web logs and their backups can keep it for several months. You can change this in Settings. Buttons: Send reports / Don't send."
+  why = "Michal, 2026-12-30, third version: the second said the server is set not to store the IP address, but its web logs and their backups keep it. Second version, 2026-12-11: the first left out the code location, shop and processor type. A change to what is sent must change this text first."
   locked = true
   reversibility = "reversible"
 
@@ -138,7 +138,7 @@ new = ["report-consent.json", "report-limits.json", "report-log.json", "report-f
 [[decisions]]
   key = "server_limits"
   choice = "Before the v0.2 release the maintainer sets a rate limit on the project's client key and turns on 'Prevent Storing of IP Addresses', confirms that no location database is configured, and checks how long the web server's logs keep addresses."
-  why = "The address is public, so the server has to defend itself, and the consent text promises that the IP address is not stored."
+  why = "The address is public, so the server has to defend itself, and the consent text promises that the IP address is not stored with the report."
   locked = true
   reversibility = "reversible"
 
@@ -160,7 +160,7 @@ new = ["report-consent.json", "report-limits.json", "report-log.json", "report-f
 [[deferred]]
   id = "c2188f13b8b28d0f"
   text = "Server limits before error reports reach users: rate limit on the report project's key, 'Prevent Storing of IP Addresses' on, no location database, web server log retention checked (Michal)"
-  why = "07 decision server_limits; the consent text promises the IP address is not stored"
+  why = "07 decision server_limits; the consent text promises the IP address is not stored with the report"
   target = "10-release-v0-2"
 
 [[deferred]]
