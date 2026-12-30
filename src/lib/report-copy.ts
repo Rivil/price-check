@@ -12,8 +12,9 @@ export const CONSENT_BODY =
 	" what went wrong and where in the app's code, the app version, and your operating " +
 	'system and processor type. For a failed check, it also includes the shop and the ' +
 	"product ID, which shows what you're tracking. It never includes your alert settings," +
-	" passwords or page contents. The developer's server sees your IP address when a " +
-	'report arrives, but is set not to store it. You can change this in Settings.';
+	" passwords or page contents. Your IP address isn't stored with the report, but the " +
+	"server's web logs and their backups can keep it for several months. You can change " +
+	'this in Settings.';
 
 export const CONSENT_BUTTONS = { yes: 'Send reports', no: "Don't send" };
 

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { CONSENT_BODY, CONSENT_BUTTONS, CONSENT_QUESTION, REPORT_SETTINGS } from './report-copy.ts';
 
-// Locked decision consent_wording (07-error-reporting), second version. It is a promise
+// Locked decision consent_wording (07-error-reporting), third version. It is a promise
 // about what is sent, so a change to either starts with that decision, not here.
 const LOCKED = {
 	question: 'Send error reports?',
@@ -12,8 +12,9 @@ const LOCKED = {
 		"It includes what went wrong and where in the app's code, the app version, and your " +
 		'operating system and processor type. For a failed check, it also includes the shop and ' +
 		"the product ID, which shows what you're tracking. It never includes your alert settings, " +
-		"passwords or page contents. The developer's server sees your IP address when a report " +
-		'arrives, but is set not to store it. You can change this in Settings.',
+		"passwords or page contents. Your IP address isn't stored with the report, but the " +
+		"server's web logs and their backups can keep it for several months. You can change " +
+		'this in Settings.',
 	buttons: { yes: 'Send reports', no: "Don't send" }
 };
 

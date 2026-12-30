@@ -52,7 +52,7 @@ Passed: the list has `REPO_SETTINGS_TOKEN`. GitHub never shows the value, and no
 
 ### 1.3 Set the error-report server limits
 
-The app tells people their IP address is not stored, so all four must hold. Do this in the error-report server's own settings. Don't write its name or address on this page.
+The app tells people their IP address isn't stored with the report, but that the server's web logs and their backups can keep it for several months. All four must hold. Do this in the error-report server's own settings. Don't write its name or address on this page.
 
 1. In the report project's client key settings, set a rate limit.
 2. In the project's security and privacy settings, turn on **Prevent Storing of IP Addresses**.
