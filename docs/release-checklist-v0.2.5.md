@@ -20,14 +20,14 @@ The test release is `v0.2.5-rc.1`. The release is `v0.2.5`. Work from top to bot
 
 | Row | Check | Who | Computer | Result | Date |
 | --- | --- | --- | --- | --- | --- |
-| 1.1 | Create the `REPO_SETTINGS_TOKEN` secret | Michal | n/a | | |
-| 1.2 | The `REPO_SETTINGS_TOKEN` secret exists (name only) | Claude | n/a | | |
+| 1.1 | Create the `REPO_SETTINGS_TOKEN` secret | Michal | n/a | passed | 2026-12-30 |
+| 1.2 | The `REPO_SETTINGS_TOKEN` secret exists (name only) | Claude | n/a | passed | 2026-12-30 |
 | 1.3 | Error-report server limits are set | Michal | n/a | | |
 | 1.4 | macOS: v0.1.5 has watches, and its data is kept | Michal | | | |
 | 1.5 | Windows: v0.1.5 has watches, and its data is kept | Michal | | | |
 | 1.6 | Linux: v0.1.5 has watches, and its data is kept | Michal | | | |
 | 1.7 | The v0.2 work is merged to main | Claude | n/a | passed, #24 and #26 | 2026-12-26 |
-| 1.8 | The repo-settings run on main is green | Claude | n/a | | |
+| 1.8 | The repo-settings run on main is green | Claude | n/a | passed, run 52710669269 | 2026-12-30 |
 | 1.9 | First package audit passes | Claude | n/a | passed | 2026-12-26 |
 
 <!-- prettier-ignore-end -->
