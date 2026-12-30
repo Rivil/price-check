@@ -57,9 +57,9 @@ The app tells people their IP address isn't stored with the report, but that the
 1. In the report project's client key settings, set a rate limit.
 2. In the project's security and privacy settings, turn on **Prevent Storing of IP Addresses**.
 3. In the server's configuration, check that no location database is set up.
-4. On the web server in front of it, check how many days the logs keep IP addresses.
+4. On the web server in front of it, check how many days the logs keep IP addresses, and how long backups of those logs are kept.
 
-Passed: all four are done. Write the number of days in Result too, for example `passed, logs kept 14 days`.
+Passed: all four are done. Write the number of days in Result too, for example `passed, logs kept 14 days`. If the logs or their backups are kept for much longer than several months, the app's text is wrong: tell Claude.
 
 ### 1.4 to 1.6 Set up v0.1.5 and keep its data
 
